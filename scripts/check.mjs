@@ -150,7 +150,8 @@ for (const motion of ['no-preference', 'reduce']) {
         if (blue) fail(pg.name, `${blue} form control(s) without accent-color: var(--accent)`);
       }
       errors.forEach((e) => fail(`${pg.name} [${theme}, ${motion}]`, e.slice(0, 200)));
-      if (!quick) await page.screenshot({ path: join(shots, `${pg.name}--${theme}${motion === 'reduce' ? '--reduced' : ''}.png`) });
+      if (!quick) await page.screenshot({ path: join(shots, `${pg.name}--${theme}${motion === 'reduce' ? '--reduced' : ''}.png`) })
+        .catch((e) => { throw new Error(`screenshot of ${pg.name} [${theme}, ${motion}]: ${e.message}`); });
       await page.close();
     }
   }

@@ -21,7 +21,7 @@ jobs:
           python-version: '3.13'
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run check
+      - run: node scripts/build-manifest.mjs && node scripts/test-forge.mjs && node scripts/check.mjs --quick
       - run: npm test
       - run: node --test scripts/plugin-paths.test.mjs
       - run: pip install pytest==9.2.0
