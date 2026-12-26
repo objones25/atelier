@@ -5,7 +5,7 @@
 3. Bump `version` in `plugin/.claude-plugin/plugin.json`: patch for fixes, minor for new pieces or themes, major when a token, class or file a user copied changes. Without a bump, installed copies don't update.
 4. Add an entry to `CHANGELOG.md` at the repo root.
 5. `claude plugin validate .`
-6. Pull request. The maintainer merges it.
+6. Pull request, with the bump and changelog in it before it is opened. The maintainer merges it, sometimes within minutes, so a commit pushed later can miss the merge: 1.1.1's bump landed on the branch after #6 merged and needed a second PR. Before pushing to a PR's branch, check it is still open (`gh pr view <n> --json state`). Merged branches are deleted on merge; a push recreates one, and only the maintainer can delete it again.
 7. The push to `main` runs `.github/workflows/pages.yml`, which publishes `plugin/` as the site root. The repo's Pages source must be set to GitHub Actions.
-8. Tag the merged commit on `main` as `v<version>` and push the tag (`git tag v<version> && git push origin v<version>`). The next release scopes its QA from that tag.
+8. Tag the merged commit on `main` as `v<version>` and push the tag (`git tag v<version> && git push origin v<version>`), after its checks pass and after `git show origin/main:plugin/.claude-plugin/plugin.json` shows that version. A tag on a commit with an older version points the next release's QA at the wrong baseline. The next release scopes its QA from that tag.
 9. The Claude artifact of the gallery: rebuild with `node plugin/scripts/bundle-gallery.mjs <out.html>` (outside the repo). The maintainer updates the artifact from that file.
