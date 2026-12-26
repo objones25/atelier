@@ -8,6 +8,7 @@
 - `qa-pieces.mjs --changed <tag> --release` re-runs the pages a release changed and carries the rest over from the last full or release run, then writes the dashboard's QA summary. It refuses without a usable baseline.
 - On macOS the harness renders WebGL on the GPU. Three pages took 58 s instead of 662 s.
 - The harness rejects unknown arguments.
+- Before measuring, the harness waits until a page has started no animation for 150 ms (at most 2 s), finishing each one. Split-flap starts one flip per tick and was sometimes measured mid-flip, reporting a cell 2 to 3 px too tall.
 
 ## 1.1.0, 2026-12-26
 

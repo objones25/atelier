@@ -202,3 +202,34 @@ export async function inspectLoaded(page) {
   await page.evaluate(() => document.fonts.ready.then(() => true));
   return page.evaluate(inspect);
 }
+
+/* page init script: notes when the page last started an animation, so settle can tell a page between two flips
+   from a page that has stopped */
+export function trackAnimations() {
+  const note = () => { window.__qaAnimated = performance.now(); };
+  const animate = Element.prototype.animate;
+  Element.prototype.animate = function (...args) { note(); return animate.apply(this, args); };
+  for (const type of ['animationstart', 'transitionstart']) document.addEventListener(type, note, true);
+}
+
+export const settle = () => new Promise((done) => {
+  /* jump finite animations to their end so a half-rolled digit is not reported, and keep doing it while a piece starts
+     more (split-flap starts one flip per tick), so nothing is measured mid-flip; capped so a piece that never stops can't hang */
+  const QUIET_ms = 150, WAIT_ms_MAX = 2000;
+  const finish = () => {
+    let moving = 0;
+    for (const a of document.getAnimations()) {
+      if (a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity) continue;
+      try { a.finish(); moving++; } catch { /* scroll timelines cannot finish */ }
+    }
+    return moving;
+  };
+  const start = performance.now();
+  const step = async () => {
+    const now = performance.now();
+    finish();
+    const sinceAnimated = now - (window.__qaAnimated ?? -Infinity);
+    if (sinceAnimated >= QUIET_ms || now - start > WAIT_ms_MAX) { await document.fonts.ready; requestAnimationFrame(() => done()); } else requestAnimationFrame(step);
+  };
+  setTimeout(() => requestAnimationFrame(step), 120);
+});

@@ -23,7 +23,7 @@ import { createRequire } from 'node:module';
 import { createHash } from 'node:crypto';
 import { tmpdir, cpus } from 'node:os';
 import { chromium } from 'playwright';
-import { inspectLoaded } from './qa-inspect.mjs';
+import { inspectLoaded, settle, trackAnimations } from './qa-inspect.mjs';
 import { execFileSync } from 'node:child_process';
 import { unknownArgs, scopeFromFiles, referencesIn, changedSince, assertBaseline, releaseMerge, failedCells, mergeReport, QUICK_THEMES, QUICK_WIDTHS } from './qa-plan.mjs';
 
@@ -152,11 +152,6 @@ function interact({ seed, max }) {
     }
   }
 }
-const settle = () => new Promise((done) => {
-  /* jump finite animations to their end so a half-rolled digit is not reported */
-  const finish = () => { for (const a of document.getAnimations()) { if (a.effect?.getTiming().iterations !== Infinity) { try { a.finish(); } catch { /* scroll timelines cannot finish */ } } } };
-  setTimeout(() => { finish(); requestAnimationFrame(() => requestAnimationFrame(async () => { finish(); await document.fonts.ready; requestAnimationFrame(() => done()); })); }, 120);
-});
 
 const hash = (s) => createHash('sha1').update(s).digest().readUInt32BE(0);
 const failures = new Map();
@@ -171,6 +166,7 @@ async function run(browser, job) {
     colorScheme: mode === 'forced-colors' ? 'dark' : 'light',
   });
   await context.route(/fonts\.(googleapis|gstatic)\.com/, fontResponse);
+  await context.addInitScript(trackAnimations);
   const page = await context.newPage();
   const found = [];
   let round = 'load';
