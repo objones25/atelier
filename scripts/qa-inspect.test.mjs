@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-import { inspect, inspectLoaded } from './qa-inspect.mjs';
+import { inspect, inspectLoaded, settle, trackAnimations } from './qa-inspect.mjs';
 import { readFileSync, readdirSync } from 'node:fs';
 
 const overlaps = async (background) => {
@@ -56,6 +56,41 @@ test('a face still on its way is not a fallback; one that never arrives is', asy
   try {
     assert.equal(await fonts((r) => setTimeout(() => r.fulfill({ contentType: 'font/ttf', body: ttf }), 500)), 0);
     assert.equal(await fonts((r) => r.abort()), 1);
+  } finally {
+    await browser.close();
+  }
+});
+
+// a piece that starts one short flip after another (split-flap) was measured mid-flip, after settle had finished the flip before
+test('settle waits out a queue of short animations started one after another', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.addInitScript(trackAnimations);
+    /* init scripts run on navigation, not on setContent */
+    await page.goto(`data:text/html,${encodeURIComponent(`<div id="flap" style="width:20px;height:20px"></div><script>
+      window.flips = 0;
+      const timer = setInterval(() => {
+        document.getElementById('flap').animate([{ transform: 'scaleY(1)' }, { transform: 'scaleY(1.5)' }], { duration: 45 });
+        if (++window.flips === 6) clearInterval(timer);
+      }, 90);
+    </script>`)}`);
+    await page.evaluate(settle);
+    assert.equal(await page.evaluate(() => window.flips), 6);
+    assert.equal(await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length), 0);
+  } finally {
+    await browser.close();
+  }
+});
+
+test('settle returns quickly on a page with nothing moving', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.setContent('<p>still</p>');
+    const t0 = Date.now();
+    await page.evaluate(settle);
+    assert.ok(Date.now() - t0 < 400, `took ${Date.now() - t0} ms`);
   } finally {
     await browser.close();
   }
