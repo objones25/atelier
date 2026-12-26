@@ -18,6 +18,24 @@ A look picked from a menu of styles (a green terminal, paper and ink, a dark ins
 - A portfolio or project showcase takes no theme. Its pieces sit in a plain frame.
 - Per screen: one theme (plus at most one nested for contrast), one moment fed by the project's own data (an instrument, a field or a hero chart), at most one material, and motion for entrances and state changes only. Nothing loops behind text people are reading.
 
+### Aim higher than the request
+
+The usual failure is a page assembled from pasted snippets: a theme taken from the table, three pieces dropped in at their demo defaults. Every page built that way looks like the gallery. Before writing markup, work through these steps and show the user steps 1 to 3 in a few lines.
+
+1. **The goal beyond the goal.** One line on what the page is for, past what was asked. "A dashboard of build times" is for "a team that notices a slow build the day it lands". Find it in the project, its data and the conversation. It decides what the page's one moment is.
+2. **What an expert in the subject would do.** Name concrete moves from the subject's own trade, not a job title. A timetable designer sets times in tabular figures on a fixed grid and marks delays in the margin. A museum label gives a date, a material and one sentence. Find two or three such moves, then the pieces, knobs and tokens that carry them.
+3. **Three directions that differ.** One line each, each drawn from a different source in the subject: its materials, its instruments, its era, its documents. Beside them, write the generic page this request would get by default, and drop any direction close to it. Pick one and say why. If the user hasn't seen the library this session, start the gallery (see "Show the library") and give them the link with the directions, so they react to running pieces rather than descriptions. Ask them to choose only when the choice changes what they get; otherwise state the pick and go on.
+4. **Recombine, then retune.** No piece ships at its demo defaults. Use a piece for something its demo doesn't show (`field-contour` drawn from the project's own grid, `split-flap` for a job queue, a chart printed through `riso-overprint`), or pair kits that no single kit suggests. Change knobs, accent, type and `--ease-*` until the page could not be moved onto another subject.
+
+For a large or high-stakes page, add range: after the first draft, review it in turn as an editor (what to cut), a hurried user of this data (what they can't find in five seconds) and a print designer (type, grid, rhythm), then fold the findings into one revision.
+
+Before handing back, pass these checks. "Looks good" is not one of them.
+
+- Screenshots at 1440 and 390, opened and looked at.
+- A list of each piece used and what changed from its README snippet. A piece used unchanged needs a reason.
+- Every number on the page comes from the project's data or is labelled as sample.
+- Zero console errors, and `check-theme.mjs` prints "all 23 pairs pass" for the page's theme.
+
 ### Install checklist
 
 Copy this checklist and tick it off:
@@ -40,7 +58,7 @@ Why each step:
 - Step 1: tokens use zero specificity, so load order doesn't matter, and each themed element paints its own ground, ink and text face. Themes nest.
 - Step 2: mapped brand colors are where contrast fails. This plugin's `theme_contrast` hook also runs it after every edit to a theme file and reports failing pairs.
 - Step 3: without the link, text falls back to Georgia or the system font, and the theme loses its character.
-- Step 5: JS pieces that read colors also need `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/atelier.js`, loaded first as a classic `<script>`. Some kits share a core file (dataviz `assets/viz-core.*`, fields `field-base.js`, instruments `assets/instrument.js`, networks `assets/graph-core.js` with `net-ui.js`). Snippets are defaults: keep their structure and class names, change the content.
+- Step 5: JS pieces that read colors also need `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/atelier.js`, loaded first as a classic `<script>`. Some kits share a core file (dataviz `assets/viz-core.*`, fields `field-base.js`, instruments `assets/instrument.js`, networks `assets/graph-core.js` with `net-ui.js`). Snippets are starting points: keep their structure and class names so the CSS applies, then retune knobs and content (step 4 of "Aim higher than the request").
 - `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/base.css` is optional. It adds headings, links, focus rings, and each theme's structure (`--backdrop` grids and scanlines, `--heading-rule`). Panels you build use `border: var(--frame)`, so swiss and kinari drop their boxes while eink and brutalist draw hard ones.
 
 ## Kits
@@ -93,7 +111,7 @@ Forge a theme from a seed: `node "${CLAUDE_PLUGIN_ROOT}/scripts/forge-cli.mjs" -
 
 ## Show the library
 
-When the user wants to see the designs, show them running. From the plugin:
+When the user wants to see the designs, or is choosing a direction and hasn't seen them this session, show them running. From the plugin:
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/scripts/serve.mjs"                      # local gallery; --piece <name>, --theme <name>, --no-open
