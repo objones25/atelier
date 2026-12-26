@@ -29,7 +29,7 @@ A design library for HTML, CSS and JS, shipped as a Claude Code plugin. This rep
 
 ## Pipeline
 
-1. Research a territory or a site into `research/` (`/research`, `/extract`, `/survey`).
+1. Research a territory or a site into `research/` (`/research`, `/extract`, `/survey`). To find what the library lacks, `/gap-audit` has fresh subagents build pages with only the plugin.
 2. Build a piece or theme, tests first (`/build`, `/theme`).
 3. QA (`/qa`).
 4. Independent review (`/review`), then fix each finding with a failing test first.
