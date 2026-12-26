@@ -50,9 +50,10 @@ Run from the repo root. First time: `npm ci && npx playwright install chromium &
 | `node --test scripts/plugin-paths.test.mjs` | The plugin boundary test alone |
 | `uv run --with pytest==9.2.0 pytest plugin/hooks/tests --durations=5` | Hook tests |
 | `node scripts/qa-pieces.mjs --quick --piece <names>` | Browser harness, 4 themes at 1440 and 390: seconds |
-| `node scripts/qa-pieces.mjs --changed` | Every page and theme the changed files reach, all widths |
-| `node scripts/qa-pieces.mjs --failed` | Re-run only the last full run's failed cells and merge |
-| `node scripts/qa-pieces.mjs` | Full run, about 33 minutes: releases and foundations changes only |
+| `node scripts/qa-pieces.mjs --changed` | Every page and theme the changed files reach, including pages that use them, all widths |
+| `node scripts/qa-pieces.mjs --failed` | Re-run only the last full or release run's failed cells and merge |
+| `node scripts/qa-pieces.mjs --changed v<last version> --release` | Release QA: the changed scope, merged into the last full or release report |
+| `node scripts/qa-pieces.mjs` | Full run of every page, over half an hour in software rendering: only after foundations, `demo-chrome.js` or harness changes |
 | `node --test <test file>` | One piece's or kit's test beside its code |
 | `node scripts/atlas-data.mjs` | Rebuild `plugin/gallery/atlas.json` |
 | `npm run serve` | Serve the gallery locally |

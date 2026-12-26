@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Development
+
+- `qa-pieces.mjs --changed <ref>` follows references between files, so a change to a shared script or stylesheet re-runs every page that loads it. Before, it followed folders only and missed pages such as `strip-map`, which loads `scale-bar.js`.
+- `qa-pieces.mjs --changed <tag> --release` re-runs the pages a release changed and carries the rest over from the last full or release run, then writes the dashboard's QA summary. It refuses without a usable baseline.
+- On macOS the harness renders WebGL on the GPU. Three pages took 58 s instead of 662 s.
+- The harness rejects unknown arguments.
+
 ## 1.1.0, 2026-12-26
 
 185 pieces in 12 kits (1.0.0 had 165 in 10).

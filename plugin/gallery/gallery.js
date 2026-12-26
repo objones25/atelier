@@ -291,7 +291,12 @@ if ($('.rebuilt')) {
 }
 if ($('.health')) {
   const summary = bundle?.qa ?? await getJson('qa-summary.json');
-  $('.health__line').textContent = `${summary.date ? `${summary.date}, ` : ''}${summary.pages} pages, ${summary.themes.length} themes, ${summary.loads} loads, ${summary.failures} failures`;
+  // after a release run only the pages a change could reach were loaded again, so say so
+  const { release } = summary;
+  if (release) $('#health-name').textContent = 'Last release QA';
+  const count = (n, unit) => `${n}\u00a0${unit}`; // a number never wraps away from its unit
+  const totals = [summary.date, count(summary.pages, 'pages'), count(summary.themes.length, 'themes'), count(summary.loads, 'loads'), count(summary.failures, 'failures')].filter(Boolean).join(', ');
+  $('.health__line').textContent = `${totals}${release ? `. ${count(release.rerunPages, 'pages')} re-run for changes since ${release.since}, the rest carried over.` : ''}`;
   // a script error or an accessibility finding fails; a layout finding warns
   const KINDS = [['axe', 'Accessibility', 'fail'], ['exception', 'Script errors', 'fail'], ['console', 'Console', 'fail'], ['request', 'Requests', 'fail'],
     ['overflow', 'Overflow', 'warn'], ['overlap', 'Overlap', 'warn'], ['clipped', 'Clipped text', 'warn'], ['font', 'Fonts', 'warn']];

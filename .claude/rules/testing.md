@@ -4,7 +4,7 @@
 - [ ] A builder may change its own new test only before the code it covers exists, and says so in the report. After that, a test is changed only when the requirement changed, and the report quotes the old and new assertion.
 - [ ] A failing test means fix the code, not the test.
 - [ ] Piece tests sit beside the piece; run with `node --test <file>`.
-- [ ] The browser harness passes at the right tier: `--quick --piece <names>` while working, `--changed` before handing back, `--failed` to close out a full run's failures, and a full run (all themes at 1440, 1280, 1180, 1024 and 390, plus reduced motion and forced colors, about 33 minutes) only before a release or after a foundations change. Never run full twice in a row.
+- [ ] The browser harness passes at the right tier: `--quick --piece <names>` while working, `--changed` before handing back, `--changed <last tag> --release` for a release, `--failed` to close out a full or release run's failures, and a full run (all themes at 1440, 1280, 1180, 1024 and 390, plus reduced motion and forced colors) only after a change to tokens, `base.css`, `demo-chrome.js`, the rest of foundations or the harness itself. QA covers the changed files and the pages that use them, not the whole library. Never run full twice in a row.
 - [ ] `node scripts/check.mjs --quick` passes.
 - [ ] While other builders work in the same tree, check with `--piece <names>`, never `--changed`: `--changed` reads every uncommitted file, so it tests, and can fail on, their unfinished work.
 - [ ] Every harness exclusion (`data-qa-overlap`, `data-qa-clip`, `data-qa-overflow`) is as narrow as possible and has a comment saying why.
