@@ -31,4 +31,7 @@ These rules cover the pages that present the library: `plugin/gallery/index.html
 
 - **Checkpoint before polish.** A builder sends the coordinator screenshots at rest, on hover and in search at 1440, with an honest self-critique, then waits for feedback. The owner should never be the first to see a broken state.
 - The coordinator looks at every screenshot before showing the owner, and names what is still wrong.
+- Diagnose a defect at the size it is drawn before sending anyone to fix it. "Domes miss the heads" was read off a 1440 overview where the heads were a few pixels; at full size every dome fit, and a builder spent its first item failing to reproduce it.
+- The default view never pays for detail that only a zoomed view shows. Fifteen creature portraits drawn at load blocked the atlas for 12 s under software WebGL. Draw such detail on zoom, hover or focus, cache it per theme, and draw at most the one hero at load.
+- A placeholder shown until detail is drawn is part of the default view, and is judged like any hero. Flat silhouettes read as a sticker sheet beside lit objects.
 - Fix the owner's core ask first. On the atlas that was "hover and see what it looks like", ahead of composition polish.
