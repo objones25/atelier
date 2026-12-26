@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+
+- The `atelier` router skill has a new section, "Aim higher than the request". Before writing markup, Claude states the goal behind the request, names concrete moves an expert in the subject would make, writes three different directions next to the generic default, and changes each piece from its demo defaults. Large pages get a review pass from three roles. Before handing back, Claude checks screenshots, lists what changed in each piece, traces every number and runs the contrast check. The router now also offers the gallery link while a direction is being chosen.
+
 ### Development
 
 - `qa-pieces.mjs --changed <ref>` follows references between files, so a change to a shared script or stylesheet re-runs every page that loads it. Before, it followed folders only and missed pages such as `strip-map`, which loads `scale-bar.js`.
