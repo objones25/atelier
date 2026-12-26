@@ -32,7 +32,7 @@ const TOPICS = {
   layouts: {
     'page skeletons': 'app-shell ops-grid long-read settings-page docs-page wall-board',
     'indexes and galleries': 'bar-list catalogue-grid column-nav index-menu split-plates viewing-room',
-    'page patterns': 'step-figure step-form record status-page changelog line-diagram connector-lines iso-stack ticket-stub',
+    'page patterns': 'step-figure step-form record status-page changelog line-diagram connector-lines iso-stack ticket-stub strip-map',
   },
   materials: {
     'print': 'riso-overprint halftone-fill engraving-hatch hatch-patterns-svg press-reveal letterpress-deboss heading-overprint',
@@ -41,18 +41,20 @@ const TOPICS = {
   },
   motion: {
     'entrances': 'stagger-in press-registration load-handoff draw-in page-morph',
-    'change': 'change-wake digit-roll rank-shift view-morph theme-wipe label-morph',
+    'change': 'change-wake digit-roll rank-shift view-morph theme-wipe label-morph route-follow',
     'feel': 'spring-lab press-feel saved-confirm',
   },
-  fields: { 'data fields': 'field-contour field-flow field-rain field-tide', 'quiet fields': 'field-dots field-engrave' },
+  fields: { 'data fields': 'field-contour field-flow field-rain field-tide field-stripes field-units', 'quiet fields': 'field-dots field-engrave' },
   type: {
     'display': 'type-specimen fit-headline live-weight kinetic-line type-tester title-lockup',
-    'reading and figures': 'editorial data-numerals figure-words footnote-pop margin-marks',
+    'reading and figures': 'editorial data-numerals figure-words footnote-pop margin-marks mid-truncate xref clauses',
   },
   networks: {
     'paths and neighbours': 'neighbourhood path-finder dependency-tree',
     'whole graph': 'layer-map adjacency-matrix ego-rings arc-diagram icicle flow-bands reading-map bundled-ring hive-plot',
   },
+  creatures: { 'animals': 'creature-rattlesnake creature-trex creature-dragon creature-grizzly creature-shark creature-stegosaurus creature-bat creature-rabbit creature-beaver creature-orca creature-turtle creature-eagle creature-hummingbird creature-chameleon creature-octopus' },
+  structures: { 'buildings': 'crane-progress elevation-plate city-skyline' },
   foundations: { 'themes': 'theme-forge' },
 };
 

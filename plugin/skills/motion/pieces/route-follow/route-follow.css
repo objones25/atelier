@@ -1,0 +1,12 @@
+route-follow { display: block; min-width: 0; }
+route-follow > svg { display: block; width: 100%; height: auto; overflow: visible; }
+.route-follow__trail { fill: none; stroke: var(--route-follow-trail, var(--accent)); stroke-width: var(--route-follow-trail-width, 4px); stroke-linecap: round; stroke-linejoin: round; }
+.route-follow__pause {
+  margin-top: var(--space-2); min-height: 24px; cursor: pointer; font: var(--text-xs)/1 var(--font-mono); color: var(--ink);
+  background: transparent; border: var(--border-w) solid var(--line-strong); border-radius: var(--radius-control); corner-shape: var(--corner-shape-control); padding: var(--space-2) var(--space-3);
+}
+.route-follow__pause:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.route-follow__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (forced-colors: active) { .route-follow__trail { stroke: Highlight; } }
+/* the script holds the subject still under reduced motion; there is nothing to play */
+@media (prefers-reduced-motion: reduce), print { .route-follow__pause { display: none; } }

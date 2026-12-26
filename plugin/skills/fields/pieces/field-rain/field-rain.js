@@ -86,5 +86,6 @@
   }
   AtelierField.define('field-rain', FieldRain, `    --_field-intensity: var(--field-intensity, 0.85);
     --_field-rain-drop: var(--field-rain-drop, var(--ink-3));
-    --_field-rain-error: var(--field-rain-error, var(--bad));`);
+    --_field-rain-error: var(--field-rain-error, var(--bad));
+    & > :where(:not([class^='field__'])) { width: fit-content; background: var(--field-rain-backing, var(--bg)); box-shadow: 0 0 0 var(--space-1) var(--field-rain-backing, var(--bg)); }`);
 })();

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Units field · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <script src="../../field-base.js"></script>
+  <script src="field-units.js"></script>
+  <style>
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); line-height: var(--leading); }
+    main { max-width: 68rem; margin: 0 auto; padding: var(--space-6) var(--space-5) var(--space-8); display: grid; gap: var(--space-7); grid-template-columns: minmax(0, 1fr); }
+    h1, h2 { font-family: var(--font-display); font-weight: var(--weight-display); line-height: var(--leading-tight); letter-spacing: var(--tracking-display); margin: 0; }
+    h1 { font-size: var(--text-2xl); } h2 { font-size: var(--text-l); }
+    p { margin: var(--space-2) 0 0; color: var(--ink-2); max-width: 38rem; font-variant-numeric: tabular-nums; }
+    .panel { border: var(--border-w) solid var(--line); border-radius: var(--radius-m); overflow: hidden; }
+    .legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); font-size: var(--text-s); }
+    .legend b { margin-right: var(--space-2); }
+    .panel { padding: var(--space-5); }
+    .big { font: var(--weight-display) var(--text-2xl)/1.1 var(--font-display); font-variant-numeric: tabular-nums; margin-top: var(--space-3); }
+    .seats { --field-units-marked: var(--accent); --field-units-height: 8rem; }
+  </style>
+</head>
+<body><main>
+  <field-units class="panel" total="4810" marked="312" unit="requests" marked-label="failed" label="Checkout requests, 12:00 to 13:00">
+    <h1>Checkout, 12:00 to 13:00</h1>
+    <div class="big">312 failed</div>
+    <p>of 4,810 requests (6.5%). One mark is one request. Sample data.</p>
+    <p class="legend"><span><b style="color: var(--line-strong)" aria-hidden="true">●</b>succeeded</span><span><b style="color: var(--bad)" aria-hidden="true">×</b>failed</span></p>
+  </field-units>
+  <field-units class="panel seats" total="1200" marked="83" unit="seats" marked-label="unsold" label="Tamarack Hall, Saturday evening">
+    <h2>Tamarack Hall, Saturday evening</h2>
+    <p>83 of 1,200 seats are still unsold. One mark is one seat, counted from the front row; this is not the seating plan. Sample data.</p>
+    <p class="legend"><span><b style="color: var(--line-strong)" aria-hidden="true">●</b>sold</span><span><b style="color: var(--accent)" aria-hidden="true">×</b>unsold</span></p>
+  </field-units>
+</main></body>
+</html>

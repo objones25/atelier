@@ -1,6 +1,6 @@
 ---
 name: atelier
-description: Designs and builds HTML, CSS and JavaScript interfaces from a drop-in library of themes on one token contract, a theme forge that passes WCAG contrast, and pieces for motion, print textures, canvas backgrounds, charts, live instruments, app components, page layouts, type and network views. Use for design or restyling requests, a color theme or palette, a dashboard, a chart, an animation, a texture or background, a UI component or page layout; when a page looks generic or AI-made; or when the user names a piece or theme from this library or asks to see it.
+description: Designs and builds HTML, CSS and JavaScript interfaces from a drop-in library of themes on one token contract, a theme forge that passes WCAG contrast, and pieces for motion, print textures, canvas backgrounds, charts, live instruments, app components, page layouts, type and network views, engraved buildings and animals. Use for design or restyling requests, a color theme or palette, a dashboard, a chart, an animation, a texture or background, a UI component or page layout, an animal or building drawing; when a page looks generic or AI-made; or when the user names a piece or theme from this library or asks to see it.
 ---
 
 # Atelier
@@ -50,13 +50,15 @@ Why each step:
 | foundations | The token contract, themes, base styles, theme forge | `/atelier:foundations` | `${CLAUDE_PLUGIN_ROOT}/skills/foundations/` |
 | components | App parts: command palette, toasts, data table, log tail, diff, menus, forms | `/atelier:components` | `${CLAUDE_PLUGIN_ROOT}/skills/components/` |
 | dataviz | Small SVG charts: KPI tile, sparkline, bullet, horizon, heatmap, line, fan | `/atelier:dataviz` | `${CLAUDE_PLUGIN_ROOT}/skills/dataviz/` |
-| layouts | Whole pages: app shell, ops grid, long read, docs, settings, wall board, status page | `/atelier:layouts` | `${CLAUDE_PLUGIN_ROOT}/skills/layouts/` |
-| motion | Entrances, reorder and morph transitions, digit rolls, change fades, press feel | `/atelier:motion` | `${CLAUDE_PLUGIN_ROOT}/skills/motion/` |
-| type | Specimens, fitted headlines, editorial details, aligned numerals, footnotes | `/atelier:type` | `${CLAUDE_PLUGIN_ROOT}/skills/type/` |
-| fields | Canvas backgrounds and data fields: contour, flow, rain, dots, engraving | `/atelier:fields` | `${CLAUDE_PLUGIN_ROOT}/skills/fields/` |
+| layouts | Whole pages: app shell, ops grid, long read, docs, settings, wall board, status page, strip map | `/atelier:layouts` | `${CLAUDE_PLUGIN_ROOT}/skills/layouts/` |
+| motion | Entrances, reorder and morph transitions, digit rolls, change fades, press feel, following a path | `/atelier:motion` | `${CLAUDE_PLUGIN_ROOT}/skills/motion/` |
+| type | Specimens, fitted headlines, editorial details, aligned numerals, footnotes, middle truncation, cross-references, clauses | `/atelier:type` | `${CLAUDE_PLUGIN_ROOT}/skills/type/` |
+| fields | Canvas backgrounds and data fields: contour, flow, rain, dots, engraving, colour stripes, unit dots | `/atelier:fields` | `${CLAUDE_PLUGIN_ROOT}/skills/fields/` |
 | materials | Print and screen textures: grain, riso, halftone, dither, hatching, CRT | `/atelier:materials` | `${CLAUDE_PLUGIN_ROOT}/skills/materials/` |
 | instruments | Live state: split-flap, dials, seven-segment, strip chart, receipt log, annunciator | `/atelier:instruments` | `${CLAUDE_PLUGIN_ROOT}/skills/instruments/` |
 | networks | Linked data: neighbourhoods, paths, dependency trees, layer maps, matrices | `/atelier:networks` | `${CLAUDE_PLUGIN_ROOT}/skills/networks/` |
+| structures | Engraved buildings: crane progress bar, facade elevation, skyline that follows the sun | `/atelier:structures` | `${CLAUDE_PLUGIN_ROOT}/skills/structures/` |
+| creatures | Animals as engraved natural-history plates, live in WebGL2: snake, shark, T. rex, eagle, octopus and others | `/atelier:creatures` | `${CLAUDE_PLUGIN_ROOT}/skills/creatures/` |
 
 Each folder holds `SKILL.md` (the piece table and install steps) and `pieces/<piece>/` with `README.md` (snippet, knobs, accessibility), the files to copy and `demo.html`. If invoking the kit skill does nothing, read its `SKILL.md` from that folder. To find a piece by name, list `${CLAUDE_PLUGIN_ROOT}/skills/*/pieces/`.
 

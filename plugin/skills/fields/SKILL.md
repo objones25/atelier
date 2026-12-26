@@ -1,6 +1,6 @@
 ---
 name: fields
-description: Theme-aware backdrops and data fields as custom elements with no dependencies (contour maps from noise or a real grid, wind and current arrows, traffic rain, history-as-water cards, a dot matrix that spells words, banknote engraving). Use when a hero, status panel, stat tile, empty state, certificate, login panel or divider needs texture that carries meaning and text can sit on, or for a terrain, heatmap or vector-field picture. Not for charts that must be read precisely.
+description: Theme-aware backdrops and data fields as custom elements with no dependencies (contour maps from noise or a real grid, wind and current arrows, traffic rain, history-as-water cards, a dot matrix that spells words, banknote engraving, a long series as colour stripes, one dot per thing). Use when a hero, status panel, stat tile, empty state, certificate, login panel or divider needs texture that carries meaning and text can sit on, or for a terrain, heatmap or vector-field picture. Not for charts that must be read precisely.
 ---
 
 # atelier fields
@@ -15,6 +15,8 @@ Each field is a block element that paints a canvas behind its own children, so w
 | `<field-tide>` | history as ruled water with a threshold | `values` series | capacity tile, section divider |
 | `<field-dots>` | dot matrix that spells a `word` | `word` | release hero, stat sign, empty state |
 | `<field-engrave>` | banknote engraving (WebGL) | none | certificate, billing card, divider |
+| `<field-stripes>` | one band per period, tinted by value | `values`, `mid` | report cover, section head |
+| `<field-units>` | one dot per thing, crosses for a subset | `total`, `marked` | incident report, capacity count |
 
 Files per piece: `${CLAUDE_SKILL_DIR}/pieces/<name>/<name>.js`, plus `${CLAUDE_SKILL_DIR}/field-base.js` and `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/atelier.js` for all.
 
@@ -24,7 +26,7 @@ This kit's folder is `${CLAUDE_SKILL_DIR}/`. Piece READMEs write it as CLAUDE_SK
 
 1. Copy `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/atelier.js`, `${CLAUDE_SKILL_DIR}/field-base.js` and the pieces you use into the project's static folder.
 2. Load them as classic scripts in that order.
-3. Provide the tokens: include `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/tokens.css`, or define on your root the ones the fields read: `--bg --ink --ink-3 --line-strong --accent --bad --viz-seq-hi --font-display --font-mono --ease-out --dur-3`, mapped to the project's own variables.
+3. Provide the tokens: include `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/tokens.css`, or define on your root the ones the fields read: `--bg --surface --ink --ink-3 --line-strong --accent --bad --viz-1 --viz-2 --viz-seq-hi --space-1 --space-3 --font-display --font-mono --ease-out --dur-3`, mapped to the project's own variables.
 4. Wrap content in the element, give it padding and a height, and add `overflow: hidden` if it has rounded corners.
 
 In React or another framework, render the tag after the scripts have loaded. The element prepends its own canvas, so do not let the framework replace all of its children with `innerHTML`.

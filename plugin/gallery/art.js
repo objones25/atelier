@@ -1,5 +1,5 @@
 // The objects of the atlas, drawn procedurally on 2D canvases: ships, stations, comets, UFOs, asteroids, nebulae,
-// beings, satellites and lattices. Every painter draws around (0, 0) with the object's radius as 1. `light` is the
+// beings, satellites, lattices, helmets and settlements. Every painter draws around (0, 0) with the object's radius as 1. `light` is the
 // unit direction toward the black hole, in canvas axes, so each thing is lit from the centre of the chart.
 const TAU = Math.PI * 2;
 
@@ -219,6 +219,101 @@ function dyson(c, rnd) {
   for (let i = 0; i < 14; i++) { const [x, y, z] = ring((rnd() - .5) * 2.4, rnd() * TAU); if (z > 0) disc(c, x, y, .035, '#fff'); }
 }
 
+/* ---------- creatures: an empty helmet, for one that silhouettes.js has no shape for yet ---------- */
+function helmet(c, rnd, light) {
+  const hue = Math.floor(rnd() * 360), wide = .15 + rnd() * .09;
+  // the tether, trailing from the collar
+  c.strokeStyle = hsl(hue, 30, 70, .75); c.lineWidth = .045; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(-.45, .78); c.bezierCurveTo(-1.25, 1, -.8 - rnd() * .5, .15, -1.35, -.15 + rnd() * .5); c.stroke();
+  disc(c, 0, -.05, .86, radial(c, 0, 0, .95, [[0, 'rgba(14,24,42,.96)'], [1, 'rgba(34,56,92,.9)']]));
+  // the glass: a rim lit from the centre of the chart and two reflections
+  c.lineWidth = .05; c.strokeStyle = 'rgba(190,225,255,.5)'; c.beginPath(); c.arc(0, -.05, .86, 0, TAU); c.stroke();
+  const toward = Math.atan2(light[1], light[0]);
+  c.lineWidth = .09; c.strokeStyle = 'rgba(240,250,255,.85)'; c.beginPath(); c.arc(0, -.05, .8, toward - .6, toward + .6); c.stroke();
+  c.lineWidth = .06; c.strokeStyle = 'rgba(255,255,255,.4)'; c.beginPath(); c.arc(0, -.05, .66, -2.5, -1.75); c.stroke();
+  poly(c, [[-.68, .56], [.68, .56], [.56, .92], [-.56, .92]], metal(c, light, hue, 16), 'rgba(0,0,0,.55)');
+  for (let i = -2; i <= 2; i++) disc(c, i * .24, .74, .035, i === 0 ? hsl(hue, 90, 70) : 'rgba(0,0,0,.5)');
+}
+
+/* ---------- structures: a town on a rock of its own, each a different sort ---------- */
+const lamp = (rnd) => (rnd() > .82 ? '#9fe3ff' : '#ffd98a');
+function lights(c, rnd, x, top, w, foot, share = .5) {
+  for (let y = top + .08; y < foot - .08; y += .14) for (let k = x + .05; k < x + w - .08; k += .11) {
+    if (rnd() < share) { c.fillStyle = lamp(rnd); c.fillRect(k, y, .065, .075); }
+  }
+}
+function block(c, rnd, fill, x, top, w, foot, share) { c.fillStyle = fill; c.fillRect(x, top, w, foot - top); lights(c, rnd, x, top, w, foot, share); }
+// Each sort has a silhouette of its own, so they are told apart at the size the chart draws them.
+const SKYLINES = [
+  function towers(c, rnd, light, hue, ground) {
+    for (let x = -.9; x < .7;) {
+      const w = .24 + rnd() * .14, foot = ground(x + w / 2);
+      block(c, rnd, metal(c, light, hue, 18), x, foot - .45 - rnd() * .9 * (1 - Math.abs(x) * .5), w, foot);
+      x += w + .06;
+    }
+  },
+  function domes(c, rnd, light, hue, ground) {
+    c.strokeStyle = hsl(hue, 30, 70); c.lineWidth = .1;
+    c.beginPath(); c.moveTo(-.75, ground(-.75) - .12); c.lineTo(.75, ground(.75) - .12); c.stroke();
+    for (const [x, r] of [[-.62, .34], [.05, .6], [.72, .27]]) {
+      const foot = ground(x);
+      c.fillStyle = radial(c, x + light[0] * r * .5, foot - r * .6, r * 1.5, [[0, hsl(hue, 70, 90, .95)], [.5, hsl(hue, 60, 55, .9)], [1, hsl(hue, 50, 18, .95)]]);
+      c.beginPath(); c.arc(x, foot, r, Math.PI, TAU); c.fill();
+      c.strokeStyle = 'rgba(255,255,255,.45)'; c.lineWidth = .025;
+      for (const k of [.35, .7]) { c.beginPath(); c.ellipse(x, foot, r * k, r, 0, Math.PI, TAU); c.stroke(); }
+      for (let i = -2; i <= 2; i++) disc(c, x + i * r * .34, foot - .08, .035, lamp(rnd));
+    }
+  },
+  function village(c, rnd, light, hue, ground) {
+    const roof = [8, 22, 165, 350][Math.floor(rnd() * 4)];
+    for (const [x, w, h] of [[-.98, .42, .26], [-.5, .36, .38], [.22, .44, .3], [.7, .32, .22]]) {
+      const foot = ground(x + w / 2);
+      block(c, rnd, hsl(38, 30, 72), x, foot - h, w, foot, .4);
+      poly(c, [[x - .07, foot - h], [x + w / 2, foot - h - .3], [x + w + .07, foot - h]], hsl(roof, 62, 48));
+    }
+    const foot = ground(0);
+    block(c, rnd, hsl(38, 30, 80), -.1, foot - .82, .28, foot, .35);
+    poly(c, [[-.16, foot - .82], [.04, foot - 1.5], [.24, foot - .82]], hsl(roof, 62, 40));
+  },
+  function beacon(c, rnd, light, hue, ground) {
+    const foot = ground(0);
+    poly(c, [[-.26, foot], [-.12, -1.05], [.12, -1.05], [.26, foot]], '#f2eee4', 'rgba(0,0,0,.5)');
+    c.fillStyle = hsl(4, 70, 50);
+    for (const y of [-.82, -.42]) poly(c, [[-.14 - (y + 1.05) * .09, y], [.14 + (y + 1.05) * .09, y], [.16 + (y + 1.25) * .09, y + .2], [-.16 - (y + 1.25) * .09, y + .2]], hsl(4, 70, 50));
+    for (const way of [-1, 1]) poly(c, [[way * .14, -1.14], [way * 1.25, -1.42], [way * 1.25, -.86]], hsl(48, 100, 72, .3));
+    glow(c, 0, -1.14, .34, 48);
+    poly(c, [[-.18, -1.24], [0, -1.45], [.18, -1.24]], hsl(hue, 30, 35));
+    for (const x of [-.82, .58]) block(c, rnd, metal(c, light, hue, 14), x, ground(x + .15) - .3, .3, ground(x + .15), .7);
+  },
+  function bridge(c, rnd, light, hue, ground) {
+    const deck = -.36;
+    c.strokeStyle = hsl(30, 35, 68); c.lineWidth = .11;
+    for (const x of [-.68, 0, .68]) { c.beginPath(); c.moveTo(x - .34, ground(x - .34)); c.bezierCurveTo(x - .34, deck - .06, x + .34, deck - .06, x + .34, ground(x + .34)); c.stroke(); }
+    c.fillStyle = hsl(30, 35, 74); c.fillRect(-1.2, deck - .08, 2.4, .13);
+    for (let x = -1.05; x < .9; x += .42) {
+      const h = .2 + rnd() * .3;
+      block(c, rnd, metal(c, light, hue, 30), x, deck - .08 - h, .26, deck - .08, .8);
+      poly(c, [[x - .04, deck - .08 - h], [x + .13, deck - .28 - h], [x + .3, deck - .08 - h]], hsl(hue + 150, 50, 45));
+    }
+  },
+  function ziggurat(c, rnd, light, hue, ground) {
+    let top = ground(0);
+    for (const [half, h] of [[.98, .3], [.72, .3], [.47, .3], [.24, .3]]) {
+      poly(c, [[-half, top], [-half + .1, top - h], [half - .1, top - h], [half, top]], metal(c, light, 36, 45), 'rgba(0,0,0,.55)');
+      for (let x = -half + .2; x < half - .2; x += .19) { c.fillStyle = lamp(rnd); c.fillRect(x, top - h * .65, .07, .1); }
+      top -= h;
+    }
+    glow(c, 0, top - .12, .34, 188);
+  },
+];
+function settlement(c, rnd, light, _, variant = 0) {
+  const hue = 190 + rnd() * 90, ground = (x) => .22 + .2 * x * x; // the rock's upper face curves away
+  poly(c, [[-1.15, ground(-1.15)], ...[-.7, -.25, .25, .7].map((x) => [x, ground(x) - .03]), [1.15, ground(1.15)],
+    [.8, .62 + rnd() * .25], [.2 + rnd() * .2, .9 + rnd() * .25], [-.45, .76 + rnd() * .3], [-.9, .66]],
+    radial(c, light[0] * .6, light[1] * .6, 1.9, [[0, hsl(24, 14, 56)], [.5, hsl(250, 12, 24)], [1, hsl(250, 20, 8)]]), 'rgba(0,0,0,.5)');
+  SKYLINES[variant](c, rnd, light, hue, ground);
+}
+
 /* ---------- beings: these move, so they are drawn every frame ---------- */
 function jelly(c, t, seed) {
   const hue = 250 + (seed % 110), pulse = Math.sin(t * 1.7 + seed);
@@ -291,6 +386,8 @@ function tesseract(c, t, seed) { // the shadow of a turning four-cube
 export const SPRITES = {
   dart: { paint: dart, half: 1.3 }, freighter: { paint: freighter, half: 1.3 }, station: { paint: station, half: 1.15 }, cruiser: { paint: cruiser, half: 1.3 },
   comet: { paint: comet, half: 3 }, ufo: { paint: ufo, half: 1.25 }, asteroid: { paint: asteroid, half: 1.15 }, nebula: { paint: nebula, half: 1.45 },
+  helmet: { paint: helmet, half: 1.45 }, settlement: { paint: settlement, half: 1.3 },
   satellite: { paint: satellite, half: 1.35 }, probe: { paint: probe, half: 1.45 }, dyson: { paint: dyson, half: 1.1 },
 };
+export const TOWNS = SKYLINES.length;
 export const BEINGS = { jelly, watcher, tesseract }; // painted every frame: (context, seconds, seed)

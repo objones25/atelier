@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Crane progress · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="crane-progress.css">
+  <style>
+    body { padding: var(--space-6) var(--space-5) var(--space-8); }
+    main { max-width: 60rem; margin-inline: auto; }
+    h1 { font-size: var(--text-2xl); }
+    h2 { font-size: var(--text-l); margin-top: var(--space-8); }
+    .lede { max-width: 62ch; color: var(--ink-2); }
+    .sample { font-size: var(--text-s); color: var(--ink-2); max-width: 62ch; }
+    .control { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-block: var(--space-4); font-size: var(--text-s); }
+    .control button { min-height: 32px; cursor: pointer; font: var(--text-s) var(--font-body); color: var(--accent-ink); background: var(--accent); border: var(--border-w) solid var(--accent); border-radius: var(--radius-control); corner-shape: var(--corner-shape-control); padding: var(--space-2) var(--space-4); }
+    .control button.quiet { color: var(--ink); background: transparent; border-color: var(--line-strong); }
+    .control button:focus-visible, .control input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+    .control input { accent-color: var(--accent); width: min(16rem, 100%); min-height: 24px; }
+    .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(21rem, 100%), 1fr)); gap: var(--space-7) var(--space-6); align-items: end; }
+    .job { max-width: 42rem; }
+  </style>
+</head>
+<body>
+<main>
+<h1>Release 4.2 is going up</h1>
+<p class="lede">Each finished pipeline step is one floor. Point at a floor, or focus the drawing and use the arrow keys, to see which step it was. Sample pipeline.</p>
+<div class="job">
+  <crane-progress data-specimen id="build" value="9" max="14" label="Release 4.2">
+    <ol>
+      <li data-done="14:02">Check out the code</li><li data-done="14:03">Install dependencies</li><li data-done="14:04">Lint</li><li data-done="14:06">Type check</li>
+      <li data-done="14:09">Unit tests</li><li data-done="14:15">Integration tests</li><li data-done="14:19">Build images</li><li data-done="14:21">Scan images</li>
+      <li data-done="14:22">Push to registry</li><li>Migrate the database</li><li>Deploy to staging</li><li>Smoke tests</li><li>Deploy to production</li><li>Announce</li>
+    </ol>
+  </crane-progress>
+  <p class="control">
+    <button type="button" id="next">Finish next step</button>
+    <button type="button" class="quiet" id="all">Finish all</button>
+    <button type="button" class="quiet" id="reset">Start again</button>
+  </p>
+</div>
+
+<h2>Without named steps</h2>
+<p class="lede">Any value and maximum will do. Here an archive upload, 63% through, drawn as a block of twelve floors. Sample upload.</p>
+<div class="job">
+  <crane-progress value="63" max="100" floors="12" bays="3" seed="4" label="Uploading site-photos.zip"></crane-progress>
+  <p class="control"><label for="sent">Move the data</label><input id="sent" type="range" min="0" max="100" value="63"></p>
+</div>
+</main>
+<script src="../../../foundations/assets/atelier.js"></script>
+<script src="../../assets/facade.js"></script>
+<script src="crane-progress.js"></script>
+<script>
+  const build = document.getElementById('build');
+  document.getElementById('next').onclick = () => { build.value = Math.min(14, build.value + 1); };
+  document.getElementById('all').onclick = () => { build.value = 14; };
+  document.getElementById('reset').onclick = () => { build.value = 0; };
+  document.getElementById('sent').addEventListener('input', (e) => { e.target.closest('div').querySelector('crane-progress').value = e.target.value; });
+</script>
+</body>
+</html>

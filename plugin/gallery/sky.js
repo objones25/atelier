@@ -1,7 +1,11 @@
 // The space scene of the atlas, on one 2D canvas over a starfield: every piece is its own object, painted once into a
 // sprite (spheres and the black hole by a WebGL fragment shader, the rest by art.js) and animated by moving the sprite.
 // It is its own world, so nothing here reads the theme. thingFor() and hashName() have no DOM.
-import { SPRITES, BEINGS, seeded, glow } from './art.js';
+import { SPRITES, BEINGS, TOWNS, seeded, glow } from './art.js';
+import { SILHOUETTES } from './silhouettes.js';
+
+export const PORTRAIT_HALF = 1.9; // how far a creature's portrait reaches, in its object's radii
+export const LEAD = 'creature-trex'; // the creatures' hero, the one portrait drawn for the title screen
 
 export function hashName(name) {
   let h = 2166136261;
@@ -18,17 +22,18 @@ const SPECTRA = [['#dce6ff', '#4f74ff'], ['#e8f0ff', '#7ea6ff'], ['#ffffff', '#b
 const FAMILY = {
   foundations: ['blackhole'], layouts: Object.keys(PLANETS), components: ['dart', 'freighter', 'station', 'cruiser'], motion: ['comet', 'ufo'],
   dataviz: ['star'], networks: ['dyson'], fields: ['nebula'], materials: ['asteroid'], type: ['jelly', 'watcher', 'tesseract'], instruments: ['satellite', 'probe'],
+  creatures: ['helmet'], structures: ['settlement'],
 };
 
 // what stands at the middle of each kit, and the colour of the light around it
-const HEROES = { layouts: 'ringed', components: 'station', motion: 'ufo', dataviz: 'star', networks: 'dyson', fields: 'nebula', materials: 'asteroid', type: 'watcher', instruments: 'satellite' };
-const HUES = { layouts: 32, components: 205, motion: 150, dataviz: 20, networks: 46, fields: 290, materials: 24, type: 270, instruments: 222 };
+const HEROES = { layouts: 'ringed', components: 'station', motion: 'ufo', dataviz: 'star', networks: 'dyson', fields: 'nebula', materials: 'asteroid', type: 'watcher', instruments: 'satellite', creatures: 'helmet', structures: 'settlement' };
+const HUES = { layouts: 32, components: 205, motion: 150, dataviz: 20, networks: 46, fields: 290, materials: 24, type: 270, instruments: 222, creatures: 100, structures: 240 };
 // What one piece looks like, from its name and kit alone, so it stays the same as the library grows. `index` is its
 // place among its kit's names, which spreads a kit evenly over its variants.
 export function thingFor(id, kit, index, hero = false) {
   const h = hashName(id), family = FAMILY[kit] ?? FAMILY.layouts;
   const kind = (hero && HEROES[kit]) || family[index % family.length];
-  const thing = { kind, seed: h % 9973, family: kit };
+  const thing = { kind, seed: h % 9973, family: kit, ...(kind === 'settlement' && { variant: index % TOWNS }) };
   if (PLANETS[kind]) return { ...thing, sphere: PLANETS[kind] };
   if (kind === 'star') {
     const [a, b] = SPECTRA[h % SPECTRA.length];
@@ -198,6 +203,18 @@ function shaderPainter() {
   };
 }
 
+const SMALLEST_PX = 112;
+// A picture and its halvings. Shrinking hatching in one step aliases into stripes; halving averages it into tone.
+function halvings(picture) {
+  const levels = [picture];
+  while (levels.at(-1).width >= SMALLEST_PX * 2) {
+    const from = levels.at(-1), half = sheet(from.width / 2);
+    half.getContext('2d').drawImage(from, 0, 0, half.width, half.height);
+    levels.push(half);
+  }
+  return levels;
+}
+
 const halfOf = (t) => (t.kind === 'blackhole' ? HOLE_HALF : t.kind === 'ringed' ? RING_HALF : t.kind === 'star' ? STAR_HALF : PLANET_HALF);
 
 // Without WebGL: spheres from radial gradients, and the black hole from ellipses.
@@ -220,9 +237,17 @@ function flatHole(c) {
 export function makeSky(starCanvas, canvas) {
   const ctx = canvas.getContext('2d'), shader = shaderPainter();
   const sprites = new Map(), holeSheet = sheet(HOLE_PX);
+  const stills = new Map(); // creature id -> its portrait (portraits.js), shown in place of its silhouette
+  const shapes = new Map(Object.entries(SILHOUETTES).map(([id, src]) => [id, Object.assign(new Image(), { src })]));
   let dpr = 1, holeAt = '';
 
   function sprite(t) {
+    if (t.kind === 'helmet') {
+      const id = t.key.replace('portrait:', ''), px = PORTRAIT_HALF * 2 * t.r * dpr;
+      // the smallest halving that is not stretched to fill its place
+      const still = stills.get(id)?.findLast((level) => level.width >= px * .8) ?? stills.get(id)?.[0] ?? shapes.get(id);
+      if (still) return { el: still, half: PORTRAIT_HALF };
+    }
     let s = sprites.get(t.key);
     if (s) return s;
     const art = SPRITES[t.kind], half = art ? art.half : halfOf(t);
@@ -233,7 +258,7 @@ export function makeSky(starCanvas, canvas) {
       c.translate(px / 2, px / 2);
       c.scale(px / 2 / half, px / 2 / half);
       c.lineWidth = .02;
-      art.paint(c, seeded(t.seed), [flat[0] / length, flat[1] / length], (t.seed * 47) % 360);
+      art.paint(c, seeded(t.seed), [flat[0] / length, flat[1] / length], (t.seed * 47) % 360, t.variant);
     } else if (shader) {
       const [kind, a, b, air] = t.sphere;
       c.drawImage(shader({ kind, half, size: px, seed: (t.seed % 997) / 37, a: rgb(a), b: rgb(b), air: rgb(air), light: t.light }), 0, 0);
@@ -287,6 +312,11 @@ export function makeSky(starCanvas, canvas) {
       const pair = [() => stamp(s, x + dx, y + dy, size * .66), () => stamp(s, x - dx, y - dy, size * .42)];
       return (dy > 0 ? pair.reverse() : pair).forEach((draw) => draw());
     }
+    // the lead stands in a light of its own, like the other kits' heroes
+    if (kind === 'helmet' && t.hero) glow(ctx, x, y, r * 2.2, 190, .34);
+    // a helmet tumbles slowly as it drifts; a settlement turns only enough to show it floats
+    if (kind === 'helmet') return stamp(s, x + Math.sin(time * .37 + phase) * r * .12, y + Math.sin(time * .53 + phase) * r * .14, r, Math.sin(time * .29 + phase) * .28);
+    if (kind === 'settlement') return stamp(s, x, y + Math.sin(time * .4 + phase) * r * .05, r, Math.sin(time * .18 + phase) * .07);
     if (s.half === PLANET_HALF || s.half === RING_HALF) return stamp(s, x, y, r);
     // ships, stations and satellites ride slowly, each at its own heading
     const tilt = kind === 'station' || kind === 'satellite' || kind === 'probe' ? .35 : .28;
@@ -317,17 +347,21 @@ export function makeSky(starCanvas, canvas) {
     },
     // One object by itself in the middle of a canvas, lit from the upper left.
     portrait(target, look, id, time) {
-      const c = target.getContext('2d'), half = halfOf(look), reach = SPRITES[look.kind]?.half ?? (BEINGS[look.kind] ? 1.5 : half);
+      const c = target.getContext('2d'), half = halfOf(look), reach = look.kind === 'helmet' ? PORTRAIT_HALF : SPRITES[look.kind]?.half ?? (BEINGS[look.kind] ? 1.5 : half);
       c.clearRect(0, 0, target.width, target.height);
       const r = Math.min(target.width, target.height) / 2 / (look.binary ? 2.2 : Math.min(reach, 2.6));
       // the black hole is wider than tall, so it fills the width
       thing({ ...look, key: `portrait:${id}`, light: [-.6, .5, .6], x: target.width / 2, y: target.height / 2, r: look.kind === 'blackhole' ? target.width / 8.2 : r }, time, c);
     },
+    still(id, picture) { stills.set(id, halvings(picture)); },
+    clearStills() { stills.clear(); },
+    ready: Promise.all([...shapes.values()].map((image) => image.decode())),
     // Positions changed, so the light on each thing did too.
     forget() { sprites.clear(); },
     draw({ width, height, time, strings, things, halos, centre, pan }) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, width, height);
+      ctx.imageSmoothingQuality = 'high'; // hatching shimmers into stripes when it is shrunk carelessly
       ctx.lineWidth = 1;
       // the far stars barely move, the near dust moves more: depth
       starCanvas.style.transform = `scale(1.08) translate(${Math.max(-30, Math.min(30, -pan.x * .02))}px,${Math.max(-20, Math.min(20, -pan.y * .02))}px)`;

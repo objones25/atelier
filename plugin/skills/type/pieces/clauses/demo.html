@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Clauses · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="clauses.css">
+  <style>
+    main { max-width: 40rem; margin: 0 auto; padding: var(--space-6) var(--space-4) var(--space-8); }
+    h1 { font-size: var(--text-2xl); }
+    h2 { font-size: var(--text-xl); margin-top: var(--space-6); }
+    .terms > li { margin-top: var(--space-5); }
+    .policy { margin-top: var(--space-8); background: var(--surface); border: var(--frame); border-radius: var(--radius-surface); corner-shape: var(--corner-shape-surface); padding: var(--space-4) var(--space-5); font-size: var(--text-s); }
+    .policy h2 { margin-top: 0; }
+  </style>
+</head>
+<body><main>
+<h1>Clauses</h1>
+<p>Each clause has a number people can cite and a link that keeps working when the text around it changes. The number is the link; point at a clause for a button that copies it. Both documents are invented samples.</p>
+
+<section data-specimen>
+<h2>Hosting terms</h2>
+<ol class="clauses terms" start="3">
+  <li id="service">
+    <h3>The service</h3>
+    <ol>
+      <li id="availability">We aim for the service to be available 99.9% of each calendar month.</li>
+      <li id="exclusions">The figure in the clause above does not count:
+        <ol>
+          <li id="maintenance">maintenance announced at least five days ahead;</li>
+          <li id="third-party">failures of a network we do not run, including:
+            <ol>
+              <li id="third-party-dns">a public name server;</li>
+              <li id="third-party-transit">a transit provider.</li>
+            </ol>
+          </li>
+        </ol>
+      </li>
+    </ol>
+  </li>
+  <li id="payment">
+    <h3>Payment</h3>
+    <ol>
+      <li id="invoices">Invoices are issued on the first working day of the month and are due in 30 days.</li>
+      <li id="late">We may suspend an account that is 45 days overdue, after one written warning.</li>
+    </ol>
+  </li>
+</ol>
+</section>
+
+<section class="policy">
+<h2>Data retention</h2>
+<ol class="clauses">
+  <li id="ret-logs">Access logs are kept for 30 days and then deleted.</li>
+  <li id="ret-account">After an account is closed:
+    <ol>
+      <li id="ret-account-files">uploaded files are deleted within 7 days;</li>
+      <li id="ret-account-billing">billing records are kept for as long as tax law requires.</li>
+    </ol>
+  </li>
+  <li id="ret-backup">Backups roll off after 35 days.</li>
+</ol>
+</section>
+</main>
+<script src="clauses.js"></script>
+<script>clauses();</script>
+</body></html>

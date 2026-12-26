@@ -31,6 +31,8 @@ Without Claude Code, copy `tokens.css`, a theme from `plugin/skills/foundations/
 | materials | Print and screen textures |
 | instruments | Split-flap, dials, strip chart, annunciator |
 | networks | Neighbourhoods, paths, dependency trees, matrices |
+| structures | Engraved buildings: crane progress bar, facade elevation, city skyline |
+| creatures | Animated animals drawn as engraved plates |
 
 ## Themes
 

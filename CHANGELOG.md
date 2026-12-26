@@ -1,0 +1,28 @@
+# Changelog
+
+## 1.1.0, 2026-12-26
+
+185 pieces in 12 kits (1.0.0 had 165 in 10).
+
+### New kits
+
+- `creatures`: 15 animals drawn live in WebGL2 as engraved plates: bat (flying fox), beaver, chameleon, dragon, bald eagle, grizzly, hummingbird, octopus, orca, rabbit, rattlesnake, shark, stegosaurus, T. rex and green sea turtle. Each has an idle loop, one behaviour on hover or focus, a `describe()` text twin and a chosen still for reduced motion. A `helmet` attribute puts a glass helmet fitted to the animal's skull on any of them.
+- `structures`: `city-skyline` (light, shadows and lit windows follow a date, hour and latitude), `crane-progress` (a crane sets one floor per step) and `elevation-plate` (a building's front elevation with a lettered key and scale bar), on a shared facade grammar.
+
+### New pieces
+
+- fields: `field-stripes` (one band per period, tinted by distance from a neutral value) and `field-units` (one dot per thing, with a marked subset).
+- type: `clauses` (numbered, nested, linkable clauses), `mid-truncate` (shortens ids, hashes and paths in the middle) and `xref` (numbers figures, tables and sections and writes references from their targets).
+- layouts: `strip-map` (a route or roadmap as ribbons drawn to scale, after Ogilby's road books).
+- motion: `route-follow` (places or moves an element along an SVG path, turned to the direction of travel).
+
+### Changed
+
+- `field-rain` gives text inside it a backing, and the `field-tide` demo drops its mask so the 80% line stays visible.
+- Dashboard and atlas show the two new kits. In the atlas, the creatures cluster is led by an engraved T. rex in its helmet, and each animal's portrait is drawn when the cluster is zoomed into or hovered, then kept per theme.
+- Atlas fleet ring and dealt cards zoom to the creature so captions and buttons are not cut; the hover card shows the drawing alone; structures towns come in six skylines.
+
+### Development
+
+- `scripts/creature-stills.mjs` draws stills, face crops and frame strips of creatures; `npm run goldens` compares them with reference images in `scripts/creature-goldens/`.
+- Rules for 3D models (`.claude/rules/models.md`), standards from review in `pieces.md`, and evidence requirements in `testing.md`.

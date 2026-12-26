@@ -1,7 +1,7 @@
 {
   "name": "atelier",
-  "version": "1.0.0",
-  "description": "Design library for HTML, CSS and JS: themes on one token contract, motion, print materials, charts, instruments, components, layouts, type and network views.",
+  "version": "1.1.0",
+  "description": "Design library for HTML, CSS and JS: themes on one token contract, motion, print materials, charts, instruments, components, layouts, type, network views, buildings and animals.",
   "author": { "name": "objones25" },
   "homepage": "https://objones25.github.io/atelier/",
   "repository": "https://github.com/objones25/atelier",

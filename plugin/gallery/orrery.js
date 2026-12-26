@@ -2,11 +2,18 @@
 // around it, the kit that reads the most tokens nearest; each piece is one object of that system, larger the more pieces
 // depend on it. Every object and arc is data from atlas.json, and places are computed, never random. sky.js paints the
 // objects; this file lays them out and handles the view, the names and the pointer. The layout functions have no DOM.
-import { makeSky, thingFor, hashName } from './sky.js';
+import { makeSky, thingFor, hashName, LEAD } from './sky.js';
 
 const HOLE = 'foundations';
 const GOLDEN = 2.399963;
 const HERO = 50, HOLE_SIZE = 72, SIZE_MIN = 15, SIZE_MAX = 22; // model units, about screen pixels at 1440 wide
+const BULK = { creatures: 1.35 }; // a whole animal needs more room than a moon to be told apart
+const ROOM = 1.5, LEAD_ROOM = 1.8; // a portrait reaches past the body it stands for, so animals are packed looser
+const BULK_HERO = 3.2, BULK_VARY = .1; // an animal's hero against the median of the others, and how much those differ
+const PORTRAIT_REACH = 1.2; // how far from its middle a portrait answers to the pointer, in radii
+const PORTRAIT_DEPTH = .9; // and how far above and below it keeps names off: most animals are wider than tall
+const NEIGHBOURS = 3; // pointing at a piece names this many beside it
+const CLOSE = .3; // a kit reaching this far across the screen's shorter side is being looked at
 const SPREAD = 1.2; // the chart is wider than the screen's shape, to reach its edges
 const PACK_MAX = 600; // passes to separate the pieces of one kit
 const GAP = 8, LABEL = 34, RELAX = 700, DEPTH = .17; // nearer kits, lower on the screen, are drawn a little larger
@@ -42,8 +49,14 @@ const COMPOSE = {
   crescent: (i, n, u, v) => { const t = n < 2 ? .5 : i / (n - 1), a = -.35 + t * Math.PI * 1.55, r = inner + 20 + (i % 2) * 48 + v * 10; return [r * Math.cos(a) * 1.25, r * Math.sin(a) * .9, a + Math.PI / 2]; },
   cloud: (i, n, u, v) => { const a = i * GOLDEN + u, r = inner + v * (30 + n * 5); return [r * Math.cos(a) * 1.2, r * Math.sin(a) * .85, a]; },
   filament: (i, n, u, v) => { const t = n < 2 ? .5 : i / (n - 1) - .5, x = t * (110 + n * 30); return [x, Math.sin(t * 5.5) * 62 + (t < 0 ? -1 : 1) * 38 + (v - .5) * 26, u]; },
+  orbits: (i, n, u, v) => { // two tilted orbits, evenly shared, the outer one turned half a step
+    const lane = i % 2, a = (Math.floor(i / 2) + lane / 2) / Math.ceil(n / 2) * Math.PI * 2 + (u - .5) * .2, r = inner + 12 + lane * 52 + (v - .5) * 8;
+    const x = r * Math.cos(a) * 1.3, y = r * Math.sin(a) * .72;
+    return [x * .95 - y * .3, y * .95 + x * .3, a];
+  },
+  horizon: (i) => { const side = i % 2 ? 1 : -1, t = Math.floor(i / 2); return [side * (inner + 8 + t * 50), 14 + t * 16, 0]; }, // neighbours along a skyline
 };
-const COMPOSED = { layouts: 'spiral', components: 'flocks', motion: 'arms', dataviz: 'arms', networks: 'cloud', fields: 'filament', materials: 'belt', type: 'cloud', instruments: 'crescent' };
+const COMPOSED = { layouts: 'spiral', components: 'flocks', motion: 'arms', dataviz: 'arms', networks: 'cloud', fields: 'filament', materials: 'belt', type: 'cloud', instruments: 'crescent', creatures: 'orbits', structures: 'horizon' };
 
 // Nudge pieces apart until none overlaps another or the hero, which stays put.
 function pack(members) {
@@ -51,7 +64,7 @@ function pack(members) {
     let moved = false;
     for (let i = 0; i < members.length; i++) for (let j = i + 1; j < members.length; j++) {
       const a = members[i], b = members[j], dx = b.dx - a.dx, dy = b.dy - a.dy, d = Math.hypot(dx, dy) || 1;
-      const short = a.size + b.size + 4 - d;
+      const short = (a.room ?? a.size) + (b.room ?? b.size) + 4 - d;
       if (short <= 0) continue;
       moved = true;
       const share = i === 0 ? 0 : .5, push = short + .5;
@@ -93,8 +106,8 @@ export function layout(nodes, links, aspect = 1.6) {
   const sx = Math.sqrt(aspect) * (aspect > 1 ? SPREAD : 1 / SPREAD / SPREAD), sy = 1 / sx;
   const kits = orbitOrder(nodes).map((area) => {
     const kit = area, hole = area === HOLE;
-    // the hero is the piece most others depend on; the rest sit by subject
-    const mine = nodes.filter((n) => n.area === area).sort((a, b) => needed(b.id) - needed(a.id) || byName(a.id, b.id));
+    // the hero is the piece most others depend on (the creatures have a chosen lead); the rest sit by subject
+    const mine = nodes.filter((n) => n.area === area).sort((a, b) => (b.id === LEAD) - (a.id === LEAD) || needed(b.id) - needed(a.id) || byName(a.id, b.id));
     const rest = mine.slice(1).sort((a, b) => byName(a.topic, b.topic) || byName(a.id, b.id));
     const names = mine.map((n) => n.id).sort(byName);
     const compose = COMPOSE[COMPOSED[kit] ?? 'spiral'];
@@ -103,10 +116,16 @@ export function layout(nodes, links, aspect = 1.6) {
       const [dx, dy, heading] = m ? compose(m - 1, rest.length, u, v) : [0, 0, -.25];
       return {
         id: n.id, area, hero: m === 0, dx, dy, heading,
-        size: m === 0 ? (hole ? HOLE_SIZE : HERO) : Math.min(SIZE_MAX, SIZE_MIN + 2.5 * Math.sqrt(needed(n.id))),
+        size: m === 0 ? (hole ? HOLE_SIZE : HERO) : Math.min(SIZE_MAX, SIZE_MIN + 2.5 * Math.sqrt(needed(n.id))) * (BULK[kit] ?? 1),
         look: thingFor(n.id, kit, names.indexOf(n.id), m === 0),
       };
     });
+    if (BULK[kit]) { // animals are told apart by their shape, so they are of a size, whatever depends on them
+      for (const m of members) m.size = SIZE_MIN * BULK[kit] * (1 - BULK_VARY + 2 * BULK_VARY * (hashName(`${m.id}/size`) % 101) / 100);
+      const others = members.slice(1).map((m) => m.size).sort((a, b) => a - b);
+      members[0].size = BULK_HERO * (others[others.length >> 1] ?? SIZE_MIN * BULK[kit]);
+      for (const m of members) m.room = m.size * (m.hero ? LEAD_ROOM : ROOM);
+    }
     pack(members);
     const extent = Math.max(hole ? HOLE_SIZE * 3.3 : HERO * 1.3, ...members.map((t) => Math.hypot(t.dx, t.dy) + t.size));
     return { area, mine, members, extent };
@@ -189,6 +208,12 @@ export function placeLabels(items, width, height, obstacles = []) {
   });
 }
 
+// The `n` of `ids` closest to one of them; `at` gives each its place.
+export function nearest(id, ids, at, n) {
+  const here = at.get(id), far = (o) => Math.hypot(at.get(o).x - here.x, at.get(o).y - here.y);
+  return ids.filter((o) => o !== id).sort((a, b) => far(a) - far(b)).slice(0, n);
+}
+
 /* ---------- the view ---------- */
 
 export const kitName = (area) => area;
@@ -202,8 +227,9 @@ const svgPart = (parent, tag, cls) => {
 const setAll = (el, attrs) => { for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v); };
 
 /* pick(id) gets a kit's area or a piece's id; href(id) is its address; say(text) speaks the keyboard's place;
-   peek(id, place) asks for a preview beside something at a place in the window, and peek(null) takes it away. */
-export function makeOrrery(stage, nodes, links, { pick, href, say, peek, obstacles }) {
+   peek(id, place) asks for a preview beside something at a place in the window, and peek(null) takes it away.
+   near(area) says a kit is being looked at: flown or zoomed to, or pointed at. */
+export function makeOrrery(stage, nodes, links, { pick, href, say, peek, obstacles, near: lookingAt }) {
   const svg = stage.querySelector('.atlas__lines'), board = stage.querySelector('.atlas__labels'), surface = stage.querySelector('.atlas__bodies');
   const sky = makeSky(stage.querySelector('.atlas__stars'), surface);
   const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -228,6 +254,7 @@ export function makeOrrery(stage, nodes, links, { pick, href, say, peek, obstacl
     return true;
   }
   arrange(1.6);
+  const ready = sky.ready.then(() => wake()); // silhouettes decode after the first frame, which may be the only one
 
   const kitOf = (id) => (body.has(id) ? id : system.things.get(id)?.area);
   const place = (id) => body.get(id) ?? system.things.get(id);
@@ -276,7 +303,10 @@ export function makeOrrery(stage, nodes, links, { pick, href, say, peek, obstacl
     const want = new Set([cursor, over, chosen].filter(Boolean));
     system.bodies.forEach((b) => want.add(b.area));
     const near = over && !body.has(over) ? over : cursor && !body.has(cursor) ? cursor : null;
-    if (near) linked(near).forEach((l) => { want.add(l.src); want.add(l.dst); });
+    if (near) {
+      linked(near).forEach((l) => { want.add(l.src); want.add(l.dst); });
+      nearest(near, body.get(kitOf(near)).pieces, system.things, NEIGHBOURS).forEach((id) => want.add(id));
+    }
     if (chosen) body.get(kitOf(chosen)).pieces.map((id) => system.things.get(id)).sort((a, b) => b.size - a.size).slice(0, NAMED_MAX).forEach((t) => want.add(t.id));
     if (lit && lit.size <= NAMED_MAX) lit.forEach((id) => want.add(id));
     const list = [];
@@ -287,7 +317,7 @@ export function makeOrrery(stage, nodes, links, { pick, href, say, peek, obstacl
       if (b) list.push({ t, ...p, r: 0, w: t.w, h: t.h, always: true, sides: ['centre', 'below', 'above'] });
       else list.push({ t, ...p, r: radius(sizeOf(id)), w: t.w, h: t.h });
     }
-    const solid = [...system.things.values()].map((o) => { const p = screen(o), r = radius(o.size) * (o.look.kind === 'blackhole' ? 1.4 : 1); return { x: p.x - r, y: p.y - r, w: 2 * r, h: 2 * r }; });
+    const solid = [...system.things.values()].map((o) => { const p = screen(o), r = radius(o.size) * (o.look.kind === 'blackhole' ? 1.4 : o.look.kind === 'helmet' ? PORTRAIT_REACH : 1), deep = o.look.kind === 'helmet' ? r * PORTRAIT_DEPTH / PORTRAIT_REACH : r; return { x: p.x - r, y: p.y - deep, w: 2 * r, h: 2 * deep }; });
     const boxes = placeLabels(list, W, H, [...solidBars, ...solid]);
     const on = new Set();
     list.forEach((item, i) => {
@@ -326,6 +356,16 @@ export function makeOrrery(stage, nodes, links, { pick, href, say, peek, obstacl
     writeNames();
   }
 
+  // which kits are being looked at, told once the view has arrived
+  function notice() {
+    if (aim) return;
+    const spot = over ?? cursor, reach = CLOSE * Math.min(W, H);
+    for (const b of system.bodies) {
+      const p = screen(b), close = b.extent * view.k > reach && p.x > 0 && p.y > 0 && p.x < W && p.y < H;
+      if (b.area !== HOLE && (close || (spot && kitOf(spot) === b.area))) lookingAt(b.area);
+    }
+  }
+
   const resting = (now) => still.matches || paused || !visible || document.hidden || now - touched >= REST_MS;
   function frame(now) {
     raf = 0;
@@ -339,7 +379,7 @@ export function makeOrrery(stage, nodes, links, { pick, href, say, peek, obstacl
         if (Math.abs(Math.log(aim.k / view.k)) + Math.hypot(aim.x - view.x, aim.y - view.y) * view.k / 500 < .004) { view = aim; aim = null; }
       }
       if (ambient) clock += ms / 1000;
-      if (!paused) draw();
+      if (!paused) { draw(); notice(); }
     }
     if (aim || dirty || !resting(now)) raf = requestAnimationFrame(frame);
   }
@@ -377,7 +417,7 @@ export function makeOrrery(stage, nodes, links, { pick, href, say, peek, obstacl
   const under = (x, y) => {
     let best = null, reach = 8;
     for (const o of system.things.values()) {
-      const q = screen(o), d = Math.hypot(q.x - x, q.y - y) - radius(o.size) * (o.look.kind === 'blackhole' ? 1.6 : 1);
+      const q = screen(o), d = Math.hypot(q.x - x, q.y - y) - radius(o.size) * (o.look.kind === 'blackhole' ? 1.6 : o.look.kind === 'helmet' ? PORTRAIT_REACH : 1);
       if (d < reach) { best = o.id; reach = d; }
     }
     // between a kit's pieces, the pointer is on the kit
@@ -446,11 +486,15 @@ export function makeOrrery(stage, nodes, links, { pick, href, say, peek, obstacl
   }
 
   return {
+    ready,
     zoom,
     settle,
     step,
     mark,
     open() { if (cursor) pick(cursor); },
+    // A creature's portrait has been drawn: show it in place of its silhouette. clearStills() goes back to those.
+    still(id, picture) { sky.still(id, picture); wake(); },
+    clearStills() { sky.clearStills(); wake(); },
     // Paint one piece's object by itself, for the fleet review.
     portrait(canvas, id, time = 0) { sky.portrait(canvas, system.things.get(id).look, id, time); },
     // The kit or piece in view, or null for everything. A piece is flown to.

@@ -2,23 +2,25 @@
 // object by a line; for a kit, its actions on an arc around it. `source(frame, id, specimen)` points an iframe at a
 // piece's demo. fitRect has no DOM.
 const CARD_FRAMES = 3; // live previews held at once, shown or cached
-const SHOW_MS = 90, HIDE_MS = 260, ARC_HIDE_MS = 600, SETTLE_MS = 350;
+export const SETTLE_MS = 350;
+const SHOW_MS = 90, HIDE_MS = 260, ARC_HIDE_MS = 600;
 const VIEW_W = 960, VIEW_H = 600, HEIGHT_MAX = 2400, ZOOM_MAX = 2.6; // the demo's page, in its own pixels
 const BEZELS = { 'components': 'porthole', 'dataviz': 'eyepiece' };
 
 // Fit a part of the demo's page, whole, into a frame: the scale and the shift that centre it. It is never cut off, and
 // a small part is enlarged no more than ZOOM_MAX times over the whole page's scale.
-export function fitRect(part, frame) {
-  const k = Math.min(frame.width / part.width, frame.height / part.height, ZOOM_MAX * frame.width / VIEW_W);
+export function fitRect(part, frame, page_w = VIEW_W) {
+  const k = Math.min(frame.width / part.width, frame.height / part.height, ZOOM_MAX * frame.width / page_w);
   return { k, x: (frame.width - part.width * k) / 2 - part.x * k, y: (frame.height - part.height * k) / 2 - part.y * k };
 }
 
 // The part worth showing: what the demo marks with data-preview-focus, else its first heading and what follows it, as
 // much as fits the shape of the frame.
-function focusOf(doc) {
+export function focusOf(doc) {
   const box = (el) => el.getBoundingClientRect();
   const join = (a, b) => ({ left: Math.min(a.left, b.left), top: Math.min(a.top, b.top), right: Math.max(a.right, b.right), bottom: Math.max(a.bottom, b.bottom) });
-  const marked = doc.querySelector('[data-preview-focus]');
+  // a creature is the point of its demo, and is too tall to be gathered up with the headline
+  const marked = doc.querySelector('[data-preview-focus], .creature__stage');
   if (marked) return box(marked);
   const heading = doc.querySelector('h1, h2');
   let start = heading ?? doc.body.firstElementChild;
@@ -42,18 +44,26 @@ function focusOf(doc) {
   return out ?? box(doc.body);
 }
 
-function frameDemo(view) {
-  const frame = view.firstElementChild, doc = frame.contentDocument;
+/* Zooms a demo's `frame`, a page `page_w` wide and `page_h` high, so that its focus sits whole in `view`. A creature
+   shows as its drawing alone, or with `bar` as the whole element: caption and buttons shrunk to a card are unreadable. */
+export function frameDemo(view, { frame = view.firstElementChild, page_w = VIEW_W, page_h = VIEW_H, bar = false } = {}) {
+  const doc = frame.contentDocument;
   if (!doc?.body) return;
-  const found = focusOf(doc), top = Math.max(0, found.top - 12), left = Math.max(0, found.left - 12);
-  const part = { x: left, y: top, width: Math.min(VIEW_W, found.right + 12) - left, height: Math.min(HEIGHT_MAX, found.bottom + 12) - top };
+  let found = focusOf(doc);
+  const stage = doc.querySelector('.creature__stage');
+  if (stage && !doc.querySelector('[data-preview-focus]')) {
+    if (bar) found = stage.parentElement.getBoundingClientRect();
+    else stage.parentElement.querySelector('.creature__bar').style.visibility = 'hidden';
+  }
+  const top = Math.max(0, found.top - 12), left = Math.max(0, found.left - 12);
+  const part = { x: left, y: top, width: Math.min(page_w, found.right + 12) - left, height: Math.min(HEIGHT_MAX, found.bottom + 12) - top };
   if (part.width < 40 || part.height < 20) return; // nothing measurable: the page as it is
-  const tall = Math.max(VIEW_H, Math.ceil(part.y + part.height));
-  const { k, x, y } = fitRect(part, { width: view.clientWidth, height: view.clientHeight });
+  const tall = Math.max(page_h, Math.ceil(part.y + part.height));
+  const { k, x, y } = fitRect(part, { width: view.clientWidth, height: view.clientHeight }, page_w);
   frame.style.height = `${tall}px`;
   frame.style.transform = `translate(${x}px,${y}px) scale(${k})`;
   // only the part in question shows, on the demo's own ground, so nothing sits half in the frame
-  frame.style.clipPath = `inset(${part.y}px ${VIEW_W - part.x - part.width}px ${tall - part.y - part.height}px ${part.x}px)`;
+  frame.style.clipPath = `inset(${part.y}px ${page_w - part.x - part.width}px ${tall - part.y - part.height}px ${part.x}px)`;
   view.style.background = getComputedStyle(doc.body).backgroundColor;
 }
 

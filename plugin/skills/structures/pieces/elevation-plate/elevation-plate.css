@@ -1,0 +1,44 @@
+elevation-plate { display: block; min-width: 0; color: var(--ink); }
+.elevation-plate__figure { margin: 0; min-width: 0; }
+.elevation-plate__sheet { display: block; width: 100%; overflow: visible; }
+.elevation-plate__line { fill: none; stroke: var(--elevation-plate-ink, var(--ink)); stroke-linejoin: miter; stroke-dasharray: 1 1; }
+.elevation-plate__line--closed { fill: var(--elevation-plate-paper, var(--surface)); }
+.elevation-plate__line--ground { stroke-width: 2.5px; }
+.elevation-plate__line--profile { stroke-width: 1.75px; }
+.elevation-plate__line--opening { stroke-width: 1px; }
+.elevation-plate__line--detail { stroke-width: 0.6px; }
+.elevation-plate__line[data-part][data-active] { stroke: var(--elevation-plate-accent, var(--accent)); stroke-width: 2px; }
+.elevation-plate__envelope { fill: none; stroke: var(--line-strong); stroke-width: 1px; stroke-dasharray: 6 5; }
+.elevation-plate__unbuilt { fill: var(--ink-2); font: var(--text-l) var(--font-display); }
+.elevation-plate__lead path { fill: none; stroke: var(--line-strong); stroke-width: 0.6px; }
+.elevation-plate__lead text { fill: var(--ink-2); font: var(--text-xs) var(--font-mono); }
+.elevation-plate__lead[data-active] path { stroke: var(--elevation-plate-accent, var(--accent)); stroke-width: 1.5px; }
+.elevation-plate__lead[data-active] text { fill: var(--ink); font-weight: 700; }
+
+.elevation-plate__caption { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--space-2) var(--space-4); margin-top: var(--space-2); }
+.elevation-plate__name { font: var(--weight-display) var(--text-l) / var(--leading-tight) var(--font-display); }
+.elevation-plate__scale { box-sizing: border-box; border: var(--border-w) solid var(--ink); border-top: 0; font: var(--text-xs) / 1.4 var(--font-mono); text-align: center; white-space: nowrap; color: var(--ink-2); }
+.elevation-plate__scale[hidden] { display: none; }
+.elevation-plate__key { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr)); gap: 0 var(--space-3); }
+.elevation-plate__key button { display: flex; gap: var(--space-2); width: 100%; min-height: 28px; align-items: center; background: none; border: 0; border-bottom: var(--border-w) solid var(--line); padding: var(--space-1) 0; color: var(--ink-2); font: var(--text-s) var(--font-body); text-align: left; cursor: pointer; }
+.elevation-plate__key button b { font-family: var(--font-mono); font-weight: 500; color: var(--ink); }
+.elevation-plate__key button[data-active] { color: var(--ink); border-bottom: 2px solid var(--elevation-plate-accent, var(--accent)); }
+.elevation-plate__key button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* drawn once, in the order a draughtsman works; the durations are 0 in a theme with no motion */
+.elevation-plate__sheet--draw .elevation-plate__line { animation: elevation-plate-draw calc(var(--dur-4) * 1.1) var(--ease-in-out) calc(var(--dur-4) * 0.67 * var(--_stage)) both; }
+.elevation-plate__sheet--draw .elevation-plate__line--closed { animation-name: elevation-plate-draw, elevation-plate-ground; }
+.elevation-plate__sheet--draw .elevation-plate__lead { animation: elevation-plate-ground var(--dur-2) linear calc(var(--dur-4) * 4.4) both; }
+elevation-plate:not([data-seen]) .elevation-plate__sheet--draw * { animation-play-state: paused; }
+@keyframes elevation-plate-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes elevation-plate-ground { from { opacity: 0; } to { opacity: 1; } }
+
+@media (forced-colors: active) {
+  .elevation-plate__line { stroke: CanvasText; }
+  .elevation-plate__line--closed { fill: Canvas; }
+  .elevation-plate__line[data-part][data-active], .elevation-plate__lead[data-active] path, .elevation-plate__envelope { stroke: Highlight; }
+  .elevation-plate__lead path { stroke: CanvasText; }
+  .elevation-plate__lead text, .elevation-plate__unbuilt { fill: CanvasText; }
+  .elevation-plate__scale { border-color: CanvasText; }
+}
+@media (prefers-reduced-motion: reduce), print { .elevation-plate__sheet--draw * { animation: none !important; } }

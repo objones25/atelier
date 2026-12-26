@@ -1,6 +1,6 @@
 ---
 name: type
-description: Typography pieces for web pages, dashboards and reports that follow the theme's fonts and tokens: a type specimen sheet, headlines fitted to their container, numbers whose weight tracks a live value, drop caps, sidenotes, pull quotes and small caps, decimal-aligned data tables with units and fractions, a sentence that inks in on scroll, words keyed to a figure, popover footnotes and a type tester. Use when a user asks to improve typography, present or compare fonts, make a headline fill the width, typeset an article, or make numbers in a table line up. No build step, no dependencies.
+description: Typography pieces for web pages, dashboards and reports that follow the theme's fonts and tokens: a type specimen sheet, headlines fitted to their container, numbers whose weight tracks a live value, drop caps, sidenotes, pull quotes and small caps, decimal-aligned data tables with units and fractions, a sentence that inks in on scroll, words keyed to a figure, popover footnotes, middle truncation of long ids and paths, numbered cross-references, linkable clauses for terms and policies, and a type tester. Use when a user asks to improve typography, present or compare fonts, make a headline fill the width, typeset an article, make numbers in a table line up, shorten a long id or path, number figures and references, or lay out terms or a policy. No build step, no dependencies.
 ---
 
 # type
@@ -27,6 +27,9 @@ Checked 2026-12-24 in Chromium against the files Google Fonts serves:
 | type-tester | Try your own words in a loaded face, with size, weight and features | `type-tester.js`, `.css` |
 | margin-marks | A pen circle, underline, bracket or arrow on a phrase, with a note; needs materials/pen-stroke | `margin-marks.css`, `.js` |
 | title-lockup | A page head of name, title and dates told apart by size and tone | `title-lockup.css` |
+| mid-truncate | Long ids, paths and URLs cut in the middle; full text still copies | `mid-truncate.js`, `.css` |
+| xref | Figure, table and section numbers, written into references | `xref.js`, `.css` |
+| clauses | Numbered nested clauses, each with a link | `clauses.js`, `.css` |
 
 ## Install a piece
 

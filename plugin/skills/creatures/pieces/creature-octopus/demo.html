@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Octopus · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <script src="../../assets/creature-geom.js"></script>
+  <script src="../../assets/creature-base.js"></script>
+  <script src="creature-octopus.js"></script>
+  <style>
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); line-height: var(--leading); }
+    main { max-width: 76rem; margin: 0 auto; padding: var(--space-6) var(--space-5) var(--space-8); display: grid; gap: var(--space-8); grid-template-columns: minmax(0, 1fr); }
+    h1, h2 { font-family: var(--font-display); font-weight: var(--weight-display); line-height: var(--leading-tight); letter-spacing: var(--tracking-display); margin: 0 0 var(--space-3); text-wrap: balance; }
+    h1 { font-size: var(--text-3xl); overflow-wrap: anywhere; } h2 { font-size: var(--text-xl); }
+    p { color: var(--ink-2); max-width: 34rem; margin: 0 0 var(--space-3); }
+    .hero { display: grid; gap: var(--space-5); grid-template-columns: minmax(0, 1fr); }
+    .empty creature-octopus { display: block; width: 100%; }
+    .empty { max-width: 34rem; justify-self: center; text-align: center; border-top: var(--border-w) solid var(--line); padding-top: var(--space-6); }
+    .empty p { margin-inline: auto; }
+    .empty h2 { margin-top: var(--space-5); }
+    .empty .creature__caption { text-align: left; }
+  </style>
+</head>
+<body><main>
+  <section class="hero">
+    <div>
+      <h1>No two arms agree</h1>
+      <p>An octopus crawls by pushing with whichever arms have hold, in no fixed order, and keeps its eyes level while they sort it out.</p>
+      <p>Sample notice from a made-up aquarium: the tide-pool tank is closed on Monday while we reseal the lid, again.</p>
+    </div>
+    <creature-octopus></creature-octopus>
+  </section>
+  <section class="empty">
+    <creature-octopus></creature-octopus>
+    <h2>404: it got out</h2>
+    <p>This page is not in its tank. Go back to the exhibit list, or search for another animal.</p>
+  </section>
+</main></body>
+</html>

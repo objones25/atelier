@@ -1,6 +1,6 @@
 ---
 name: motion
-description: Motion for dashboards, apps and reports that follows the theme's own easing and durations: spring easings, staggered entrances, scroll reveals, view-transition reorder and card-to-detail morphs, live table re-sorting, a circular theme switch, print-registration entrances, rolling KPI digits, skeleton-to-content handoffs, inline saved confirmations, button and card hover and press states, and fading highlights on live data that changed. Use when a user asks to add animation or transitions, make an interface feel less static, or show what changed in live data. No build step, no dependencies.
+description: Motion for dashboards, apps and reports that follows the theme's own easing and durations: spring easings, staggered entrances, scroll reveals, view-transition reorder and card-to-detail morphs, live table re-sorting, a circular theme switch, print-registration entrances, rolling KPI digits, skeleton-to-content handoffs, inline saved confirmations, button and card hover and press states, movement along an SVG path, and fading highlights on live data that changed. Use when a user asks to add animation or transitions, make an interface feel less static, or show what changed in live data. No build step, no dependencies.
 ---
 
 # motion
@@ -23,6 +23,7 @@ Motion here answers a question: where did it go, what changed, what just arrived
 | draw-in | Draws the lines of an SVG once, in order, when it scrolls into view | `draw-in.css`, `.js` |
 | label-morph | A changed button label keeps its shared letters and cross-fades the rest | `label-morph.css`, `.js` |
 | page-morph | A list title becomes the detail page heading across a real page load | `page-morph.css`, `.js` |
+| route-follow | Puts something on an SVG path by share of its length, or moves it at constant speed, facing the way it goes | `route-follow.css`, `.js` |
 
 This kit's folder is `${CLAUDE_SKILL_DIR}/`. Piece READMEs write it as CLAUDE_SKILL_DIR, and the plugin's folder as CLAUDE_PLUGIN_ROOT (here `${CLAUDE_PLUGIN_ROOT}/`); neither is substituted in files you open, so put these paths in their place.
 

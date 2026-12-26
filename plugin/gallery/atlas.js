@@ -5,6 +5,8 @@ import { makeOrrery, orbitOrder, kitName, parseQuery } from './orrery.js';
 import { makeCard, makeArc } from './previews.js';
 import { makeSearch } from './search.js';
 import { makeFleet, esc } from './fleet.js';
+import { makePortraits } from './portraits.js';
+import { LEAD } from './sky.js';
 
 const inBundle = window.ATELIER_ATLAS; // set by scripts/bundle-gallery.mjs, where there are no files to fetch
 const atlas = inBundle ?? await (await fetch('atlas.json')).json();
@@ -57,6 +59,7 @@ const orrery = makeOrrery(stage, atlas.nodes, atlas.links, {
   pick: (id) => { location.hash = (byId.has(id) ? href.item(id) : href.kit(id)).slice(1); },
   href: (id) => byId.has(id) ? href.item(id) : href.kit(id),
   say: (words) => { status.textContent = `${words}. Enter opens it.`; },
+  near: (area) => { if (area === 'creatures') sitForPortraits(true); },
   obstacles: () => [...document.querySelectorAll('.atlas__bar h1, .find, .atlas__tools, .atlas__moves')].map((el) => el.getBoundingClientRect()),
   peek(id, place) {
     if (!id) { card.hide(); arc.hide(); }
@@ -74,6 +77,14 @@ const fleet = makeFleet(ring, {
   moved: (id) => { if (location.hash.startsWith('#fleet/') && location.hash !== `#fleet/${id}`) location.replace(`#fleet/${id}`); },
   full: (id) => { location.hash = href.item(id).slice(1); },
   leave: (id) => { location.hash = id ? href.kit(byId.get(id).area).slice(1) : ''; },
+});
+orrery.ready.then(() => fleet.repaint());
+const sitForPortraits = makePortraits({
+  ids: atlas.nodes.filter((n) => n.area === 'creatures').map((n) => n.id), source,
+  theme: () => root.dataset.theme,
+  show: (id, picture) => orrery.still(id, picture),
+  clear: () => orrery.clearStills(),
+  done: () => fleet.repaint(),
 });
 let inView = 'components';
 showAll.onclick = () => toFleet(kitPieces(inView)[0]);
@@ -207,6 +218,7 @@ function route() {
     if (shownHash === null) render(href.kit(byId.get(id).area));
     card.reset();
     orrery.pause(true);
+    if (byId.get(id).area === 'creatures') sitForPortraits(true);
     return fleet.show(id);
   }
   if (fleet.open) { fleet.hide(); orrery.pause(false); stage.focus({ preventScroll: true }); }
@@ -255,6 +267,8 @@ function setTheme(t) {
   orrery.repaint();
   document.fonts.ready.then(() => orrery.repaint());
   card.reset(); // previews and the open demo wear the page's theme
+  // the lead wears it now, for the title screen; the rest when next looked at, or now if their ring is open
+  sitForPortraits(fleet.open && byId.get(decodeURIComponent(location.hash.split('/')[1] ?? ''))?.area === 'creatures' ? true : [LEAD]);
   if (drawer.open) openDrawer(openItem);
   else fleet.reload();
 }

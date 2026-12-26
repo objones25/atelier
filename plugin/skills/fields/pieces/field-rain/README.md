@@ -20,6 +20,7 @@ Copy `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/atelier.js`, `${CLAUDE_SKI
 ## Knobs
 
 - `--field-rain-drop` (`--ink-3`), `--field-rain-error` (`--bad`), `--field-intensity` 0.85.
+- `--field-rain-backing` (`--bg`): the solid fill behind each of your direct children, so no streak runs through text. Set it to your card color, or `transparent` if you mask instead.
 - `value`, `max` (1000; values above it draw as full), `errors` (share 0 to 1), `label`, `unit`. Update the attributes to change the rain.
 
 Shared by every field: `--field-intensity` (canvas opacity), `--field-mask` (any CSS `mask-image`, to clear the area under text), attributes `speed` (default 1), `seed` (default 7), `paused` (also a property), `pause-button`, `endless`. Knobs can be set on the element or on any parent. After a theme change that is not a `data-theme` change, call `el.refresh()`. The element has no height of its own: give it one, or content and padding.

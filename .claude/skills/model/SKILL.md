@@ -1,0 +1,18 @@
+---
+name: model
+description: Research and build a live 3D engraved-plate model (an animal, robot, vehicle, machine or building) on the creatures runtime, tests first.
+argument-hint: "<subject and its behaviour, e.g. 'orca breaching' or 'steam locomotive pulling away'>"
+disable-model-invocation: true
+---
+
+Build a model of: $ARGUMENTS
+
+Follow `.claude/rules/models.md`, `.claude/rules/pieces.md` and `.claude/rules/testing.md`.
+
+1. **Research.** If `research/` has no section for this subject, dispatch a `site-researcher` for proportions and motion numbers, with a URL for each. Read the result and spot-check two numbers against their sources yourself.
+2. **Build.** Dispatch a `piece-builder` with the research section, the kit (`creatures` for living things, otherwise `machines` or `structures`), the idle loop and the one behaviour. It writes tests first for the motion numbers. Tell it who owns the runtime files if another builder is working in the kit.
+3. **Checkpoint.** Look at its screenshots and frame strip yourself. Name what still looks wrong against the failures table in the rules, and send it back once if the silhouette or mass is wrong.
+4. **Show the owner.** Give working links (`/skills/<kit>/pieces/<name>/demo.html` under `npm run serve`) checked with curl, your critique, and the measured frame time.
+5. **Integrate** after approval: kit `SKILL.md` row, the topic in `scripts/atlas-data.mjs`, `node scripts/atlas-data.mjs`, a golden still (`node scripts/creature-goldens.test.mjs --update` after looking at it), the atlas silhouettes (`node scripts/atlas-silhouettes.mjs`), and `node scripts/qa-pieces.mjs --changed`. A subject in a new kit starts with `/kit`.
+
+A model takes several rounds. Budget for them: the owner judges the face first, and the turtle's took three. Between rounds, re-render the face crop next to the chameleon's and say plainly what still looks wrong.

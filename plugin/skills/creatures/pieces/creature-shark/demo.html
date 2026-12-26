@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Great white shark · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <script src="../../assets/creature-geom.js"></script>
+  <script src="../../assets/creature-base.js"></script>
+  <script src="creature-shark.js"></script>
+  <style>
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); line-height: var(--leading); }
+    main { max-width: 76rem; margin: 0 auto; padding: var(--space-6) var(--space-5) var(--space-8); display: grid; gap: var(--space-8); grid-template-columns: minmax(0, 1fr); }
+    h1, h2 { font-family: var(--font-display); font-weight: var(--weight-display); line-height: var(--leading-tight); letter-spacing: var(--tracking-display); margin: 0 0 var(--space-3); text-wrap: balance; }
+    h1 { font-size: var(--text-3xl); overflow-wrap: anywhere; } h2 { font-size: var(--text-xl); }
+    p { color: var(--ink-2); max-width: 34rem; margin: 0 0 var(--space-3); }
+    .hero { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
+    .empty { justify-items: center; }
+    .empty creature-shark { width: 100%; }
+    .empty { max-width: 34rem; justify-self: center; text-align: center; border-top: var(--border-w) solid var(--line); padding-top: var(--space-6); }
+    .empty p { margin-inline: auto; }
+    .empty h2 { margin-top: var(--space-5); }
+    .empty .creature__caption { text-align: left; }
+  </style>
+</head>
+<body><main>
+  <section class="hero">
+    <div>
+      <h1>Offshore season starts 2 May</h1>
+      <p>Cage dives leave the north jetty at 07:00, weather allowing. A cruising white shark beats its tail about once every two and a half seconds. Sample trip notice.</p>
+    </div>
+    <creature-shark></creature-shark>
+  </section>
+  <section class="empty">
+    <creature-shark></creature-shark>
+    <h2>No sharks on this stretch</h2>
+    <p>No tagged sharks match “tiger” in this week's sample log. Clear the filter to see all 9.</p>
+  </section>
+</main></body>
+</html>

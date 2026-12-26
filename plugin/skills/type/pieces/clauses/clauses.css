@@ -1,0 +1,27 @@
+/* clauses: numbered, nested, linkable. Without the script these are ordinary ordered lists. */
+ol.clauses { padding-inline-start: 1.6em; }
+ol.clauses ol { list-style-type: lower-alpha; padding-inline-start: 1.6em; }
+ol.clauses__list, ol.clauses ol.clauses__list { list-style: none; padding: 0; margin: 0; }
+ol.clauses li { margin-top: var(--space-3); }
+.clauses__list > li { position: relative; padding-inline-start: var(--clauses-indent, 2.75rem); scroll-margin-top: var(--space-5); }
+.clauses__list > li > :is(h1, h2, h3, h4, h5, h6, p) { margin: 0; font-size: inherit; line-height: inherit; }
+.clauses__list > li > :is(h1, h2, h3, h4, h5, h6) { font-family: inherit; font-weight: var(--weight-strong); line-height: var(--leading); letter-spacing: normal; }
+.clauses__list > li > p + p { margin-top: var(--space-2); }
+/* real text in the margin, so it copies with the clause */
+.clauses__number { position: absolute; inset-inline-start: 0; top: 0; min-width: 24px; color: var(--clauses-number, color-mix(in oklch, var(--accent) 70%, var(--ink))); font-family: var(--font-mono); font-size: 0.85em; line-height: calc(var(--leading) / 0.85); font-variant-numeric: tabular-nums; text-decoration: none; }
+.clauses__number:hover { text-decoration: underline; }
+/* the buttons share one gutter at the right, so they take no room in the text and never wrap onto a line of their own */
+.clauses__list > li { padding-inline-end: 1.75rem; }
+/* sub-clauses run back under their parent's gutter, so it is not added once per level */
+ol.clauses li > ol.clauses__list { margin-inline-end: -1.75rem; }
+.clauses__copy { position: absolute; inset-inline-end: 0; top: calc((1lh - 24px) / 2); display: grid; place-items: center; width: 24px; height: 24px; padding: 0; background: none; border: 0; color: var(--ink-3); border-radius: var(--radius-control); corner-shape: var(--corner-shape-control); cursor: pointer; opacity: 0; }
+/* only the innermost clause under the pointer shows its button */
+.clauses__list > li:hover:not(:has(li:hover)) > .clauses__copy, .clauses__copy:focus-visible { opacity: 1; }
+.clauses__copy:hover { background: var(--accent-soft); color: var(--ink); }
+.clauses__copy:focus-visible, .clauses__number:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+/* nothing to hover with: keep the buttons in view */
+@media (hover: none) { .clauses__copy { opacity: 1; } }
+.clauses__list > li:target { outline: 2px solid var(--clauses-number, color-mix(in oklch, var(--accent) 70%, var(--ink))); outline-offset: var(--space-1); }
+.clauses__status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
+.clauses__status--failed { position: static; width: auto; height: auto; clip-path: none; margin-top: var(--space-3); font-size: var(--text-s); color: var(--ink-2); }
+@media print { .clauses__copy { display: none; } }
