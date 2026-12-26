@@ -1,0 +1,5 @@
+/* v1, kept for comparison: every panel is an equal auto-fit card. */
+.ops-grid .ops-grid__areas.ops-grid-v1 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); grid-template-areas: none; }
+.ops-grid .ops-grid-v1 > * { grid-area: auto; }
+.ops-grid .ops-grid-v1 > .ops-grid__head { grid-column: 1 / -1; }
+.ops-grid .ops-grid-v1 > .ops-grid__kpis { display: contents; }

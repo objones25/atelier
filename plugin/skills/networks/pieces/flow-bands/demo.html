@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Flow bands · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="../../../dataviz/assets/demo.css">
+  <link rel="stylesheet" href="../../assets/net.css">
+  <link rel="stylesheet" href="flow-bands.css">
+</head>
+<body>
+<main class="demo">
+<h1>Flow bands</h1>
+<p>One week of ticket buying at a theatre, from where a visit starts to the tickets issued, with every place people stop. The counts are sample data.</p>
+<div class="panel" id="checkout" data-specimen></div>
+<h2>A stage that does not add up</h2>
+<p>Door scans for one night. The piece says how many went missing instead of hiding it. Sample data.</p>
+<div class="panel" id="doors"></div>
+</main>
+<script src="../../assets/graph-core.js"></script>
+<script src="../../assets/net-ui.js"></script>
+<script src="../../assets/sample-flows.js"></script>
+<script src="flow-bands.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+// sample data: a made-up theatre
+$('checkout').append(atelierGraph.flowBands(atelierFlowSample, { unit: 'visits', label: 'One week of checkouts' }));
+const names = ['Sold online', 'Sold at the desk', 'Doors open', 'Stalls', 'Circle', 'Balcony'];
+$('doors').append(atelierGraph.flowBands({
+  nodes: names.map((name) => ({ id: name, name })),
+  links: [['Sold online', 'Doors open', 412], ['Sold at the desk', 'Doors open', 63], ['Doors open', 'Stalls', 236], ['Doors open', 'Circle', 141], ['Doors open', 'Balcony', 79]].map(([from, to, value]) => ({ from, to, value })),
+}, { unit: 'tickets', label: 'Door scans' }));
+</script>
+</body>
+</html>

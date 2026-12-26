@@ -1,0 +1,57 @@
+sheet-drawer { display: contents; }
+sheet-drawer > dialog {
+  --_gone: translateY(100%);
+  position: fixed; inset: auto 0 0; margin: 0 auto; padding: 0;
+  width: min(var(--sheet-drawer-width, 36rem), 100%); max-width: 100%;
+  height: var(--sheet-drawer-height, fit-content); max-height: var(--sheet-drawer-height-max, 85dvh);
+  overflow: visible; color: var(--ink); background: var(--surface); font-family: var(--font-body);
+  border: var(--border-w) solid var(--line-strong); border-bottom: 0;
+  border-radius: var(--radius-l) var(--radius-l) 0 0;
+  /* the second shadow is more sheet under the edge, so an over-drag shows no gap */
+  box-shadow: var(--shadow-2), 0 3rem 0 var(--surface);
+}
+sheet-drawer > dialog[open] { display: flex; flex-direction: column; }
+sheet-drawer[side="right"] > dialog {
+  --_gone: translateX(100%);
+  inset: 0 0 0 auto; margin: 0;
+  width: min(var(--sheet-drawer-width, 26rem), calc(100% - var(--space-6))); height: 100dvh; max-height: 100dvh;
+  border-width: 0 0 0 var(--border-w); border-radius: var(--radius-l) 0 0 var(--radius-l);
+  box-shadow: var(--shadow-2), 3rem 0 0 var(--surface);
+}
+sheet-drawer > dialog::backdrop { background: oklch(from var(--ink) 0.2 calc(c / 2) h / var(--sheet-drawer-scrim, 0.45)); }
+sheet-drawer [data-sheet-handle] {
+  display: flex; flex: none; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3);
+  padding: var(--space-3) var(--space-5); border-bottom: var(--border-w) solid var(--line);
+  cursor: grab; touch-action: none; user-select: none;
+}
+/* the title sits in the bar: no theme section rule or margin around it */
+sheet-drawer [data-sheet-handle] h2 { margin: 0; border: 0; padding: 0; font: var(--weight-display) var(--text-l)/var(--leading-tight) var(--font-display); }
+sheet-drawer > dialog[data-dragging] [data-sheet-handle] { cursor: grabbing; }
+sheet-drawer [data-sheet-close] { cursor: pointer; font: var(--weight-strong) var(--text-s)/1 var(--font-body); color: var(--ink); background: transparent; border: var(--border-w) solid var(--line-strong); border-radius: var(--radius-control); corner-shape: var(--corner-shape-control); padding: var(--space-2) var(--space-3); }
+sheet-drawer [data-sheet-close]:hover { background: var(--surface-2); }
+sheet-drawer [data-sheet-body] { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: var(--space-4) var(--space-5) var(--space-5); }
+sheet-drawer :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+sheet-drawer [data-sheet-body]:focus-visible { outline-offset: -2px; }
+/* the bottom bar is the grip: a short rule above the title */
+sheet-drawer:not([side="right"]) [data-sheet-handle] { position: relative; padding-top: var(--space-5); }
+sheet-drawer:not([side="right"]) [data-sheet-handle]::before {
+  content: ""; position: absolute; top: var(--space-2); left: calc(50% - 1.25rem); width: 2.5rem; border-top: 3px solid var(--line-strong);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  sheet-drawer > dialog {
+    transition: transform var(--sheet-drawer-dur, calc(var(--dur-2) * 2)) var(--sheet-drawer-ease, var(--ease-out));
+    @starting-style { transform: var(--_gone); }
+  }
+  sheet-drawer > dialog[data-dragging] { transition: none; }
+  sheet-drawer > dialog[data-closing] { transform: var(--_gone); }
+  sheet-drawer > dialog::backdrop {
+    transition: opacity var(--sheet-drawer-dur, calc(var(--dur-2) * 2)) var(--sheet-drawer-ease, var(--ease-out));
+    @starting-style { opacity: 0; }
+  }
+  sheet-drawer > dialog[data-closing]::backdrop { opacity: 0; }
+}
+@media (forced-colors: active) {
+  sheet-drawer > dialog { border: 2px solid CanvasText; }
+  sheet-drawer:not([side="right"]) [data-sheet-handle]::before { border-color: CanvasText; }
+}

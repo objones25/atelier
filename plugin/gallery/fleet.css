@@ -1,0 +1,71 @@
+/* The fleet review: deep space in every theme, like the chart behind it. The demos keep the theme. */
+.fleet { box-sizing: border-box; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; color: #dbe4f5; background: radial-gradient(90% 60% at 50% 100%, #16244a, transparent), radial-gradient(70% 50% at 15% 10%, #1b1236, transparent), #04060c; }
+.fleet[open] { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; }
+.fleet::backdrop { background: #04060c; }
+.fleet__warp { position: absolute; z-index: 5; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.fleet button { font-size: var(--text-s); color: #dbe4f5; background: #0b1120; border: 1px solid #33405c; border-radius: 2rem; cursor: pointer; padding: var(--space-1) var(--space-4); min-height: 2.5rem; }
+.fleet button:hover { border-color: #8fc0ff; }
+.fleet button:focus-visible { outline: 2px solid #8fc0ff; outline-offset: 2px; }
+.fleet__bar { z-index: 6; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-3); }
+.fleet__place { margin-right: auto; font: var(--text-xs)/1.4 var(--font-mono); color: #a4b2cc; font-variant-numeric: tabular-nums; }
+.fleet .fleet__every[aria-pressed=true] { background: #dbe4f5; color: #04060c; }
+.fleet__kits { display: flex; gap: 2px; }
+.fleet .fleet__kits button { position: relative; width: 2.75rem; height: 2.75rem; padding: 3px; border-radius: 50%; }
+.fleet .fleet__kits button[aria-pressed=true] { border-color: #8fc0ff; box-shadow: 0 0 0 3px rgb(143 192 255 / .25); }
+.fleet__kits canvas { display: block; width: 100%; height: 100%; }
+.fleet__emblem { justify-self: center; width: 220px; height: 110px; margin-top: -.5rem; pointer-events: none; }
+
+.fleet__stage { position: relative; overflow: clip; min-height: 0; perspective: 1500px; touch-action: none; cursor: grab; transition: opacity .25s, scale .35s; }
+.fleet__ring { position: absolute; inset: 0; transform-style: preserve-3d; }
+.fleet__screen { position: absolute; top: 50%; left: 50%; width: var(--w); height: var(--h); overflow: hidden; background: #0b1120; border: 1px solid #3a4a70; border-radius: var(--radius-m); box-shadow: 0 30px 60px rgb(0 0 0 / .55); }
+.fleet__screen.front { border-color: #8fc0ff; }
+.fleet__screen canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.fleet__screen span { position: absolute; left: 0; right: 0; bottom: var(--space-3); text-align: center; font: var(--weight-strong) var(--text-l)/1.2 var(--font-body); color: #fff; }
+.fleet__screen iframe { position: absolute; top: 0; left: 0; width: var(--lw); height: var(--lh); border: 0; background: var(--bg); transform: scale(var(--s)); transform-origin: 0 0; }
+.fleet__cover { position: absolute; inset: 0; cursor: pointer; }
+.fleet__cover { background: rgb(4 6 12 / var(--dim, 0)); }
+.fleet__screen.engaged .fleet__cover { display: none; }
+
+.fleet__caption { z-index: 2; display: flex; align-items: center; justify-content: center; gap: var(--space-4); padding: var(--space-3) var(--space-3) var(--space-5); text-align: center; }
+.fleet__caption > div { width: min(46rem, 100%); min-height: 8.5rem; }
+.fleet__caption h2 { margin: 0; font-size: var(--text-xl); color: #fff; }
+.fleet__line { margin: var(--space-1) auto var(--space-2); max-width: 70ch; font-size: var(--text-s); color: #b9c6de; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.fleet__links { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-1) var(--space-2); max-height: 4.75rem; overflow: auto; }
+.fleet__links span { font: var(--text-xs)/1.4 var(--font-mono); color: #8796b3; }
+.fleet .fleet__links button { min-height: 1.75rem; padding: 0 var(--space-2); border-radius: 1rem; font-size: var(--text-xs); }
+.fleet .fleet__full { margin-top: var(--space-2); }
+.fleet .fleet__prev, .fleet .fleet__next { width: 3rem; height: 3rem; padding: 0; border-radius: 50%; font-size: var(--text-xl); flex: none; }
+
+/* the dealt hand: two fanned rows, one card for each theme */
+.fleet.is-dealt .fleet__stage, .fleet.is-dealt .fleet__emblem { opacity: .08; pointer-events: none; }
+.fleet.is-dealt .fleet__links, .fleet.is-dealt .fleet__full { visibility: hidden; }
+.fleet__hand { --cw: clamp(150px, 15vw, 250px); position: absolute; z-index: 4; inset: 4rem 0 8rem; }
+.fleet__hand[hidden] { display: none; }
+.fleet .fleet__card { display: block; position: absolute; top: 50%; left: 50%; width: var(--cw); padding: 6px 6px 2px; translate: -50% -50%; transform-origin: 50% 120%; border-radius: var(--radius-m); background: #111a30; box-shadow: 0 10px 30px rgb(0 0 0 / .6); transition: transform .45s cubic-bezier(.2, .9, .25, 1.15) calc(var(--i) * 28ms), box-shadow .2s; transform: translateY(40vh) rotate(0deg); }
+.fleet .dealt .fleet__card { transform: translate(calc(var(--col) * var(--cw) * .74), calc(var(--row) * var(--cw) * .58 + var(--col) * var(--col) * 3px)) rotate(calc(var(--col) * 3.2deg)); }
+.fleet .dealt .fleet__card:hover, .fleet .dealt .fleet__card:focus-visible { z-index: 2; transition-delay: 0s; transition-duration: .2s; transform: translate(calc(var(--col) * var(--cw) * .7), calc(var(--row) * var(--cw) * .36)) scale(1.55); box-shadow: 0 30px 70px rgb(0 0 0 / .75); }
+.fleet .fleet__card[aria-pressed=true] { border-color: #ffd77a; }
+.fleet__face { display: block; position: relative; aspect-ratio: 16 / 11; overflow: hidden; container-type: inline-size; border-radius: var(--radius-s); background: #0b1120; }
+.fleet__face iframe { position: absolute; top: 0; left: 0; width: 640px; height: 440px; border: 0; transform-origin: 0 0; transform: scale(calc(100cqw / 640px)); pointer-events: none; }
+.fleet__card b { display: block; font: var(--text-xs)/2 var(--font-mono); font-weight: 500; }
+
+.fleet.is-warping .fleet__stage { opacity: 0; scale: .6; transition: none; }
+.fleet.is-warping .fleet__caption, .fleet.is-warping .fleet__emblem { opacity: 0; }
+
+@media (max-width: 50rem) {
+  .fleet__bar { padding: var(--space-2); }
+  .fleet__place { order: 5; }
+  .fleet__kits { width: 100%; overflow-x: auto; }
+  .fleet .fleet__kits button { flex: none; }
+  .fleet__emblem { margin-top: 0; height: 72px; }
+  .fleet__caption { gap: var(--space-2); padding: var(--space-2); }
+  .fleet .fleet__prev, .fleet .fleet__next { width: 2.25rem; height: 2.25rem; }
+  .fleet__hand { inset: 11rem 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); grid-auto-rows: max-content; align-content: start; overflow: auto; padding: var(--space-2); background: #04060c; }
+  .fleet .fleet__card, .fleet .dealt .fleet__card, .fleet .dealt .fleet__card:hover { position: static; width: auto; translate: none; transform: none; }
+  .fleet.is-dealt .fleet__caption { visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fleet__stage, .fleet .fleet__card { transition: none; }
+  .fleet__screen { transition: opacity .25s; }
+}
+@media (forced-colors: active) { .fleet__screen, .fleet button { border: 1px solid CanvasText; } }

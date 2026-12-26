@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Reading map · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="../../../dataviz/assets/demo.css">
+  <link rel="stylesheet" href="../../assets/net.css">
+  <link rel="stylesheet" href="reading-map.css">
+</head>
+<body>
+<main class="demo">
+<h1>Reading map</h1>
+<p>The decision records of a theatre box-office service: older on the left, the most cited highest. The records are sample data.</p>
+<div class="panel" id="log" data-specimen></div>
+<h2>By size of change</h2>
+<p>The same records with height showing how many files each one touched, in a narrow column.</p>
+<div class="panel" id="files" style="max-width: 24rem"></div>
+</main>
+<script src="../../assets/graph-core.js"></script>
+<script src="../../assets/net-ui.js"></script>
+<script src="../../assets/sample-decisions.js"></script>
+<script src="reading-map.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+// sample data: made-up decision records
+const verbs = { noun: 'record' };
+$('log').append(atelierGraph.readingMap(atelierDecisionSample, { verbs, size: 'files touched' }));
+$('files').append(atelierGraph.readingMap(atelierDecisionSample, { verbs, y: 'size', size: 'files touched' }));
+</script>
+</body>
+</html>

@@ -1,0 +1,126 @@
+/* The page around the screens is neutral (shell.css tokens); only .dx-screen takes a theme. */
+body.dx { color-scheme: light dark; height: 100dvh; display: flex; flex-direction: column; gap: 0.75rem; padding: 0.75rem; background: light-dark(#f7f7f8, #0d0e10); color: light-dark(#17181c, #ececef); }
+.dx [hidden] { display: none !important; }
+.dx > main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+/* .shell sits on each block of chrome, not on body: its token and heading rules must not reach the screens */
+.dx .shell { color-scheme: inherit; min-height: 0; margin: 0; padding: 0; max-width: none; background: none; }
+
+.dx .shell.dx-top { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; min-height: 2.5rem; padding: 0 0.25rem; }
+.dx-top .shell__nav { margin-inline-start: auto; }
+.dx-content { --view-switch-marker: var(--surface-2); --view-switch-marker-ink: var(--ink); color: var(--ink-2); }
+.dx .dx-claim { margin: 0; color: var(--ink-2); }
+
+.dx-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.dx-tile { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 0.25rem; transition: translate 150ms ease-out; }
+.dx .shell.dx-open { display: flex; flex-direction: row; align-items: center; gap: 0.5rem; border: 0; color: var(--ink); font: 500 var(--text-s)/1.2 var(--font-body); text-align: left; cursor: pointer; }
+.dx-open::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: 8px; }
+.dx-open:focus-visible { outline: 0; }
+.dx-open:focus-visible::after { outline: 2px solid var(--focus); outline-offset: 2px; }
+.dx-tile:hover, .dx-tile:focus-within { translate: 0 -3px; }
+.dx-tile:hover .dx-screen, .dx-tile:focus-within .dx-screen { box-shadow: 0 8px 24px rgb(0 0 0 / .22); }
+/* 0,3,1: .dx .shell must not win over the caption's own colour */
+.dx .shell .dx-face { color: var(--ink-3); font-weight: 400; font-size: var(--text-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+i.dx-dot[data-theme] { display: inline-block; flex: none; width: 0.75rem; height: 0.75rem; border-radius: 50%; border: 1px solid rgb(128 128 128 / .45); background: linear-gradient(135deg, var(--bg) 50%, var(--accent) 50%); }
+
+.dx-screen { position: relative; overflow: hidden; flex: 1; min-width: 0; min-height: 0; border-radius: 8px; border: 1px solid rgb(128 128 128 / .25); }
+.dx-scene { position: absolute; left: 0; top: 0; transform-origin: 0 0; container: scene / inline-size; font-size: var(--text-m); }
+
+.dx-peek { position: fixed; z-index: 20; width: min(42rem, 48vw); aspect-ratio: 960 / 520; display: flex; border-radius: 10px; box-shadow: 0 18px 60px rgb(0 0 0 / .35); pointer-events: none; }
+
+.dx-focus { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.dx .shell.dx-bar { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+.dx-btn { min-width: 2rem; height: 2rem; padding: 0 0.75rem; border: 1px solid var(--line-strong); border-radius: 8px; corner-shape: round; background: var(--surface); color: var(--ink); font: 500 var(--text-s)/1 var(--font-body); cursor: pointer; }
+.dx-btn[aria-pressed="true"] { background: var(--surface-2); }
+.dx-step { display: flex; align-items: center; gap: 0.5rem; }
+.dx .shell .dx-name { display: flex; align-items: center; justify-content: center; gap: 0.5rem; min-width: 8rem; }
+.dx-with .swatch:disabled { opacity: 0.25; cursor: default; }
+.dx-with .dx-none { margin-inline-start: 0.5rem; }
+
+.dx-wipe { position: relative; --compare-wipe-line: light-dark(#1d5fd1, #7aa7ff); flex: 1; min-height: 0; margin: 0; display: flex; flex-direction: column; color: inherit; font: 400 0.8125rem/1.45 "Schibsted Grotesk", system-ui, sans-serif; }
+.dx-wipe .compare-wipe__stage { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+.dx-wipe .compare-wipe__stage > [data-compare] { display: flex; min-height: 0; background: none; border: 0; }
+.dx-wipe .compare-wipe__toggle { position: absolute; right: 0; bottom: 0; margin: 0; border: 1px solid rgb(128 128 128 / .4); border-radius: 8px; corner-shape: round; background: light-dark(#fff, #141518); color: inherit; font: inherit; }
+.dx-wipe .compare-wipe__toggle[aria-pressed="true"] { background: light-dark(#e8effb, #1b2638); }
+.dx-wipe > figcaption { min-height: 2rem; display: flex; align-items: center; padding-inline-end: 8rem; color: light-dark(#5b5e66, #a2a5ad); }
+
+/* ---------- the scenes: layout only, the look comes from the pieces and the theme ---------- */
+.dx-scene h2 { margin: 0; }
+.desk { min-height: 500px; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-5); padding: var(--space-5); align-content: center; align-items: start; }
+.desk__main, .desk__side { display: grid; gap: var(--space-4); align-content: start; min-width: 0; }
+.desk__main h2 { font-size: var(--text-xl); }
+.desk__log { height: 12rem; }
+.desk .slot-uptime { min-width: 0; }
+.desk__readouts { display: flex; flex-wrap: wrap; gap: var(--space-4); }
+
+.post { min-height: 500px; box-sizing: border-box; padding: var(--space-5) var(--space-7); }
+.post h2 { margin-block: 0 var(--space-3); border-top: 0; padding-top: 0; }
+.post .editorial__quote { margin-block: var(--space-4); padding-block: var(--space-3); font-size: var(--text-l); }
+.post .margin-mark__note { text-indent: 0; }
+.post .editorial__quote { clear: right; }
+.post__notes { font-size: var(--text-s); color: var(--ink-2); margin-block: 0; padding-inline-start: 1.4em; }
+.post__notes [data-footnote-back] { display: inline-block; min-width: 24px; text-align: center; }
+/* chart tooltips are placed in screen pixels too: undo the scale so those pixels mean the same here */
+.dx-scene .viz__tip { zoom: calc(1 / var(--k, 1)); }
+/* margin-mark draws from screen-pixel measurements, which a scaled scene multiplies by --k */
+.dx-scene .margin-mark__pen { transform: scale(calc(1 / var(--k, 1))); transform-origin: 0 0; stroke-width: calc(var(--border-w) * 1.5 * var(--k, 1)); }
+
+.prefs.settings-page { min-height: 500px; padding: var(--space-4) var(--space-5); --settings-page-label: 20rem; --settings-page-nav: 9rem; }
+.prefs .settings-page__frame { gap: var(--space-4); }
+.prefs .settings-page__head { padding-bottom: var(--space-2); }
+.prefs .settings-page__content { gap: var(--space-4); align-content: start; }
+.prefs .settings-page__row { padding-block: var(--space-2); }
+.prefs__field { align-content: start; }
+.prefs .prefs__field input[type="email"] { inline-size: 100%; }
+.prefs__save { display: flex; align-items: center; gap: var(--space-3); align-self: end; }
+
+.charts { min-height: 500px; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--space-5); padding: var(--space-5); align-items: center; --multiples-panel: 10rem; }
+.charts > * { min-width: 0; }
+.charts figure { margin: 0; }
+
+@container scene (max-width: 34rem) {
+  .desk, .charts { grid-template-columns: minmax(0, 1fr); padding: var(--space-4); }
+  .post { padding: var(--space-4); }
+}
+
+/* overview tiles: the same scene cut to its most telling part */
+.dx-crop .desk { min-height: 0; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: var(--space-2) var(--space-5); padding: var(--space-4) var(--space-5); }
+.dx-crop .desk__main { display: contents; }
+.dx-crop .desk__main h2 { grid-column: 1 / -1; font-size: var(--text-2xl); }
+.dx-crop .desk__side { display: contents; }
+.dx-crop .desk :is(split-flap, .desk__log, .slot-uptime, details) { display: none; }
+.dx-crop .desk__readouts { display: grid; gap: var(--space-2); }
+.dx-crop .post { min-height: 0; padding: var(--space-4) var(--space-5); }
+.dx-crop .post > :is(p ~ p, blockquote, ol) { display: none; }
+.dx-crop .prefs.settings-page { min-height: 0; padding: var(--space-3) var(--space-5); }
+.dx-crop .prefs .settings-page__frame { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "content"; gap: var(--space-2); }
+.dx-crop .prefs :is(.settings-page__nav, .settings-page__head p, .settings-page__section h2, .settings-page__row p, .form-check__hint, [role="status"]) { display: none; }
+.dx-crop .prefs .settings-page__section:first-of-type .settings-page__row:first-of-type, .dx-crop .prefs .settings-page__section:last-of-type .settings-page__row:first-of-type { display: none; }
+.dx-crop .prefs .settings-page__content { gap: 0; }
+.dx-crop .prefs .settings-page__section { border: 0; }
+.dx-crop .prefs .settings-page__row { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: center; }
+.dx-crop .prefs .settings-page__section:last-of-type .settings-page__row:last-of-type { grid-template-columns: minmax(0, 1fr) auto; }
+.dx-crop .prefs .form-check__submit { white-space: nowrap; }
+.dx-crop .charts { min-height: 0; grid-template-columns: minmax(0, 1fr); padding: var(--space-3) var(--space-4); }
+.dx-crop .charts :is(.slot-multiples, .fan-chart__head, .fan-chart__key, .fan-chart__method, details) { display: none; }
+
+.dx-crop .charts .viz__title { font: var(--weight-display) var(--text-xl)/var(--leading-tight) var(--font-display); }
+
+@media (max-width: 62rem) {
+  .dx .dx-claim { display: none; }
+}
+@media (max-width: 48rem) {
+  body.dx { height: auto; min-height: 100dvh; }
+  .dx-top .shell__nav { margin-inline-start: 0; }
+  .dx-content { font-size: 0.75rem; }
+  .dx-content .view-switch__option { padding-inline: 0.5rem; }
+  .dx-grid { flex: none; display: flex; align-items: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; padding-block: 4px; }
+  .dx-tile { flex: 0 0 88%; scroll-snap-align: center; }
+  .dx-screen { flex: none; }
+  .dx-focus, .dx-wipe, .dx-wipe .compare-wipe__stage { flex: none; }
+  .dx-wipe .compare-wipe__stage { grid-template-rows: none; }
+  .dx-wipe .compare-wipe__stage > [data-compare] { display: block; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dx-tile { transition: none; }
+  .dx-tile:hover, .dx-tile:focus-within { translate: none; }
+}

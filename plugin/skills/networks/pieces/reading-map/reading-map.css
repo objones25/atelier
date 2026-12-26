@@ -1,0 +1,22 @@
+.reading-map__bar { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); }
+.reading-map__stage { position: relative; isolation: isolate; margin-top: var(--space-3); }
+.reading-map__chart { display: block; width: 100%; overflow: visible; font: var(--text-xs) var(--font-mono); cursor: crosshair; }
+.reading-map__chart text { fill: var(--ink-2); }
+.reading-map__rule { stroke: var(--line); }
+.reading-map__tick { stroke: var(--line-strong); }
+.reading-map__link { stroke: var(--reading-map-link, var(--line-strong)); opacity: 0.18; }
+.reading-map__link--out, .reading-map__link--in { stroke: var(--accent); opacity: 1; stroke-width: 1.5px; }
+.reading-map__link--in { stroke-dasharray: 5 3; }
+.reading-map__dot { fill: var(--reading-map-dot, var(--ink)); }
+.reading-map__dot.is-near { stroke: var(--accent); stroke-width: 2.5px; }
+.reading-map__dot.is-on { fill: var(--accent); }
+.reading-map__title { position: absolute; z-index: 1; padding: 2px var(--space-2); font-size: var(--text-xs); line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--surface); border: var(--border-w) solid var(--line-strong); pointer-events: none; }
+.reading-map__sort { min-height: 1.5rem; white-space: nowrap; padding: 0; font: inherit; color: inherit; background: none; border: 0; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+.reading-map th[aria-sort="ascending"] .reading-map__sort::after { content: " ↑" / ""; }
+.reading-map th[aria-sort="descending"] .reading-map__sort::after { content: " ↓" / ""; }
+@media (forced-colors: active) {
+  .reading-map__link, .reading-map__rule, .reading-map__tick { stroke: CanvasText; }
+  .reading-map__link--out, .reading-map__link--in, .reading-map__dot.is-near { stroke: Highlight; }
+  .reading-map__dot, .reading-map__chart text { fill: CanvasText; }
+  .reading-map__dot.is-on { fill: Highlight; }
+}

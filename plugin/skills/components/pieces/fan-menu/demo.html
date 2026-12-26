@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Fan menu · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="fan-menu.css">
+  <link rel="stylesheet" href="../../demo.css">
+  <style>.stage { height: 17rem; display: flex; align-items: end; justify-content: end; } .stage--mid { justify-content: center; } .stage--mid .fan-menu { --fan-menu-radius: 8rem; }</style>
+</head>
+<body>
+<main>
+  <h1>One button, a fan of choices</h1>
+  <p class="lede">For three to five things you add often. The actions spring out along an arc and fold back.</p>
+  <h2>Field notebook</h2>
+  <div class="panel stage">
+    <div class="fan-menu" data-from="180" data-to="270">
+      <button type="button" class="fan-menu__toggle">Add</button>
+      <ul class="fan-menu__items" aria-label="Add to the notebook"><li><button type="button">Sketch</button></li><li><button type="button">Photo</button></li><li><button type="button">Sample</button></li><li><button type="button">Note</button></li></ul>
+    </div>
+  </div>
+  <h2>Upward, from the middle</h2>
+  <div class="panel stage stage--mid">
+    <div class="fan-menu" data-from="205" data-to="335">
+      <button type="button" class="fan-menu__toggle">Share</button>
+      <ul class="fan-menu__items" aria-label="Share the route"><li><button type="button">Email</button></li><li><button type="button">Print</button></li><li><button type="button">Link</button></li></ul>
+    </div>
+  </div>
+  <p class="meta" role="status" id="log">Sample notebook.</p>
+</main>
+<script src="fan-menu.js"></script>
+<script>
+document.querySelectorAll('.fan-menu').forEach((el) => {
+  fanMenu(el);
+  el.querySelector('ul').addEventListener('click', (e) => { document.getElementById('log').textContent = `Chose: ${e.target.textContent}.`; });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+.bundled-ring__finding { margin: 0 0 var(--space-3); font-size: var(--text-l); font-family: var(--font-display); font-weight: var(--weight-display); line-height: 1.25; }
+.bundled-ring__stage { position: relative; width: max-content; margin-inline: auto; }
+.bundled-ring__chart { display: block; font: var(--text-xs) var(--font-mono); }
+.bundled-ring__link { fill: none; stroke: var(--bundled-ring-link, var(--ink)); opacity: 0.2; }
+.bundled-ring__chart--lit .bundled-ring__link { opacity: 0.09; }
+.bundled-ring__chart--lit .bundled-ring__link--out, .bundled-ring__chart--lit .bundled-ring__link--in { stroke: var(--accent); stroke-width: 1.5px; opacity: 1; }
+.bundled-ring__chart--lit .bundled-ring__link--in { stroke-dasharray: 5 3; }
+.bundled-ring__label { fill: var(--ink-2); cursor: pointer; }
+.bundled-ring__label.is-near { fill: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.bundled-ring__label.is-on { fill: var(--ink); font-weight: var(--weight-strong); }
+@media (forced-colors: active) {
+  .bundled-ring__link { stroke: CanvasText; }
+  .bundled-ring__chart--lit .bundled-ring__link--out, .bundled-ring__chart--lit .bundled-ring__link--in { stroke: Highlight; }
+  .bundled-ring__label { fill: CanvasText; }
+}

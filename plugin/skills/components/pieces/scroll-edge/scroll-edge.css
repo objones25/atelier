@@ -1,0 +1,26 @@
+/* <div class="scroll-edge"><div class="scroll-edge__box" tabindex="0" aria-label="..."> ... </div></div>
+   The box scrolls; an edge fades only while there is more beyond it. No script. */
+@property --scroll-edge-top { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --scroll-edge-bottom { syntax: "<length>"; inherits: false; initial-value: 0px; }
+.scroll-edge { min-width: 0; }
+.scroll-edge:has(> .scroll-edge__box:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.scroll-edge__box {
+  overflow: auto; max-height: var(--scroll-edge-height, 20rem); outline: none;
+  scrollbar-color: var(--line-strong) transparent;
+}
+@supports (animation-timeline: scroll(self)) {
+  .scroll-edge__box {
+    mask-image: linear-gradient(to bottom, transparent, black var(--scroll-edge-top), black calc(100% - var(--scroll-edge-bottom)), transparent);
+    /* a box that cannot scroll has no timeline, so both stay at 0 */
+    animation-name: scroll-edge-top, scroll-edge-bottom;
+    animation-fill-mode: both;
+    animation-timing-function: linear;
+    animation-timeline: scroll(self);
+    animation-range: 0px var(--scroll-edge-size, 2rem), calc(100% - var(--scroll-edge-size, 2rem)) 100%;
+  }
+}
+@keyframes scroll-edge-top { from { --scroll-edge-top: 0px; } to { --scroll-edge-top: var(--scroll-edge-size, 2rem); } }
+@keyframes scroll-edge-bottom { from { --scroll-edge-bottom: var(--scroll-edge-size, 2rem); } to { --scroll-edge-bottom: 0px; } }
+/* the fade only ever follows the reader's own scrolling; here it also stops growing and just switches */
+@media (prefers-reduced-motion: reduce) { .scroll-edge__box { animation-timing-function: step-end; } }
+@media (forced-colors: active) { .scroll-edge__box { mask-image: none; } }

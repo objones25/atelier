@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Icicle · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="../../../dataviz/assets/demo.css">
+  <link rel="stylesheet" href="../../assets/net.css">
+  <link rel="stylesheet" href="icicle.css">
+</head>
+<body>
+<main class="demo">
+<h1>Icicle</h1>
+<p>Where the lines of code are in a theatre box-office service: folder, module, file. Open a block to go in. The tree is sample data.</p>
+<div class="panel" id="lines" data-specimen></div>
+<h2>A season budget</h2>
+<p>The same piece with pounds, in a shorter box. These figures are sample data too.</p>
+<div class="panel" id="budget" style="--icicle-height: 16rem"></div>
+</main>
+<script src="../../assets/graph-core.js"></script>
+<script src="../../assets/net-ui.js"></script>
+<script src="../../assets/sample-tree.js"></script>
+<script src="icicle.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+// sample data: a made-up theatre box-office service and a made-up season budget
+$('lines').append(atelierGraph.icicle(atelierTreeSample, { unit: 'lines', label: 'Lines of code' }));
+const spend = (name, items) => ({ name, children: Object.entries(items).map(([n, v]) => (typeof v === 'number' ? { name: n, size: v } : spend(n, v))) });
+$('budget').append(atelierGraph.icicle(spend('Autumn season', {
+  Productions: { 'The Seagull': { Cast: 84000, Set: 31000, Costume: 12500, Rights: 0 }, 'New writing': { Cast: 38000, Set: 9000, Commission: 14000 }, 'Family show': { Cast: 52000, Set: 22000, Costume: 17000, Rights: 8000 } },
+  Building: { Rent: 96000, Power: 27000, Repairs: 11000 },
+  People: { 'Box office': 58000, Technical: 74000, Front: 41000 },
+  Marketing: { Print: 9000, Online: 23000, Posters: 6500, Programmes: 180 },
+}), { unit: 'pounds' }));
+</script>
+</body>
+</html>

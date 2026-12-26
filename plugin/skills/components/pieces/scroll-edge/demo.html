@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Scroll edge · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="scroll-edge.css">
+  <link rel="stylesheet" href="../../demo.css">
+  <style>
+    .log { font: var(--text-s)/1.8 var(--font-mono); font-variant-numeric: tabular-nums; margin: 0; padding: 0 var(--space-4); list-style: none; }
+    .log span { color: var(--ink-2); margin-right: var(--space-3); }
+    .zones { list-style: none; margin: 0; padding: 0 var(--space-4); }
+    .zones li { display: flex; justify-content: space-between; padding: var(--space-2) 0; border-bottom: var(--border-w) solid var(--line); }
+    .panel { padding: var(--space-3) 0; }
+    .panel h2 { margin: 0 var(--space-4) var(--space-3); }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Greenhouse, overnight</h1>
+  <p class="lede">A clipped list fades only on the side that has more. At either end the edge is sharp again. Sample data.</p>
+  <div class="grid">
+    <section class="panel">
+      <h2>Greenhouse controller</h2>
+      <div class="scroll-edge"><div class="scroll-edge__box" tabindex="0" role="region" aria-label="Controller log" style="--scroll-edge-height:16rem"><ol class="log" id="log"></ol></div></div>
+    </section>
+    <section class="panel">
+      <h2>Send the digest in</h2>
+      <div class="scroll-edge"><div class="scroll-edge__box" tabindex="0" role="region" aria-label="Time zones" style="--scroll-edge-height:16rem"><ul class="zones" id="zones"></ul></div></div>
+    </section>
+    <section class="panel">
+      <h2>Short list, no fade</h2>
+      <div class="scroll-edge"><div class="scroll-edge__box"><ul class="zones"><li>Roof vents<span class="meta">shut</span></li><li>Misting<span class="meta">off</span></li></ul></div></div>
+    </section>
+  </div>
+</main>
+<script>
+  const events = ['roof vents opened 20%', 'soil moisture bed 3 at 31%', 'misting on for 40 s', 'misting off', 'heat mat 2 to 18 °C', 'roof vents shut'];
+  for (let i = 0; i < 40; i++) {
+    const li = document.createElement('li');
+    const time = document.createElement('span');
+    time.textContent = `${String(6 + Math.floor(i / 6)).padStart(2, '0')}:${String((i % 6) * 10).padStart(2, '0')}`;
+    li.append(time, events[(i * 5) % events.length]);
+    document.getElementById('log').append(li);
+  }
+  for (const [city, off] of [['Honolulu', '-10:00'], ['Anchorage', '-09:00'], ['Vancouver', '-08:00'], ['Denver', '-07:00'], ['Chicago', '-06:00'], ['Bogotá', '-05:00'], ['Halifax', '-04:00'], ['São Paulo', '-03:00'], ['Reykjavík', '+00:00'], ['Lagos', '+01:00'], ['Athens', '+02:00'], ['Nairobi', '+03:00'], ['Karachi', '+05:00'], ['Bangkok', '+07:00'], ['Seoul', '+09:00'], ['Auckland', '+13:00']]) {
+    const li = document.createElement('li');
+    li.append(city, Object.assign(document.createElement('span'), { className: 'meta', textContent: off }));
+    document.getElementById('zones').append(li);
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,2125 @@
+{
+  "kits": [
+    {
+      "kit": "foundations",
+      "letter": "A",
+      "title": "foundations",
+      "description": "Installs atelier's design-token contract (color, type, space, shape, motion) and its sixteen themes into a web project, or forges a new theme from a seed hue or project name. Use before adding any other atelier kit to a project, when a page or dashboard needs a coherent theme, light and dark, or a brand-like identity that passes WCAG contrast, or when mapping a project's existing CSS variables onto atelier's.",
+      "pieces": [
+        {
+          "id": "A-01",
+          "name": "theme-forge",
+          "title": "Theme forge",
+          "summary": "Makes a new atelier theme from a seed hue, or from any text such as a project name. It fills all 30 color tokens plus fonts and corner radii, measures every text and UI pair against WCAG 2, and moves the lightness of any color that misses until it passes.…",
+          "demo": "skills/foundations/pieces/theme-forge/demo.html",
+          "readme": "skills/foundations/pieces/theme-forge/README.md",
+          "files": [
+            "forge.js",
+            "theme-forge.css",
+            "theme-forge.js"
+          ],
+          "versions": 0
+        }
+      ]
+    },
+    {
+      "kit": "motion",
+      "letter": "B",
+      "title": "motion",
+      "description": "Motion for dashboards, apps and reports that follows the theme's own easing and durations: spring easings, staggered entrances, scroll reveals, view-transition reorder and card-to-detail morphs, live table re-sorting, a circular theme switch, print-registration entrances, rolling KPI digits, skeleton-to-content handoffs, inline saved confirmations, button and card hover and press states, and fading highlights on live data that changed. Use when a user asks to add animation or transitions, make an interface feel less static, or show what changed in live data. No build step, no dependencies.",
+      "pieces": [
+        {
+          "id": "B-01",
+          "name": "change-wake",
+          "title": "Change wake",
+          "summary": "Whatever text just changed inside a region stays highlighted and underlined, then fades over a few seconds. For live dashboards, logs and config views where \"what moved?\" is the question. It uses the CSS Custom Highlight API, so your framework's DOM is…",
+          "demo": "skills/motion/pieces/change-wake/demo.html",
+          "readme": "skills/motion/pieces/change-wake/README.md",
+          "files": [
+            "change-wake.css",
+            "change-wake.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "B-02",
+          "name": "digit-roll",
+          "title": "Digit roll",
+          "summary": "An odometer for KPI values: digits roll to the new number, units stay aligned when the number grows. Use it for a handful of headline values that change while someone watches. Not for table columns or anything updating more than about once a second.",
+          "demo": "skills/motion/pieces/digit-roll/demo.html",
+          "readme": "skills/motion/pieces/digit-roll/README.md",
+          "files": [
+            "digit-roll.css",
+            "digit-roll.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "B-03",
+          "name": "draw-in",
+          "title": "Draw in",
+          "summary": "Draws the lines of an inline SVG once, when it scrolls into view, in the order you give. For a diagram, plan or signature where the order explains something. Do not put it on icons or decoration.",
+          "demo": "skills/motion/pieces/draw-in/demo.html",
+          "readme": "skills/motion/pieces/draw-in/README.md",
+          "files": [
+            "draw-in.css",
+            "draw-in.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "B-04",
+          "name": "label-morph",
+          "title": "Label morph",
+          "summary": "When a label the reader just acted on changes (\"Continue\" to \"Confirm\", \"Follow\" to \"Following\"), the shared start and end stay put and the middle cross-fades. An instant swap under the pointer is easy to miss right before a committing click. Only for…",
+          "demo": "skills/motion/pieces/label-morph/demo.html",
+          "readme": "skills/motion/pieces/label-morph/README.md",
+          "files": [
+            "label-morph.css",
+            "label-morph.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "B-05",
+          "name": "load-handoff",
+          "title": "Load handoff",
+          "summary": "The moment a skeleton turns into content: each placeholder bar travels to where its value landed and dissolves, and the box eases to its new height, so nothing jumps. For tiles and cards fed by a request. Not for long lists or tables, where an instant swap…",
+          "demo": "skills/motion/pieces/load-handoff/demo.html",
+          "readme": "skills/motion/pieces/load-handoff/README.md",
+          "files": [
+            "load-handoff.css",
+            "load-handoff.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "B-06",
+          "name": "page-morph",
+          "title": "Page morph",
+          "summary": "A title in a list becomes the heading of the detail page, across two real page loads, so the reader sees which row they opened and where Back returns to. For a change inside one document use view-morph.",
+          "demo": "skills/motion/pieces/page-morph/demo.html",
+          "readme": "skills/motion/pieces/page-morph/README.md",
+          "files": [
+            "page-morph.css",
+            "page-morph.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "B-07",
+          "name": "press-feel",
+          "title": "Press feel",
+          "summary": "Hover and press for buttons and clickable cards. The same class takes on each theme's character through its shadows and motion: soft lift, offset-print press, inversion, stepped frames. Use it on things that do something when clicked, and nothing else.",
+          "demo": "skills/motion/pieces/press-feel/demo.html",
+          "readme": "skills/motion/pieces/press-feel/README.md",
+          "files": [
+            "press-feel.css"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "B-08",
+          "name": "press-registration",
+          "title": "Press registration",
+          "summary": "Two ink plates arrive out of register and snap together on a spring. An entrance for a headline, a cover number or a few cards, in any theme. Not for body text or tables: the letters are unreadable until the plates meet.",
+          "demo": "skills/motion/pieces/press-registration/demo.html",
+          "readme": "skills/motion/pieces/press-registration/README.md",
+          "files": [
+            "press-registration.css"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "B-09",
+          "name": "rank-shift",
+          "title": "Rank shift",
+          "summary": "Re-sorts a table body, list or grid and slides each row from where it was, then shows how many places it moved. For leaderboards, \"slowest first\" tables and queues that reorder while people watch. The page stays clickable, unlike view-morph. Not for…",
+          "demo": "skills/motion/pieces/rank-shift/demo.html",
+          "readme": "skills/motion/pieces/rank-shift/README.md",
+          "files": [
+            "rank-shift.css",
+            "rank-shift.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "B-10",
+          "name": "saved-confirm",
+          "title": "Saved confirm",
+          "summary": "A tick and the word \"Saved\" appear on the control that was just saved, settle, and leave. For autosaving settings, toggles and editable table rows, where a toast in a corner is too far from the eye. Not for failures (those need to stay, with a way to…",
+          "demo": "skills/motion/pieces/saved-confirm/demo.html",
+          "readme": "skills/motion/pieces/saved-confirm/README.md",
+          "files": [
+            "saved-confirm.css",
+            "saved-confirm.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "B-11",
+          "name": "spring-lab",
+          "title": "Spring lab",
+          "summary": "Three damped springs (gentle, snappy, bouncy) compiled to CSS linear() easings, with a curve explorer. Use it for things that move in space: drawers, toggles, panels, pills. Not for color or opacity, where overshoot does nothing or clips. Under a steps()…",
+          "demo": "skills/motion/pieces/spring-lab/demo.html",
+          "readme": "skills/motion/pieces/spring-lab/README.md",
+          "files": [
+            "spring-lab.css",
+            "spring-lab.js"
+          ],
+          "versions": 1
+        },
+        {
+          "id": "B-12",
+          "name": "stagger-in",
+          "title": "Stagger in",
+          "summary": "Entrances in two forms. On load, the children of a container arrive one after another. On a long report, blocks rise as they are scrolled into view, rules draw themselves and a bar shows reading progress. Use it once per view, on first load or when a list…",
+          "demo": "skills/motion/pieces/stagger-in/demo.html",
+          "readme": "skills/motion/pieces/stagger-in/README.md",
+          "files": [
+            "stagger-in.css"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "B-13",
+          "name": "theme-wipe",
+          "title": "Theme wipe",
+          "summary": "Switches data-theme and reveals the new theme as a circle spreading from the button that was pressed. For a theme or light/dark control. Not for automatic theme changes (system preference, time of day), which should not draw attention.",
+          "demo": "skills/motion/pieces/theme-wipe/demo.html",
+          "readme": "skills/motion/pieces/theme-wipe/README.md",
+          "files": [
+            "theme-wipe.css",
+            "theme-wipe.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "B-14",
+          "name": "view-morph",
+          "title": "View morph",
+          "summary": "One function that animates any DOM change between keyed elements with the View Transitions API: list reorder, promote to top, card to detail. Use it when the user should be able to follow where a thing went. Not for high-frequency live updates, because the…",
+          "demo": "skills/motion/pieces/view-morph/demo.html",
+          "readme": "skills/motion/pieces/view-morph/README.md",
+          "files": [
+            "view-morph.css",
+            "view-morph.js"
+          ],
+          "versions": 0
+        }
+      ]
+    },
+    {
+      "kit": "materials",
+      "letter": "C",
+      "title": "materials",
+      "description": "Surface materials and print effects to lay over or under any element - paper/film grain, risograph overprint, halftone dot fills, two-tone dithered/halftone/engraved images, hatch patterns for charts, CRT scanlines with phosphor bloom, letterpress deboss, cut-paper heroes and empty states, scroll-driven press registration, and graph-paper/blueprint backgrounds. Use when a UI, dashboard, chart or hero looks flat or generic and needs a physical, printed or screen texture, or charts must stay readable without color.",
+      "pieces": [
+        {
+          "id": "C-01",
+          "name": "crt-screen",
+          "title": "CRT screen",
+          "summary": "Scanlines, tube vignette and phosphor bloom on one panel: a terminal, a log tail, a big readout. Use it on a single element in a page, inside data-theme=\"phosphor\": the panel paints itself with that theme's --bg and --ink, so on a light theme without it…",
+          "demo": "skills/materials/pieces/crt-screen/demo.html",
+          "readme": "skills/materials/pieces/crt-screen/README.md",
+          "files": [
+            "crt-screen.css"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "C-02",
+          "name": "cut-paper",
+          "title": "Cut paper",
+          "summary": "Stacked paper cut-outs: a scene of hills and a disc for a hero, or two loose sheets behind a card for an empty state. Not behind charts or tables.",
+          "demo": "skills/materials/pieces/cut-paper/demo.html",
+          "readme": "skills/materials/pieces/cut-paper/README.md",
+          "files": [
+            "cut-paper.css"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "C-03",
+          "name": "drafting-sheet",
+          "title": "Drafting sheet",
+          "summary": "Ruled backgrounds from the line tokens: graph paper, dot grid, isometric, lab ledger, plus an inset frame and a drawing title block. Behind diagrams, node editors, specs and notebooks. Not behind dense tables, where the rules fight the row lines. For a…",
+          "demo": "skills/materials/pieces/drafting-sheet/demo.html",
+          "readme": "skills/materials/pieces/drafting-sheet/README.md",
+          "files": [
+            "drafting-sheet.css"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "C-04",
+          "name": "drawing-pens",
+          "title": "Drawing pens",
+          "summary": "Four stroke weights (cut, edge, detail, hatch) and three line types (hidden, centre, dimension) as classes for SVG, so a diagram reads by depth without colour.",
+          "demo": "skills/materials/pieces/drawing-pens/demo.html",
+          "readme": "skills/materials/pieces/drawing-pens/README.md",
+          "files": [
+            "drawing-pens.css"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "C-05",
+          "name": "engraving-hatch",
+          "title": "Engraving hatch",
+          "summary": "Six ruled patterns that tell chart series apart without color, and a card shadow drawn in strokes instead of blur. For stacked bars, legends, printed reports and e-ink. Past six series, group them.",
+          "demo": "skills/materials/pieces/engraving-hatch/demo.html",
+          "readme": "skills/materials/pieces/engraving-hatch/README.md",
+          "files": [
+            "engraving-hatch.css"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "C-06",
+          "name": "halftone-fill",
+          "title": "Halftone fill",
+          "summary": "A 45 degree dot screen whose inked area follows a number from 0 to 1. Heatmap cells that survive greyscale, or a hero background that dissolves toward the headline. For photographs use tone-screen.",
+          "demo": "skills/materials/pieces/halftone-fill/demo.html",
+          "readme": "skills/materials/pieces/halftone-fill/README.md",
+          "files": [
+            "halftone-fill.css"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "C-07",
+          "name": "hatch-patterns-svg",
+          "title": "Hatch patterns for SVG",
+          "summary": "The six engraving hatches as SVG fills, so bars and areas in an SVG chart stay readable without color. Numbers 1 to 6 match the .engraving-hatch--N CSS classes, so an HTML legend can use those. Past six series, group them.",
+          "demo": "skills/materials/pieces/hatch-patterns-svg/demo.html",
+          "readme": "skills/materials/pieces/hatch-patterns-svg/README.md",
+          "files": [
+            "hatch-patterns-svg.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "C-08",
+          "name": "heading-overprint",
+          "title": "Heading overprint",
+          "summary": "A second ink slightly out of register behind a heading, driven by the --heading-overprint token so a theme decides whether headings print that way. For h1 and h2; smaller text reads as blurred.",
+          "demo": "skills/materials/pieces/heading-overprint/demo.html",
+          "readme": "skills/materials/pieces/heading-overprint/README.md",
+          "files": [
+            "heading-overprint.css"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "C-09",
+          "name": "letterpress-deboss",
+          "title": "Letterpress deboss",
+          "summary": "Type, wells and toggle keys pressed into the stock, with shadow and highlight derived from the background color. For a masthead, a few big figures, or a row of filter keys. Not for body text: the impression muddies small letters.",
+          "demo": "skills/materials/pieces/letterpress-deboss/demo.html",
+          "readme": "skills/materials/pieces/letterpress-deboss/README.md",
+          "files": [
+            "letterpress-deboss.css"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "C-10",
+          "name": "paper-grain",
+          "title": "Paper grain",
+          "summary": "Film or paper speckle over (or under) a surface. Use it on covers, heroes and editorial cards to take the flatness off large fills. Skip it on dense tables of small numbers, or use --under.",
+          "demo": "skills/materials/pieces/paper-grain/demo.html",
+          "readme": "skills/materials/pieces/paper-grain/README.md",
+          "files": [
+            "paper-grain.css"
+          ],
+          "versions": 1
+        },
+        {
+          "id": "C-11",
+          "name": "pen-stroke",
+          "title": "Pen stroke",
+          "summary": "A slightly hand-drawn version of a line, box or ellipse, identical on every render. Use it to say \"estimate\", \"proposed\" or \"draft\" in a chart or plan, next to ruled lines that are measured. Also say so in words. Not for decoration, and not for a whole…",
+          "demo": "skills/materials/pieces/pen-stroke/demo.html",
+          "readme": "skills/materials/pieces/pen-stroke/README.md",
+          "files": [
+            "pen-stroke.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "C-12",
+          "name": "press-reveal",
+          "title": "Press reveal",
+          "summary": "Scroll-driven registration: two color plates slide into place under the black plate as a heading or card scrolls into view. For section openers in a long article or report. Use it on a few landmarks, not on every block.",
+          "demo": "skills/materials/pieces/press-reveal/demo.html",
+          "readme": "skills/materials/pieces/press-reveal/README.md",
+          "files": [
+            "press-reveal.css"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "C-13",
+          "name": "riso-overprint",
+          "title": "Riso overprint",
+          "summary": "Two spot-color plates printed slightly out of register, overprinting where they cross. For one headline, a poster block, or a two-series bar comparison (this period against last). Not for body text or for more than two series.",
+          "demo": "skills/materials/pieces/riso-overprint/demo.html",
+          "readme": "skills/materials/pieces/riso-overprint/README.md",
+          "files": [
+            "riso-overprint.css"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "C-14",
+          "name": "tone-screen",
+          "title": "Tone screen",
+          "summary": "<tone-screen> redraws a photograph in two token colors as ordered (Bayer 8x8) dither, a halftone dot screen or an engraved line screen whose strokes swell with tone. For article art, thumbnails on low-bandwidth or e-ink views, and heroes that must match…",
+          "demo": "skills/materials/pieces/tone-screen/demo.html",
+          "readme": "skills/materials/pieces/tone-screen/README.md",
+          "files": [
+            "tone-screen.js"
+          ],
+          "versions": 0
+        }
+      ]
+    },
+    {
+      "kit": "fields",
+      "letter": "D",
+      "title": "fields",
+      "description": "Theme-aware backdrops and data fields as custom elements with no dependencies (contour maps from noise or a real grid, wind and current arrows, traffic rain, history-as-water cards, a dot matrix that spells words, banknote engraving). Use when a hero, status panel, stat tile, empty state, certificate, login panel or divider needs texture that carries meaning and text can sit on, or for a terrain, heatmap or vector-field picture. Not for charts that must be read precisely.",
+      "pieces": [
+        {
+          "id": "D-01",
+          "name": "field-contour",
+          "title": "Field contour",
+          "summary": "Topographic contour lines. With no data it is a slowly shifting backdrop, every fifth line heavier, and the pointer raises a small hill. With elevation it maps your own grid (terrain, snow depth, load by hour and weekday): still, tinted by height, index…",
+          "demo": "skills/fields/pieces/field-contour/demo.html",
+          "readme": "skills/fields/pieces/field-contour/README.md",
+          "files": [
+            "field-contour.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "D-02",
+          "name": "field-dots",
+          "title": "Field dots",
+          "summary": "A dot matrix that breathes, and swells around the pointer. Give it a word (a version number, a latency, a count) and the matrix spells it in the accent using the theme display face: a release hero or a stat sign with no image. Keep words to a few…",
+          "demo": "skills/fields/pieces/field-dots/demo.html",
+          "readme": "skills/fields/pieces/field-dots/README.md",
+          "files": [
+            "field-dots.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "D-03",
+          "name": "field-engrave",
+          "title": "Field engrave",
+          "summary": "Parallel cut lines that bend and swell over a hidden relief, like the engraving on a banknote. For certificates, membership or billing cards, report covers, and thin section dividers. Put text on a solid plate inside it, or mask it. Not for live…",
+          "demo": "skills/fields/pieces/field-engrave/demo.html",
+          "readme": "skills/fields/pieces/field-engrave/README.md",
+          "files": [
+            "field-engrave.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "D-04",
+          "name": "field-flow",
+          "title": "Field flow",
+          "summary": "Arrows drawn from a real vector field: wind, current, drift, commuter flow. Longer and heavier means faster; at or above strong an arrow gets a second barb and the accent. One station is a 1x1 grid. It draws nothing without data: use another field if you…",
+          "demo": "skills/fields/pieces/field-flow/demo.html",
+          "readme": "skills/fields/pieces/field-flow/README.md",
+          "files": [
+            "field-flow.js"
+          ],
+          "versions": 1
+        },
+        {
+          "id": "D-05",
+          "name": "field-rain",
+          "title": "Field rain",
+          "summary": "Rain whose density and pace follow a live number, such as requests per second, with failed requests falling as crosses. For a status panel or a service list where one glance should say quiet or busy. It is an impression, so print the number too.",
+          "demo": "skills/fields/pieces/field-rain/demo.html",
+          "readme": "skills/fields/pieces/field-rain/README.md",
+          "files": [
+            "field-rain.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "D-06",
+          "name": "field-tide",
+          "title": "Field tide",
+          "summary": "A card or divider whose backdrop is its own history: the series fills from the bottom as ruled water, with an optional dashed threshold and hatching above it. For capacity, storage, budget burn or water level. It is a sketch of the trend with no axis; use…",
+          "demo": "skills/fields/pieces/field-tide/demo.html",
+          "readme": "skills/fields/pieces/field-tide/README.md",
+          "files": [
+            "field-tide.js"
+          ],
+          "versions": 0
+        }
+      ]
+    },
+    {
+      "kit": "dataviz",
+      "letter": "E",
+      "title": "dataviz",
+      "description": "Small, dense, accessible SVG charts as dependency-free vanilla JS (KPI tile with sparkline, bullet chart, horizon chart, calendar heatmap, waffle, uptime strip, small multiples, ridgeline, Marey timetable for pipelines, interval plot, slope chart, sparkline table, line and fan charts with notes, quantile dot plot, quota meter, inline sparkline, uncertain date spans, scale bar). Use when building or restyling a dashboard, status page, ops or lab monitor, or report in plain HTML, or when a page needs a compact chart without a chart library. Not for large exploratory charts, zoom and pan, or thousands of marks per view.",
+      "pieces": [
+        {
+          "id": "E-01",
+          "name": "bullet-chart",
+          "title": "Bullet chart",
+          "summary": "One measure against a target over three qualitative bands, a row each. It replaces gauges and progress bars for budgets, coverage and service objectives. Values start at zero; it does not draw negative measures.",
+          "demo": "skills/dataviz/pieces/bullet-chart/demo.html",
+          "readme": "skills/dataviz/pieces/bullet-chart/README.md",
+          "files": [
+            "bullet-chart.css",
+            "bullet-chart.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "E-02",
+          "name": "calendar-heatmap",
+          "title": "Calendar heatmap",
+          "summary": "One cell per day, weeks as columns. Shows weekly rhythm and gaps in daily counts such as publishes, runs or incidents. It is poor for reading exact differences; that is what the tooltip and table are for. Values must be 0 or more.",
+          "demo": "skills/dataviz/pieces/calendar-heatmap/demo.html",
+          "readme": "skills/dataviz/pieces/calendar-heatmap/README.md",
+          "files": [
+            "calendar-heatmap.css",
+            "calendar-heatmap.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "E-03",
+          "name": "chart-notes",
+          "title": "Chart notes",
+          "summary": "Numbered callouts, shaded ranges and threshold lines on a line-chart, fan-chart or slope-chart. Use them for what the lines cannot say: what happened, what was agreed. Do not annotate the peak a reader can already see. With up to four notes on a chart at…",
+          "demo": "skills/dataviz/pieces/chart-notes/demo.html",
+          "readme": "skills/dataviz/pieces/chart-notes/README.md",
+          "files": [
+            "chart-notes.css",
+            "chart-notes.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "E-04",
+          "name": "date-span",
+          "title": "Date span",
+          "summary": "Dated items on one axis where \"about\", \"before\", \"not sure\" and \"still going\" do not look like exact dates. Use it for collections, roadmaps with soft dates, incident reconstruction or career history. For a plan with exact dates and dependencies use a…",
+          "demo": "skills/dataviz/pieces/date-span/demo.html",
+          "readme": "skills/dataviz/pieces/date-span/README.md",
+          "files": [
+            "date-span.css",
+            "date-span.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "E-05",
+          "name": "fan-chart",
+          "title": "Fan chart",
+          "summary": "Observed history as a line, then a central forecast inside bands of stated coverage, with up to three named scenarios. For capacity, spend and finish-date forecasts. It will not render without method, a sentence saying how the bands were built, which is…",
+          "demo": "skills/dataviz/pieces/fan-chart/demo.html",
+          "readme": "skills/dataviz/pieces/fan-chart/README.md",
+          "files": [
+            "fan-chart.css",
+            "fan-chart.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "E-06",
+          "name": "horizon-chart",
+          "title": "Horizon chart",
+          "summary": "Dozens of time series in 28px rows. The value range is cut into bands that are drawn on top of each other, each stronger than the last, so a row keeps its resolution at a fraction of the height. Use it for load per host or readings per sensor. It needs a…",
+          "demo": "skills/dataviz/pieces/horizon-chart/demo.html",
+          "readme": "skills/dataviz/pieces/horizon-chart/README.md",
+          "files": [
+            "horizon-chart.css",
+            "horizon-chart.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "E-07",
+          "name": "inline-spark",
+          "title": "Inline spark",
+          "summary": "A sparkline the size of a word, for the sentence or list item that quotes the number. It shows shape and nothing else: no axis, its own vertical scale, the last value dotted. So write the value beside it, and do not put two of them side by side to compare…",
+          "demo": "skills/dataviz/pieces/inline-spark/demo.html",
+          "readme": "skills/dataviz/pieces/inline-spark/README.md",
+          "files": [
+            "inline-spark.css",
+            "inline-spark.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "E-08",
+          "name": "interval-plot",
+          "title": "Interval plot",
+          "summary": "One estimate and its interval per row, with an optional baseline: experiment results, benchmark timings, evaluation scores. Use it whenever a decision rests on whether a difference is real. Do not use it for counts or totals that have no uncertainty; a…",
+          "demo": "skills/dataviz/pieces/interval-plot/demo.html",
+          "readme": "skills/dataviz/pieces/interval-plot/README.md",
+          "files": [
+            "interval-plot.css",
+            "interval-plot.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "E-09",
+          "name": "kpi-tile",
+          "title": "KPI tile with context",
+          "summary": "The current value, the change against a named period, and a sparkline with the normal range, low, high and latest point. Use it for a headline number whose direction and normality matter. For a number with a fixed target, use the bullet chart.",
+          "demo": "skills/dataviz/pieces/kpi-tile/demo.html",
+          "readme": "skills/dataviz/pieces/kpi-tile/README.md",
+          "files": [
+            "kpi-tile.css",
+            "kpi-tile.js"
+          ],
+          "versions": 2
+        },
+        {
+          "id": "E-10",
+          "name": "line-chart",
+          "title": "Line chart",
+          "summary": "Several series over the same times, each named at the end of its line, with no legend to look up. Highlight the one or two that matter; the rest are neutral, told apart by shade and dash. Up to 12 series. Use slope-chart for two time points and…",
+          "demo": "skills/dataviz/pieces/line-chart/demo.html",
+          "readme": "skills/dataviz/pieces/line-chart/README.md",
+          "files": [
+            "line-chart.css",
+            "line-chart.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "E-11",
+          "name": "marey-chart",
+          "title": "Marey chart",
+          "summary": "A train timetable for runs that pass through the same stages in order: CI jobs, batches, orders. x is time, y is the stage, one line per run. Slope is speed and a flat stretch is waiting, so queueing shows as a shape you can see across runs. It does not…",
+          "demo": "skills/dataviz/pieces/marey-chart/demo.html",
+          "readme": "skills/dataviz/pieces/marey-chart/README.md",
+          "files": [
+            "marey-chart.css",
+            "marey-chart.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "E-12",
+          "name": "quantile-dots",
+          "title": "Quantile dots",
+          "summary": "A distribution drawn as a fixed number of equally likely dots, with a threshold you can move: \"4 in 20 above 300 ms\". Readers count instead of judging area under a curve. For the chance of missing a latency target, an arrival time or a finish date. Not for…",
+          "demo": "skills/dataviz/pieces/quantile-dots/demo.html",
+          "readme": "skills/dataviz/pieces/quantile-dots/README.md",
+          "files": [
+            "quantile-dots.css",
+            "quantile-dots.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "E-13",
+          "name": "quota-meter",
+          "title": "Quota meter",
+          "summary": "Usage against an allowance, with the date it runs out if the pace holds. It answers \"when do we get cut off or start paying\". bullet-chart answers \"are we at target\", and level-meter shows a live level that jitters.",
+          "demo": "skills/dataviz/pieces/quota-meter/demo.html",
+          "readme": "skills/dataviz/pieces/quota-meter/README.md",
+          "files": [
+            "quota-meter.css",
+            "quota-meter.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "E-14",
+          "name": "ridgeline",
+          "title": "Ridgeline",
+          "summary": "Stacked, slightly overlapping histograms that compare how a measure is distributed across groups: latency by endpoint or by hour. Overlap hides some of the row above, so read numbers from the p50 / p95 column. No smoothing is applied.",
+          "demo": "skills/dataviz/pieces/ridgeline/demo.html",
+          "readme": "skills/dataviz/pieces/ridgeline/README.md",
+          "files": [
+            "ridgeline.css",
+            "ridgeline.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "E-15",
+          "name": "scale-bar",
+          "title": "Scale bar",
+          "summary": "A bar with a round length (1, 2 or 5 × 10ⁿ) that stays true while the drawing it measures is resized. Use it under plans, sections, maps, micrographs and screenshots. A written ratio such as \"1:100\" is wrong as soon as the figure changes size. Do not add…",
+          "demo": "skills/dataviz/pieces/scale-bar/demo.html",
+          "readme": "skills/dataviz/pieces/scale-bar/README.md",
+          "files": [
+            "scale-bar.css",
+            "scale-bar.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "E-16",
+          "name": "slope-chart",
+          "title": "Slope chart",
+          "summary": "Many items at two points in time: before and after a change, last year and this year. The angle shows who moved and which way, and crossings show changes of rank. Every item keeps its label; crowded labels are spread and led back to their value. Use a…",
+          "demo": "skills/dataviz/pieces/slope-chart/demo.html",
+          "readme": "skills/dataviz/pieces/slope-chart/README.md",
+          "files": [
+            "slope-chart.css",
+            "slope-chart.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "E-17",
+          "name": "small-multiples",
+          "title": "Small multiples",
+          "summary": "One small line panel per entity on one shared y scale, with the average of all panels dashed behind each. Use it where overlaid lines would tangle. For more than about thirty rows, use the horizon chart.",
+          "demo": "skills/dataviz/pieces/small-multiples/demo.html",
+          "readme": "skills/dataviz/pieces/small-multiples/README.md",
+          "files": [
+            "small-multiples.css",
+            "small-multiples.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "E-18",
+          "name": "sparkline-table",
+          "title": "Sparkline table",
+          "summary": "A plain sortable table with a trend column: one sparkline per row with low, high and last marked, plus those numbers and the change. Use it to scan many measures or entities where exact values matter as much as shape. It is for reading; for selecting and…",
+          "demo": "skills/dataviz/pieces/sparkline-table/demo.html",
+          "readme": "skills/dataviz/pieces/sparkline-table/README.md",
+          "files": [
+            "sparkline-table.css",
+            "sparkline-table.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "E-19",
+          "name": "uptime-strip",
+          "title": "Uptime strip",
+          "summary": "One tick per day per service with the uptime percentage. A healthy day is a short tick, so trouble is what stands out. Also fits cron runs and test history. With 90 days, each day is about 3px wide on a phone, so there the incidents are read from the table.",
+          "demo": "skills/dataviz/pieces/uptime-strip/demo.html",
+          "readme": "skills/dataviz/pieces/uptime-strip/README.md",
+          "files": [
+            "uptime-strip.css",
+            "uptime-strip.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "E-20",
+          "name": "waffle-chart",
+          "title": "Waffle chart",
+          "summary": "A share of a whole as 100 squares a reader can count. Good for test results or quota use. Four parts at most; do not use it to compare several wholes (use bullet rows).",
+          "demo": "skills/dataviz/pieces/waffle-chart/demo.html",
+          "readme": "skills/dataviz/pieces/waffle-chart/README.md",
+          "files": [
+            "waffle-chart.css",
+            "waffle-chart.js"
+          ],
+          "versions": 0
+        }
+      ]
+    },
+    {
+      "kit": "instruments",
+      "letter": "F",
+      "title": "instruments",
+      "description": "Physical-object widgets for showing live state in web dashboards and apps (split-flap departure board, seven-segment and nixie readouts, analog dial gauge, strip-chart recorder, receipt-printer run log, punch-card feature-flag matrix, flight-strip job queue, ticker tape, latching annunciator alarm panel, peak-hold level meter, mechanical tally counter). Use when a page shows status, a hero number, a live signal, a run log, a job queue, alarms or boolean flags and should feel like an instrument rather than another card grid.",
+      "pieces": [
+        {
+          "id": "F-01",
+          "name": "annunciator",
+          "title": "Annunciator panel",
+          "summary": "A grid of labelled warning lamps that latch until someone acknowledges them, so an alarm that came and went is still seen. For a fixed, known set of conditions, roughly 4 to 30. For open-ended events use a log; do not use it for ordinary status.",
+          "demo": "skills/instruments/pieces/annunciator/demo.html",
+          "readme": "skills/instruments/pieces/annunciator/README.md",
+          "files": [
+            "annunciator.css",
+            "annunciator.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "F-02",
+          "name": "departure-list",
+          "title": "Departure list",
+          "summary": "A real table of what is leaving next: scheduled time, expected time or delay, destination, platform, status and a countdown. Use it for buses, release windows or a job queue with due times, where columns, long names and \"late by how much\" matter.…",
+          "demo": "skills/instruments/pieces/departure-list/demo.html",
+          "readme": "skills/instruments/pieces/departure-list/README.md",
+          "files": [
+            "departure-list.css",
+            "departure-list.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "F-03",
+          "name": "dial-gauge",
+          "title": "Dial gauge",
+          "summary": "An analog meter with a damped needle and labelled zones, for one bounded value where \"which band is it in\" matters more than the digits. For many values side by side, a bullet chart is denser; for progress or unbounded counts, use something else.",
+          "demo": "skills/instruments/pieces/dial-gauge/demo.html",
+          "readme": "skills/instruments/pieces/dial-gauge/README.md",
+          "files": [
+            "dial-gauge.css",
+            "dial-gauge.js"
+          ],
+          "versions": 2
+        },
+        {
+          "id": "F-04",
+          "name": "dial-knob",
+          "title": "Dial knob",
+          "summary": "A rotary knob over a native range input. Use it for a few settings adjusted by feel, such as gain or temperature. When the exact number matters most, use a number field or scrub-number.",
+          "demo": "skills/instruments/pieces/dial-knob/demo.html",
+          "readme": "skills/instruments/pieces/dial-knob/README.md",
+          "files": [
+            "dial-knob.css",
+            "dial-knob.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "F-05",
+          "name": "digit-readout",
+          "title": "Digit readout",
+          "summary": "One number that should be read from across the room: a build clock, queue depth, p95. segment draws seven-segment digits with the unlit segments faintly visible; nixie draws glass tubes with every digit stacked and one lit. Do not use it for prose or for a…",
+          "demo": "skills/instruments/pieces/digit-readout/demo.html",
+          "readme": "skills/instruments/pieces/digit-readout/README.md",
+          "files": [
+            "digit-readout.css",
+            "digit-readout.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "F-06",
+          "name": "flight-strip",
+          "title": "Flight-strip queue",
+          "summary": "A job queue drawn as racked flight strips: narrow rows with fixed fields that move between bays. Denser than a kanban board, for queues where id, owner and time matter. Not for cards with long descriptions.",
+          "demo": "skills/instruments/pieces/flight-strip/demo.html",
+          "readme": "skills/instruments/pieces/flight-strip/README.md",
+          "files": [
+            "flight-strip.css",
+            "flight-strip.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "F-07",
+          "name": "level-meter",
+          "title": "Level meter",
+          "summary": "Bars with fast attack, slow release and a held peak, for levels that jitter: audio, CPU, GPU, IO. The peak marker shows a spike that was too short to see. For a value that changes rarely, use a plain meter or the dial gauge. It is a display of numbers you…",
+          "demo": "skills/instruments/pieces/level-meter/demo.html",
+          "readme": "skills/instruments/pieces/level-meter/README.md",
+          "files": [
+            "level-meter.css",
+            "level-meter.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "F-08",
+          "name": "punch-card",
+          "title": "Punch-card flags",
+          "summary": "A boolean matrix drawn as a punch card: feature flags by environment, tests by platform, permissions. A punched hole is on; an unpunched one shows its printed column number. Not for tri-state or percentage rollouts.",
+          "demo": "skills/instruments/pieces/punch-card/demo.html",
+          "readme": "skills/instruments/pieces/punch-card/README.md",
+          "files": [
+            "punch-card.css",
+            "punch-card.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "F-09",
+          "name": "receipt-log",
+          "title": "Receipt-printer run log",
+          "summary": "A run log that prints like a till receipt: steps, durations, costs and a total, with paper feeding up out of a slot. Good for agent runs, eval jobs and publish logs. For high-volume logs or searching, use a real log view.",
+          "demo": "skills/instruments/pieces/receipt-log/demo.html",
+          "readme": "skills/instruments/pieces/receipt-log/README.md",
+          "files": [
+            "receipt-log.css",
+            "receipt-log.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "F-10",
+          "name": "split-flap",
+          "title": "Split-flap board",
+          "summary": "A departure board for a few rows of status that change rarely: deploys, departures, an embargo line. The flip pulls the eye to the cell that changed. Do not use it for values that change every few seconds or for long text.",
+          "demo": "skills/instruments/pieces/split-flap/demo.html",
+          "readme": "skills/instruments/pieces/split-flap/README.md",
+          "files": [
+            "split-flap.css",
+            "split-flap.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "F-11",
+          "name": "strip-chart",
+          "title": "Strip-chart recorder",
+          "summary": "A pen writing a live signal onto paper that keeps moving, with dated annotations. Better than a redrawing line chart for \"what just happened\": the moment a door opened or a deploy landed stays on the paper. Not for long history or comparing several series.",
+          "demo": "skills/instruments/pieces/strip-chart/demo.html",
+          "readme": "skills/instruments/pieces/strip-chart/README.md",
+          "files": [
+            "strip-chart.css",
+            "strip-chart.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "F-12",
+          "name": "tally-counter",
+          "title": "Tally counter",
+          "summary": "A mechanical counter whose wheels roll over with a carry, for a count that people like watching go up: visitors, deploys, days since. For rates or large changing values, use a readout.",
+          "demo": "skills/instruments/pieces/tally-counter/demo.html",
+          "readme": "skills/instruments/pieces/tally-counter/README.md",
+          "files": [
+            "tally-counter.css",
+            "tally-counter.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "F-13",
+          "name": "tick-ruler",
+          "title": "Tick ruler",
+          "summary": "A horizontal ruler of hairline ticks under a fixed needle, for picking a time, version or step. It shows where you are in the whole and how far apart the events are, which a bare slider hides. Use it when the ticks stand for real units. Without units it is…",
+          "demo": "skills/instruments/pieces/tick-ruler/demo.html",
+          "readme": "skills/instruments/pieces/tick-ruler/README.md",
+          "files": [
+            "tick-ruler.css",
+            "tick-ruler.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "F-14",
+          "name": "ticker-tape",
+          "title": "Ticker tape",
+          "summary": "A slow horizontal tape of short events or prices, for ambient awareness in a header or on a wall screen. Do not put anything there that must be read: use a list or an alarm.",
+          "demo": "skills/instruments/pieces/ticker-tape/demo.html",
+          "readme": "skills/instruments/pieces/ticker-tape/README.md",
+          "files": [
+            "ticker-tape.css",
+            "ticker-tape.js"
+          ],
+          "versions": 0
+        }
+      ]
+    },
+    {
+      "kit": "components",
+      "letter": "G",
+      "title": "components",
+      "description": "Use when building or restyling the everyday parts of an app or dashboard so they stop looking generic - command palette, keyboard-shortcut chips and a \"?\" shortcut sheet, sidebar navigation, file upload drop zone, toasts, data tables, undo or hold-to-confirm for destructive buttons, form validation, live log tail, side-by-side diff, dropdown menu and tooltip, segmented control and tabs, loading skeletons, empty and error states, bulk actions, filters, code blocks, comparisons, file trees, task lists, session timeout, undo history. Vanilla HTML/CSS/JS, keyboard-complete, themed only through atelier tokens.",
+      "pieces": [
+        {
+          "id": "G-01",
+          "name": "action-bar",
+          "title": "Action bar",
+          "summary": "Bulk actions for whatever is selected in a table or list. It appears under the list, stays at the bottom of the screen while the list scrolls, says how many are selected and clears on Escape. Use it where selecting rows should lead to doing something. For…",
+          "demo": "skills/components/pieces/action-bar/demo.html",
+          "readme": "skills/components/pieces/action-bar/README.md",
+          "files": [
+            "action-bar.css",
+            "action-bar.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "G-02",
+          "name": "anchor-menu",
+          "title": "Anchor menu and tooltip",
+          "summary": "A dropdown menu and a tooltip placed with CSS anchor positioning, with measured coordinates where the browser lacks it. Use the menu for row actions and the tooltip for one sentence of why. Never put anything interactive in the tooltip.",
+          "demo": "skills/components/pieces/anchor-menu/demo.html",
+          "readme": "skills/components/pieces/anchor-menu/README.md",
+          "files": [
+            "anchor-menu.css",
+            "anchor-menu.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "G-03",
+          "name": "answer-review",
+          "title": "Answer review",
+          "summary": "A ruled list of questions and answers, each with a \"Change\" link that goes to the exact field and back. It is the \"check your answers\" step before sending a form, and also works for a record's details. For tabular comparison use compare-table; for a change…",
+          "demo": "skills/components/pieces/answer-review/demo.html",
+          "readme": "skills/components/pieces/answer-review/README.md",
+          "files": [
+            "answer-review.css",
+            "answer-review.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "G-04",
+          "name": "cite-box",
+          "title": "Cite box",
+          "summary": "Ready-made citations or credit lines in the formats the author chooses, each with a copy button. Use it on datasets, reports, benchmark results, docs versions and pictures that people will quote. It does not generate citations from metadata: the Library of…",
+          "demo": "skills/components/pieces/cite-box/demo.html",
+          "readme": "skills/components/pieces/cite-box/README.md",
+          "files": [
+            "cite-box.css",
+            "cite-box.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "G-05",
+          "name": "code-block",
+          "title": "Code block",
+          "summary": "Code with a filename header, a copy button that confirms in place, and language tabs that stay in step across the page. Use for install commands, API examples and config files in docs. It does not highlight syntax by itself and is not an editor; for two…",
+          "demo": "skills/components/pieces/code-block/demo.html",
+          "readme": "skills/components/pieces/code-block/README.md",
+          "files": [
+            "code-block.css",
+            "code-block.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "G-06",
+          "name": "command-palette",
+          "title": "Command palette",
+          "summary": "A searchable list of every action, on a native <dialog>. Reach for it when an app has more actions than fit in its toolbar, especially ones used by keyboard. Skip it for under about eight actions, where buttons are faster.",
+          "demo": "skills/components/pieces/command-palette/demo.html",
+          "readme": "skills/components/pieces/command-palette/README.md",
+          "files": [
+            "command-palette.css",
+            "command-palette.js"
+          ],
+          "versions": 1
+        },
+        {
+          "id": "G-07",
+          "name": "compare-ab",
+          "title": "Compare A and B",
+          "summary": "Two states of one form. Switch between them, copy the one on screen onto the other, reset it, and read a list of what differs. For alert thresholds, chart settings and estimates where a change is weighed before it is saved. It does not save; read get(side)…",
+          "demo": "skills/components/pieces/compare-ab/demo.html",
+          "readme": "skills/components/pieces/compare-ab/README.md",
+          "files": [
+            "compare-ab.css",
+            "compare-ab.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "G-08",
+          "name": "compare-table",
+          "title": "Compare table",
+          "summary": "Plans or options side by side, one feature per row, with the plan names pinned while you scroll. Use it when limits need comparing on one line. For rows people act on use data-table.",
+          "demo": "skills/components/pieces/compare-table/demo.html",
+          "readme": "skills/components/pieces/compare-table/README.md",
+          "files": [
+            "compare-table.css",
+            "compare-table.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "G-09",
+          "name": "compare-wipe",
+          "title": "Compare wipe",
+          "summary": "Before and after on top of each other with a divider you drag, or both in full side by side. Use it for redesigns, visual regressions and retouched pictures that line up. For text changes use diff-view; if the two do not share a layout, show them side by side.",
+          "demo": "skills/components/pieces/compare-wipe/demo.html",
+          "readme": "skills/components/pieces/compare-wipe/README.md",
+          "files": [
+            "compare-wipe.css",
+            "compare-wipe.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "G-10",
+          "name": "data-table",
+          "title": "Data table",
+          "summary": "A sortable table with keyboard row selection and inline edit. Use for queues and inventories people act on. A table that is only read should be a plain <table>, which is simpler for screen readers than a grid.",
+          "demo": "skills/components/pieces/data-table/demo.html",
+          "readme": "skills/components/pieces/data-table/README.md",
+          "files": [
+            "data-table.css",
+            "data-table.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "G-11",
+          "name": "date-phrase",
+          "title": "Date phrase",
+          "summary": "\"3 days ago\" in place of a date, with the exact date on focus or hover. Use it in feeds and logs where age matters more than the day. Keep the plain date where people quote or compare it: invoices, contracts, release notes.",
+          "demo": "skills/components/pieces/date-phrase/demo.html",
+          "readme": "skills/components/pieces/date-phrase/README.md",
+          "files": [
+            "date-phrase.css",
+            "date-phrase.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "G-12",
+          "name": "diff-view",
+          "title": "Diff view",
+          "summary": "Side-by-side comparison that turns unified when its container is narrow. Use for config changes, prompt revisions and copy corrections. It diffs by line and marks one changed span per line pair; for code review with syntax colour or files over 2000 lines,…",
+          "demo": "skills/components/pieces/diff-view/demo.html",
+          "readme": "skills/components/pieces/diff-view/README.md",
+          "files": [
+            "diff-view.css",
+            "diff-view.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "G-13",
+          "name": "fan-menu",
+          "title": "Fan menu",
+          "summary": "A round button whose actions spring out along an arc. Use it for three to five frequent \"add\" or \"share\" actions on a touch screen or canvas. It is a disclosure of ordinary buttons, so it is not the place for a long list.",
+          "demo": "skills/components/pieces/fan-menu/demo.html",
+          "readme": "skills/components/pieces/fan-menu/README.md",
+          "files": [
+            "fan-menu.css",
+            "fan-menu.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "G-14",
+          "name": "file-drop",
+          "title": "File drop",
+          "summary": "A drop zone that is also a real file input, with progress, cancel and retry per file, and a refusal that says why. Use for any upload. It does not split large files or resume them.",
+          "demo": "skills/components/pieces/file-drop/demo.html",
+          "readme": "skills/components/pieces/file-drop/README.md",
+          "files": [
+            "file-drop.css",
+            "file-drop.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "G-15",
+          "name": "file-tree",
+          "title": "File tree",
+          "summary": "A folding tree of files or pages that works like the one in an editor: arrows, type-ahead, and a word on each added, changed or deleted file. Use it to browse a repository or a set of docs. For a short, static listing in prose, plain nested <details> needs…",
+          "demo": "skills/components/pieces/file-tree/demo.html",
+          "readme": "skills/components/pieces/file-tree/README.md",
+          "files": [
+            "file-tree.css",
+            "file-tree.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "G-16",
+          "name": "filter-bar",
+          "title": "Filter bar",
+          "summary": "A search field and facet chips that show what each one is filtering by, for narrowing a table or list. Use it when people return to the same list with different questions. A short list needs only a search field, and running actions belongs in command-palette.",
+          "demo": "skills/components/pieces/filter-bar/demo.html",
+          "readme": "skills/components/pieces/filter-bar/README.md",
+          "files": [
+            "filter-bar.css",
+            "filter-bar.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "G-17",
+          "name": "folder-tabs",
+          "title": "Folder tabs",
+          "summary": "Tabs whose chosen one flows into its panel with curved or angled shoulders. Use it for a few views of one record. For a row of many views, or views that filter a page, use view-switch.",
+          "demo": "skills/components/pieces/folder-tabs/demo.html",
+          "readme": "skills/components/pieces/folder-tabs/README.md",
+          "files": [
+            "folder-tabs.css",
+            "folder-tabs.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "G-18",
+          "name": "form-check",
+          "title": "Form check",
+          "summary": "Inline validation with timing people don't hate, plus an error summary. A field complains only after you change it and leave, clears as soon as it is fixed, and submit lists everything wrong with links. Use for any form over two fields.",
+          "demo": "skills/components/pieces/form-check/demo.html",
+          "readme": "skills/components/pieces/form-check/README.md",
+          "files": [
+            "form-check.css",
+            "form-check.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "G-19",
+          "name": "ghost-tile",
+          "title": "Ghost tile: loading, empty and failed",
+          "summary": "A dashboard tile whose skeleton and empty-state example are its own markup, ghosted. The loading shape can't drift from the content, and an empty tile shows what will appear before saying how to get it. Use for any tile fed by a request. Not for waits over…",
+          "demo": "skills/components/pieces/ghost-tile/demo.html",
+          "readme": "skills/components/pieces/ghost-tile/README.md",
+          "files": [
+            "ghost-tile.css",
+            "ghost-tile.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "G-20",
+          "name": "history-chain",
+          "title": "History chain",
+          "summary": "Who held something, from when to when, and how it passed on, as a ruled list. Gaps in the record are rows of their own that say so. Use it for provenance, service ownership, dataset lineage or custody during an incident. It is not an activity feed; for…",
+          "demo": "skills/components/pieces/history-chain/demo.html",
+          "readme": "skills/components/pieces/history-chain/README.md",
+          "files": [
+            "history-chain.css"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "G-21",
+          "name": "installation-view",
+          "title": "Installation view",
+          "summary": "One large picture at a time with previous and next, a \"2 / 5\" count, optional thumbnails and a caption with credit. For exhibition views, screenshots in a case study, or several details of one thing. To compare two versions use compare-wipe.",
+          "demo": "skills/components/pieces/installation-view/demo.html",
+          "readme": "skills/components/pieces/installation-view/README.md",
+          "files": [
+            "installation-view.css",
+            "installation-view.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "G-22",
+          "name": "key-hint",
+          "title": "Key hint",
+          "summary": "Keycaps that sink and light while the real key is held, so reading a shortcut doubles as trying it. Use in shortcut sheets, footers, empty states and menus. Don't decorate every button with one.",
+          "demo": "skills/components/pieces/key-hint/demo.html",
+          "readme": "skills/components/pieces/key-hint/README.md",
+          "files": [
+            "key-hint.css",
+            "key-hint.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "G-23",
+          "name": "link-peek",
+          "title": "Link peek",
+          "summary": "A small card that shows where an in-site link goes, on hover or keyboard focus: a title, a line of metadata and the first few lines. Use it in docs, incident reports and changelogs where readers check a reference without losing their place. Don't put it on…",
+          "demo": "skills/components/pieces/link-peek/demo.html",
+          "readme": "skills/components/pieces/link-peek/README.md",
+          "files": [
+            "link-peek.css",
+            "link-peek.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "G-24",
+          "name": "log-tail",
+          "title": "Live log tail",
+          "summary": "A bounded log that follows the newest line until the reader scrolls up, then holds their place and counts what arrived. Use for build output, workers and sensor streams. For searching a large history, use a real log tool.",
+          "demo": "skills/components/pieces/log-tail/demo.html",
+          "readme": "skills/components/pieces/log-tail/README.md",
+          "files": [
+            "log-tail.css",
+            "log-tail.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "G-25",
+          "name": "nav-rail",
+          "title": "Nav rail",
+          "summary": "Sidebar navigation with folding groups that collapses to a narrow rail of short labels, with no icon font. Use it in the side column of an app. For under six destinations, a plain row of links is enough.",
+          "demo": "skills/components/pieces/nav-rail/demo.html",
+          "readme": "skills/components/pieces/nav-rail/README.md",
+          "files": [
+            "nav-rail.css",
+            "nav-rail.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "G-26",
+          "name": "nav-sheet",
+          "title": "Nav sheet",
+          "summary": "A top-level menu button that opens a full-width panel with a link column and one or two captioned figures, veiling the page. Use it to show what is in a section before the click. It is a modal dialog, not a hover menu. For a short list of actions use…",
+          "demo": "skills/components/pieces/nav-sheet/demo.html",
+          "readme": "skills/components/pieces/nav-sheet/README.md",
+          "files": [
+            "nav-sheet.css",
+            "nav-sheet.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "G-27",
+          "name": "paint-grid",
+          "title": "Paint grid",
+          "summary": "An on/off grid of rows by slots that you paint by dragging: quiet hours, maintenance windows, on-call cover, a step sequencer. It states the selection in words underneath. For named flags that are not contiguous, such as features by environment, use…",
+          "demo": "skills/components/pieces/paint-grid/demo.html",
+          "readme": "skills/components/pieces/paint-grid/README.md",
+          "files": [
+            "paint-grid.css",
+            "paint-grid.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "G-28",
+          "name": "param-list",
+          "title": "Param list",
+          "summary": "Documents the fields of an API request or the props of a component: name, type, whether it is required, default and description, with nested fields behind a disclosure and a link for every field. Use it once descriptions run past a line or objects nest. A…",
+          "demo": "skills/components/pieces/param-list/demo.html",
+          "readme": "skills/components/pieces/param-list/README.md",
+          "files": [
+            "param-list.css",
+            "param-list.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "G-29",
+          "name": "peek-swap",
+          "title": "Peek swap",
+          "summary": "A tile that crossfades to a second view (in use, from behind, a detail) on hover or keyboard focus. Use it when the second picture answers a question the first cannot. A zoomed copy of the first is not worth it. To compare two states point for point, use…",
+          "demo": "skills/components/pieces/peek-swap/demo.html",
+          "readme": "skills/components/pieces/peek-swap/README.md",
+          "files": [
+            "peek-swap.css",
+            "peek-swap.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "G-30",
+          "name": "radial-menu",
+          "title": "Radial menu",
+          "summary": "A pie menu of 2 to 8 wedges around its button, or around the pointer on right-click. Use it for a fixed set of short actions on a canvas, map or plan. For long labels or more than eight actions use anchor-menu.",
+          "demo": "skills/components/pieces/radial-menu/demo.html",
+          "readme": "skills/components/pieces/radial-menu/README.md",
+          "files": [
+            "radial-menu.css",
+            "radial-menu.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "G-31",
+          "name": "range-filter",
+          "title": "Range filter",
+          "summary": "A two-thumb range over a histogram, with the number of rows it keeps (\"312 of 4,810 requests\") updating as you move. For latency, price, age and date-like numbers on a dashboard or search page. It counts and reports the range; filtering your table is your…",
+          "demo": "skills/components/pieces/range-filter/demo.html",
+          "readme": "skills/components/pieces/range-filter/README.md",
+          "files": [
+            "range-filter.css",
+            "range-filter.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "G-32",
+          "name": "report-table",
+          "title": "Report table",
+          "summary": "A read-only table for reports and docs: units once in the headers, tabular figures aligned right, an optional bar under one column's numbers, one marked row, and a row name that stays put while a narrow screen scrolls the rest. Plain HTML and CSS. For…",
+          "demo": "skills/components/pieces/report-table/demo.html",
+          "readme": "skills/components/pieces/report-table/README.md",
+          "files": [
+            "report-table.css"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "G-33",
+          "name": "run-status",
+          "title": "Run status",
+          "summary": "Turns a start and end date into where the run stands: \"Opens 30 Jan\", \"Now open, through 24 Jan\", \"Through 24 Jan\", \"Last chance, through 24 Jan\", \"Closed 24 Jan\". For exhibitions, offers, calls for papers, maintenance windows and licences. For the age of…",
+          "demo": "skills/components/pieces/run-status/demo.html",
+          "readme": "skills/components/pieces/run-status/README.md",
+          "files": [
+            "run-status.css",
+            "run-status.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "G-34",
+          "name": "scroll-edge",
+          "title": "Scroll edge",
+          "summary": "A scroll box whose top or bottom edge fades only while there is more content that way. Use it on logs, menus and panes that clip, instead of a permanent inner shadow. Not for tables with a sticky header, where the top fade would cover the header.",
+          "demo": "skills/components/pieces/scroll-edge/demo.html",
+          "readme": "skills/components/pieces/scroll-edge/README.md",
+          "files": [
+            "scroll-edge.css"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "G-35",
+          "name": "scrub-number",
+          "title": "Scrub number",
+          "summary": "A number inside a sentence that the reader drags or arrows to change, with the values that depend on it recomputed. For capacity, cost and recipe explanations. Do not use it for a setting that saves, or in a form; use an input there.",
+          "demo": "skills/components/pieces/scrub-number/demo.html",
+          "readme": "skills/components/pieces/scrub-number/README.md",
+          "files": [
+            "scrub-number.css",
+            "scrub-number.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "G-36",
+          "name": "sheet-drawer",
+          "title": "Sheet drawer",
+          "summary": "A panel from the bottom or the right, on a native <dialog>, that can be pulled or flicked shut. Use it to open one item's detail over the list the reader came from, or for a short set of filters. It leaves by the edge it came from. Don't use it for a yes…",
+          "demo": "skills/components/pieces/sheet-drawer/demo.html",
+          "readme": "skills/components/pieces/sheet-drawer/README.md",
+          "files": [
+            "sheet-drawer.css",
+            "sheet-drawer.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "G-37",
+          "name": "shortcut-sheet",
+          "title": "Shortcut sheet",
+          "summary": "The \"?\" overlay: every shortcut, grouped and filterable. It reads the command-palette action list and binds the keys itself, so the sheet, the palette hints and what the keys do can't disagree.",
+          "demo": "skills/components/pieces/shortcut-sheet/demo.html",
+          "readme": "skills/components/pieces/shortcut-sheet/README.md",
+          "files": [
+            "shortcut-sheet.css",
+            "shortcut-sheet.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "G-38",
+          "name": "speech-bubble",
+          "title": "Speech bubble",
+          "summary": "A popover drawn as a speech bubble with a tail that points at its button, above by default and below when there is no room. Use it for comments, notes and answers that come from someone. For a one-line hint use the tooltip in anchor-menu.",
+          "demo": "skills/components/pieces/speech-bubble/demo.html",
+          "readme": "skills/components/pieces/speech-bubble/README.md",
+          "files": [
+            "speech-bubble.css",
+            "speech-bubble.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "G-39",
+          "name": "status-tag",
+          "title": "Status tag",
+          "summary": "A short label that says what state something is in, with a shape per state so colour is never the only signal. Use it in table rows, lists and record headers for states that need attention or are changing. It is not a button, link or filter, and not every…",
+          "demo": "skills/components/pieces/status-tag/demo.html",
+          "readme": "skills/components/pieces/status-tag/README.md",
+          "files": [
+            "status-tag.css"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "G-40",
+          "name": "task-list",
+          "title": "Task list",
+          "summary": "Named tasks, each with a status, done in any order and picked up again later. Use it for long applications, onboarding and release checklists. If the steps have a fixed order, use step-form; if the job fits one sitting, use a plain form.",
+          "demo": "skills/components/pieces/task-list/demo.html",
+          "readme": "skills/components/pieces/task-list/README.md",
+          "files": [
+            "task-list.css",
+            "task-list.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "G-41",
+          "name": "timeout-warning",
+          "title": "Timeout warning",
+          "summary": "A modal that says a session is about to end and offers to keep it. Use it wherever the server signs people out after inactivity. Do not use it for a time limit on a task, and do not announce the limit long in advance.",
+          "demo": "skills/components/pieces/timeout-warning/demo.html",
+          "readme": "skills/components/pieces/timeout-warning/README.md",
+          "files": [
+            "timeout-warning.css",
+            "timeout-warning.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "G-42",
+          "name": "toast-stack",
+          "title": "Toast stack",
+          "summary": "Passive confirmations in a popover stack, each also written to a history list. Use for \"saved\", \"published\", \"restored\". Don't use it as the only place for an error the person must act on, or the only route to an action.",
+          "demo": "skills/components/pieces/toast-stack/demo.html",
+          "readme": "skills/components/pieces/toast-stack/README.md",
+          "files": [
+            "toast-stack.css",
+            "toast-stack.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "G-43",
+          "name": "tray-steps",
+          "title": "Tray steps",
+          "summary": "A short multi-step confirmation in one tray at the bottom of the screen: a title per step, a back button, and a top edge that eases to each step's height. Use it for delete, deploy and export flows of two to four steps, where the reader should keep the…",
+          "demo": "skills/components/pieces/tray-steps/demo.html",
+          "readme": "skills/components/pieces/tray-steps/README.md",
+          "files": [
+            "tray-steps.css",
+            "tray-steps.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "G-44",
+          "name": "tune-panel",
+          "title": "Tune panel",
+          "summary": "A dense inspector: labelled rows in collapsible groups, each number draggable by its label or its value, a reset on any row that has changed, and \"Copy values\" as JSON. For explorables, chart options and theme tuning, where many values sit beside the thing…",
+          "demo": "skills/components/pieces/tune-panel/demo.html",
+          "readme": "skills/components/pieces/tune-panel/README.md",
+          "files": [
+            "tune-panel.css",
+            "tune-panel.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "G-45",
+          "name": "undo-action",
+          "title": "Undo instead of confirm",
+          "summary": "Destructive buttons without \"Are you sure?\". undoActions acts at once and offers Undo in a toast. holdAction is for what can't be reversed: it fires only after the button is held. Prefer undo whenever the delete can be soft.",
+          "demo": "skills/components/pieces/undo-action/demo.html",
+          "readme": "skills/components/pieces/undo-action/README.md",
+          "files": [
+            "undo-action.css",
+            "undo-action.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "G-46",
+          "name": "undo-history",
+          "title": "Undo history",
+          "summary": "A list of the changes made, newest on top, with a marker on the current state. Choosing an entry walks the document back or forward to it. Use it where people make a series of reversible edits and need to see them. For one destructive button with a way…",
+          "demo": "skills/components/pieces/undo-history/demo.html",
+          "readme": "skills/components/pieces/undo-history/README.md",
+          "files": [
+            "undo-history.css",
+            "undo-history.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "G-47",
+          "name": "view-switch",
+          "title": "View switch: segmented control and tabs",
+          "summary": "One sliding marker for two jobs. The segmented control picks a value (time range, density) and is plain radio buttons. Tabs swap panels. Use the segmented control for two to four short options; past that use a <select>.",
+          "demo": "skills/components/pieces/view-switch/demo.html",
+          "readme": "skills/components/pieces/view-switch/README.md",
+          "files": [
+            "view-switch.css",
+            "view-switch.js"
+          ],
+          "versions": 0
+        }
+      ]
+    },
+    {
+      "kit": "layouts",
+      "letter": "H",
+      "title": "layouts",
+      "description": "Use when starting a new page or app and it needs a whole-page layout - app shell with sidebar and command palette, operations dashboard grid, editorial report or long-read with sidenotes, settings or record detail page, documentation site, a wall TV status board, a public status page, changelog, step-by-step figure or form, record page or route diagram. Copy a template, then fill its named regions with real content and pieces from the other atelier kits. CSS grid and container queries, themed only through atelier tokens.",
+      "pieces": [
+        {
+          "id": "H-01",
+          "name": "app-shell",
+          "title": "App shell",
+          "summary": "The frame of a tool people keep open: brand, top bar, side navigation, content, and a slot where a command palette mounts. Use it for an app with several sections. For a single view, use the ops grid or no shell at all. Under 48rem the side navigation…",
+          "demo": "skills/layouts/pieces/app-shell/demo.html",
+          "readme": "skills/layouts/pieces/app-shell/README.md",
+          "files": [
+            "app-shell.css"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "H-02",
+          "name": "bar-list",
+          "title": "Bar list",
+          "summary": "An index of full-width ruled rows: a large title with a small picture set among the words, an arrow, then dates or other facts. A title too long for its row slides on hover. For a project index, a docs home, a programme or a report's contents. Not for data…",
+          "demo": "skills/layouts/pieces/bar-list/demo.html",
+          "readme": "skills/layouts/pieces/bar-list/README.md",
+          "files": [
+            "bar-list.css",
+            "bar-list.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "H-03",
+          "name": "catalogue-grid",
+          "title": "Catalogue grid",
+          "summary": "A dense grid of tall tiles on a tonal plate, each with a name left, a value right on the same line and a quiet second line. Use it for things people pick by looking: products, projects, reports, assets. It scans like a table while showing pictures. Not for…",
+          "demo": "skills/layouts/pieces/catalogue-grid/demo.html",
+          "readme": "skills/layouts/pieces/catalogue-grid/README.md",
+          "files": [
+            "catalogue-grid.css",
+            "demo-figures.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "H-04",
+          "name": "changelog",
+          "title": "Changelog",
+          "summary": "Releases newest first, with the date in a rail that stays beside its entry, prose for the big change and a tagged list for the small ones. With script it filters by tag. Use a plain list for a feed of one-line notices.",
+          "demo": "skills/layouts/pieces/changelog/demo.html",
+          "readme": "skills/layouts/pieces/changelog/README.md",
+          "files": [
+            "changelog.css",
+            "changelog.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "H-05",
+          "name": "column-nav",
+          "title": "Column nav",
+          "summary": "A masthead that is the whole sitemap, in short static columns with no dropdowns. Use it for a site with under about twenty destinations: a shop, a portfolio, a documentation site. Past that, use a sidebar or nav-sheet. Narrower than 40rem it folds into one…",
+          "demo": "skills/layouts/pieces/column-nav/demo.html",
+          "readme": "skills/layouts/pieces/column-nav/README.md",
+          "files": [
+            "column-nav.css",
+            "column-nav.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "H-06",
+          "name": "connector-lines",
+          "title": "Connector lines",
+          "summary": "Right-angle arrows between elements that are already on the page, routed round them. For a process or data flow made of real HTML cards, where the labels must stay selectable and the layout is yours. It draws no nodes and lays nothing out: use…",
+          "demo": "skills/layouts/pieces/connector-lines/demo.html",
+          "readme": "skills/layouts/pieces/connector-lines/README.md",
+          "files": [
+            "connector-lines.css",
+            "connector-lines.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "H-07",
+          "name": "docs-page",
+          "title": "Docs page",
+          "summary": "Three columns: site navigation, article, and the headings on this page. Use it for documentation with more than a handful of pages. Under 68rem the page headings move into a box above the article; under 46rem it is one column and the site navigation folds…",
+          "demo": "skills/layouts/pieces/docs-page/demo.html",
+          "readme": "skills/layouts/pieces/docs-page/README.md",
+          "files": [
+            "docs-page.css",
+            "docs-page.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "H-08",
+          "name": "index-menu",
+          "title": "Index menu",
+          "summary": "A list of destinations set very large, with one figure beside it that follows the hovered or focused item. Use it for a portfolio or chapter index of about three to eight entries with a real picture each. Without pictures the large type has nothing behind…",
+          "demo": "skills/layouts/pieces/index-menu/demo.html",
+          "readme": "skills/layouts/pieces/index-menu/README.md",
+          "files": [
+            "index-menu.css"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "H-09",
+          "name": "iso-stack",
+          "title": "Iso stack",
+          "summary": "An ordered list beside an exploded isometric line drawing of it: plates, boxes or discs, one highlighted. For architecture layers, hardware from top to bottom, storage tiers. Every layer needs a label; for a sequence in time use line-diagram.",
+          "demo": "skills/layouts/pieces/iso-stack/demo.html",
+          "readme": "skills/layouts/pieces/iso-stack/README.md",
+          "files": [
+            "iso-stack.css",
+            "iso-stack.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "H-10",
+          "name": "line-diagram",
+          "title": "Line diagram",
+          "summary": "A route as a list of stops on one line: done, you are here, ahead, skipped and closed. Use it for a release pipeline, an order, onboarding or a real route, where the question is \"where am I and what is left\". For many runs against time use marey-chart; for…",
+          "demo": "skills/layouts/pieces/line-diagram/demo.html",
+          "readme": "skills/layouts/pieces/line-diagram/README.md",
+          "files": [
+            "line-diagram.css"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "H-11",
+          "name": "long-read",
+          "title": "Editorial long-read",
+          "summary": "A report or article: title block, a text measure, sidenotes in the margin, figures that break out of the measure, and footnotes. Use it for something read once, top to bottom. From 58rem of width, notes move to the margin; below that they sit inline with a…",
+          "demo": "skills/layouts/pieces/long-read/demo.html",
+          "readme": "skills/layouts/pieces/long-read/README.md",
+          "files": [
+            "long-read.css"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "H-12",
+          "name": "ops-grid",
+          "title": "Ops dashboard grid",
+          "summary": "A dashboard with a fixed reading order: a KPI row, one hero instrument, one main chart and a side log. Use it when one thing matters most and the rest explains it. If every panel is equally important, use small multiples. At 76rem and up, hero, chart and…",
+          "demo": "skills/layouts/pieces/ops-grid/demo.html",
+          "readme": "skills/layouts/pieces/ops-grid/README.md",
+          "files": [
+            "ops-grid.css"
+          ],
+          "versions": 1
+        },
+        {
+          "id": "H-13",
+          "name": "record",
+          "title": "Record",
+          "summary": "One page for one thing: a service, model, dataset, project or catalogue object. An identifier, a title, a short block of key facts, named groups of fields, a permalink and the date the record was last updated. Use it where people arrive to check a fact. It…",
+          "demo": "skills/layouts/pieces/record/demo.html",
+          "readme": "skills/layouts/pieces/record/README.md",
+          "files": [
+            "record.css"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "H-14",
+          "name": "settings-page",
+          "title": "Settings and detail page",
+          "summary": "Sections of labelled rows with an in-page navigation that stays in view. Use it for preferences or for one record's details (a customer, a device). For two or three fields, a plain form is enough. Under 48rem the navigation becomes a sticky strip across…",
+          "demo": "skills/layouts/pieces/settings-page/demo.html",
+          "readme": "skills/layouts/pieces/settings-page/README.md",
+          "files": [
+            "settings-page.css"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "H-15",
+          "name": "split-plates",
+          "title": "Split plates",
+          "summary": "Two or three full-bleed figures side by side, each with a small caption set inside a corner. Use it to open a page without hero copy, or to lay a before and after next to each other. Below the stack width all plates stack together. Not for more than three,…",
+          "demo": "skills/layouts/pieces/split-plates/demo.html",
+          "readme": "skills/layouts/pieces/split-plates/README.md",
+          "files": [
+            "split-plates.css"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "H-16",
+          "name": "status-page",
+          "title": "Status page",
+          "summary": "A public service-status page: a banner, disrupted services listed worst first with a reason and an expected end, healthy ones folded into one \"N others: operational\" line, 90 days of uptime per service and past incidents by day. Use it for a service other…",
+          "demo": "skills/layouts/pieces/status-page/demo.html",
+          "readme": "skills/layouts/pieces/status-page/README.md",
+          "files": [
+            "status-page.css",
+            "status-page.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "H-17",
+          "name": "step-figure",
+          "title": "Step figure",
+          "summary": "One figure read one state at a time, with Previous, Next and a scrubber. For a rollout, a retry ladder, an algorithm. Nothing plays by itself and the ends do not loop. With layout=\"scrolly\" in a box at least 720px wide, the figure sticks while the step…",
+          "demo": "skills/layouts/pieces/step-figure/demo.html",
+          "readme": "skills/layouts/pieces/step-figure/README.md",
+          "files": [
+            "step-figure.css",
+            "step-figure.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "H-18",
+          "name": "step-form",
+          "title": "Step form",
+          "summary": "One question per page, with a back link, a step count and a check-your-answers page at the end. Use it for applications and set-up flows that people do once, on any device. For a form someone fills daily, or two or three fields, use one page with…",
+          "demo": "skills/layouts/pieces/step-form/demo.html",
+          "readme": "skills/layouts/pieces/step-form/README.md",
+          "files": [
+            "step-form.css",
+            "step-form.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "H-19",
+          "name": "ticket-stub",
+          "title": "Ticket stub",
+          "summary": "A card split by a perforation, with a bite out of the top and bottom of the tear line. Use it for bookings, passes and vouchers, where one part is shown or kept separately.",
+          "demo": "skills/layouts/pieces/ticket-stub/demo.html",
+          "readme": "skills/layouts/pieces/ticket-stub/README.md",
+          "files": [
+            "ticket-stub.css"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "H-20",
+          "name": "viewing-room",
+          "title": "Viewing room",
+          "summary": "A paced sequence: a short passage about one item, then the item large with its facts beside it, then a wide gap and the next. For a portfolio, a collection or a product walk-through where each item deserves a screen. It needs real caption facts; without…",
+          "demo": "skills/layouts/pieces/viewing-room/demo.html",
+          "readme": "skills/layouts/pieces/viewing-room/README.md",
+          "files": [
+            "viewing-room.css"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "H-21",
+          "name": "wall-board",
+          "title": "Wall status board",
+          "summary": "One screen for a TV across the room: a heading with a clock, a main board, a side column of big numbers and a bottom strip. No scrolling on a landscape screen, so it holds a fixed, small amount: about four board rows, three numbers and two service strips.…",
+          "demo": "skills/layouts/pieces/wall-board/demo.html",
+          "readme": "skills/layouts/pieces/wall-board/README.md",
+          "files": [
+            "wall-board.css"
+          ],
+          "versions": 0
+        }
+      ]
+    },
+    {
+      "kit": "type",
+      "letter": "I",
+      "title": "type",
+      "description": "Typography pieces for web pages, dashboards and reports that follow the theme's fonts and tokens: a type specimen sheet, headlines fitted to their container, numbers whose weight tracks a live value, drop caps, sidenotes, pull quotes and small caps, decimal-aligned data tables with units and fractions, a sentence that inks in on scroll, words keyed to a figure, popover footnotes and a type tester. Use when a user asks to improve typography, present or compare fonts, make a headline fill the width, typeset an article, or make numbers in a table line up. No build step, no dependencies.",
+      "pieces": [
+        {
+          "id": "I-01",
+          "name": "data-numerals",
+          "title": "Data numerals",
+          "summary": "Numeral handling for dashboards and reports: a table that lines up decimal points (CSS has no text-align: \".\" that you can rely on), small muted units, built fractions, and tabular or proportional figure classes. Data cells use the mono token, because not…",
+          "demo": "skills/type/pieces/data-numerals/demo.html",
+          "readme": "skills/type/pieces/data-numerals/README.md",
+          "files": [
+            "data-numerals.css",
+            "data-numerals.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "I-02",
+          "name": "editorial",
+          "title": "Editorial",
+          "summary": "Long-reading details as one stylesheet: drop cap, small caps for acronyms, a pull quote with its opening mark hung in the margin, numbered figure captions, and sidenotes that sit beside the text when there is room and drop inline when there is not. For…",
+          "demo": "skills/type/pieces/editorial/demo.html",
+          "readme": "skills/type/pieces/editorial/README.md",
+          "files": [
+            "editorial.css"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "I-03",
+          "name": "figure-words",
+          "title": "Figure words",
+          "summary": "Words in the prose are keyed to parts of a figure, so the reader never goes to a legend and back. Each key is a colour and a line style, on the word's underline and on the mark. Pointing at or focusing either one thickens it and fades the other lines. Use…",
+          "demo": "skills/type/pieces/figure-words/demo.html",
+          "readme": "skills/type/pieces/figure-words/README.md",
+          "files": [
+            "figure-words.css",
+            "figure-words.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "I-04",
+          "name": "fit-headline",
+          "title": "Fit headline",
+          "summary": "A line of type that fills its container exactly: mastheads, stacked lockups, one-figure cards. Each element is one line, so stack several for a lockup. Not for long headings or anything a reader has to compare across cards, because the size depends on the…",
+          "demo": "skills/type/pieces/fit-headline/demo.html",
+          "readme": "skills/type/pieces/fit-headline/README.md",
+          "files": [
+            "fit-headline.css",
+            "fit-headline.js"
+          ],
+          "versions": 1
+        },
+        {
+          "id": "I-05",
+          "name": "footnote-pop",
+          "title": "Footnote pop",
+          "summary": "A footnote marker opens its note beside it, so the reader does not jump to the end and back. The end list stays as the record, with its back-links. For long reading with a few notes. If the page has room for margin notes, the sidenotes in editorial are…",
+          "demo": "skills/type/pieces/footnote-pop/demo.html",
+          "readme": "skills/type/pieces/footnote-pop/README.md",
+          "files": [
+            "footnote-pop.css",
+            "footnote-pop.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "I-06",
+          "name": "kinetic-line",
+          "title": "Kinetic line",
+          "summary": "One sentence that inks in word by word as the reader scrolls it up the screen. Use it once on a page, for the line you would otherwise set as a pull quote. Not for body text, and not on a line that is already on screen when the page loads near the top of…",
+          "demo": "skills/type/pieces/kinetic-line/demo.html",
+          "readme": "skills/type/pieces/kinetic-line/README.md",
+          "files": [
+            "kinetic-line.css",
+            "kinetic-line.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "I-07",
+          "name": "live-weight",
+          "title": "Live weight",
+          "summary": "A number whose font weight follows its value, so the loaded rows of a fleet table stand out before anyone reads a digit. The second part, .live-weight-hover, thickens a nav link on hover, focus and aria-current without moving its neighbours. Weight is a…",
+          "demo": "skills/type/pieces/live-weight/demo.html",
+          "readme": "skills/type/pieces/live-weight/README.md",
+          "files": [
+            "live-weight.css",
+            "live-weight.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "I-08",
+          "name": "margin-marks",
+          "title": "Margin marks",
+          "summary": "A circle, underline, bracket or arrow drawn on a phrase in running text, with an optional short note. For the one number in a report that the reader must leave with. Use one or two on a screen; more and nothing is marked. Charts have chart-notes.",
+          "demo": "skills/type/pieces/margin-marks/demo.html",
+          "readme": "skills/type/pieces/margin-marks/README.md",
+          "files": [
+            "margin-marks.css",
+            "margin-marks.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "I-09",
+          "name": "title-lockup",
+          "title": "Title lockup",
+          "summary": "A page head where name, title and dates are all large and told apart by tone or size, with no label above them. For exhibitions, projects, releases, reports and case studies. Not for dense app screens. Set it on the page ground, not over a photograph.",
+          "demo": "skills/type/pieces/title-lockup/demo.html",
+          "readme": "skills/type/pieces/title-lockup/README.md",
+          "files": [
+            "title-lockup.css"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "I-10",
+          "name": "type-specimen",
+          "title": "Type specimen",
+          "summary": "A specimen sheet of whatever theme the element sits in: the three faces with their loaded weights, the type scale with rendered pixel sizes, the three weight tokens, tabular against proportional figures, and a paragraph at the measure with its characters…",
+          "demo": "skills/type/pieces/type-specimen/demo.html",
+          "readme": "skills/type/pieces/type-specimen/README.md",
+          "files": [
+            "type-specimen.css",
+            "type-specimen.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "I-11",
+          "name": "type-tester",
+          "title": "Type tester",
+          "summary": "A foundry-style specimen tester: your own words in a face the theme loads, with size, leading, tracking, weight, width and OpenType features. Use it to choose a theme or to check a headline before committing to it. type-specimen shows a whole theme's type;…",
+          "demo": "skills/type/pieces/type-tester/demo.html",
+          "readme": "skills/type/pieces/type-tester/README.md",
+          "files": [
+            "type-tester.css",
+            "type-tester.js"
+          ],
+          "versions": 0
+        }
+      ]
+    },
+    {
+      "kit": "networks",
+      "letter": "J",
+      "title": "networks",
+      "description": "Readable views of linked data as dependency-free vanilla JS (one item's neighbourhood, shortest paths, dependency tree, layer map, adjacency matrix, ego rings, arc diagram, icicle, sankey flow bands, reading map, bundled ring, hive plot). Use when building or restyling a view of imports, dependencies, citations, pipelines, service calls a hierarchy by size, or any graph of 50 to 500 or more items in plain HTML, or when a page shows a force-directed hairball. Not for a decorative network picture or for free pan and zoom over a whole graph.",
+      "pieces": [
+        {
+          "id": "J-01",
+          "name": "adjacency-matrix",
+          "title": "Adjacency matrix",
+          "summary": "Rows and columns are the items, a cell is a link. No lines cross at any density: blocks show modules and a full column shows what everyone depends on. It is poor at showing paths, so pair it with path-finder.",
+          "demo": "skills/networks/pieces/adjacency-matrix/demo.html",
+          "readme": "skills/networks/pieces/adjacency-matrix/README.md",
+          "files": [
+            "adjacency-matrix.css",
+            "adjacency-matrix.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "J-02",
+          "name": "arc-diagram",
+          "title": "Arc diagram",
+          "summary": "Items down one line with links as arcs. Arcs on the right go down the list, dashed arcs on the left come back up, so in data order (chapters, pipeline stages, layers) the left side is the list of exceptions. Use it only when the order means something.",
+          "demo": "skills/networks/pieces/arc-diagram/demo.html",
+          "readme": "skills/networks/pieces/arc-diagram/README.md",
+          "files": [
+            "arc-diagram.css",
+            "arc-diagram.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "J-03",
+          "name": "bundled-ring",
+          "title": "Bundled ring",
+          "summary": "Every item on a circle, folder by folder, with links routed along the folder tree so links between the same two folders travel together. It shows which parts talk across boundaries, at item level. It needs a real hierarchy; without one, use adjacency-matrix.",
+          "demo": "skills/networks/pieces/bundled-ring/demo.html",
+          "readme": "skills/networks/pieces/bundled-ring/README.md",
+          "files": [
+            "bundled-ring.css",
+            "bundled-ring.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "J-04",
+          "name": "dependency-tree",
+          "title": "Dependency tree",
+          "summary": "A foldable outline of what a root depends on, or with \"Inverted\" who depends on it. A dependency graph is not a tree, so each item opens in one place only. Later mentions say \"shown above\" and jump there, and a link back to a parent says \"cycle\". Use…",
+          "demo": "skills/networks/pieces/dependency-tree/demo.html",
+          "readme": "skills/networks/pieces/dependency-tree/README.md",
+          "files": [
+            "dependency-tree.css",
+            "dependency-tree.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "J-05",
+          "name": "ego-rings",
+          "title": "Ego rings",
+          "summary": "One item in the middle, what is one link away on the first ring, two on the second, three if asked. The ring number is the distance, so it shows how far a change reaches. For a plain list of direct neighbours use neighbourhood; for one chain between two…",
+          "demo": "skills/networks/pieces/ego-rings/demo.html",
+          "readme": "skills/networks/pieces/ego-rings/README.md",
+          "files": [
+            "ego-rings.css",
+            "ego-rings.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "J-06",
+          "name": "flow-bands",
+          "title": "Flow bands",
+          "summary": "Quantities moving between stages, as bands whose width is the amount (a sankey diagram). For funnels, spend and request routing, where the losses should be visible. Give a loss its own stage so the numbers add up.",
+          "demo": "skills/networks/pieces/flow-bands/demo.html",
+          "readme": "skills/networks/pieces/flow-bands/README.md",
+          "files": [
+            "flow-bands.css",
+            "flow-bands.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "J-07",
+          "name": "hive-plot",
+          "title": "Hive plot",
+          "summary": "Three straight arms by role (only links out, both, only linked to), with each item placed along its arm by number of links or by group. Because every place follows from a stated rule, two releases of the same system can be compared. It is unfamiliar: keep…",
+          "demo": "skills/networks/pieces/hive-plot/demo.html",
+          "readme": "skills/networks/pieces/hive-plot/README.md",
+          "files": [
+            "hive-plot.css",
+            "hive-plot.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "J-08",
+          "name": "icicle",
+          "title": "Icicle",
+          "summary": "A hierarchy as nested bars sized by a number (lines, bytes, pounds), three levels at a time. It answers \"where is the weight?\" for thousands of items. It takes a tree, not a graph.",
+          "demo": "skills/networks/pieces/icicle/demo.html",
+          "readme": "skills/networks/pieces/icicle/README.md",
+          "files": [
+            "icicle.css",
+            "icicle.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "J-09",
+          "name": "layer-map",
+          "title": "Layer map",
+          "summary": "Stacks items in layers so that dependencies point downward, and calls out every link that cannot: a sentence with the count, then the list. For a codebase's imports those links are the finding. For more than 150 items, fold them by group first with…",
+          "demo": "skills/networks/pieces/layer-map/demo.html",
+          "readme": "skills/networks/pieces/layer-map/README.md",
+          "files": [
+            "layer-map.css",
+            "layer-map.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "J-10",
+          "name": "neighbourhood",
+          "title": "Neighbourhood",
+          "summary": "For one item, what points to it and what it points to, with counts. Each name moves the view there, so it answers \"what touches this?\" at any graph size, and it is the text view the other network pieces can link to. It shows one step only: use path-finder…",
+          "demo": "skills/networks/pieces/neighbourhood/demo.html",
+          "readme": "skills/networks/pieces/neighbourhood/README.md",
+          "files": [
+            "neighbourhood.css",
+            "neighbourhood.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "J-11",
+          "name": "path-finder",
+          "title": "Path finder",
+          "summary": "Pick A and B and get the shortest chains between them as named steps: why a package is shipped, how one paper leads to another. Up to five paths, none visiting an item twice. It answers about two items; for everything under one, use dependency-tree.",
+          "demo": "skills/networks/pieces/path-finder/demo.html",
+          "readme": "skills/networks/pieces/path-finder/README.md",
+          "files": [
+            "path-finder.css",
+            "path-finder.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "J-12",
+          "name": "reading-map",
+          "title": "Reading map",
+          "summary": "Items placed by date (across) and a number (up), with the citations between them. For a reading list or a decision log it separates foundations from recent work with no layout algorithm to trust.",
+          "demo": "skills/networks/pieces/reading-map/demo.html",
+          "readme": "skills/networks/pieces/reading-map/README.md",
+          "files": [
+            "reading-map.css",
+            "reading-map.js"
+          ],
+          "versions": 0
+        }
+      ]
+    }
+  ]
+}

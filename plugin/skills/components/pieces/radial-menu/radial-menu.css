@@ -1,0 +1,27 @@
+/* radial-menu: a pie of wedges. The SVG path is the hit area and the focus ring, so both follow the wedge. */
+.radial-menu {
+  position: fixed; inset: auto; margin: 0; padding: 0; border: 0; overflow: visible; background: transparent; color: var(--ink);
+  width: var(--radial-menu-size, 16.5rem); height: var(--radial-menu-size, 16.5rem); border-radius: 50%;
+  transition: scale var(--dur-2) var(--ease-spring), rotate var(--dur-2) var(--ease-out), opacity var(--dur-1) var(--ease-out);
+  &:popover-open { @starting-style { opacity: 0; scale: 0.6; rotate: -40deg; } }
+}
+.radial-menu svg { width: 100%; height: 100%; overflow: visible; }
+.radial-menu [role="menuitem"] { cursor: pointer; outline: none; }
+.radial-menu path { fill: var(--radial-menu-fill, var(--surface)); stroke: var(--line-strong); stroke-width: max(1px, var(--border-w)); stroke-linejoin: round; filter: drop-shadow(0 2px 6px color-mix(in oklch, var(--ink) 18%, transparent)); }
+.radial-menu circle { fill: var(--radial-menu-fill, var(--surface)); stroke: var(--line-strong); }
+.radial-menu text { font: var(--weight-strong) 0.875rem/1 var(--font-body); fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
+.radial-menu [role="menuitem"]:is(:hover, :focus) path { fill: var(--accent); }
+.radial-menu [role="menuitem"]:is(:hover, :focus) text { fill: var(--accent-ink); }
+.radial-menu [role="menuitem"]:focus-visible path { stroke: var(--focus); stroke-width: 4; }
+.radial-menu [aria-disabled="true"] { cursor: default; }
+.radial-menu [aria-disabled="true"] text { fill: var(--ink-3); font-weight: var(--weight-body); }
+.radial-menu [aria-disabled="true"]:is(:hover, :focus) path { fill: var(--surface-2); }
+.radial-menu [aria-disabled="true"]:is(:hover, :focus) text { fill: var(--ink); }
+@media (prefers-reduced-motion: reduce) { .radial-menu { transition: none; } }
+@media (forced-colors: active) {
+  .radial-menu path { fill: Canvas; stroke: CanvasText; filter: none; }
+  .radial-menu text { fill: CanvasText; }
+  .radial-menu circle { fill: Canvas; stroke: CanvasText; }
+  .radial-menu [role="menuitem"]:is(:hover, :focus) path { fill: Highlight; forced-color-adjust: none; }
+  .radial-menu [role="menuitem"]:is(:hover, :focus) text { fill: HighlightText; forced-color-adjust: none; }
+}

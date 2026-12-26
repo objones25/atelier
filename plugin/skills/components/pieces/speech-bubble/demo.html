@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Speech bubble · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="speech-bubble.css">
+  <link rel="stylesheet" href="../../demo.css">
+</head>
+<body>
+<main>
+  <h1>A popover that says who is talking</h1>
+  <p class="lede">The tail stays on its button when the bubble flips or slides to stay in the window.</p>
+  <h2>Review notes on a catalogue page</h2>
+  <div class="panel">
+    <p>Plate 12, woodcut on laid paper, about 1830. <button class="btn" popovertarget="ana">Ana's note</button></p>
+    <p>Plate 13, attributed to the same workshop. <button class="btn" popovertarget="ben">Ben's question</button></p>
+    <p class="meta">Sample catalogue.</p>
+  </div>
+  <div id="ana" popover aria-label="Ana's note"><p><b>Ana Ruiz</b></p><p>The watermark suggests a slightly later date. Can we say "about 1835"?</p></div>
+  <div id="ben" popover aria-label="Ben's question"><p><b>Ben Okafor</b></p><p>Do we have the loan form for this one?</p><button class="btn" popovertarget="ben" popovertargetaction="hide">Mark answered</button></div>
+</main>
+<script src="speech-bubble.js"></script>
+<script>
+document.querySelectorAll('[popover]').forEach((p) => speechBubble(p));
+</script>
+</body>
+</html>

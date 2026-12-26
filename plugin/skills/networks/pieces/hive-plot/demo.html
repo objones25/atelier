@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Hive plot · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="../../../dataviz/assets/demo.css">
+  <link rel="stylesheet" href="../../assets/net.css">
+  <link rel="stylesheet" href="hive-plot.css">
+</head>
+<body>
+<main class="demo">
+<h1>Hive plot</h1>
+<p>Imports of a theatre box-office service on three arms. Two releases drawn this way can be compared, because every dot has a stated place. The graph is sample data.</p>
+<div class="panel" id="modules" data-specimen></div>
+<h2>Arranged by folder</h2>
+<p>The same graph with each arm ordered by folder.</p>
+<div class="panel" id="folders" style="max-width: 30rem"></div>
+</main>
+<script src="../../assets/graph-core.js"></script>
+<script src="../../assets/net-ui.js"></script>
+<script src="../../assets/sample-graph.js"></script>
+<script src="hive-plot.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+// sample data: a made-up theatre box-office service
+$('modules').append(atelierGraph.hivePlot(atelierGraphSample));
+$('folders').append(atelierGraph.hivePlot(atelierGraphSample, { by: 'group' }));
+</script>
+</body>
+</html>

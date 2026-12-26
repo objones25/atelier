@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>atelier · a design library as skills</title>
+  <script src="demo-chrome.js" data-no-bar></script>
+  <link rel="stylesheet" href="../skills/motion/pieces/theme-wipe/theme-wipe.css">
+  <link rel="stylesheet" href="../skills/components/pieces/filter-bar/filter-bar.css">
+  <link rel="stylesheet" href="gallery.css">
+  <link rel="stylesheet" href="shell.css">
+</head>
+<body class="shell dash">
+  <header class="shell__top">
+    <h1 class="shell__name">atelier</h1>
+    <div class="shell__themes" role="group" aria-label="Theme of the content shown"><span class="shell__theme-name"></span></div>
+    <nav class="shell__nav" aria-label="Pages">
+      <a class="shell__link shell__link--lead" href="atlas.html"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="2.2"/><ellipse cx="8" cy="8" rx="7" ry="3.2" transform="rotate(-24 8 8)"/></svg>Atlas</a>
+      <a class="shell__link" href="dialects.html"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 3h8v6H6l-3 2.5V9H2zM12 6h2v6h-1v2l-2.5-2H8"/></svg>Dialects</a>
+      <a class="shell__link" href="../skills/foundations/pieces/theme-forge/demo.html"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 5h6m4 0h2M2 11h2m4 0h6"/><circle cx="10" cy="5" r="2"/><circle cx="6" cy="11" r="2"/></svg>Theme forge</a>
+    </nav>
+    <button type="button" class="shell__mode" aria-label="Dark dashboard" aria-pressed="false"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor"/></svg></button>
+  </header>
+  <main class="dash__grid">
+    <section class="panel stage" aria-labelledby="stage-name">
+      <div class="stage__screen"><p class="stage__wait">Loading</p><span class="stage__more" hidden>Scroll for more</span></div>
+      <div class="stage__about">
+        <button type="button" class="round stage__prev" aria-label="Previous piece">&lsaquo;</button>
+        <div class="stage__text">
+          <div class="stage__title"><h2 id="stage-name"></h2> <span class="stage__where"></span></div>
+          <p class="stage__sum"></p>
+          <p class="stage__does"><span class="stage__files"></span><button type="button" class="stage__copy">Copy files</button> <a class="stage__open">Open demo</a> <a class="stage__readme">README</a></p>
+          <code class="stage__cmd" hidden></code>
+        </div>
+        <button type="button" class="round stage__next" aria-label="Next piece">&rsaquo;</button>
+      </div>
+    </section>
+
+    <section class="panel browse" aria-label="All pieces">
+      <div class="browse__filter"></div>
+      <ul class="browse__list" aria-label="Pieces"></ul>
+      <p class="browse__none" hidden>No piece matches.</p>
+    </section>
+
+    <section class="panel atlas" aria-label="Atlas">
+      <div class="atlas__map" aria-hidden="true"></div>
+      <a href="atlas.html"><strong>Atlas</strong> <span>what depends on what</span></a>
+    </section>
+
+    <section class="panel health" aria-labelledby="health-name">
+      <h2 id="health-name">Last full QA run</h2>
+      <p class="health__line"></p>
+      <ul class="health__rows"></ul>
+    </section>
+    <section class="panel rebuilt" aria-labelledby="rebuilt-name">
+      <h2 id="rebuilt-name">Rebuilt pieces</h2>
+      <ul class="rebuilt__rows"></ul>
+    </section>
+
+    <section class="kits" aria-label="Kits"></section>
+  </main>
+
+  <script src="../skills/motion/pieces/theme-wipe/theme-wipe.js"></script>
+  <script src="../skills/components/pieces/filter-bar/filter-bar.js"></script>
+  <script type="module" src="gallery.js"></script>
+</body>
+</html>

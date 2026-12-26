@@ -1,0 +1,12 @@
+draw-in { display: block; min-width: 0; }
+.draw-in__replay {
+  margin-top: var(--space-2); min-height: 24px; cursor: pointer; font: var(--text-xs)/1 var(--font-mono); color: var(--ink);
+  background: transparent; border: var(--border-w) solid var(--line-strong); border-radius: var(--radius-control); corner-shape: var(--corner-shape-control); padding: var(--space-2) var(--space-3);
+}
+.draw-in__replay:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* the script also finishes on these; this holds even if it has not yet */
+@media print, (prefers-reduced-motion: reduce) {
+  draw-in [data-draw-in="stroke"] { stroke-dasharray: none !important; }
+  draw-in [data-draw-in="fade"] { opacity: 1 !important; }
+  .draw-in__replay { display: none; }
+}

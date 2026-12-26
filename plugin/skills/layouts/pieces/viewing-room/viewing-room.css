@@ -1,0 +1,17 @@
+/* A paced sequence: a short passage, then one work large with its facts beside it. No script, no scroll effects. */
+.viewing-room { container-type: inline-size; color: var(--ink); }
+.viewing-room__item { display: grid; gap: var(--space-5) var(--space-6); grid-template-columns: minmax(0, 1fr); }
+.viewing-room__item + .viewing-room__item { margin-top: var(--viewing-room-gap, var(--space-8)); padding-top: var(--viewing-room-gap, var(--space-8)); border-top: var(--border-w) solid var(--line); }
+.viewing-room__passage { justify-self: center; max-width: var(--viewing-room-measure, 34rem); margin: 0; font-size: var(--text-l); line-height: var(--leading); text-wrap: pretty; }
+.viewing-room__work { margin: 0; min-width: 0; background: var(--viewing-room-mat, var(--surface-2)); padding: var(--viewing-room-mat-space, var(--space-5)); }
+.viewing-room__work picture { display: block; }
+/* one work, one screen: never cropped, never taller than the window allows */
+.viewing-room__work img { display: block; width: 100%; height: auto; max-height: var(--viewing-room-height, 75vh); object-fit: contain; margin: 0 auto; }
+.viewing-room__facts { position: relative; margin: 0; min-width: 0; font-size: var(--text-s); line-height: var(--leading); }
+.viewing-room__facts dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.viewing-room__facts dd { margin: 0; color: var(--ink-2); }
+.viewing-room__facts dd:first-of-type { color: var(--ink); font-size: var(--text-l); font-family: var(--font-display); font-weight: var(--weight-display); }
+@container (min-width: 42rem) {
+  .viewing-room__item { grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr); align-items: end; }
+  .viewing-room__passage { grid-column: 1 / -1; }
+}

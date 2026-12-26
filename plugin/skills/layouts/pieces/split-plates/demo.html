@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Split plates · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="split-plates.css">
+  <style>
+    body { min-height: 100vh; padding: var(--space-6) var(--space-5) var(--space-8); }
+    main { max-width: 72rem; margin-inline: auto; }
+    h1 { font-size: var(--text-l); margin-bottom: var(--space-1); }
+    h2 { font-size: var(--text-m); margin: var(--space-8) 0 var(--space-1); }
+    .note { max-width: 62ch; margin-bottom: var(--space-5); font-size: var(--text-s); color: var(--ink-2); }
+  </style>
+</head>
+<body>
+<main>
+  <div class="split-plates" data-specimen>
+    <figure class="split-plates__plate">
+      <svg data-figure="coat" role="img" aria-label="A long grey coat with notched lapels"></svg>
+      <figcaption class="split-plates__caption"><a href="#coats">Coats, winter</a></figcaption>
+    </figure>
+    <figure class="split-plates__plate" style="--split-plates-plate: color-mix(in oklch, var(--ink) 7%, var(--surface-2))">
+      <svg data-figure="chair" role="img" aria-label="A spindle-back chair seen from the front"></svg>
+      <figcaption class="split-plates__caption"><a href="#objects">Objects for the hall</a></figcaption>
+    </figure>
+  </div>
+  <h1 style="margin-top: var(--space-4)">Two doors into a made-up shop</h1>
+  <p class="note">Sample content. The captions are the only words on the pictures.</p>
+
+  <h2>Three states of one repair</h2>
+  <p class="note">A gap between the plates and a shorter frame, for comparing rather than browsing.</p>
+  <div class="split-plates" style="--split-plates-gap: var(--space-1); --split-plates-ratio: 1; --split-plates-stack: 34rem">
+    <figure class="split-plates__plate">
+      <svg data-figure="jug" role="img" aria-label="The jug whole, before it broke"></svg>
+      <figcaption class="split-plates__caption">Before, 3 March</figcaption>
+    </figure>
+    <figure class="split-plates__plate">
+      <svg data-figure="jug-top" role="img" aria-label="The same jug from above, showing the chipped spout"></svg>
+      <figcaption class="split-plates__caption">Chipped spout, 9 May</figcaption>
+    </figure>
+    <figure class="split-plates__plate">
+      <svg data-figure="bowl-stack" role="img" aria-label="The set it belongs to, three nested bowls"></svg>
+      <figcaption class="split-plates__caption">Back with its set, 2 June</figcaption>
+    </figure>
+  </div>
+</main>
+<script src="../../../layouts/pieces/catalogue-grid/demo-figures.js"></script>
+</body>
+</html>

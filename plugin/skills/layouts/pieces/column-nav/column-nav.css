@@ -1,0 +1,19 @@
+/* column-nav: nav.column-nav > a.__mark + details.__fold[open] > summary + div.__groups > ul. With column-nav.js the fold closes when narrow. */
+.column-nav { container: column-nav / inline-size; display: flex; flex-wrap: wrap; align-items: start; gap: var(--space-4) var(--space-6); color: var(--ink); font: var(--weight-body) var(--text-s)/var(--leading) var(--font-body); }
+:where(.column-nav, .column-nav *) { box-sizing: border-box; }
+.column-nav a { color: inherit; text-decoration: none; text-underline-offset: 0.25em; }
+.column-nav a:hover { color: var(--ink-2); text-decoration: underline; }
+.column-nav a[aria-current="page"] { text-decoration: underline; }
+.column-nav :is(a, summary):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.column-nav__mark { flex: 0 0 var(--column-nav-mark-width, 12rem); font: var(--weight-display) var(--text-l)/var(--leading-tight) var(--font-display); letter-spacing: var(--tracking-display); }
+.column-nav__fold { flex: 1 1 20rem; min-width: 0; }
+.column-nav__fold > summary { display: none; cursor: pointer; padding-block: var(--space-2); }
+.column-nav__groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--column-nav-min, 8rem)), 1fr)); gap: var(--space-5) var(--space-4); }
+.column-nav__groups ul { margin: 0; padding: 0; list-style: none; }
+.column-nav__groups a { display: inline-block; min-height: 1.5rem; }
+@container column-nav (max-width: 40rem) {
+  .column-nav__mark { flex-basis: 100%; }
+  .column-nav__fold { flex-basis: 100%; }
+  .column-nav__fold > summary { display: list-item; }
+  .column-nav__groups { padding-top: var(--space-3); }
+}

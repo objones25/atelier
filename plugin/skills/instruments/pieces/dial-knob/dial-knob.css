@@ -1,0 +1,18 @@
+/* dial-knob: a knob over a native range input. The pointer's angle is the value. */
+.dial-knob { position: relative; display: inline-grid; justify-items: center; gap: var(--space-2); min-width: var(--dial-knob-size, 6rem); color: var(--ink); font: var(--weight-strong) var(--text-s)/1.2 var(--font-body); }
+.dial-knob__dial { display: block; width: var(--dial-knob-size, 6rem); height: var(--dial-knob-size, 6rem); cursor: ns-resize; touch-action: none; user-select: none; }
+.dial-knob__dial svg { width: 100%; height: 100%; overflow: visible; }
+.dial-knob input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.dial-knob__tick { stroke: var(--ink-3); stroke-width: 2; }
+.dial-knob__cap { fill: var(--dial-knob-fill, var(--surface)); stroke: var(--line-strong); stroke-width: 2.5; filter: drop-shadow(0 2px 4px color-mix(in oklch, var(--ink) 22%, transparent)); }
+.dial-knob__pointer { stroke: var(--dial-knob-pointer, var(--accent)); stroke-width: 6; stroke-linecap: round; rotate: var(--dial-knob-turn, 0deg); transition: rotate var(--dur-1) var(--ease-out); }
+.dial-knob__value { font: var(--text-s)/1 var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink-2); white-space: nowrap; }
+.dial-knob:has(input:focus-visible) .dial-knob__cap { stroke: var(--focus); stroke-width: 5; }
+.dial-knob:has(input:disabled) { color: var(--ink-3); }
+.dial-knob:has(input:disabled) .dial-knob__dial { cursor: default; }
+@media (prefers-reduced-motion: reduce) { .dial-knob__pointer { transition: none; } }
+@media (forced-colors: active) {
+  .dial-knob__tick, .dial-knob__pointer { stroke: CanvasText; }
+  .dial-knob__cap { fill: Canvas; stroke: CanvasText; filter: none; }
+  .dial-knob:has(input:focus-visible) .dial-knob__cap { stroke: Highlight; }
+}

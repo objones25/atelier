@@ -1,0 +1,5 @@
+.kpi1__value { font: var(--weight-display) var(--text-2xl)/1.1 var(--font-display); }
+.kpi1__delta { font-size: var(--text-s); }
+.kpi1__delta--up { color: var(--good); }
+.kpi1__delta--down { color: var(--bad); }
+.kpi1__line { fill: none; stroke: var(--accent); stroke-width: 2px; vector-effect: non-scaling-stroke; }

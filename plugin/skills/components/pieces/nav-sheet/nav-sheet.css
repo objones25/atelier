@@ -1,0 +1,24 @@
+/* nav-sheet: a top menu that drops a full-width panel over a veiled page. See nav-sheet.js for the markup. */
+nav-sheet.nav-sheet { display: contents; }
+:where(.nav-sheet, .nav-sheet *) { box-sizing: border-box; }
+.nav-sheet__trigger, .nav-sheet__close { min-height: 2rem; padding: var(--space-1) var(--space-2); cursor: pointer; font: var(--weight-body) var(--text-s)/1.2 var(--font-body); color: var(--ink); background: transparent; border: 0; text-underline-offset: 0.3em; }
+.nav-sheet__trigger:hover, .nav-sheet__close:hover, .nav-sheet__trigger[aria-expanded="true"] { text-decoration: underline; }
+.nav-sheet__panel { position: fixed; inset: 0 0 auto; width: 100%; max-width: 100%; max-height: min(var(--nav-sheet-height-max, 90dvh), 100dvh); margin: 0; padding: 0; overflow: auto; overscroll-behavior: contain; color: var(--ink); background: var(--nav-sheet-bg, var(--bg)); border: 0; border-bottom: var(--border-w) solid var(--line-strong); font: var(--weight-body) var(--text-s)/var(--leading) var(--font-body); }
+.nav-sheet__panel::backdrop { background: var(--nav-sheet-veil, color-mix(in oklch, var(--bg) 50%, transparent)); }
+.nav-sheet__body { display: flex; flex-wrap: wrap; align-items: start; gap: var(--space-5) var(--space-4); padding: var(--space-4) var(--space-5) var(--space-6); }
+.nav-sheet__head { display: flex; flex: 1 0 100%; justify-content: space-between; align-items: center; gap: var(--space-3); }
+.nav-sheet__head p { margin: 0; }
+.nav-sheet__links { flex: 1 1 18rem; margin: 0; padding: 0; list-style: none; }
+.nav-sheet__links a { display: inline-block; padding-block: var(--space-1); color: inherit; font: var(--weight-display) var(--text-l)/var(--leading-tight) var(--font-display); letter-spacing: var(--tracking-display); text-decoration: none; text-underline-offset: 0.2em; }
+.nav-sheet__links a:hover { text-decoration: underline; }
+.nav-sheet__figure { flex: 1 1 8rem; min-width: 0; max-width: var(--nav-sheet-figure-width, 15rem); margin: 0; }
+.nav-sheet__figure > :not(figcaption), .nav-sheet__figure > picture > img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; background: var(--surface-2); }
+.nav-sheet__figure figcaption { padding-top: var(--space-2); color: var(--ink-2); }
+.nav-sheet :is(a, button):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+:root:has(.nav-sheet__panel:modal) { overflow: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .nav-sheet__panel, .nav-sheet__panel::backdrop { opacity: 0; transition: opacity var(--dur-2) var(--ease-in-out), overlay var(--dur-2) allow-discrete, display var(--dur-2) allow-discrete; }
+  .nav-sheet__panel[open], .nav-sheet__panel[open]::backdrop { opacity: 1; }
+  @starting-style { .nav-sheet__panel[open], .nav-sheet__panel[open]::backdrop { opacity: 0; } }
+}
+@media (forced-colors: active) { .nav-sheet__panel { border: 2px solid CanvasText; } }

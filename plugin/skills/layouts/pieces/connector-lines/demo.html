@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Connector lines · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="connector-lines.css">
+  <style>
+    body { padding: var(--space-6) var(--space-5) var(--space-8); }
+    main { max-width: 62rem; margin-inline: auto; }
+    h1 { font-size: var(--text-2xl); }
+    h2 { font-size: var(--text-l); margin-top: var(--space-7); }
+    .lede { max-width: 62ch; color: var(--ink-2); }
+    connector-lines { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-7); align-items: center; }
+    .box { background: var(--surface); border: var(--border-w) solid var(--line-strong); border-radius: var(--radius-m); padding: var(--space-3) var(--space-4); }
+    .box h3 { font-size: var(--text-m); margin: 0; }
+    .box p { margin: var(--space-1) 0 0; font-size: var(--text-s); color: var(--ink-2); }
+    .c1 { grid-column: 1; } .c2 { grid-column: 2; } .c3 { grid-column: 3; }
+    .r1 { grid-row: 1; } .r2 { grid-row: 2; }
+    @media (max-width: 44rem) {
+      connector-lines { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); padding-inline: var(--space-6); }
+      connector-lines > .box { grid-column: 1; grid-row: auto; }
+    }
+  </style>
+</head>
+<body>
+<main>
+<h1>From river to published result</h1>
+<p class="lede">How a water sample moves through the lab. A failed blank sends it back to the instrument. Sample process.</p>
+<connector-lines links="collect>register register>measure measure>check check>publish check>rerun rerun>measure" draw data-specimen>
+  <div class="box c1 r1" id="collect"><h3>Collect</h3><p>Two bottles, on ice</p></div>
+  <div class="box c2 r1" id="register"><h3>Register</h3><p>Label and site code</p></div>
+  <div class="box c3 r1" id="measure"><h3>Measure</h3><p>Metals by ICP-MS</p></div>
+  <div class="box c3 r2" id="check"><h3>Check blanks</h3><p>Lead under 0.05 µg/L</p></div>
+  <div class="box c2 r2" id="rerun"><h3>Run again</h3><p>Fresh aliquot, bottle B</p></div>
+  <div class="box c1 r2" id="publish"><h3>Publish</h3><p>Public register, Fridays</p></div>
+</connector-lines>
+
+<h2>Where a gauge reading goes</h2>
+<p class="lede">One reading fans out. The duty officer hears about it only above the alarm stage.</p>
+<connector-lines links="gauge>relay relay>server server>map server>duty server>archive">
+  <div class="box c1 r1" id="gauge"><h3>Ferry Bridge gauge</h3><p>Every 15 minutes</p></div>
+  <div class="box c2 r1" id="relay"><h3>Ridge repeater</h3><p>Licensed radio link</p></div>
+  <div class="box c3 r1" id="server"><h3>Logger server</h3><p>Checks and stores</p></div>
+  <div class="box c1 r2" id="archive"><h3>Archive</h3><p>Kept for 30 years</p></div>
+  <div class="box c2 r2" id="duty"><h3>Flood duty officer</h3><p>Stage over 2.10 m</p></div>
+  <div class="box c3 r2" id="map"><h3>Public map</h3><p>Updated on arrival</p></div>
+</connector-lines>
+</main>
+<script src="connector-lines.js"></script>
+</body>
+</html>

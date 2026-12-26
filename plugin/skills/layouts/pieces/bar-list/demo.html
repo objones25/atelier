@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Bar list · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="bar-list.css">
+  <style>
+    body { padding: var(--space-6) var(--space-5) var(--space-8); }
+    main { max-width: 72rem; margin: 0 auto; }
+    h1 { font-size: var(--text-2xl); }
+    h2 { margin-top: var(--space-8); font-size: var(--text-l); }
+    .note { color: var(--ink-2); max-width: 62ch; }
+    .docs { --bar-list-case: none; --bar-list-size: var(--text-l); max-width: 52rem; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Now at Ferry Lane</h1>
+  <!-- data-qa-clip on titles below: a long one is cut on one line on purpose; hover slides it and focus wraps it -->
+  <p class="note">An invented gallery. Point at a title that runs off the row to read the rest; tabbing to it shows all of it at once.</p>
+  <ol class="bar-list" data-specimen>
+    <li><a class="bar-list__row" href="#low-water"><span class="bar-list__title" data-qa-clip><span class="bar-list__strip">Ines Marrowby <img class="bar-list__thumb" data-art="tide" alt="" width="150" height="100"> Low water</span></span><svg class="bar-list__arrow" viewBox="0 0 48 12" aria-hidden="true"><path d="M0 6h47M42 1l5 5-5 5"/></svg><span class="bar-list__meta">Through 24 Jan</span></a></li>
+    <li><a class="bar-list__row" href="#nine"><span class="bar-list__title" data-qa-clip><span class="bar-list__strip">Tobiah Quell <img class="bar-list__thumb" data-art="weather" alt="" width="150" height="100"> Nine weathers, or every sky over the estuary between the equinox and the first hard frost</span></span><svg class="bar-list__arrow" viewBox="0 0 48 12" aria-hidden="true"><path d="M0 6h47M42 1l5 5-5 5"/></svg><span class="bar-list__meta">Through 14 Mar</span></a></li>
+    <li><a class="bar-list__row" href="#ladders"><span class="bar-list__title" data-qa-clip><span class="bar-list__strip">Saskia Oyelaran <img class="bar-list__thumb" data-art="ladder" alt="" width="150" height="100"> Ladders</span></span><svg class="bar-list__arrow" viewBox="0 0 48 12" aria-hidden="true"><path d="M0 6h47M42 1l5 5-5 5"/></svg><span class="bar-list__meta">Through 28 Feb</span></a></li>
+    <li><a class="bar-list__row" href="#folded"><span class="bar-list__title" data-qa-clip><span class="bar-list__strip">Bram Ottery <img class="bar-list__thumb" data-art="fold" alt="" width="150" height="100"> Folded ground: paintings made flat on the floor of a disused boat shed</span></span><svg class="bar-list__arrow" viewBox="0 0 48 12" aria-hidden="true"><path d="M0 6h47M42 1l5 5-5 5"/></svg><span class="bar-list__meta">Opens 30 Jan</span></a></li>
+  </ol>
+
+  <h2>As a docs index, without capitals or pictures</h2>
+  <ol class="bar-list docs">
+    <li><a class="bar-list__row" href="#install"><span class="bar-list__title" data-qa-clip><span class="bar-list__strip">Install the gauge logger</span></span><svg class="bar-list__arrow" viewBox="0 0 48 12" aria-hidden="true"><path d="M0 6h47M42 1l5 5-5 5"/></svg><span class="bar-list__meta">4 min</span></a></li>
+    <li><a class="bar-list__row" href="#calibrate"><span class="bar-list__title" data-qa-clip><span class="bar-list__strip">Calibrate the pressure sensor against a staff gauge before and after the first flood of the season</span></span><svg class="bar-list__arrow" viewBox="0 0 48 12" aria-hidden="true"><path d="M0 6h47M42 1l5 5-5 5"/></svg><span class="bar-list__meta">12 min</span></a></li>
+    <li><a class="bar-list__row" href="#alarms"><span class="bar-list__title" data-qa-clip><span class="bar-list__strip">Set up flood alarms</span></span><svg class="bar-list__arrow" viewBox="0 0 48 12" aria-hidden="true"><path d="M0 6h47M42 1l5 5-5 5"/></svg><span class="bar-list__meta">6 min</span></a></li>
+  </ol>
+</main>
+<script src="../../../components/assets/artworks.js"></script>
+<script src="bar-list.js"></script>
+<script>for (const list of document.querySelectorAll('.bar-list')) barList(list);</script>
+</body>
+</html>

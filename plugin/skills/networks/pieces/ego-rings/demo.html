@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Ego rings · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="../../../dataviz/assets/demo.css">
+  <link rel="stylesheet" href="../../assets/net.css">
+  <link rel="stylesheet" href="ego-rings.css">
+</head>
+<body>
+<main class="demo">
+<h1>Ego rings</h1>
+<p>How far a change to one module of a theatre box-office service reaches: what imports it on the first ring, what imports those on the second. The import graph is sample data.</p>
+<div class="panel" id="change" data-specimen></div>
+<h2>What one route pulls in</h2>
+<p>The other direction, three links out, in a narrow column.</p>
+<div class="panel" id="pulls" style="max-width: 30rem"></div>
+</main>
+<script src="../../assets/graph-core.js"></script>
+<script src="../../assets/net-ui.js"></script>
+<script src="../../assets/sample-graph.js"></script>
+<script src="ego-rings.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+// sample data: a made-up theatre box-office service
+$('change').append(atelierGraph.egoRings(atelierGraphSample, { id: 'lib/retry', dir: 'in' }));
+$('pulls').append(atelierGraph.egoRings(atelierGraphSample, { id: 'routes/health', depth: 3 }));
+</script>
+</body>
+</html>

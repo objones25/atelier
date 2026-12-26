@@ -1,0 +1,24 @@
+/* speech-bubble: a popover that talks: rounded body, a real tail aimed at the button that opened it. */
+.speech-bubble {
+  position: fixed; inset: auto; margin: 14px 8px; overflow: visible; max-width: min(var(--speech-bubble-width, 18rem), calc(100vw - 16px));
+  padding: var(--space-4) var(--space-5); color: var(--ink); background: var(--speech-bubble-fill, var(--surface));
+  font: var(--text-s)/1.45 var(--font-body);
+  border: max(1px, var(--border-w)) solid var(--line-strong); border-radius: var(--speech-bubble-radius, 1.5rem); corner-shape: var(--speech-bubble-corner, round);
+  transition: opacity var(--dur-1) var(--ease-out), scale var(--dur-2) var(--ease-spring);
+  &:popover-open { @starting-style { opacity: 0; scale: 0.85; } }
+}
+.speech-bubble > :last-of-type { margin-bottom: 0; }
+.speech-bubble > p { margin: 0 0 var(--space-2); }
+@supports (anchor-name: --a) and (position-area: block-start) {
+  .speech-bubble:not([data-fallback]) { position-area: block-start; position-try-fallbacks: flip-block; }
+}
+.speech-bubble[data-fallback] { margin: 0; }
+.speech-bubble__tail {
+  position: absolute; width: 14px; height: 14px; left: calc(var(--speech-bubble-tail-x, 50%) - 7px); rotate: 45deg;
+  background: inherit; border: inherit; border-width: 0 max(1px, var(--border-w)) max(1px, var(--border-w)) 0;
+}
+.speech-bubble[data-side="top"] { transform-origin: var(--speech-bubble-tail-x) 100%; }
+.speech-bubble[data-side="top"] .speech-bubble__tail { top: calc(100% - 7px); clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+.speech-bubble[data-side="bottom"] { transform-origin: var(--speech-bubble-tail-x) 0; }
+.speech-bubble[data-side="bottom"] .speech-bubble__tail { bottom: calc(100% - 7px); border-width: max(1px, var(--border-w)) 0 0 max(1px, var(--border-w)); clip-path: polygon(0 0, 100% 0, 0 100%); }
+@media (prefers-reduced-motion: reduce) { .speech-bubble { transition: none; } }

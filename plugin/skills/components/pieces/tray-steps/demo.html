@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Tray steps · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="tray-steps.css">
+  <link rel="stylesheet" href="../../demo.css">
+  <style>
+    .row-item { display: flex; flex-wrap: wrap; gap: var(--space-3); justify-content: space-between; align-items: center; padding: var(--space-3) 0; border-bottom: var(--border-w) solid var(--line); }
+    tray-steps label { display: block; margin: var(--space-3) 0 var(--space-4); }
+    tray-steps input[type="text"] { display: block; width: 100%; box-sizing: border-box; margin-top: var(--space-1); padding: var(--space-2); font: inherit; color: var(--ink); background: var(--bg); border: var(--border-w) solid var(--line-strong); border-radius: var(--radius-s); }
+    tray-steps .btn { width: 100%; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Field station archive</h1>
+  <p class="lede">Deleting and publishing take more than one answer. Each opens a tray on the page you were reading. Sample data.</p>
+  <section class="panel">
+    <div class="row-item"><span>pond-temperatures-2024 <span class="meta">38,412 readings</span></span><button class="btn" id="del">Delete</button></div>
+    <div class="row-item"><span>newt-survey-spring <span class="meta">214 sightings, private</span></span><button class="btn" id="pub">Publish</button></div>
+    <p class="meta" role="status" id="out"></p>
+  </section>
+
+  <tray-steps id="delete">
+    <dialog aria-label="Delete pond-temperatures-2024">
+      <section>
+        <h2>Delete this dataset?</h2>
+        <p>38,412 readings from 6 loggers. Two published charts read from it.</p>
+        <button class="btn" data-next>Continue</button>
+      </section>
+      <section>
+        <h2>Type its name</h2>
+        <p>The charts will show "source removed". There is no copy elsewhere.</p>
+        <label>Dataset name <input type="text" required pattern="pond-temperatures-2024" title="pond-temperatures-2024" autocomplete="off"></label>
+        <button class="btn" data-next>Continue</button>
+      </section>
+      <section>
+        <h2>Delete for good</h2>
+        <p>pond-temperatures-2024 and its 38,412 readings.</p>
+        <button class="btn btn--main" data-close id="do-delete">Delete dataset</button>
+      </section>
+    </dialog>
+  </tray-steps>
+
+  <tray-steps id="publish">
+    <dialog aria-label="Publish newt-survey-spring">
+      <section>
+        <h2>Who can read it</h2>
+        <p><label><input type="radio" name="who" checked> Anyone with the link</label><label><input type="radio" name="who"> Listed in the public index</label></p>
+        <button class="btn" data-next>Continue</button>
+      </section>
+      <section>
+        <h2>Pond locations</h2>
+        <p>Great crested newts are protected. Locations are rounded to 1 km in the public copy.</p>
+        <label><input type="checkbox" required> I checked the notes column for place names</label>
+        <button class="btn btn--main" data-next>Continue</button>
+      </section>
+      <section>
+        <h2>Ready</h2>
+        <p>214 sightings, locations rounded.</p>
+        <button class="btn btn--main" data-close id="do-publish">Publish</button>
+      </section>
+    </dialog>
+  </tray-steps>
+</main>
+<script src="tray-steps.js"></script>
+<script>
+  const out = document.getElementById('out');
+  document.getElementById('del').addEventListener('click', () => document.getElementById('delete').show());
+  document.getElementById('pub').addEventListener('click', () => document.getElementById('publish').show());
+  document.getElementById('do-delete').addEventListener('click', () => { out.textContent = 'Deleted pond-temperatures-2024 (sample, nothing was removed).'; });
+  document.getElementById('do-publish').addEventListener('click', () => { out.textContent = 'Published newt-survey-spring (sample, nothing was sent).'; });
+</script>
+</body>
+</html>

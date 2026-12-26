@@ -1,0 +1,12 @@
+{
+  "name": "atelier",
+  "description": "The atelier design library as a Claude Code plugin.",
+  "owner": { "name": "objones25" },
+  "plugins": [
+    {
+      "name": "atelier",
+      "source": "./plugin",
+      "description": "Design library for HTML, CSS and JS: themes on one token contract, motion, print materials, charts, instruments, components, layouts, type and network views."
+    }
+  ]
+}

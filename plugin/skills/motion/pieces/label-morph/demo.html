@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Label morph · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="label-morph.css">
+  <link rel="stylesheet" href="../press-feel/press-feel.css">
+  <style>
+    main { max-width: 62rem; margin: 0 auto; padding: var(--space-7) var(--space-5) var(--space-8); }
+    .lede { color: var(--ink-2); max-width: 38rem; }
+    .panel { background: var(--surface); border: var(--border-w) solid var(--line); border-radius: var(--radius-m); padding: var(--space-5); margin-top: var(--space-6); }
+    .row { display: flex; flex-wrap: wrap; gap: var(--space-4); justify-content: space-between; align-items: center; }
+    .big { font-size: var(--text-l); padding: var(--space-3) var(--space-6); }
+    h2 { font-size: var(--text-l); margin-top: 0; }
+  </style>
+</head>
+<body><main>
+  <h1>The button says what happens next</h1>
+  <p class="lede">The letters two labels share stay where they are. Only the part that differs changes, so the eye catches it before the second click. Sample data.</p>
+  <section class="panel">
+    <h2>Transfer to Ana Okafor</h2>
+    <div class="row">
+      <span>€ 240.00 from the shared account</span>
+      <button class="press-feel big" id="send"><label-morph reserve="Confirm|Sending|Sent">Continue</label-morph></button>
+    </div>
+  </section>
+  <section class="panel">
+    <h2>Watched rivers</h2>
+    <div class="row"><span>Lugg at Lugwardine, 1.82 m</span><button class="press-feel" data-follow><label-morph reserve="Following">Follow</label-morph></button></div>
+    <div class="row" style="margin-top:var(--space-3)"><span>Teme at Tenbury, 2.40 m</span><button class="press-feel" data-follow><label-morph reserve="Follow">Following</label-morph></button></div>
+  </section>
+</main>
+<script src="label-morph.js"></script>
+<script>
+  const label = document.querySelector('#send label-morph');
+  let timer;
+  document.getElementById('send').addEventListener('click', () => {
+    if (label.label === 'Continue') label.label = 'Confirm';
+    else if (label.label === 'Confirm') {
+      label.label = 'Sending';
+      timer = setTimeout(() => { label.label = 'Sent'; }, 900); // stands in for the request
+    } else if (label.label === 'Sent') { clearTimeout(timer); label.label = 'Continue'; }
+  });
+  for (const b of document.querySelectorAll('[data-follow]')) b.addEventListener('click', () => {
+    const m = b.querySelector('label-morph');
+    m.label = m.label === 'Follow' ? 'Following' : 'Follow';
+  });
+</script>
+</body></html>

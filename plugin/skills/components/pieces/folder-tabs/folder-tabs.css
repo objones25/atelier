@@ -1,0 +1,29 @@
+/* folder-tabs: the chosen tab is part of its sheet. Curved shoulders by default; --angled cuts them on the slant
+   (corner-shape, round where the browser lacks it). */
+.folder-tabs { --_r: var(--folder-tabs-shoulder, 12px); --_line: var(--folder-tabs-line, var(--line-strong)); --_w: max(1px, var(--border-w)); min-width: 0; }
+.folder-tabs [role="tablist"] { display: flex; align-items: flex-end; gap: calc(var(--_r) / 2); padding-inline: var(--_r); }
+.folder-tabs [role="tab"] {
+  position: relative; min-width: 0; margin: 0 0 calc(-1 * var(--_w)); padding: var(--space-2) var(--space-4); cursor: pointer;
+  font: var(--weight-body) var(--text-s)/1.3 var(--font-body); color: var(--ink-2); background: var(--surface-2);
+  border: var(--_w) solid var(--_line); border-radius: var(--_r) var(--_r) 0 0; corner-shape: round;
+}
+.folder-tabs [role="tab"]:hover { color: var(--ink); }
+.folder-tabs [role="tab"][aria-selected="true"] {
+  z-index: 1; padding-block: var(--space-3) calc(var(--space-2) + var(--_w)); font-weight: var(--weight-strong); color: var(--ink);
+  background: var(--surface); border-bottom-color: var(--surface);
+}
+/* the two feet flare the chosen tab into the sheet: a quarter circle of line, its outside filled by the shadow */
+.folder-tabs [role="tab"][aria-selected="true"]::before, .folder-tabs [role="tab"][aria-selected="true"]::after {
+  content: ""; position: absolute; bottom: 0; width: var(--_r); height: var(--_r); pointer-events: none; border: 0 solid var(--_line); border-bottom-width: var(--_w);
+}
+.folder-tabs [role="tab"][aria-selected="true"]::before { right: 100%; border-right-width: var(--_w); border-bottom-right-radius: var(--_r); box-shadow: calc(var(--_r) / 2) calc(var(--_r) / 2) 0 0 var(--surface); }
+.folder-tabs [role="tab"][aria-selected="true"]::after { left: 100%; border-left-width: var(--_w); border-bottom-left-radius: var(--_r); box-shadow: calc(var(--_r) / -2) calc(var(--_r) / 2) 0 0 var(--surface); }
+.folder-tabs--angled [role="tablist"] { gap: var(--space-1); }
+.folder-tabs--angled [role="tab"] { border-radius: calc(var(--_r) * 1.5) calc(var(--_r) * 1.5) 0 0; corner-shape: bevel bevel round round; padding-inline: var(--space-5); }
+.folder-tabs--angled [role="tab"]::before, .folder-tabs--angled [role="tab"]::after { display: none; }
+.folder-tabs [role="tabpanel"] { padding: var(--space-5); background: var(--surface); border: var(--_w) solid var(--_line); border-radius: var(--radius-m); corner-shape: round; }
+.folder-tabs :focus-visible { outline: 2px solid var(--focus); outline-offset: -4px; }
+@media (forced-colors: active) {
+  .folder-tabs [role="tab"][aria-selected="true"] { border-color: Highlight; border-bottom-color: Canvas; border-width: 2px 2px var(--_w); }
+  .folder-tabs [role="tab"][aria-selected="true"]::before, .folder-tabs [role="tab"][aria-selected="true"]::after { display: none; }
+}

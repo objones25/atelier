@@ -1,0 +1,21 @@
+/* four drawing pens and the line types that go with them. Put .drawing-pens and one modifier on SVG shapes.
+   Widths are screen px whatever the viewBox (non-scaling stroke). */
+.drawing-pens {
+  --_unit: var(--drawing-pens-unit, clamp(1px, var(--border-w, 1px), 1.5px));
+  fill: none; stroke: var(--drawing-pens-color, var(--ink)); vector-effect: non-scaling-stroke;
+  stroke-linecap: round; stroke-linejoin: round; stroke-width: calc(var(--_unit) * 2);
+}
+.drawing-pens--cut { stroke-width: calc(var(--_unit) * 3); }
+.drawing-pens--edge { stroke-width: calc(var(--_unit) * 2); }
+.drawing-pens--detail { stroke-width: calc(var(--_unit) * 1.25); }
+.drawing-pens--hatch { stroke-width: calc(var(--_unit) * 0.75); }
+/* line types: dash lengths are what say "hidden" or "centre", not the weight */
+.drawing-pens--hidden { stroke-width: calc(var(--_unit) * 1.25); stroke-dasharray: 6 4; stroke-linecap: butt; }
+.drawing-pens--centre { stroke-width: calc(var(--_unit) * 0.75); stroke-dasharray: 14 4 2 4; stroke-linecap: butt; }
+.drawing-pens--dimension { stroke-width: calc(var(--_unit) * 0.75); stroke: var(--drawing-pens-dimension, var(--ink-2)); }
+/* labels in the same drawing */
+.drawing-pens__label { font: 12px/1 var(--font-mono); fill: var(--ink); stroke: none; }
+@media (forced-colors: active) {
+  .drawing-pens, .drawing-pens--dimension { stroke: CanvasText; }
+  .drawing-pens__label { fill: CanvasText; }
+}

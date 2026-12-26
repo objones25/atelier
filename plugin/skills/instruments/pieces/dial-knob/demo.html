@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Dial knob · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="dial-knob.css">
+  <link rel="stylesheet" href="../../../components/demo.css">
+  <style>.knobs { gap: var(--space-7); }</style>
+</head>
+<body>
+<main>
+  <h1>Knobs you can turn</h1>
+  <p class="lede">For settings people nudge by feel. Drag up or down, or use the arrow keys.</p>
+  <h2>Kiln controller</h2>
+  <form class="panel row knobs">
+    <label class="dial-knob" data-unit="°C"><span class="dial-knob__label">Target</span><input type="range" name="target" min="600" max="1300" step="10" value="1060"></label>
+    <label class="dial-knob" data-unit="°C/h"><span class="dial-knob__label">Ramp</span><input type="range" name="ramp" min="20" max="200" step="5" value="80"></label>
+    <label class="dial-knob" data-unit="min"><span class="dial-knob__label">Hold</span><input type="range" name="hold" min="0" max="60" step="5" value="15"></label>
+    <label class="dial-knob" data-unit="%"><span class="dial-knob__label">Damper</span><input type="range" name="damper" min="0" max="100" value="40" disabled></label>
+  </form>
+  <p class="meta">Sample firing schedule. The damper is locked while the kiln heats.</p>
+</main>
+<script src="dial-knob.js"></script>
+<script>
+document.querySelectorAll('.dial-knob').forEach((el) => dialKnob(el));
+</script>
+</body>
+</html>

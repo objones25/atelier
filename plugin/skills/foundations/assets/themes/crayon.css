@@ -1,0 +1,25 @@
+/* crayon: a black wall drawn on in white crayon and one turquoise. Outlines instead of fills, thin geometric type, long slow strokes.
+   https://fonts.googleapis.com/css2?family=Outfit:wght@200..700&family=IBM+Plex+Mono:wght@400;500&display=swap */
+[data-theme="crayon"] {
+  color-scheme: dark;
+  --bg: oklch(14% 0 0); --surface: oklch(16% 0 0); --surface-2: oklch(22% 0 0);
+  --ink: oklch(95% 0.004 90); --ink-2: oklch(83% 0.004 90); --ink-3: oklch(68% 0.004 90);
+  --line: oklch(36% 0 0); --line-strong: oklch(78% 0.004 90);
+  --accent: oklch(83% 0.12 195); --accent-ink: oklch(16% 0.02 195); --accent-soft: oklch(29% 0.045 195); --focus: oklch(83% 0.12 195);
+  --good: oklch(76% 0.13 150); --warn: oklch(80% 0.13 75); --bad: oklch(68% 0.18 27);
+  --viz-1: oklch(83% 0.12 195); --viz-2: oklch(72% 0.16 35); --viz-3: oklch(84% 0.13 95); --viz-4: oklch(72% 0.13 350); --viz-5: oklch(70% 0.11 285); --viz-6: oklch(92% 0.004 90);
+  --viz-seq-lo: oklch(28% 0.02 195); --viz-seq-hi: oklch(88% 0.11 195);
+  --font-body: "Outfit", system-ui, sans-serif; --font-display: "Outfit", system-ui, sans-serif; --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --weight-strong: 600; --weight-display: 250; --tracking-display: 0em; --leading: 1.6; --leading-tight: 1.1;
+  --radius-s: 6px; --radius-m: 10px; --radius-l: 16px;
+  /* shape: wobbly hand-drawn outlines */
+  --radius-control: 16px 6px 20px 8px / 8px 18px 6px 16px; --radius-surface: 40px 12px 32px 16px / 14px 32px 16px 36px; --radius-tag: 999px 8px 999px 12px;
+  --corner-shape-control: round; --corner-shape-surface: round; --corner-shape-tag: round;
+  --shadow-1: none; --shadow-2: 0 0 0 1px oklch(78% 0.004 90);
+  --ease-out: cubic-bezier(0.33, 0, 0.15, 1); --ease-in-out: cubic-bezier(0.55, 0, 0.25, 1); --ease-spring: cubic-bezier(0.33, 0, 0.15, 1);
+  --dur-1: 160ms; --dur-2: 320ms; --dur-3: 720ms; --dur-4: 1600ms;
+  --grain-opacity: 0.05;
+  --frame: var(--border-w) solid var(--line); --heading-rule: 1px solid var(--line); --heading-rule-gap: var(--space-3);
+  --backdrop: none; --backdrop-size: auto;
+  --hover-lift: 0px;
+}

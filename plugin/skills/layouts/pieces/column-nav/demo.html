@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Column nav · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="column-nav.css">
+  <link rel="stylesheet" href="../split-plates/split-plates.css">
+  <style>
+    body { min-height: 100vh; padding: var(--space-6) var(--space-5) var(--space-8); }
+    main { max-width: 72rem; margin-inline: auto; }
+    h1 { font-size: var(--text-l); margin-bottom: var(--space-1); }
+    h2 { font-size: var(--text-m); margin: var(--space-8) 0 var(--space-1); }
+    .note { max-width: 62ch; margin-bottom: var(--space-5); font-size: var(--text-s); color: var(--ink-2); }
+  </style>
+</head>
+<body>
+<main>
+  <nav class="column-nav" aria-label="Shop" data-specimen>
+    <a class="column-nav__mark" href="#top">Sedge &amp; Rowe</a>
+    <details class="column-nav__fold" open>
+      <summary>Menu</summary>
+      <div class="column-nav__groups">
+        <ul aria-label="Clothes"><li><a href="#coats" aria-current="page">Coats</a></li><li><a href="#knitwear">Knitwear</a></li><li><a href="#shirts">Shirts</a></li><li><a href="#trousers">Trousers</a></li></ul>
+        <ul aria-label="Objects"><li><a href="#bags">Bags</a></li><li><a href="#shoes">Shoes</a></li><li><a href="#pots">Pots</a></li><li><a href="#lamps">Lamps</a></li></ul>
+        <ul aria-label="Studio"><li><a href="#repairs">Repairs</a></li><li><a href="#materials">Materials</a></li><li><a href="#visit">Visit</a></li></ul>
+        <ul aria-label="Account"><li><a href="#sign-in">Sign in</a></li><li><a href="#basket">Basket</a></li></ul>
+      </div>
+    </details>
+  </nav>
+  <h1 style="margin-top: var(--space-7)">Coats</h1>
+  <p class="note">Sample content for a made-up shop. Every destination is on screen; below 40rem the columns fold into one Menu.</p>
+  <div class="split-plates" style="--split-plates-ratio: 1">
+    <figure class="split-plates__plate"><svg data-figure="coat" role="img" aria-label="A long grey coat, front"></svg><figcaption class="split-plates__caption">Fell coat</figcaption></figure>
+    <figure class="split-plates__plate" style="--split-plates-plate: color-mix(in oklch, var(--ink) 7%, var(--surface-2))"><svg data-figure="coat-back" role="img" aria-label="The same coat from behind, with a half belt and a centre vent"></svg><figcaption class="split-plates__caption">Fell coat, back</figcaption></figure>
+  </div>
+
+  <h2 style="margin-bottom: var(--space-5)">A documentation masthead</h2>
+  <nav class="column-nav" aria-label="Documentation">
+    <a class="column-nav__mark" href="#top">Gaugelog docs</a>
+    <details class="column-nav__fold" open>
+      <summary>Menu</summary>
+      <div class="column-nav__groups">
+        <ul aria-label="Start"><li><a href="#install">Install</a></li><li><a href="#first-reading">First reading</a></li><li><a href="#upgrade">Upgrade</a></li></ul>
+        <ul aria-label="Guides"><li><a href="#alarms">Alarms</a></li><li><a href="#exports" aria-current="page">Exports</a></li><li><a href="#calibration">Calibration</a></li></ul>
+        <ul aria-label="Reference"><li><a href="#command-line">Command line</a></li><li><a href="#config-file">Config file</a></li><li><a href="#http-interface">HTTP interface</a></li><li><a href="#changelog">Changelog</a></li></ul>
+      </div>
+    </details>
+  </nav>
+</main>
+<script src="../../../layouts/pieces/catalogue-grid/demo-figures.js"></script>
+<script src="column-nav.js"></script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Radial menu · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="radial-menu.css">
+  <link rel="stylesheet" href="../../demo.css">
+  <style>.plan { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--space-4); min-height: 15rem; place-items: center; text-align: center; margin-bottom: var(--space-4); }</style>
+</head>
+<body>
+<main>
+  <h1>Actions around the pointer</h1>
+  <p class="lede">A pie menu keeps every action the same short distance from where you already are. Right-click the floor plan, or use a room's button.</p>
+  <h2>Exhibition floor plan</h2>
+  <div class="panel plan" id="plan">
+    <span>Gallery 1: Prints</span><span>Gallery 2: Textiles</span><span>Gallery 3: Ceramics</span>
+  </div>
+  <p class="row"><button class="btn" id="room">Room actions</button><button class="btn" id="case">Case actions</button></p>
+  <p class="meta" role="status" id="log">Sample plan. Nothing chosen yet.</p>
+</main>
+<script src="radial-menu.js"></script>
+<script>
+const say = (what) => { document.getElementById('log').textContent = `Chose: ${what}.`; };
+const item = (label, disabled) => ({ label, disabled, onSelect: () => say(label) });
+radialMenu(document.getElementById('room'), { label: 'Room actions', area: document.getElementById('plan'),
+  items: ['Hang', 'Light', 'Label', 'Move', 'Note', 'Close'].map((l) => item(l)) });
+radialMenu(document.getElementById('case'), { label: 'Case actions', items: [item('Open'), item('Seal'), item('Loan', true), item('Report')] });
+</script>
+</body>
+</html>

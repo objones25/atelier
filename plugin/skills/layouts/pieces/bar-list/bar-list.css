@@ -1,0 +1,39 @@
+/* Ruled rows with large titles. Titles wrap; bar-list.js may keep one line and slide it, only for a mouse
+   and only where the theme and the reader allow motion. */
+.bar-list { container-type: inline-size; list-style: none; margin: 0; padding: 0; border-bottom: var(--border-w) solid var(--bar-list-rule, var(--line-strong)); }
+.bar-list > li { border-top: var(--border-w) solid var(--bar-list-rule, var(--line-strong)); }
+.bar-list__row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: var(--space-2) var(--space-5);
+  padding: var(--space-4) 0; color: var(--ink); text-decoration: none;
+}
+.bar-list__row:hover { color: var(--ink); background: var(--bar-list-hover, var(--surface-2)); }
+.bar-list__row:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.bar-list__title {
+  min-width: 0; overflow: hidden; overflow-wrap: break-word; padding-block: 0.06em;
+  font-family: var(--font-display); font-weight: var(--weight-display); letter-spacing: var(--tracking-display);
+  font-size: var(--bar-list-size, clamp(var(--text-l), 6cqi, var(--text-2xl))); line-height: var(--leading-tight);
+  text-transform: var(--bar-list-case, uppercase);
+}
+.bar-list__strip { display: inline-block; max-width: 100%; }
+.bar-list__thumb {
+  display: inline-block; height: 0.82em; width: var(--bar-list-thumb-width, 1.23em); max-width: none;
+  object-fit: cover; vertical-align: -0.06em; margin: 0 0.15em;
+}
+.bar-list__arrow { width: var(--bar-list-arrow, 2.5rem); height: auto; fill: none; stroke: currentColor; stroke-width: var(--border-w); }
+.bar-list__arrow * { vector-effect: non-scaling-stroke; }
+.bar-list__meta { grid-column: 3; min-width: 11ch; text-align: right; font-size: var(--text-s); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+@container (max-width: 40rem) {
+  .bar-list__row { grid-template-columns: minmax(0, 1fr) auto; }
+  .bar-list__title { grid-column: 1 / -1; }
+  .bar-list__arrow { grid-area: 2 / 2; }
+  .bar-list__meta { grid-area: 2 / 1; text-align: left; }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  [data-bar-list-slide] .bar-list__row:not(:focus-visible) .bar-list__strip { max-width: none; white-space: nowrap; }
+  [data-bar-list-measure] .bar-list__row .bar-list__strip { max-width: none; white-space: nowrap; }
+  /* a soft edge says there is more; it lifts as soon as the row is used */
+  [data-bar-list-slide] .bar-list__row[data-overflow]:not(:hover, :focus-visible) .bar-list__title { mask-image: linear-gradient(to right, black 88%, transparent); }
+  [data-bar-list-slide] .bar-list__strip { transition: transform var(--bar-list-time, 1s) var(--ease-in-out); }
+  [data-bar-list-slide] .bar-list__row[data-overflow]:hover:not(:focus-visible) .bar-list__strip { transform: translateX(calc(-1 * var(--bar-list-shift))); }
+}

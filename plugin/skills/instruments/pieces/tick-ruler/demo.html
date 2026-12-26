@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Tick ruler · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="tick-ruler.css">
+  <style>
+    main { max-width: 56rem; margin: 0 auto; padding: var(--space-7) var(--space-5) var(--space-8); }
+    .lede { color: var(--ink-2); max-width: 40rem; }
+    section { background: var(--surface); border: var(--border-w) solid var(--line); border-radius: var(--radius-m); padding: var(--space-5) var(--space-5) var(--space-4); margin-top: var(--space-6); }
+    h2 { font-size: var(--text-l); margin: 0 0 var(--space-4); }
+    p.now { font-variant-numeric: tabular-nums; margin-bottom: 0; }
+  </style>
+</head>
+<body><main>
+  <h1>Find the moment</h1>
+  <p class="lede">A ruler under a fixed needle: scroll it, drag it, click a tick or use the arrow keys. Events stand up in the accent, so you see how far apart they are. Sample data.</p>
+  <section>
+    <h2>Mill pond, two days of level readings</h2>
+    <tick-ruler id="hours" label="Hour of replay" min="0" max="48" value="18" major="6" style="--tick-ruler-gap:14px"></tick-ruler>
+    <p class="now">Level <output id="level"></output></p>
+  </section>
+  <section>
+    <h2>Planting plan, saved versions</h2>
+    <tick-ruler id="versions" label="Version" min="1" max="62" value="47" major="10" style="--tick-ruler-gap:14px"></tick-ruler>
+  </section>
+</main>
+<script src="tick-ruler.js"></script>
+<script>
+  const hours = document.getElementById('hours');
+  const clock = (h) => `${h < 24 ? 'Tue' : h < 48 ? 'Wed' : 'Thu'} ${String(h % 24).padStart(2, '0')}:00`;
+  hours.format = clock;
+  hours.marks = [{ value: 9, label: 'sluice opened' }, { value: 21, label: 'rain began' }, { value: 33, label: 'peak' }];
+  const level = () => { const h = hours.value; document.getElementById('level').textContent = `${(1.1 + 0.9 * Math.exp(-(((h - 33) / 9) ** 2))).toFixed(2)} m`; };
+  hours.addEventListener('input', level);
+  level();
+  const versions = document.getElementById('versions');
+  versions.format = (v) => `v${v}`;
+  versions.marks = [{ value: 12, label: 'spring plan agreed' }, { value: 44, label: 'beds 3 and 4 swapped' }];
+</script>
+</body></html>

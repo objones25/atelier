@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Peek swap · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="peek-swap.css">
+  <style>
+    body { min-height: 100vh; padding: var(--space-6) var(--space-5) var(--space-8); }
+    main { max-width: 72rem; margin-inline: auto; }
+    h1 { font-size: var(--text-l); margin-bottom: var(--space-1); }
+    h2 { font-size: var(--text-m); margin: var(--space-8) 0 var(--space-1); }
+    .note { max-width: 62ch; margin-bottom: var(--space-5); font-size: var(--text-s); color: var(--ink-2); }
+    .row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(14rem, 45%), 1fr)); gap: var(--space-1); }
+    .row--three { --peek-swap-ratio: 1; max-width: 52rem; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>A second fact in the same space</h1>
+  <p class="note">Sample products. Point at a tile, tab to its name, or on a touch screen press Second view.</p>
+  <div class="row" data-specimen>
+    <figure class="peek-swap">
+      <div class="peek-swap__stage">
+        <svg data-figure="coat" role="img" aria-label="A long grey coat, front"></svg>
+        <svg data-figure="coat-back" role="img" aria-label="The coat from behind, with a half belt and a centre vent"></svg>
+        <button type="button" class="peek-swap__button" aria-pressed="false" aria-label="Second view of Fell coat">Second view</button>
+      </div>
+      <figcaption><a href="#p0">Fell coat</a><span>€ 640</span></figcaption>
+    </figure>
+    <figure class="peek-swap">
+      <div class="peek-swap__stage">
+        <svg data-figure="bag" role="img" aria-label="A trapezoid leather bag, closed"></svg>
+        <svg data-figure="bag-open" role="img" aria-label="The bag open, holding a notebook and a pen"></svg>
+        <button type="button" class="peek-swap__button" aria-pressed="false" aria-label="Second view of Pail bag">Second view</button>
+      </div>
+      <figcaption><a href="#p1">Pail bag</a><span>€ 390</span></figcaption>
+    </figure>
+    <figure class="peek-swap">
+      <div class="peek-swap__stage">
+        <svg data-figure="trousers" role="img" aria-label="Straight trousers laid flat"></svg>
+        <svg data-figure="trousers-fold" role="img" aria-label="The trousers folded, showing the waistband"></svg>
+        <button type="button" class="peek-swap__button" aria-pressed="false" aria-label="Second view of Pleatless trouser">Second view</button>
+      </div>
+      <figcaption><a href="#p2">Pleatless trouser</a><span>€ 260</span></figcaption>
+    </figure>
+    <figure class="peek-swap">
+      <div class="peek-swap__stage">
+        <svg data-figure="knit" role="img" aria-label="A crew-neck sweater"></svg>
+        <svg data-figure="knit-detail" role="img" aria-label="Close view of the ribbed knit"></svg>
+        <button type="button" class="peek-swap__button" aria-pressed="false" aria-label="Second view of Ambry sweater">Second view</button>
+      </div>
+      <figcaption><a href="#p3">Ambry sweater</a><span>€ 215</span></figcaption>
+    </figure>
+  </div>
+  <h2>Elevations in an object record</h2>
+  <p class="note">Front first, then the view that answers the next question.</p>
+  <div class="row row--three">
+    <figure class="peek-swap">
+      <div class="peek-swap__stage">
+        <svg data-figure="chair" role="img" aria-label="A chair from the front"></svg>
+        <svg data-figure="chair-side" role="img" aria-label="The same chair from the side, showing the raked back leg"></svg>
+        <button type="button" class="peek-swap__button" aria-pressed="false" aria-label="Second view of Hall chair">Second view</button>
+      </div>
+      <figcaption><a href="#o0">Hall chair</a><span>82 cm</span></figcaption>
+    </figure>
+    <figure class="peek-swap">
+      <div class="peek-swap__stage">
+        <svg data-figure="jug" role="img" aria-label="A jug from the side"></svg>
+        <svg data-figure="jug-top" role="img" aria-label="The jug from above, showing the spout and handle"></svg>
+        <button type="button" class="peek-swap__button" aria-pressed="false" aria-label="Second view of Water jug">Second view</button>
+      </div>
+      <figcaption><a href="#o1">Water jug</a><span>1.2 L</span></figcaption>
+    </figure>
+    <figure class="peek-swap">
+      <div class="peek-swap__stage">
+        <svg data-figure="bowl" role="img" aria-label="A single footed bowl"></svg>
+        <svg data-figure="bowl-stack" role="img" aria-label="Three bowls nested by size"></svg>
+        <button type="button" class="peek-swap__button" aria-pressed="false" aria-label="Second view of Nesting bowls">Second view</button>
+      </div>
+      <figcaption><a href="#o2">Nesting bowls</a><span>Set of 3</span></figcaption>
+    </figure>
+  </div>
+</main>
+<script src="../../../layouts/pieces/catalogue-grid/demo-figures.js"></script>
+<script src="peek-swap.js"></script>
+</body>
+</html>

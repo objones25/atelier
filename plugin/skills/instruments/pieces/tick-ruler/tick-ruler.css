@@ -1,0 +1,32 @@
+tick-ruler { display: block; min-width: 0; color: var(--ink); }
+.tick-ruler__readout { text-align: center; font: var(--text-l)/1.4 var(--font-mono); font-variant-numeric: tabular-nums; min-height: 1.4em; }
+.tick-ruler__window { position: relative; border-block: var(--border-w) solid var(--line); }
+.tick-ruler__scroll {
+  --_gap: var(--tick-ruler-gap, 10px);
+  display: flex; align-items: flex-start; height: 4rem; overflow-x: auto; overflow-y: hidden;
+  scroll-snap-type: x mandatory; scrollbar-width: none; cursor: grab; user-select: none; overscroll-behavior-x: contain;
+}
+.tick-ruler__scroll[data-dragging] { scroll-snap-type: none; cursor: grabbing; }
+/* ticks and labels fade out at the ends rather than being sliced; the ring is on the unmasked frame */
+.tick-ruler__scroll { mask-image: linear-gradient(to right, transparent, black 2.5rem, black calc(100% - 2.5rem), transparent); outline: none; }
+.tick-ruler__window:has(> .tick-ruler__scroll:focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; }
+/* half a window of room at each end, so the first and last tick can reach the needle */
+.tick-ruler__scroll::before, .tick-ruler__scroll::after { content: ""; flex: 0 0 calc(50% - var(--_gap) / 2); }
+.tick-ruler__tick { position: relative; flex: 0 0 var(--_gap); height: 100%; scroll-snap-align: center; }
+/* borders, not backgrounds: they survive forced colours */
+.tick-ruler__tick::before { content: ""; position: absolute; top: 0; left: calc(50% - 0.5px); height: 0.75rem; border-left: 1px solid var(--line-strong); }
+.tick-ruler__tick[data-major]::before { height: 1.5rem; border-color: var(--ink); }
+/* an event: a heavier tick in the accent with a foot below it, told apart by shape as well as colour */
+.tick-ruler__tick[data-mark]::before { height: 1.75rem; left: calc(50% - 2px); border-left: 4px solid var(--tick-ruler-mark, var(--accent)); border-bottom: 3px solid var(--tick-ruler-mark, var(--accent)); }
+/* the label is drawn by CSS: the slider's own value text is the accessible one */
+.tick-ruler__tick[data-major]::after { content: attr(data-label); position: absolute; top: 2.5rem; left: 50%; translate: -50% 0; white-space: nowrap; font: var(--text-xs)/1 var(--font-mono); color: var(--ink-2); }
+.tick-ruler__needle { position: absolute; top: -0.25rem; bottom: 1.5rem; left: calc(50% - 1px); border-left: 2px solid var(--tick-ruler-needle, var(--ink)); pointer-events: none; }
+.tick-ruler__needle::before { content: ""; position: absolute; top: 0; left: -6px; border: 5px solid transparent; border-top-color: var(--tick-ruler-needle, var(--ink)); }
+/* keyboard and drag move the ruler in one step; only a clicked tick scrolls there, and not under reduced motion */
+@media (prefers-reduced-motion: reduce) { .tick-ruler__scroll { scroll-behavior: auto; } }
+@media (forced-colors: active) {
+  .tick-ruler__scroll { mask-image: none; }
+  .tick-ruler__tick::before, .tick-ruler__tick[data-major]::before { border-color: CanvasText; }
+  .tick-ruler__tick[data-mark]::before { border-color: Highlight; }
+  .tick-ruler__needle { border-color: Highlight; }
+}

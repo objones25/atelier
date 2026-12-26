@@ -1,0 +1,5 @@
+.dial-gauge { display: inline-grid; justify-items: center; gap: var(--space-2); font-family: var(--font-mono); color: var(--ink); }
+.dial-gauge__face { position: relative; width: 12rem; aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(closest-side, var(--surface) 78%, transparent 79%), conic-gradient(from -120deg, var(--good) 0 168deg, var(--warn) 0 204deg, var(--bad) 0 240deg, var(--surface-2) 0); }
+.dial-gauge__face::after { content: ""; position: absolute; left: 50%; bottom: 50%; width: 3px; height: 40%; background: var(--ink); transform-origin: bottom; rotate: var(--dial-gauge-angle); transition: rotate var(--dur-3) var(--ease-out); }
+@media (prefers-reduced-motion: reduce) { .dial-gauge__face::after { transition: none; } }

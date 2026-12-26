@@ -1,0 +1,14 @@
+/* split-plates: div.split-plates > figure.__plate (img, picture or svg) + figcaption.__caption. Two or three plates. */
+.split-plates { display: flex; flex-wrap: wrap; gap: var(--split-plates-gap, 0); }
+:where(.split-plates, .split-plates *) { box-sizing: border-box; }
+/* the basis turns huge below the stack width, so all plates stack at once and never two-and-one */
+.split-plates__plate { position: relative; flex: 1 1 calc((var(--split-plates-stack, 40rem) - 100%) * 999); min-width: 0; margin: 0; aspect-ratio: var(--split-plates-ratio, 4 / 5); overflow: hidden; background: var(--split-plates-plate, var(--surface-2)); }
+.split-plates__plate > :not(figcaption), .split-plates__plate > picture > img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+.split-plates__caption { position: absolute; inset-inline-start: var(--space-3); inset-block-end: var(--space-3); max-width: calc(100% - 2 * var(--space-3)); padding: var(--space-1) var(--space-2); background: var(--bg); color: var(--ink); font: var(--weight-body) var(--text-s)/var(--leading) var(--font-body); }
+.split-plates__plate[data-chip="none"] > .split-plates__caption { background: transparent; }
+.split-plates__caption a { color: inherit; text-underline-offset: 0.2em; }
+.split-plates__caption a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (forced-colors: active) {
+  .split-plates__plate { border: 1px solid CanvasText; }
+  .split-plates__plate > .split-plates__caption { background: Canvas; }
+}

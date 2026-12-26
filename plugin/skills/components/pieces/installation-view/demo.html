@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Installation view · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="installation-view.css">
+  <link rel="stylesheet" href="../../demo.css">
+  <style>main { max-width: 64rem; } .detail { max-width: 36rem; }</style>
+</head>
+<body>
+<main>
+  <h1>Low water, installation views</h1>
+  <p class="lede">An invented exhibition; the pictures are drawn in code. Swipe, use the buttons, or focus the picture and press the arrow keys.</p>
+  <section class="installation-view" aria-label="Installation views of Low water" data-thumbs data-specimen>
+    <ol class="installation-view__track">
+      <li><figure><img data-art="room-one"  alt="Gallery wall with a wide painting of water under a red sun beside a tall dark painting of a pale circle" width="1200" height="800"><figcaption>East room. Low water (dusk) and Aperture, both 2026.<span class="installation-view__credit">Ines Marrowby. Sample photograph.</span></figcaption></figure></li>
+      <li><figure><img data-art="room-two"  alt="Two narrow paintings of upright black strokes hung as a pair, next to a painting of stacked blocks" width="1200" height="800"><figcaption>North wall. Ladder I and II, then Slab.<span class="installation-view__credit">Ines Marrowby and Saskia Oyelaran. Sample photograph.</span></figcaption></figure></li>
+      <li><figure><img data-art="room-three"  alt="A large square grid of dots behind a low wooden bench" width="1200" height="800"><figcaption>The long room, with Nine weathers (7) and a bench.<span class="installation-view__credit">Tobiah Quell. Sample photograph.</span></figcaption></figure></li>
+      <li><figure><img data-art="room-four"  alt="Three landscape paintings in a row on a white wall above a plank floor" width="1200" height="800"><figcaption>South wall, three works from the same winter.<span class="installation-view__credit">Sample photograph.</span></figcaption></figure></li>
+      <li><figure><img data-art="room-five"  alt="A single tall painting of a pale circle and red square, centred on the wall" width="1200" height="800"><figcaption>End wall. Aperture, 2026, seen from the door.<span class="installation-view__credit">Ines Marrowby. Sample photograph.</span></figcaption></figure></li>
+    </ol>
+  </section>
+
+  <h2>One work, whole and in detail</h2>
+  <p>A tall work keeps its proportions; nothing is cropped to fill the frame.</p>
+  <section class="installation-view detail" aria-label="Details of Aperture">
+    <ol class="installation-view__track">
+      <li><figure><img data-art="aperture"  alt="Tall dark painting: a pale circle with fine rings, overlapped by a red rectangle" width="1200" height="1600"><figcaption>Aperture, 2026, the whole canvas. Oil on linen, 160 x 120 cm.</figcaption></figure></li>
+      <li><figure><img data-art="aperture" 1200 alt="Detail: the fine rings where the red rectangle begins" width="1200" height="800"><figcaption>Detail, lower centre.</figcaption></figure></li>
+      <li><figure><img data-art="aperture" 1200 alt="Detail: the top edge of the pale circle against the dark ground" width="1200" height="800"><figcaption>Detail, upper left.</figcaption></figure></li>
+    </ol>
+  </section>
+</main>
+<script src="../../assets/artworks.js"></script>
+<script src="installation-view.js"></script>
+<script>for (const view of document.querySelectorAll('.installation-view')) installationView(view);</script>
+</body>
+</html>

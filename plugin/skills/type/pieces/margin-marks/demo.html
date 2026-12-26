@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Margin marks · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="margin-marks.css">
+  <style>
+    body { padding: var(--space-6) var(--space-5) var(--space-8); }
+    main { max-width: 62rem; margin-inline: auto; }
+    h1 { font-size: var(--text-2xl); }
+    h2 { font-size: var(--text-l); margin-top: var(--space-7); }
+    .lede { max-width: 62ch; color: var(--ink-2); }
+    article { max-width: 54rem; }
+    article p { line-height: 1.9; }
+    .figures { max-width: 36rem; line-height: 2.4; font-size: var(--text-l); }
+  </style>
+</head>
+<body>
+<main>
+<h1>Sallowfield Library, the year in loans</h1>
+<!-- data-qa-overflow: the margin notes are floated out of their paragraphs into the reserved column, on purpose -->
+<article class="margin-mark-gutter" data-specimen data-qa-overflow>
+  <p>Loans rose to 48,200, the first year above the level before the roof closure. Children's picture books did most of the work, up <margin-mark kind="circle" note="Up from 4% the year before" seed="2" draw>11%</margin-mark> on last year, while adult fiction held level.</p>
+  <p>The Saturday opening at the Mill Lane branch was a trial. It now accounts for <margin-mark kind="underline" note="Trial ends in March; funding not yet agreed" draw>one visit in every six to that branch</margin-mark>, and staff recommend keeping it.</p>
+  <p>Reservations still take too long. The median wait for a title held at another branch was <margin-mark kind="bracket" note="Van runs twice a week">six days</margin-mark>.</p>
+</article>
+
+<h2>One number to carry into the meeting</h2>
+<p class="figures">We lent an ebook for every <margin-mark kind="arrow" note="it was one in nine">five printed books</margin-mark> this year.</p>
+<p class="lede">All figures are sample data.</p>
+</main>
+<script src="../../../materials/pieces/pen-stroke/pen-stroke.js"></script>
+<script src="margin-marks.js"></script>
+</body>
+</html>

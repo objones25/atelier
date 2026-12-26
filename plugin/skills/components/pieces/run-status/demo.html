@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Run status · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="run-status.css">
+  <link rel="stylesheet" href="../../demo.css">
+  <style>
+    .programme h2 { margin-top: var(--space-7); }
+    .programme ul { list-style: none; margin: 0; padding: 0; }
+    .programme li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 21rem); gap: var(--space-1) var(--space-5); padding: var(--space-4) 0; border-top: var(--border-w) solid var(--line); align-items: baseline; }
+    .programme b { display: block; font: var(--weight-display) var(--text-2xl)/var(--leading-tight) var(--font-display); }
+    .programme cite { font-style: normal; color: var(--ink-2); }
+    @media (max-width: 40rem) { .programme li { grid-template-columns: minmax(0, 1fr); } }
+  </style>
+</head>
+<body>
+<main>
+  <h1>What can still be seen</h1>
+  <p class="lede">Sample programme at an invented gallery: artists and shows are made up, and the dates are set around today.</p>
+
+  <section class="programme" data-specimen aria-label="Exhibitions">
+    <section data-run-group="current" aria-labelledby="h-current"><h2 id="h-current">On view</h2><ul></ul></section>
+    <section data-run-group="upcoming" aria-labelledby="h-upcoming"><h2 id="h-upcoming">Upcoming</h2><ul></ul></section>
+    <section data-run-group="past" aria-labelledby="h-past"><h2 id="h-past">Past</h2><ul></ul></section>
+    <ul id="shows">
+      <li data-from="-60" data-to="6"><span><b>Ines Marrowby</b><cite>Low water</cite></span><run-status keep-dates><time></time> to <time></time></run-status></li>
+      <li data-from="-2" data-to="80"><span><b>Tobiah Quell</b><cite>Nine weathers</cite></span><run-status keep-dates><time></time> to <time></time></run-status></li>
+      <li data-from="-30" data-to="44"><span><b>Saskia Oyelaran</b><cite>Ladders and other measures</cite></span><run-status keep-dates><time></time> to <time></time></run-status></li>
+      <li data-from="-200"><span><b>From the store</b><cite>Works on paper, long-term display</cite></span><run-status keep-dates>Since <time></time></run-status></li>
+      <li data-from="36" data-to="110"><span><b>Bram Ottery</b><cite>Folded ground</cite></span><run-status keep-dates><time></time> to <time></time></run-status></li>
+      <li data-from="0" data-to="0"><span><b>Open studio</b><cite>Printing from the slab, one afternoon</cite></span><run-status keep-dates><time></time><time hidden></time></run-status></li>
+      <li data-from="-160" data-to="-40"><span><b>Perpetua Lind</b><cite>Night ferry</cite></span><run-status keep-dates><time></time> to <time></time></run-status></li>
+    </ul>
+  </section>
+
+  <h2>Deadlines and windows</h2>
+  <p>The same words work for a call for papers or a maintenance window.</p>
+  <div class="panel" style="max-width:34rem">
+    <p>Call for papers, field methods workshop: <run-status last-days="10"><time data-in="-20">open</time> to <time data-in="4">close</time></run-status></p>
+    <p>Archive database maintenance: <run-status><time data-in="12">start</time> to <time data-in="12">end</time></run-status></p>
+    <p style="margin:0">Early ticket price, sample conference: <run-status><time data-in="-90">start</time> to <time data-in="-3">end</time></run-status></p>
+  </div>
+</main>
+<script>
+  // sample data: days from today become real dates before the element upgrades
+  const day = (offset) => { const d = new Date(); d.setDate(d.getDate() + Number(offset)); return d; };
+  const set = (time, offset) => {
+    const d = day(offset), two = (n) => String(n).padStart(2, '0');
+    time.dateTime = `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+    time.textContent = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  };
+  for (const li of document.querySelectorAll('li[data-from]')) li.querySelectorAll('time').forEach((t, i) => set(t, i ? li.dataset.to : li.dataset.from));
+  for (const t of document.querySelectorAll('time[data-in]')) set(t, t.dataset.in);
+</script>
+<script src="run-status.js"></script>
+<script>
+  // group the authored list: current (closing soonest first), upcoming, past
+  const shows = [...document.querySelectorAll('#shows > li')].map((li) => {
+    const [start, end = null] = [...li.querySelectorAll('time')].map((t) => t.dateTime);
+    return { li, start, end };
+  });
+  const groups = runStatus.group(shows, runStatus.todayIn(Date.now()));
+  for (const [name, items] of Object.entries(groups)) {
+    const section = document.querySelector(`[data-run-group="${name}"]`);
+    section.hidden = !items.length;
+    section.querySelector('ul').append(...items.map((r) => r.li));
+  }
+  document.getElementById('shows').remove();
+</script>
+</body>
+</html>

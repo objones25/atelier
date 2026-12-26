@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Iso stack · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="iso-stack.css">
+  <style>
+    body { padding: var(--space-6) var(--space-5) var(--space-8); }
+    main { max-width: 62rem; margin-inline: auto; }
+    h1 { font-size: var(--text-2xl); }
+    h2 { font-size: var(--text-l); margin-top: var(--space-7); }
+    .lede { max-width: 62ch; color: var(--ink-2); }
+    .pair { max-width: 36rem; }
+  </style>
+</head>
+<body>
+<main>
+<h1>What is on the snow mast</h1>
+<p class="lede">Read it from the top down, the way a technician climbs it. The logger is the part being replaced in January. Sample station.</p>
+<div class="pair" data-specimen>
+<iso-stack>
+  <ol>
+    <li>Solar panel <span>20 W, tilted 60 degrees</span></li>
+    <li>Snow depth sensor <span>Ultrasonic, 3 m above ground</span></li>
+    <li data-highlight>Data logger <span>Replacement due January</span></li>
+    <li>Battery box <span>Two 12 V, 40 Ah</span></li>
+    <li>Snow pillow <span>Weighs the pack, at ground level</span></li>
+  </ol>
+</iso-stack>
+</div>
+
+<h2>Where an old reading lives</h2>
+<p class="lede">Three copies, each slower and safer than the one above it.</p>
+<div class="pair">
+<iso-stack shape="disc">
+  <ol>
+    <li>Server disk <span>Last 90 days, instant</span></li>
+    <li>Object storage <span>Five years, seconds</span></li>
+    <li data-highlight><a href="#tape">Tape in the county store</a> <span id="tape">30 years, two days to fetch</span></li>
+  </ol>
+</iso-stack>
+</div>
+</main>
+<script src="iso-stack.js"></script>
+</body>
+</html>

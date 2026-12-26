@@ -1,0 +1,11 @@
+node_modules/
+dist/
+# QA reports and screenshots
+review/
+# local tool state and scratch
+.impeccable/
+.pytest_cache/
+__pycache__/
+.claude/settings.local.json
+scratch/
+.DS_Store

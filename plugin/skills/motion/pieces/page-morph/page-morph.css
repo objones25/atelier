@@ -1,0 +1,10 @@
+/* A list title becomes the next page's heading, across real page loads. Both pages need this file and page-morph.js. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) {
+    animation-duration: var(--page-morph-dur, var(--dur-3));
+    animation-timing-function: var(--page-morph-ease, var(--ease-in-out));
+  }
+}
+/* a box only as wide as its words, so the title is not stretched on the way */
+[data-page-morph] { display: inline-block; width: fit-content; }

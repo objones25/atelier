@@ -1,0 +1,25 @@
+/* maison: a fashion house lookbook. Warm ivory, one plum-black ink that is also the accent, Garamond over a geometric sans, no boxes, slow even easing.
+   https://fonts.googleapis.com/css2?family=Jost:wght@300..600&family=EB+Garamond:ital,wght@0,400..600;1,400..600&family=IBM+Plex+Mono:wght@400;500&display=swap */
+[data-theme="maison"] {
+  color-scheme: light;
+  --bg: oklch(98.8% 0.004 70); --surface: oklch(99.6% 0.002 70); --surface-2: oklch(95.5% 0.005 70);
+  --ink: oklch(17% 0.01 350); --ink-2: oklch(36% 0.008 350); --ink-3: oklch(50% 0.008 60);
+  --line: oklch(90% 0.006 70); --line-strong: oklch(58% 0.008 60);
+  --accent: oklch(17% 0.01 350); --accent-ink: oklch(98.8% 0.004 70); --accent-soft: oklch(93% 0.008 70); --focus: oklch(17% 0.01 350);
+  --good: oklch(45% 0.07 150); --warn: oklch(50% 0.09 70); --bad: oklch(48% 0.15 27);
+  --viz-1: oklch(17% 0.01 350); --viz-2: oklch(55% 0.11 45); --viz-3: oklch(50% 0.07 240); --viz-4: oklch(52% 0.07 135); --viz-5: oklch(62% 0.06 80); --viz-6: oklch(45% 0.1 20);
+  --viz-seq-lo: oklch(93% 0.01 70); --viz-seq-hi: oklch(27% 0.02 350);
+  --font-body: "Jost", system-ui, sans-serif; --font-display: "EB Garamond", Georgia, serif; --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --weight-strong: 500; --weight-display: 400; --tracking-display: 0em; --leading: 1.5; --leading-tight: 1.15;
+  --space-1: 0.25rem; --space-2: 0.5rem; --space-3: 0.75rem; --space-4: 1rem; --space-5: 1.5rem; --space-6: 2.5rem; --space-7: 4rem; --space-8: 7rem;
+  --ease-out: cubic-bezier(0.5, 0, 0.6, 1); --ease-in-out: cubic-bezier(0.645, 0.045, 0.355, 1); --ease-spring: cubic-bezier(0.645, 0.045, 0.355, 1);
+  --dur-1: 200ms; --dur-2: 300ms; --dur-3: 400ms; --dur-4: 900ms;
+  --shadow-1: none; --shadow-2: none; --grain-opacity: 0;
+  --radius-s: 0px; --radius-m: 0px; --radius-l: 0px;
+  /* shape: superellipse squircles */
+  --radius-control: 999px; --radius-surface: 30px; --radius-tag: 999px;
+  --corner-shape-control: squircle; --corner-shape-surface: squircle; --corner-shape-tag: squircle;
+  --text-xs: clamp(0.76rem, 0.74rem + 0.10vw, 0.82rem); --text-s: clamp(0.88rem, 0.86rem + 0.12vw, 0.95rem); --text-m: clamp(1.03rem, 1.00rem + 0.15vw, 1.11rem);
+  --hover-lift: 0px;
+  --frame: 0 solid transparent; --heading-rule: none; --heading-rule-gap: 0; --backdrop: none; --backdrop-size: auto;
+}

@@ -1,0 +1,17 @@
+/* ticket-stub: a card with a tear-off stub. The bites at the tear line are scooped corners, so the border follows
+   them; a browser without corner-shape draws them round. */
+.ticket-stub { --_o: var(--ticket-stub-radius, var(--radius-m)); --_n: var(--ticket-stub-notch, 14px); --_line: var(--ticket-stub-line, var(--line-strong)); --_w: max(1px, var(--border-w));
+  display: flex; flex-wrap: wrap; container-type: inline-size; color: var(--ink); }
+.ticket-stub__main, .ticket-stub__stub { box-sizing: border-box; min-width: 0; padding: var(--space-5); border: var(--_w) solid var(--_line); background: var(--ticket-stub-fill, var(--surface)); }
+.ticket-stub__main { flex: 1 1 0; border-right: 0; border-radius: var(--_o) var(--_n) var(--_n) var(--_o); corner-shape: round scoop scoop round; }
+.ticket-stub__stub {
+  flex: 0 0 var(--ticket-stub-width, 11rem); display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: var(--space-2);
+  background: var(--ticket-stub-stub-fill, var(--surface-2)); border-left-style: dashed; border-radius: var(--_n) var(--_o) var(--_o) var(--_n); corner-shape: scoop round round scoop;
+}
+.ticket-stub__main > :first-child, .ticket-stub__stub > * { margin-top: 0; }
+.ticket-stub__main > :last-child, .ticket-stub__stub > * { margin-bottom: 0; }
+@container (width < 30rem) {
+  .ticket-stub__main { flex-basis: 100%; border-right: var(--_w) solid var(--_line); border-bottom: 0; border-radius: var(--_o) var(--_o) var(--_n) var(--_n); corner-shape: round round scoop scoop; }
+  .ticket-stub__stub { flex-basis: 100%; border-left-style: solid; border-top-style: dashed; border-radius: var(--_n) var(--_n) var(--_o) var(--_o); corner-shape: scoop scoop round round; }
+}
+.ticket-stub__stub :is(button, a) { white-space: nowrap; }

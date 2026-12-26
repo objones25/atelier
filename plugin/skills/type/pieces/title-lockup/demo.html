@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Title lockup · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="title-lockup.css">
+  <style>
+    body { padding: var(--space-6) var(--space-5) var(--space-8); }
+    main { max-width: 72rem; margin: 0 auto; }
+    .block { margin-bottom: var(--space-8); }
+    .note { color: var(--ink-2); font-size: var(--text-s); margin: 0 0 var(--space-6); }
+    .body { max-width: 34rem; margin-top: var(--space-6); }
+    .pair { display: grid; gap: var(--space-7) var(--space-6); grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); align-items: start; }
+  </style>
+</head>
+<body>
+<main>
+  <p class="note">Sample content: the artists, works and study below are invented.</p>
+
+  <header class="title-lockup title-lockup--stacked-equal block" data-specimen>
+    <h1><span class="title-lockup__name">Ines Marrowby</span> <span class="title-lockup__title">Low water</span></h1>
+    <p class="title-lockup__meta">Through <time datetime="2027-01-24">24 January 2027</time></p>
+  </header>
+
+  <header class="title-lockup title-lockup--stepped block">
+    <h2><span class="title-lockup__name">River Ardle</span> <span class="title-lockup__title">What the stage gauge recorded through one wet autumn</span></h2>
+    <p class="title-lockup__meta">Sample report. Readings from <time datetime="2026-09-01">1 September</time> to <time datetime="2026-11-30">30 November 2026</time></p>
+  </header>
+
+  <div class="pair">
+    <header class="title-lockup title-lockup--stacked-equal">
+      <h2><span class="title-lockup__name">Tobiah Quell</span> <span class="title-lockup__title">Nine weathers</span></h2>
+      <p class="title-lockup__meta">Opens <time datetime="2027-02-06">6 February</time></p>
+    </header>
+    <header class="title-lockup">
+      <h2><span class="title-lockup__name">Saskia Oyelaran</span> <span class="title-lockup__title">Ladders and other measures</span></h2>
+      <p class="title-lockup__meta"><time datetime="2026-11-12">12 November 2026</time> to <time datetime="2027-02-28">28 February 2027</time><br>East room, free entry</p>
+    </header>
+  </div>
+</main>
+</body>
+</html>

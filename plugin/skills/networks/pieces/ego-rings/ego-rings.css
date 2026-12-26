@@ -1,0 +1,19 @@
+.ego-rings__bar { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: flex-end; }
+.ego-rings__status { min-height: 1.5em; margin: var(--space-2) 0; font-size: var(--text-xs); }
+.ego-rings__scroll { max-height: var(--ego-rings-height, 52rem); }
+.ego-rings__stage { position: relative; width: max-content; margin-inline: auto; }
+.ego-rings__chart { display: block; font: var(--text-xs) var(--font-mono); }
+.ego-rings__guide { fill: none; stroke: var(--ego-rings-guide, var(--line)); }
+.ego-rings__link { stroke: var(--ego-rings-link, var(--line-strong)); stroke-width: 1px; opacity: 0.6; }
+.ego-rings__item { cursor: pointer; transition: transform var(--dur-3) var(--ease-in-out); }
+.ego-rings__item circle { fill: var(--ink); }
+.ego-rings__item text { fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+.ego-rings__item--centre text { font-weight: var(--weight-strong); }
+.ego-rings__item.is-on text { text-decoration: underline; text-underline-offset: 3px; }
+.ego-rings__item.is-on circle { fill: var(--accent); }
+.ego-rings ul { margin: var(--space-1) 0 var(--space-3); padding-left: var(--space-4); }
+@media (prefers-reduced-motion: reduce) { .ego-rings__item { transition: none; } }
+@media (forced-colors: active) {
+  .ego-rings__link, .ego-rings__guide { stroke: CanvasText; }
+  .ego-rings__item circle, .ego-rings__item text { fill: CanvasText; stroke: Canvas; }
+}

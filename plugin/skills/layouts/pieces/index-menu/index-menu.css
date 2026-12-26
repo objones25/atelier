@@ -1,0 +1,23 @@
+/* index-menu: nav.index-menu > ul.__list > li.__item > a.__link + div.__figure (img, picture or svg). No script. */
+.index-menu { container: index-menu / inline-size; color: var(--ink); }
+:where(.index-menu, .index-menu *) { box-sizing: border-box; }
+.index-menu__list { position: relative; margin: 0; padding: 0; list-style: none; min-height: calc(var(--index-menu-figure-width, 34cqi) * 1.25); }
+.index-menu__item { width: calc(100% - var(--index-menu-figure-width, 34cqi) - var(--space-6)); }
+.index-menu__link { display: inline-block; max-width: 100%; padding-block: var(--space-1); overflow-wrap: anywhere; color: inherit; font: var(--weight-display) var(--index-menu-size, var(--text-3xl))/var(--leading-tight) var(--font-display); letter-spacing: var(--tracking-display); text-decoration: none; text-decoration-thickness: max(1px, 0.035em); text-underline-offset: 0.14em; }
+.index-menu__link:hover { text-decoration-line: underline; }
+.index-menu__link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.index-menu__figure { position: absolute; inset: 0 0 auto auto; width: var(--index-menu-figure-width, 34cqi); aspect-ratio: 4 / 5; overflow: hidden; background: var(--index-menu-plate, var(--surface-2)); opacity: 0; pointer-events: none; }
+.index-menu__figure > *, .index-menu__figure > picture > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* shown: the hovered or focused item, or the first while neither happens. A hover outranks focus elsewhere. */
+.index-menu__list:not(:has(:hover, :focus-within)) > :first-child > .index-menu__figure,
+.index-menu__item:is(:hover, :focus-within) > .index-menu__figure { opacity: 1; }
+.index-menu__list:has(> :hover) > :not(:hover) > .index-menu__figure { opacity: 0; }
+@container index-menu (max-width: 36rem) {
+  .index-menu__list { min-height: 0; }
+  .index-menu__item { width: auto; }
+  .index-menu__figure { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .index-menu__figure { transition: opacity var(--dur-3) var(--ease-in-out); }
+}
+@media (forced-colors: active) { .index-menu__figure { border: 1px solid CanvasText; } }

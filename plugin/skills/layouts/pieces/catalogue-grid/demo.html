@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Catalogue grid · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="catalogue-grid.css">
+  <style>
+    body { min-height: 100vh; padding: var(--space-6) var(--space-5) var(--space-8); }
+    main { max-width: 72rem; margin-inline: auto; }
+    h1 { font-size: var(--text-l); margin-bottom: var(--space-1); }
+    h2 { font-size: var(--text-m); margin: var(--space-8) 0 var(--space-1); }
+    .note { max-width: 62ch; margin-bottom: var(--space-5); font-size: var(--text-s); color: var(--ink-2); }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Winter wardrobe, eight pieces</h1>
+  <p class="note">Sample data. A made-up shop: the products, prices and materials are invented and the pictures are drawings.</p>
+  <ul class="catalogue-grid" data-specimen>
+    <li class="catalogue-grid__tile">
+      <div class="catalogue-grid__plate"><svg data-figure="coat" role="img" aria-label="A long grey coat with notched lapels and two welt pockets"></svg></div>
+      <div class="catalogue-grid__caption"><a class="catalogue-grid__name" href="#item-0">Fell coat</a><span class="catalogue-grid__value">€ 640</span><span class="catalogue-grid__note">Boiled wool, ash</span></div>
+    </li>
+    <li class="catalogue-grid__tile">
+      <div class="catalogue-grid__plate"><svg data-figure="knit" role="img" aria-label="A crew-neck sweater with ribbed hem and cuffs"></svg></div>
+      <div class="catalogue-grid__caption"><a class="catalogue-grid__name" href="#item-1">Ambry sweater</a><span class="catalogue-grid__value">€ 215</span><span class="catalogue-grid__note">Undyed lambswool</span></div>
+    </li>
+    <li class="catalogue-grid__tile">
+      <div class="catalogue-grid__plate"><svg data-figure="trousers" role="img" aria-label="A pair of straight trousers with a front crease"></svg></div>
+      <div class="catalogue-grid__caption"><a class="catalogue-grid__name" href="#item-2">Pleatless trouser</a><span class="catalogue-grid__value">€ 260</span><span class="catalogue-grid__note">Cotton twill</span></div>
+    </li>
+    <li class="catalogue-grid__tile">
+      <div class="catalogue-grid__plate"><svg data-figure="shirt" role="img" aria-label="A pale buttoned shirt with a small chest pocket"></svg></div>
+      <div class="catalogue-grid__caption"><a class="catalogue-grid__name" href="#item-3">Day shirt</a><span class="catalogue-grid__value">€ 180</span><span class="catalogue-grid__note">Washed poplin</span></div>
+    </li>
+    <li class="catalogue-grid__tile">
+      <div class="catalogue-grid__plate"><svg data-figure="bag" role="img" aria-label="A trapezoid leather bag with one looped handle"></svg></div>
+      <div class="catalogue-grid__caption"><a class="catalogue-grid__name" href="#item-4">Pail bag</a><span class="catalogue-grid__value">€ 390</span><span class="catalogue-grid__note">Vegetable-tanned leather</span></div>
+    </li>
+    <li class="catalogue-grid__tile">
+      <div class="catalogue-grid__plate"><svg data-figure="shoe" role="img" aria-label="A low leather shoe seen from the side"></svg></div>
+      <div class="catalogue-grid__caption"><a class="catalogue-grid__name" href="#item-5">Flat derby</a><span class="catalogue-grid__value">€ 310</span><span class="catalogue-grid__note">Stitched sole, 2 to 3 weeks</span></div>
+    </li>
+    <li class="catalogue-grid__tile">
+      <div class="catalogue-grid__plate"><svg data-figure="scarf" role="img" aria-label="A scarf looped once, with fringed ends"></svg></div>
+      <div class="catalogue-grid__caption"><a class="catalogue-grid__name" href="#item-6">Long scarf</a><span class="catalogue-grid__value">€ 95</span><span class="catalogue-grid__note">Alpaca and wool</span></div>
+    </li>
+    <li class="catalogue-grid__tile">
+      <div class="catalogue-grid__plate"><svg data-figure="lamp" role="img" aria-label="A table lamp with a cone shade and a thin stem"></svg></div>
+      <div class="catalogue-grid__caption"><a class="catalogue-grid__name" href="#item-7">Reading lamp</a><span class="catalogue-grid__value">€ 275</span><span class="catalogue-grid__note">Linen shade</span></div>
+    </li>
+  </ul>
+  <h2>The same grid as an archive index</h2>
+  <p class="note">Smaller square plates for a studio's record of test pieces.</p>
+  <ul class="catalogue-grid" style="--catalogue-grid-min: 10.5rem; --catalogue-grid-ratio: 1">
+    <li class="catalogue-grid__tile">
+      <div class="catalogue-grid__plate"><svg data-figure="jug" role="img" aria-label="A rounded jug with a loop handle"></svg></div>
+      <div class="catalogue-grid__caption"><a class="catalogue-grid__name" href="#pot-0">No. 014</a><span class="catalogue-grid__value">1.2 L</span><span class="catalogue-grid__note">Ash glaze</span></div>
+    </li>
+    <li class="catalogue-grid__tile">
+      <div class="catalogue-grid__plate"><svg data-figure="bowl" role="img" aria-label="A wide footed bowl"></svg></div>
+      <div class="catalogue-grid__caption"><a class="catalogue-grid__name" href="#pot-1">No. 015</a><span class="catalogue-grid__value">24 cm</span><span class="catalogue-grid__note">Iron slip</span></div>
+    </li>
+    <li class="catalogue-grid__tile">
+      <div class="catalogue-grid__plate"><svg data-figure="bottle" role="img" aria-label="A tall bottle with a blank label"></svg></div>
+      <div class="catalogue-grid__caption"><a class="catalogue-grid__name" href="#pot-2">No. 017</a><span class="catalogue-grid__value">75 cl</span><span class="catalogue-grid__note">Press mould</span></div>
+    </li>
+    <li class="catalogue-grid__tile">
+      <div class="catalogue-grid__plate"><svg data-figure="bowl-stack" role="img" aria-label="Three nested bowls stacked by size"></svg></div>
+      <div class="catalogue-grid__caption"><a class="catalogue-grid__name" href="#pot-3">No. 021</a><span class="catalogue-grid__value">Set of 3</span><span class="catalogue-grid__note">Salt fired</span></div>
+    </li>
+    <li class="catalogue-grid__tile">
+      <div class="catalogue-grid__plate"><svg data-figure="jug-top" role="img" aria-label="The mouth and spout of a jug, seen from above"></svg></div>
+      <div class="catalogue-grid__caption"><a class="catalogue-grid__name" href="#pot-4">No. 022</a><span class="catalogue-grid__value">0.8 L</span><span class="catalogue-grid__note">Tenmoku</span></div>
+    </li>
+    <li class="catalogue-grid__tile">
+      <div class="catalogue-grid__plate"><svg data-figure="chair" role="img" aria-label="A spindle-back chair seen from the front"></svg></div>
+      <div class="catalogue-grid__caption"><a class="catalogue-grid__name" href="#pot-5">No. 030</a><span class="catalogue-grid__value">82 cm</span><span class="catalogue-grid__note">Ash and rush</span></div>
+    </li>
+  </ul>
+</main>
+<script src="demo-figures.js"></script>
+</body>
+</html>

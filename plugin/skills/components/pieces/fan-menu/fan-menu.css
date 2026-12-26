@@ -1,0 +1,25 @@
+/* fan-menu: a button whose actions spring out along an arc around it. */
+.fan-menu { position: relative; display: inline-grid; place-items: center; font: var(--weight-strong) var(--text-s)/1 var(--font-body); }
+.fan-menu__toggle {
+  inline-size: var(--fan-menu-toggle, 4rem); block-size: var(--fan-menu-toggle, 4rem); border-radius: 50%; corner-shape: round;
+  border: var(--border-w) solid var(--accent); background: var(--accent); color: var(--accent-ink); box-shadow: var(--shadow-1);
+  font: inherit; cursor: pointer; z-index: 1;
+}
+.fan-menu__items { position: absolute; inset: 50% auto auto 50%; margin: 0; padding: 0; list-style: none; z-index: 2; }
+.fan-menu__items li {
+  position: absolute; inline-size: max-content; translate: -50% -50%; scale: 0.4; opacity: 0; visibility: hidden;
+  transition: translate var(--dur-3) var(--ease-spring), scale var(--dur-3) var(--ease-spring), opacity var(--dur-2) var(--ease-out), visibility 0s var(--dur-2);
+}
+.fan-menu[data-open] .fan-menu__items li {
+  translate: calc(-50% + cos(var(--fan-menu-angle)) * var(--fan-menu-radius, 9.5rem)) calc(-50% + sin(var(--fan-menu-angle)) * var(--fan-menu-radius, 9.5rem));
+  scale: 1; opacity: 1; visibility: visible; transition-delay: calc(var(--fan-menu-index) * var(--dur-1) / 4);
+}
+.fan-menu__items :is(button, a) {
+  display: block; white-space: nowrap; min-block-size: 2.5rem; padding: var(--space-3) var(--space-4); cursor: pointer;
+  font: inherit; text-decoration: none; color: var(--ink); background: var(--surface);
+  border: var(--border-w) solid var(--line-strong); border-radius: var(--radius-control); corner-shape: var(--corner-shape-control); box-shadow: var(--shadow-1);
+}
+.fan-menu__items :is(button, a):hover { background: var(--accent-soft); }
+.fan-menu :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .fan-menu__items li { transition: none; } .fan-menu[data-open] .fan-menu__items li { transition-delay: 0s; } }
+@media (forced-colors: active) { .fan-menu__toggle { border-color: ButtonText; } }

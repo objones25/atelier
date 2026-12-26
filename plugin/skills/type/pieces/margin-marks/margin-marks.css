@@ -1,0 +1,42 @@
+margin-mark { --_color: var(--margin-marks-color, var(--accent, currentColor)); --_width: var(--margin-marks-width, calc(var(--border-w, 1px) * 1.5)); }
+margin-mark > mark { background: transparent; color: inherit; }
+/* room for the ring or bracket between this and the neighbouring words */
+margin-mark[kind="circle"] > mark, margin-mark[kind="bracket"] > mark { margin-inline: 0.4em; }
+.margin-mark__pen { position: absolute; overflow: visible; pointer-events: none; fill: none; stroke: var(--_color); stroke-width: var(--_width); stroke-linecap: round; stroke-linejoin: round; }
+/* in the running text a note is an aside in brackets: an underline would read as a link */
+.margin-mark__note { font-size: var(--text-s); color: var(--ink-2); }
+margin-mark:not([kind="arrow"]) > .margin-mark__note::before { content: "("; }
+margin-mark:not([kind="arrow"]) > .margin-mark__note::after { content: ")"; }
+margin-mark[kind="arrow"] { display: inline-flex; flex-direction: column; align-items: flex-start; vertical-align: baseline; }
+/* with no note the tail needs a line of its own */
+margin-mark[kind="arrow"]:not([note]) { padding-bottom: 1.1em; }
+margin-mark[kind="arrow"] > .margin-mark__note { margin-inline-start: 2.2em; line-height: 1.6; white-space: nowrap; }
+
+/* a container with this class keeps a column on the right, and notes go there beside their line */
+.margin-mark-gutter { container: margin-mark-gutter / inline-size; }
+@container margin-mark-gutter (min-width: 40rem) {
+  .margin-mark-gutter > * { margin-inline-end: var(--margin-marks-gutter, 13rem); }
+  margin-mark:not([kind="arrow"]) > .margin-mark__gap { display: none; }
+  margin-mark[kind="circle"] > mark, margin-mark[kind="bracket"] > mark { margin-inline-end: 0.3em; }
+  margin-mark:not([kind="arrow"]) > .margin-mark__note {
+    float: right; clear: right; width: calc(var(--margin-marks-gutter, 13rem) - var(--space-6));
+    margin-inline-end: calc(var(--margin-marks-gutter, 13rem) * -1);
+    border-inline-start: var(--_width) solid var(--_color); padding-inline-start: var(--space-3); line-height: 1.4;
+  }
+  margin-mark:not([kind="arrow"]) > .margin-mark__note::before, margin-mark:not([kind="arrow"]) > .margin-mark__note::after { content: none; }
+}
+
+/* no script: the same four marks in plain CSS */
+margin-mark:not(:defined) > mark { text-decoration: underline var(--_color) var(--_width); text-underline-offset: 0.2em; }
+margin-mark:not(:defined)[kind="circle"] > mark { text-decoration: none; outline: var(--_width) solid var(--_color); outline-offset: 2px; border-radius: 50%; }
+margin-mark:not(:defined)[kind="bracket"] > mark { text-decoration: none; border-inline: var(--_width) solid var(--_color); padding-inline: 0.2em; }
+margin-mark:not(:defined)[note]::after { content: " (" attr(note) ")"; font-size: var(--text-s); color: var(--ink-2); }
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .margin-mark__pen[data-draw] path { stroke-dasharray: 1 2; animation: margin-mark-draw var(--dur-4, 900ms) var(--ease-in-out, ease) var(--dur-2, 240ms) backwards; }
+}
+@keyframes margin-mark-draw { from { stroke-dashoffset: 1.05; } }
+@media (forced-colors: active) {
+  margin-mark > mark { background: Canvas; color: CanvasText; }
+  .margin-mark__pen { stroke: CanvasText; }
+}

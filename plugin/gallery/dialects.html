@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Dialects · atelier</title>
+  <script src="demo-chrome.js" data-no-bar></script>
+  <link rel="stylesheet" href="../skills/dataviz/assets/viz-core.css">
+  <link rel="stylesheet" href="../skills/dataviz/pieces/kpi-tile/kpi-tile.css">
+  <link rel="stylesheet" href="../skills/dataviz/pieces/uptime-strip/uptime-strip.css">
+  <link rel="stylesheet" href="../skills/dataviz/pieces/line-chart/line-chart.css">
+  <link rel="stylesheet" href="../skills/dataviz/pieces/fan-chart/fan-chart.css">
+  <link rel="stylesheet" href="../skills/dataviz/pieces/small-multiples/small-multiples.css">
+  <link rel="stylesheet" href="../skills/instruments/pieces/split-flap/split-flap.css">
+  <link rel="stylesheet" href="../skills/instruments/pieces/digit-readout/digit-readout.css">
+  <link rel="stylesheet" href="../skills/components/pieces/log-tail/log-tail.css">
+  <link rel="stylesheet" href="../skills/components/pieces/view-switch/view-switch.css">
+  <link rel="stylesheet" href="../skills/components/pieces/form-check/form-check.css">
+  <link rel="stylesheet" href="../skills/components/pieces/compare-wipe/compare-wipe.css">
+  <link rel="stylesheet" href="../skills/layouts/pieces/settings-page/settings-page.css">
+  <link rel="stylesheet" href="../skills/type/pieces/editorial/editorial.css">
+  <link rel="stylesheet" href="../skills/type/pieces/footnote-pop/footnote-pop.css">
+  <link rel="stylesheet" href="../skills/type/pieces/margin-marks/margin-marks.css">
+  <link rel="stylesheet" href="shell.css">
+  <link rel="stylesheet" href="dialects.css">
+</head>
+<body class="dx">
+  <header class="shell shell__top dx-top">
+    <h1 class="shell__name">atelier</h1>
+    <fieldset class="view-switch view-switch--segmented dx-content">
+      <legend class="view-switch__legend">Content shown in every theme</legend>
+      <label class="view-switch__option"><input type="radio" name="content" value="desk" checked><span>Release desk</span></label>
+      <label class="view-switch__option"><input type="radio" name="content" value="article"><span>Article</span></label>
+      <label class="view-switch__option"><input type="radio" name="content" value="settings"><span>Settings</span></label>
+      <label class="view-switch__option"><input type="radio" name="content" value="charts"><span>Charts</span></label>
+    </fieldset>
+    <p class="dx-claim">One screen, 16 themes. Nothing is styled per theme.</p>
+    <nav class="shell__nav" aria-label="Pages">
+      <a class="shell__link" href="index.html">Gallery</a>
+      <a class="shell__link" href="atlas.html">Atlas</a>
+      <a class="shell__link" href="dialects.html" aria-current="page">Dialects</a>
+      <a class="shell__link" href="../skills/foundations/pieces/theme-forge/demo.html">Theme forge</a>
+    </nav>
+    <button type="button" class="shell__mode" aria-label="Dark page" aria-pressed="false"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor"/></svg></button>
+  </header>
+
+  <main>
+    <ul class="dx-grid" aria-label="Themes"></ul>
+
+    <section class="dx-focus" aria-label="One theme" hidden>
+      <div class="shell dx-bar">
+        <button type="button" class="dx-btn dx-back">All themes</button>
+        <div class="dx-step">
+          <button type="button" class="dx-btn dx-prev" aria-label="Previous theme">&lsaquo;</button>
+          <h2 class="dx-name" aria-live="polite"></h2>
+          <button type="button" class="dx-btn dx-next" aria-label="Next theme">&rsaquo;</button>
+        </div>
+        <div class="shell__themes dx-with" role="group" aria-label="Compare with">
+          <span class="shell__theme-name">Compare with</span>
+          <button type="button" class="dx-btn dx-none" aria-pressed="true">None</button>
+        </div>
+      </div>
+      <figure class="compare-wipe dx-wipe">
+        <!-- data-qa-overlap: the two layers sit on each other by design, the top one clipped at the divider -->
+        <div class="compare-wipe__stage" data-qa-overlap>
+          <div data-compare="before"></div>
+          <div data-compare="after" hidden></div>
+        </div>
+        <figcaption></figcaption>
+      </figure>
+    </section>
+  </main>
+
+  <div class="dx-peek" aria-hidden="true" inert hidden></div>
+
+  <template id="t-desk">
+    <div class="desk">
+      <div class="desk__main">
+        <h2>Release desk · Thursday</h2>
+        <split-flap cols="26" label="Deploy queue" value="14:02 API     DEPARTED|14:10 WEB     BOARDING|14:25 BILLING DELAYED 15|15:00 SEARCH  ON TIME"></split-flap>
+        <div class="desk__log"></div>
+      </div>
+      <div class="desk__side">
+        <div class="slot-kpi"></div>
+        <div class="desk__readouts">
+          <digit-readout digits="3" unit="ms" label="p95 latency"></digit-readout>
+          <digit-readout kind="nixie" digits="2" label="Open incidents"></digit-readout>
+        </div>
+      </div>
+      <div class="slot-uptime"></div>
+    </div>
+  </template>
+
+  <template id="t-article">
+    <!-- data-qa-overflow: margin notes are floated out of their paragraphs into the reserved column -->
+    <article class="editorial margin-mark-gutter post" data-qa-overflow>
+      <h2>The station that counts eels</h2>
+      <p class="editorial__dropcap">Every autumn a wire cage at the weir fills with eels on their way to the sea, and somebody has to count them before they are let go. The count began in <margin-mark kind="circle" note="Two seasons lost to flood damage" seed="2">1994</margin-mark> and the work starts before light.<sup><a data-footnote href="#fn-book" id="ref-book">1</a></sup></p>
+      <p>Each fish is weighed, measured and checked for the small scar that means it has been tagged. The figures go into a paper book first, because <margin-mark kind="underline" note="Pencil only. Ink runs.">the book still works when it is wet</margin-mark>. This year the run began <margin-mark kind="bracket" note="Earliest since 2009">nine days early</margin-mark>.<sup><a data-footnote href="#fn-run" id="ref-run">2</a></sup></p>
+      <blockquote class="editorial__quote">
+        <p>You learn the weight in your hands before the scale tells you, and then you check the scale anyway.</p>
+        <footer>Ines Varela, volunteer warden</footer>
+      </blockquote>
+      <ol class="post__notes">
+        <li id="fn-book">Waterproof paper, copied to the database each evening. <a data-footnote-back href="#ref-book" aria-label="Back to the text, note 1">↩</a></li>
+        <li id="fn-run">A run starts on the first morning with more than ten fish. <a data-footnote-back href="#ref-run" aria-label="Back to the text, note 2">↩</a></li>
+      </ol>
+    </article>
+  </template>
+
+  <template id="t-settings">
+    <div class="settings-page prefs">
+      <div class="settings-page__frame">
+        <header class="settings-page__head"><h1>Publishing</h1><p>The Harbour Gazette, news desk. Changes apply to stories published after you save.</p></header>
+        <div class="settings-page__nav"><ul><li><a href="#schedule" aria-current="true">Schedule</a></li><li><a href="#alerts">Alerts</a></li></ul></div>
+        <form class="settings-page__content">
+          <section class="settings-page__section" id="schedule">
+            <h2>Schedule</h2>
+            <div class="settings-page__row"><div><label for="tz">Time zone</label><p>Used for embargoes too.</p></div><div><select id="tz"><option>Europe/London</option><option>Europe/Dublin</option></select></div></div>
+            <div class="settings-page__row"><div><span class="settings-page__label">Weekend cadence</span><p>How often the homepage reorders.</p></div><div>
+              <fieldset class="view-switch view-switch--segmented"><legend class="view-switch__legend">Weekend cadence</legend>
+                <label class="view-switch__option"><input type="radio" name="cadence" value="1" checked><span>Hourly</span></label>
+                <label class="view-switch__option"><input type="radio" name="cadence" value="3"><span>3 hours</span></label>
+              </fieldset></div></div>
+          </section>
+          <section class="settings-page__section" id="alerts">
+            <h2>Alerts</h2>
+            <div class="settings-page__row"><div><span class="settings-page__label">Second read</span><p>For stories about a court case.</p></div><div><label class="settings-page__check"><input type="checkbox" checked> Require a second editor</label></div></div>
+            <div class="settings-page__row"><div class="form-check__field prefs__field"><label class="form-check__label" for="email">Corrections address</label><span class="form-check__hint">Printed under every correction.</span><input class="form-check__control" id="email" name="email" type="email" required value="corrections@gazette.example" data-msg-required="Enter an address" data-msg-type="Enter an address like desk@example.org"></div><div class="prefs__save"><button class="form-check__submit" type="submit">Save settings</button><span role="status"></span></div></div>
+          </section>
+        </form>
+      </div>
+    </div>
+  </template>
+
+  <template id="t-charts">
+    <div class="charts">
+      <div class="slot-fan"></div>
+      <div class="slot-multiples"></div>
+    </div>
+  </template>
+
+  <script src="../skills/dataviz/assets/viz-core.js"></script>
+  <script src="../skills/dataviz/pieces/kpi-tile/kpi-tile.js"></script>
+  <script src="../skills/dataviz/pieces/uptime-strip/uptime-strip.js"></script>
+  <script src="../skills/dataviz/pieces/line-chart/line-chart.js"></script>
+  <script src="../skills/dataviz/pieces/fan-chart/fan-chart.js"></script>
+  <script src="../skills/dataviz/pieces/small-multiples/small-multiples.js"></script>
+  <script src="../skills/instruments/assets/instrument.js"></script>
+  <script src="../skills/instruments/pieces/split-flap/split-flap.js"></script>
+  <script src="../skills/instruments/pieces/digit-readout/digit-readout.js"></script>
+  <script src="../skills/components/pieces/log-tail/log-tail.js"></script>
+  <script src="../skills/components/pieces/form-check/form-check.js"></script>
+  <script src="../skills/components/pieces/compare-wipe/compare-wipe.js"></script>
+  <script src="../skills/type/pieces/footnote-pop/footnote-pop.js"></script>
+  <script src="../skills/materials/pieces/pen-stroke/pen-stroke.js"></script>
+  <script src="../skills/type/pieces/margin-marks/margin-marks.js"></script>
+  <script src="dialects.js"></script>
+</body>
+</html>

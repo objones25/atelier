@@ -1,0 +1,24 @@
+/* Name, title and dates, all large, told apart by tone (--stacked-equal) or size (--stepped, the default). */
+.title-lockup { container-type: inline-size; color: var(--ink); overflow-wrap: break-word; }
+.title-lockup :is(h1, h2, h3), .title-lockup__meta {
+  margin: 0; font-family: var(--font-display); font-weight: var(--weight-display);
+  line-height: var(--leading-tight); letter-spacing: var(--tracking-display); text-wrap: balance;
+}
+.title-lockup__name, .title-lockup__title { display: block; }
+.title-lockup__name { font-size: var(--title-lockup-name-size, clamp(var(--text-xl), 10cqi, var(--text-3xl))); }
+.title-lockup__title { font-size: var(--title-lockup-title-size, clamp(var(--text-l), 6.5cqi, var(--text-2xl))); color: var(--title-lockup-title-ink, var(--ink-2)); }
+.title-lockup__meta {
+  margin-top: var(--space-4); padding-top: var(--space-3); border-top: var(--border-w) solid var(--line);
+  font-family: var(--font-body); font-weight: var(--weight-body); letter-spacing: normal; line-height: var(--leading);
+  font-size: var(--title-lockup-meta-size, var(--text-m)); color: var(--title-lockup-meta-ink, var(--ink-3));
+}
+
+.title-lockup--stacked-equal :is(.title-lockup__name, .title-lockup__title, .title-lockup__meta) {
+  font-size: var(--title-lockup-name-size, clamp(var(--text-l), 7.5cqi, var(--text-3xl)));
+  line-height: var(--leading-tight);
+}
+.title-lockup--stacked-equal .title-lockup__title { color: var(--title-lockup-title-ink, var(--ink)); }
+.title-lockup--stacked-equal .title-lockup__meta {
+  margin: 0; padding: 0; border: 0;
+  font-family: var(--font-display); font-weight: var(--weight-display); letter-spacing: var(--tracking-display);
+}

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Bundled ring · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="../../../dataviz/assets/demo.css">
+  <link rel="stylesheet" href="../../assets/net.css">
+  <link rel="stylesheet" href="bundled-ring.css">
+</head>
+<body>
+<main class="demo">
+<h1>Bundled ring</h1>
+<p>Imports of a theatre box-office service. Modules sit by folder and each line follows the folder tree, so imports between the same two folders travel together. The graph is sample data.</p>
+<div class="panel" id="ring" data-specimen></div>
+<h2>Looser bundles</h2>
+<p>Two folders only, with the tension turned down so single imports are easier to follow.</p>
+<div class="panel" id="two" style="--bundled-ring-tension: 0.6"></div>
+</main>
+<script src="../../assets/graph-core.js"></script>
+<script src="../../assets/net-ui.js"></script>
+<script src="../../assets/sample-graph.js"></script>
+<script src="bundled-ring.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+// sample data: a made-up theatre box-office service
+$('ring').append(atelierGraph.bundledRing(atelierGraphSample));
+const nodes = atelierGraphSample.nodes.filter((n) => n.group === 'services' || n.group === 'repos');
+const kept = new Set(nodes.map((n) => n.id));
+$('two').append(atelierGraph.bundledRing({ nodes, links: atelierGraphSample.links.filter((l) => kept.has(l.from) && kept.has(l.to)) }));
+</script>
+</body>
+</html>

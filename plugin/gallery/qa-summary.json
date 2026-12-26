@@ -1,0 +1,25 @@
+{
+  "date": "2026-12-26",
+  "pages": 165,
+  "themes": [
+    "affiche",
+    "almanac",
+    "blueprint",
+    "broadsheet",
+    "brutalist",
+    "crayon",
+    "eink",
+    "fineliner",
+    "kinari",
+    "maison",
+    "museum",
+    "nocturne",
+    "paper",
+    "phosphor",
+    "riso",
+    "swiss"
+  ],
+  "loads": 14850,
+  "failures": 0,
+  "byKind": {}
+}

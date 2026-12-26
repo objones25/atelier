@@ -1,0 +1,35 @@
+/* One view at a time, uncropped. Swipes and scrolls with no script; installation-view.js adds the controls. */
+.installation-view { min-width: 0; color: var(--ink); }
+.installation-view__track {
+  display: flex; align-items: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent;
+  list-style: none; margin: 0; padding: 0; overscroll-behavior-x: contain;
+}
+.installation-view[data-ready] .installation-view__track { scrollbar-width: none; }
+.installation-view__track:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.installation-view__track > li { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; }
+.installation-view figure { margin: 0; }
+.installation-view picture { display: block; }
+.installation-view__track img {
+  display: block; width: 100%; height: auto; aspect-ratio: var(--installation-view-ratio, 3 / 2); object-fit: contain;
+  background: var(--installation-view-mat, var(--surface-2));
+}
+.installation-view figcaption { padding: var(--space-3) 0; font-size: var(--text-s); color: var(--ink-2); max-width: 62ch; }
+.installation-view__credit { display: block; color: var(--ink-3); }
+
+.installation-view__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); border-top: var(--border-w) solid var(--line); padding-top: var(--space-3); }
+.installation-view__count { font-variant-numeric: tabular-nums; font-size: var(--text-m); }
+.installation-view__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.installation-view__step {
+  display: inline-flex; align-items: center; gap: var(--space-2); cursor: pointer; white-space: nowrap;
+  font: var(--weight-body) var(--text-s)/1 var(--font-body); color: var(--ink); background: transparent;
+  border: var(--border-w) solid var(--line-strong); border-radius: var(--radius-control); corner-shape: var(--corner-shape-control); padding: var(--space-3) var(--space-4);
+}
+.installation-view__step:hover { background: var(--surface-2); }
+.installation-view__step[aria-disabled="true"] { cursor: default; color: var(--ink-3); border-color: var(--line); background: transparent; }
+.installation-view__step svg { width: 1.5rem; height: 0.75rem; fill: none; stroke: currentColor; stroke-width: 1; }
+.installation-view__thumbs { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
+.installation-view__thumbs button { cursor: pointer; padding: 2px; background: transparent; border: 0; border-bottom: 2px solid transparent; }
+.installation-view__thumbs button[aria-current="true"] { border-bottom-color: var(--installation-view-current, var(--accent)); }
+.installation-view__thumbs img { display: block; width: var(--installation-view-thumb, clamp(3rem, 14vw, 6rem)); aspect-ratio: 3 / 2; object-fit: contain; background: var(--surface-2); }
+.installation-view__step:focus-visible, .installation-view__thumbs button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (forced-colors: active) { .installation-view__thumbs button[aria-current="true"] { border-bottom-color: Highlight; } }

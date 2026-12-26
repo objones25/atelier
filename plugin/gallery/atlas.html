@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Atlas · atelier</title>
+  <script src="demo-chrome.js" data-no-bar></script>
+  <link rel="stylesheet" href="gallery.css">
+  <link rel="stylesheet" href="atlas.css">
+  <link rel="stylesheet" href="fleet.css">
+</head>
+<body class="chart">
+  <header class="atlas__bar">
+    <h1><a href="index.html">atelier</a> <span>atlas</span></h1>
+    <search class="find">
+      <button type="button" class="find__open" aria-label="Search (/)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg></button>
+      <input id="atlas-search" role="combobox" aria-label="Find a piece, a kit or a token" aria-expanded="false" aria-controls="find-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Find a piece or --token">
+      <div id="find-list" role="listbox" aria-label="Results" hidden></div>
+    </search>
+    <p class="atlas__status" role="status"></p>
+    <div class="atlas__tools">
+      <button type="button" class="atlas__all" aria-label="Fleet review" title="Fleet review"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l5 1v8l-5 1zM10 5h4v14h-4zM21 7l-5 1v8l5 1z"/></svg></button>
+      <details class="atlas__themes">
+        <summary title="Theme"><span class="atlas__unseen">Theme: </span><i aria-hidden="true"></i><span class="atlas__unseen" data-theme-name></span></summary>
+        <fieldset class="themes" aria-label="Theme"><div class="themes__grid"></div></fieldset>
+      </details>
+      <button type="button" class="atlas__ask" popovertarget="atlas-help" aria-label="How to read this">?</button>
+    </div>
+  </header>
+  <div id="atlas-help" popover>
+    <h2>How to read this</h2>
+    <p>The black hole is the foundations: the tokens every piece reads. Each cluster around it is a kit; the large object in the middle of a cluster is the piece the most others depend on.</p>
+    <p>Each object is one piece, larger when more pieces depend on it. Planets are layouts, ships components, comets and saucers motion, stars charts, lattices networks, clouds fields, rocks materials, creatures type, satellites instruments.</p>
+    <p>Point at anything to see it run; click to open it. On a phone, tap once to see and again to open. Arcs are dependencies: solid is what a piece uses, dashed what uses it.</p>
+    <p>Keys: <kbd>/</kbd> search, arrows move, <kbd>Enter</kbd> opens, <kbd>Esc</kbd> goes back, <kbd>+</kbd> <kbd>-</kbd> zoom, <kbd>0</kbd> everything.</p>
+  </div>
+  <main class="atlas__stage" tabindex="0" aria-label="Chart of the library. Arrow keys move between systems and pieces, Enter opens one, Escape goes back, plus and minus zoom, 0 shows everything. The list after it names every kit and piece.">
+    <canvas class="atlas__stars" aria-hidden="true"></canvas>
+    <canvas class="atlas__bodies" aria-hidden="true"></canvas>
+    <svg class="atlas__lines" aria-hidden="true"></svg>
+    <div class="atlas__labels" aria-hidden="true"></div>
+    <div class="atlas__moves" role="group" aria-label="Move around">
+      <button type="button" data-move="whole" title="Everything (0)" aria-label="Show everything"><svg viewBox="0 0 20 20" aria-hidden="true"><ellipse cx="10" cy="10" rx="8.5" ry="8.5"/><ellipse cx="10" cy="10" rx="4.5" ry="4.5"/><circle cx="16" cy="4" r="2.25"/></svg></button>
+      <button type="button" data-move="out" title="Zoom out (-)" aria-label="Zoom out"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12"/></svg></button>
+      <button type="button" data-move="in" title="Zoom in (+)" aria-label="Zoom in"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M10 4v12"/></svg></button>
+    </div>
+  </main>
+  <nav class="atlas__index atlas__unseen" aria-label="Kits and pieces"></nav>
+  <dialog class="fleet" aria-labelledby="fleet-name">
+    <canvas class="fleet__warp" aria-hidden="true"></canvas>
+    <header class="fleet__bar">
+      <div class="fleet__kits" role="group" aria-label="Kit"></div>
+      <span class="fleet__place"></span>
+      <button type="button" class="fleet__every" aria-pressed="false">Every theme</button>
+      <button type="button" class="fleet__surprise">Surprise me</button>
+      <button type="button" class="fleet__close">Back to the chart</button>
+    </header>
+    <canvas class="fleet__emblem" width="320" height="192" aria-hidden="true"></canvas>
+    <div class="fleet__stage"><div class="fleet__ring" data-qa-clip data-qa-overflow></div></div>
+    <div class="fleet__caption">
+      <button type="button" class="fleet__prev" aria-label="Previous piece">&lsaquo;</button>
+      <div>
+        <h2 id="fleet-name" aria-live="polite"></h2>
+        <p class="fleet__line"></p>
+        <div class="fleet__links"></div>
+        <button type="button" class="fleet__full">Open full</button>
+      </div>
+      <button type="button" class="fleet__next" aria-label="Next piece">&rsaquo;</button>
+    </div>
+    <div class="fleet__hand" role="group" aria-label="This piece in every theme" hidden></div>
+  </dialog>
+  <dialog class="atlas__drawer" aria-labelledby="atlas-piece">
+    <header>
+      <span data-part="where"></span>
+      <button type="button" data-part="prev">Previous</button>
+      <button type="button" data-part="next">Next</button>
+      <button type="button" data-part="close">Close</button>
+    </header>
+    <div data-part="view"></div>
+    <aside data-part="about" tabindex="0" aria-label="About this piece"></aside>
+  </dialog>
+  <script type="module" src="atlas.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+/* catalogue-grid: ul.catalogue-grid > li.__tile > div.__plate (img, picture or svg) + div.__caption (a.__name, span.__value, span.__note). */
+.catalogue-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(var(--catalogue-grid-min, 14rem), calc(50% - var(--catalogue-grid-gap, var(--space-1)))), 1fr)); gap: var(--catalogue-grid-gap, var(--space-1)); margin: 0; padding: 0; list-style: none; color: var(--ink); font: var(--weight-body) var(--text-s)/var(--leading) var(--font-body); }
+:where(.catalogue-grid, .catalogue-grid *) { box-sizing: border-box; }
+.catalogue-grid__tile { position: relative; min-width: 0; }
+.catalogue-grid__plate { aspect-ratio: var(--catalogue-grid-ratio, 4 / 5); overflow: hidden; background: var(--catalogue-grid-plate, var(--surface-2)); }
+.catalogue-grid__plate > *, .catalogue-grid__plate > picture > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.catalogue-grid__caption { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-3); align-items: baseline; padding: var(--space-2) var(--space-4) var(--space-5) var(--space-1); }
+.catalogue-grid__name { overflow-wrap: anywhere; color: inherit; text-decoration: none; text-underline-offset: 0.2em; }
+/* the one link covers the whole tile */
+.catalogue-grid__name::after { content: ""; position: absolute; inset: 0; }
+.catalogue-grid__tile:hover .catalogue-grid__name { text-decoration: underline; }
+.catalogue-grid__name:focus-visible { outline: none; }
+.catalogue-grid__name:focus-visible::after { outline: 2px solid var(--focus); outline-offset: -2px; }
+.catalogue-grid__value { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.catalogue-grid__note { grid-column: 1 / -1; color: var(--ink-2); }
+@media (forced-colors: active) { .catalogue-grid__plate { border: 1px solid CanvasText; } }

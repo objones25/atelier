@@ -1,0 +1,74 @@
+---
+name: dataviz
+description: Small, dense, accessible SVG charts as dependency-free vanilla JS (KPI tile with sparkline, bullet chart, horizon chart, calendar heatmap, waffle, uptime strip, small multiples, ridgeline, Marey timetable for pipelines, interval plot, slope chart, sparkline table, line and fan charts with notes, quantile dot plot, quota meter, inline sparkline, uncertain date spans, scale bar). Use when building or restyling a dashboard, status page, ops or lab monitor, or report in plain HTML, or when a page needs a compact chart without a chart library. Not for large exploratory charts, zoom and pan, or thousands of marks per view.
+---
+
+# atelier dataviz
+
+Most pieces are functions on `window.atelierViz` that take plain data and return a `<figure>` holding SVG, HTML labels, tooltips and a data table (chart-notes annotates one; inline-spark and scale-bar are custom elements). They size themselves with percentages and take every color from tokens, so resizing and theme changes need no redraw and there is nothing to destroy. To update data, build a new element and `replaceWith` the old one.
+
+This kit's folder is `${CLAUDE_SKILL_DIR}/`. Piece READMEs write it as CLAUDE_SKILL_DIR, and the plugin's folder as CLAUDE_PLUGIN_ROOT (here `${CLAUDE_PLUGIN_ROOT}/`); neither is substituted in files you open, so put these paths in their place.
+
+## Pieces
+
+| piece | answers | call |
+|---|---|---|
+| kpi-tile | what is it now, is that normal | `kpiTile({label, values, previous, good, range})` |
+| bullet-chart | are we at target | `bulletChart(rows)` |
+| horizon-chart | which of many series is busy, and when | `horizonChart(series)` |
+| calendar-heatmap | what is the daily rhythm | `calendarHeatmap(days)` |
+| waffle-chart | how much of the whole | `waffleChart({parts, total})` |
+| uptime-strip | which days went wrong | `uptimeStrip(services)` |
+| small-multiples | how do entities differ over time | `smallMultiples(series)` |
+| ridgeline | how are values spread in each group | `ridgeline(rows)` |
+| marey-chart | where do runs wait or slow down | `mareyChart(runs, {stages})` |
+| interval-plot | is the difference real | `intervalPlot(rows, {interval, baseline})` |
+| slope-chart | who moved between two dates | `slopeChart(items, {labels})` |
+| sparkline-table | many trends beside their numbers | `sparklineTable(rows, {times})` |
+| line-chart | how do several series move, named at the line end | `lineChart(series, {times})` |
+| chart-notes | what happened here (notes on line, fan or slope charts) | `chartNotes(figure, notes)` |
+| fan-chart | where is it heading, and how sure | `fanChart({history, forecast}, {method})` |
+| quantile-dots | what are the chances of missing a threshold | `quantileDots(samples, {method, threshold})` |
+| quota-meter | when does the allowance run out | `quotaMeter({label, used, limit, periodStart, periodEnd, asOf})` |
+| inline-spark | what shape is the number in this sentence | `<inline-spark>` |
+| date-span | when, with dates that are uncertain or open | `dateSpan(rows)` |
+| scale-bar | how long is this on a plan or image | `<scale-bar>` |
+
+Each piece is `${CLAUDE_SKILL_DIR}/pieces/<name>/<name>.js` and `.css`. Signatures and options are in each README.
+
+## Install
+
+1. Copy `${CLAUDE_SKILL_DIR}/assets/viz-core.js`, `${CLAUDE_SKILL_DIR}/assets/viz-core.css`, and the `.js` and `.css` of the pieces you use. fan-chart also needs `line-chart.{js,css}`. scale-bar needs no core.
+2. Load the `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/tokens.css` (and a theme), or map the project's own variables onto the ones used here:
+
+```css
+:root {
+  --ink: ...; --ink-2: ...; --ink-3: ...; --bg: ...; --surface: ...;
+  --line: ...; --line-strong: ...; --accent: ...; --accent-soft: ...; --focus: ...;
+  --good: ...; --warn: ...; --bad: ...;
+  --viz-1: ...; --viz-2: ...; --viz-3: ...; --viz-4: ...; --viz-seq-lo: ...; --viz-seq-hi: ...;
+  --font-body: ...; --font-display: ...; --font-mono: ...;
+  --weight-body: 400; --weight-strong: 600; --weight-display: 500; --tracking-display: -0.01em;
+  --text-xs: .75rem; --text-s: .875rem; --text-xl: 1.5rem; --text-2xl: 2rem;
+  --space-1: .25rem; --space-2: .5rem; --space-3: .75rem; --space-4: 1rem;
+  --radius-s: 3px; --border-w: 1px;
+}
+```
+
+3. Load `viz-core.js` before any piece, then `append()` the returned element.
+4. If a chart sits on something other than `--surface`, set `--viz-surface` to that color on the container. It colors the gaps, rings and texture cuts.
+
+Bad input (NaN, strings, unequal lengths, out of range) throws. Pass `null` for a missing sample; do not send 0 or the previous value.
+
+## Taste rules
+
+- Say which way is good (`good: 'down'` for latency, errors, cost). Name the comparison period.
+- Give a normal range or a target whenever one exists. A number alone says little.
+- One measure, one scale. Keep shared scales in multiples and horizon rows.
+- One accent per tile; history is ink. Status colors only for status, always with a word or glyph.
+- Put charts on quiet panels: a border or surface step, no gradients, glows or icons beside the number.
+- Show the interval when a decision depends on a difference. Say what kind of interval it is.
+- Do not remove the data table or the focus styles to save space.
+- Charts sit on `--surface` with a `--frame` border. Do not draw them on the theme `--backdrop`: grids and scanlines read as data.
+- Use `--viz-1` to `--viz-6` in order. In the atelier themes neighbouring slots pass a colorblind and normal-vision check, except eink, which is greyscale: its greys cannot meet the lightness and chroma limits, so give every series a label, texture or line style. Keep the waffle chart's textures in every theme.
+

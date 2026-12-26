@@ -1,0 +1,10 @@
+/* State is always words; weight and colour only repeat what they say. */
+run-status { display: inline-block; position: relative; font-variant-numeric: tabular-nums; }
+run-status[data-state="last"] .run-status__text,
+run-status[data-state="today"] .run-status__text {
+  color: var(--run-status-soon, color-mix(in oklch, var(--accent) 70%, var(--ink)));
+  font-weight: var(--weight-strong);
+}
+run-status[data-state="closed"] .run-status__text { color: var(--run-status-closed, var(--ink-3)); }
+run-status:not([keep-dates]) .run-status__dates { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+run-status[keep-dates] .run-status__dates { display: block; color: var(--ink-3); font-weight: var(--weight-body); }

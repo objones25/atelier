@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Folder tabs · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="folder-tabs.css">
+  <link rel="stylesheet" href="../../demo.css">
+</head>
+<body>
+<main>
+  <h1>Tabs that belong to their sheet</h1>
+  <p class="lede">The chosen tab and the panel are drawn as one outline, like a folder pulled from a drawer.</p>
+  <h2>Curved shoulders</h2>
+  <div class="folder-tabs">
+    <div role="tablist" aria-label="Order 2041">
+      <button type="button" role="tab">Items</button><button type="button" role="tab">Delivery</button><button type="button" role="tab">Invoice</button>
+    </div>
+    <div role="tabpanel"><p>Two wool coats and one scarf. Sample order.</p></div>
+    <div role="tabpanel"><p>Courier booked for Friday 8 January, between 09:00 and 12:00.</p></div>
+    <div role="tabpanel"><p>Invoice 2041: €612.00, paid by card.</p></div>
+  </div>
+  <h2>Angled shoulders</h2>
+  <div class="folder-tabs folder-tabs--angled">
+    <div role="tablist" aria-label="Specimen drawer">
+      <button type="button" role="tab">Ferns</button><button type="button" role="tab">Mosses</button><button type="button" role="tab">Lichens</button>
+    </div>
+    <div role="tabpanel"><p>42 pressed fronds, catalogued by valley. Sample collection.</p></div>
+    <div role="tabpanel"><p>18 packets, dried flat, labelled with altitude.</p></div>
+    <div role="tabpanel"><p>7 stones and 3 bark sections.</p></div>
+  </div>
+</main>
+<script src="folder-tabs.js"></script>
+<script>
+document.querySelectorAll('.folder-tabs').forEach((el) => folderTabs(el));
+</script>
+</body>
+</html>

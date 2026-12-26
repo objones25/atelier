@@ -1,0 +1,21 @@
+.arc-diagram__bar { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); }
+.arc-diagram__finding { margin: var(--space-2) 0; font-size: var(--text-l); font-family: var(--font-display); font-weight: var(--weight-display); line-height: 1.25; }
+.arc-diagram__scroll { overflow: auto; max-height: var(--arc-diagram-height, 36rem); }
+.arc-diagram__body { display: grid; grid-template-columns: minmax(2.5rem, 1fr) max-content minmax(2.5rem, 2fr); align-items: start; }
+.arc-diagram__arcs { width: 100%; max-width: var(--arc-diagram-width, 20rem); overflow: visible; }
+.arc-diagram__arcs--back { justify-self: end; max-width: 10rem; }
+.arc-diagram__names { margin: 0; padding: 0; list-style: none; }
+.arc-diagram__names li { height: 24px; position: relative; }
+.arc-diagram__name { display: block; width: 100%; height: 24px; padding: 0 var(--space-2); font: var(--text-xs) var(--font-mono); white-space: nowrap; text-align: center; color: var(--ink); background: none; border: 0; border-radius: 0; cursor: pointer; }
+.arc-diagram .arc-diagram__name:focus-visible { outline-offset: -2px; }
+.arc-diagram__name.is-near { text-decoration: underline; text-underline-offset: 3px; }
+.arc-diagram__name:hover, .arc-diagram__name[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.arc-diagram__arc { fill: none; stroke: var(--arc-diagram-arc, var(--line-strong)); opacity: 0.55; }
+.arc-diagram__arcs--back .arc-diagram__arc { stroke-dasharray: 5 3; stroke: var(--ink); opacity: 0.8; }
+.arc-diagram__body--lit .arc-diagram__arc { opacity: 0.12; }
+.arc-diagram__body--lit .arc-diagram__arc.is-on { opacity: 1; stroke: var(--accent); }
+@media (forced-colors: active) {
+  .arc-diagram__arc, .arc-diagram__arcs--back .arc-diagram__arc { stroke: CanvasText; }
+  .arc-diagram__body--lit .arc-diagram__arc.is-on { stroke: Highlight; }
+  .arc-diagram__name[aria-pressed="true"] { outline: 2px solid Highlight; }
+}

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Nav sheet · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="nav-sheet.css">
+  <link rel="stylesheet" href="../../../layouts/pieces/split-plates/split-plates.css">
+  <style>
+    body { min-height: 100vh; padding: var(--space-6) var(--space-5) var(--space-8); }
+    main { max-width: 72rem; margin-inline: auto; }
+    h1 { font-size: var(--text-l); margin-bottom: var(--space-1); }
+    h2 { font-size: var(--text-m); margin: var(--space-8) 0 var(--space-1); }
+    .note { max-width: 62ch; margin-bottom: var(--space-5); font-size: var(--text-s); color: var(--ink-2); }
+    .bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-3); padding-block: var(--space-2); font-size: var(--text-s); }
+    .bar a { color: inherit; }
+    .bar > nav { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+  </style>
+</head>
+<body>
+<main>
+  <header class="bar" data-specimen>
+    <a href="#top">Sedge &amp; Rowe</a>
+    <nav aria-label="Shop">
+    <nav-sheet class="nav-sheet">
+      <button type="button" class="nav-sheet__trigger">Collection</button>
+      <dialog class="nav-sheet__panel" aria-label="Collection">
+        <div class="nav-sheet__body">
+          <div class="nav-sheet__head"><p>Collection</p><button type="button" class="nav-sheet__close">Close</button></div>
+          <ul class="nav-sheet__links"><li><a href="#coats">Coats</a></li><li><a href="#knitwear">Knitwear</a></li><li><a href="#trousers">Trousers</a></li><li><a href="#bags-and-shoes">Bags and shoes</a></li></ul>
+        <figure class="nav-sheet__figure"><svg data-figure="coat" role="img" aria-label="A long grey coat"></svg><figcaption>Fell coat, new this week</figcaption></figure>
+        <figure class="nav-sheet__figure"><svg data-figure="knit" role="img" aria-label="A crew-neck sweater"></svg><figcaption>Undyed lambswool</figcaption></figure>
+        </div>
+      </dialog>
+    </nav-sheet>
+    <nav-sheet class="nav-sheet">
+      <button type="button" class="nav-sheet__trigger">Studio</button>
+      <dialog class="nav-sheet__panel" aria-label="Studio">
+        <div class="nav-sheet__body">
+          <div class="nav-sheet__head"><p>Studio</p><button type="button" class="nav-sheet__close">Close</button></div>
+          <ul class="nav-sheet__links"><li><a href="#repairs">Repairs</a></li><li><a href="#materials">Materials</a></li><li><a href="#visit">Visit</a></li></ul>
+        <figure class="nav-sheet__figure"><svg data-figure="chair" role="img" aria-label="A spindle-back chair"></svg><figcaption>The bench in the front room</figcaption></figure>
+        </div>
+      </dialog>
+    </nav-sheet>
+    </nav>
+  </header>
+  <div class="split-plates" style="--split-plates-ratio: 1">
+    <figure class="split-plates__plate"><svg data-figure="bag" role="img" aria-label="A trapezoid leather bag"></svg><figcaption class="split-plates__caption">Pail bag</figcaption></figure>
+    <figure class="split-plates__plate" style="--split-plates-plate: color-mix(in oklch, var(--ink) 7%, var(--surface-2))"><svg data-figure="shoe" role="img" aria-label="A low leather shoe"></svg><figcaption class="split-plates__caption">Flat derby</figcaption></figure>
+  </div>
+  <h1 style="margin-top: var(--space-4)">A made-up shop</h1>
+  <p class="note">Sample content. Open Collection or Studio: the page behind is veiled and inert, and Escape returns you to the button.</p>
+
+  <h2 style="margin-bottom: var(--space-4)">In product documentation</h2>
+  <header class="bar">
+    <a href="#docs">Gaugelog</a>
+    <nav aria-label="Product">
+    <nav-sheet class="nav-sheet">
+      <button type="button" class="nav-sheet__trigger">Guides</button>
+      <dialog class="nav-sheet__panel" aria-label="Guides">
+        <div class="nav-sheet__body">
+          <div class="nav-sheet__head"><p>Guides</p><button type="button" class="nav-sheet__close">Close</button></div>
+          <ul class="nav-sheet__links"><li><a href="#alarms">Alarms</a></li><li><a href="#exports">Exports</a></li><li><a href="#calibration">Calibration</a></li><li><a href="#offline-logging">Offline logging</a></li></ul>
+        <figure class="nav-sheet__figure"><svg data-figure="lamp" role="img" aria-label="Drawing of a lamp, standing in for a screenshot of the alarm screen"></svg><figcaption>Alarms: set a level and who is told</figcaption></figure>
+        </div>
+      </dialog>
+    </nav-sheet>
+    </nav>
+  </header>
+</main>
+<script src="../../../layouts/pieces/catalogue-grid/demo-figures.js"></script>
+<script src="nav-sheet.js"></script>
+</body>
+</html>

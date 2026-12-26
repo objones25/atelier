@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Index menu · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="index-menu.css">
+  <style>
+    body { min-height: 100vh; padding: var(--space-6) var(--space-5) var(--space-8); }
+    main { max-width: 72rem; margin-inline: auto; }
+    h1 { font-size: var(--text-l); margin-bottom: var(--space-1); }
+    h2 { font-size: var(--text-m); margin: var(--space-8) 0 var(--space-1); }
+    .note { max-width: 62ch; margin-bottom: var(--space-5); font-size: var(--text-s); color: var(--ink-2); }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Selected work, 2021 to 2026</h1>
+  <p class="note">Sample content: a made-up furniture and object designer. Point at or tab to a title to see it.</p>
+  <nav class="index-menu" aria-label="Projects by title" data-specimen>
+    <ul class="index-menu__list">
+      <li class="index-menu__item"><a class="index-menu__link" href="#projects-0">Hall chair</a><div class="index-menu__figure"><svg data-figure="chair" role="img" aria-label="A spindle-back chair seen from the front"></svg></div></li>
+      <li class="index-menu__item"><a class="index-menu__link" href="#projects-1">Low lamp</a><div class="index-menu__figure"><svg data-figure="lamp" role="img" aria-label="A table lamp with a cone shade"></svg></div></li>
+      <li class="index-menu__item"><a class="index-menu__link" href="#projects-2">Nesting bowls</a><div class="index-menu__figure"><svg data-figure="bowl-stack" role="img" aria-label="Three nested bowls stacked by size"></svg></div></li>
+      <li class="index-menu__item"><a class="index-menu__link" href="#projects-3">Carry bag</a><div class="index-menu__figure"><svg data-figure="bag" role="img" aria-label="A trapezoid leather bag with one looped handle"></svg></div></li>
+      <li class="index-menu__item"><a class="index-menu__link" href="#projects-4">Water jug</a><div class="index-menu__figure"><svg data-figure="jug" role="img" aria-label="A rounded jug with a loop handle"></svg></div></li>
+    </ul>
+  </nav>
+  <h2 style="margin-bottom: var(--space-5)">Smaller, for a section of a report</h2>
+  <nav class="index-menu" aria-label="Chapters of the repair handbook" style="--index-menu-size: var(--text-xl); --index-menu-figure-width: 22cqi">
+    <ul class="index-menu__list">
+      <li class="index-menu__item"><a class="index-menu__link" href="#chapters-0">Darning a knit</a><div class="index-menu__figure"><svg data-figure="knit-detail" role="img" aria-label="Close view of ribbed knitting"></svg></div></li>
+      <li class="index-menu__item"><a class="index-menu__link" href="#chapters-1">Patching trousers</a><div class="index-menu__figure"><svg data-figure="trousers-fold" role="img" aria-label="Folded trousers"></svg></div></li>
+      <li class="index-menu__item"><a class="index-menu__link" href="#chapters-2">Resoling a shoe</a><div class="index-menu__figure"><svg data-figure="shoe" role="img" aria-label="A low leather shoe seen from the side"></svg></div></li>
+    </ul>
+  </nav>
+</main>
+<script src="../../../layouts/pieces/catalogue-grid/demo-figures.js"></script>
+</body>
+</html>

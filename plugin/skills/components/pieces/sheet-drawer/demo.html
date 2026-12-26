@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Sheet drawer · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="sheet-drawer.css">
+  <link rel="stylesheet" href="../../demo.css">
+  <style>
+    .loaves { list-style: none; margin: 0; padding: 0; }
+    .loaves button { display: flex; width: 100%; justify-content: space-between; align-items: baseline; gap: var(--space-4); padding: var(--space-3) 0; background: none; border: 0; border-bottom: var(--border-w) solid var(--line); text-align: left; cursor: pointer; font: inherit; color: inherit; }
+    .loaves button:hover { background: var(--surface-2); }
+    dl { display: grid; grid-template-columns: auto 1fr; gap: var(--space-2) var(--space-4); margin: 0 0 var(--space-5); }
+    dt { color: var(--ink-2); } dd { margin: 0; font-variant-numeric: tabular-nums; }
+    fieldset { border: 0; padding: 0; margin: 0 0 var(--space-4); } legend { font-weight: var(--weight-strong); padding: 0 0 var(--space-2); }
+    fieldset label { display: flex; gap: var(--space-3); padding: var(--space-1) 0; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Tonight's bake</h1>
+  <p class="lede">Open a dough to read its card over the list. Pull the card down, flick it, or press Esc to put it back. Sample data.</p>
+  <p><button class="btn" id="filters">Filter by oven</button></p>
+  <section class="panel">
+    <ul class="loaves" id="loaves"></ul>
+  </section>
+  <sheet-drawer id="card">
+    <dialog aria-labelledby="card-title">
+      <div data-sheet-handle><h2 id="card-title"></h2><button data-sheet-close>Close</button></div>
+      <div data-sheet-body tabindex="0" role="region" aria-label="Dough card"><dl id="facts"></dl><p id="note"></p></div>
+    </dialog>
+  </sheet-drawer>
+  <sheet-drawer id="side" side="right">
+    <dialog aria-labelledby="side-title">
+      <div data-sheet-handle><h2 id="side-title">Ovens</h2><button data-sheet-close>Close</button></div>
+      <div data-sheet-body>
+        <fieldset><legend>Show doughs for</legend>
+          <label><input type="checkbox" checked> Deck oven</label>
+          <label><input type="checkbox" checked> Rack oven</label>
+          <label><input type="checkbox"> Wood oven, lit Saturdays</label>
+        </fieldset>
+      </div>
+    </dialog>
+  </sheet-drawer>
+</main>
+<script src="sheet-drawer.js"></script>
+<script>
+  const doughs = [
+    ['Country sourdough', '04:10', { Flour: '12 kg, T80', Water: '78%', 'Bulk ferment': '4 h at 24\u00a0°C', Proof: 'overnight at 4\u00a0°C', Oven: 'Deck, 250\u00a0°C then 230\u00a0°C' }, 'The starter was slow yesterday. Check for a doubled volume before shaping.'],
+    ['Seeded rye', '04:40', { Flour: '8 kg rye, 2 kg wheat', Water: '82%', 'Bulk ferment': '2 h at 27\u00a0°C', Proof: '50 min in tins', Oven: 'Deck, 240\u00a0°C then 210\u00a0°C' }, 'Soak the seeds tonight. 40 tins, the café order is in.'],
+    ['Cardamom buns', '05:20', { Flour: '5 kg, T55', Water: '20% plus 40% milk', 'Bulk ferment': '1 h, then cold', Proof: '90 min', Oven: 'Rack, 200\u00a0°C' }, 'Grind the cardamom in the morning, not before.'],
+    ['Focaccia', '06:00', { Flour: '6 kg, T65', Water: '85%', 'Bulk ferment': '18 h at 6\u00a0°C', Proof: '2 h in trays', Oven: 'Rack, 230\u00a0°C' }, 'Rosemary from the back step while it lasts.'],
+  ];
+  const card = document.getElementById('card');
+  for (const [name, time, facts, note] of doughs) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.append(Object.assign(document.createElement('span'), { textContent: name }), Object.assign(document.createElement('span'), { className: 'meta', textContent: `in at ${time}` }));
+    b.addEventListener('click', () => {
+      document.getElementById('card-title').textContent = name;
+      document.getElementById('facts').replaceChildren(...Object.entries(facts).flatMap(([k, v]) => [Object.assign(document.createElement('dt'), { textContent: k }), Object.assign(document.createElement('dd'), { textContent: v })]));
+      document.getElementById('note').textContent = note;
+      card.show();
+    });
+    const li = document.createElement('li');
+    li.append(b);
+    document.getElementById('loaves').append(li);
+  }
+  document.getElementById('filters').addEventListener('click', () => document.getElementById('side').show());
+</script>
+</body>
+</html>

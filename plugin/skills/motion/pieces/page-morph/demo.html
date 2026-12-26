@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Page morph · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="page-morph.css">
+  <script src="page-morph.js"></script>
+  <style>
+    main { max-width: 44rem; margin: 0 auto; padding: var(--space-7) var(--space-5) var(--space-8); }
+    .lede { color: var(--ink-2); }
+    ul { list-style: none; margin: var(--space-5) 0 0; padding: 0; }
+    li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2) var(--space-4); padding: var(--space-4) 0; border-bottom: var(--border-w) solid var(--line); }
+    li a { color: inherit; font: var(--weight-display) var(--text-l)/var(--leading-tight) var(--font-display); }
+    .meta { color: var(--ink-2); font: var(--text-s)/var(--leading) var(--font-mono); font-variant-numeric: tabular-nums; }
+    main a:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+    .back { color: var(--ink); }
+    h1.title { font-size: var(--text-3xl); margin: var(--space-6) 0 var(--space-3); }
+  </style>
+</head>
+<body><main id="page"></main>
+<script>
+  // One file plays both pages, so the demo stays self-contained: ?note=<id> is the detail page. Every link is a real load.
+  const notes = {
+    heron: ['Heron at the weir', '19 December', 'Stood on the sill for 40 minutes with the water at 0.9 m. Took two small fish and left when the dog walkers came.'],
+    culvert: ['Culvert blocked again', '14 December', 'Leaves and a feed sack across the grille. Cleared by hand; the field upstream had 15 cm standing on it.'],
+    frost: ['First hard frost', '3 December', 'Ground thermometer at -4.1 °C at 07:00. Ice on the slack water only.'],
+  };
+  const query = new URLSearchParams(location.search);
+  const href = (id) => { const q = new URLSearchParams(query); if (id) q.set('note', id); else q.delete('note'); return `?${q}`; };
+  const node = (tag, text, props) => Object.assign(document.createElement(tag), { textContent: text }, props);
+  const title = (tag, text, cls) => { const n = node(tag, text, { className: cls || '' }); n.dataset.pageMorph = ''; return n; };
+  const page = document.getElementById('page');
+  const note = Object.hasOwn(notes, query.get('note') ?? '') ? notes[query.get('note')] : null;
+  if (note) {
+    page.append(node('a', 'All notes', { className: 'back', href: href() }), title('h1', note[0], 'title'), node('p', note[1], { className: 'meta' }), node('p', note[2]));
+    document.title = `${note[0]} · Page morph · atelier`;
+  } else {
+    page.append(node('h1', 'River notes'), node('p', 'Open a note: its title travels up to become the heading of its own page, and travels back. Sample data.', { className: 'lede' }));
+    const list = node('ul', '');
+    for (const [id, [name, date]] of Object.entries(notes)) {
+      const a = node('a', '', { href: href(id) });
+      a.append(title('span', name));
+      const li = node('li', '');
+      li.append(a, node('span', date, { className: 'meta' }));
+      list.append(li);
+    }
+    page.append(list);
+  }
+</script>
+</body></html>

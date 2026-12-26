@@ -1,0 +1,15 @@
+{
+  "name": "atelier",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node scripts/build-manifest.mjs && node scripts/test-forge.mjs && node scripts/check.mjs",
+    "serve": "node plugin/scripts/serve.mjs",
+    "manifest": "node scripts/build-manifest.mjs",
+    "test": "node --test scripts/*.test.mjs plugin/scripts/*.test.mjs && node scripts/test-forge.mjs"
+  },
+  "devDependencies": {
+    "axe-core": "4.14.1",
+    "playwright": "1.66.1"
+  }
+}

@@ -1,0 +1,118 @@
+---
+name: atelier
+description: Designs and builds HTML, CSS and JavaScript interfaces from a drop-in library of themes on one token contract, a theme forge that passes WCAG contrast, and pieces for motion, print textures, canvas backgrounds, charts, live instruments, app components, page layouts, type and network views. Use for design or restyling requests, a color theme or palette, a dashboard, a chart, an animation, a texture or background, a UI component or page layout; when a page looks generic or AI-made; or when the user names a piece or theme from this library or asks to see it.
+---
+
+# Atelier
+
+A router. Read the rules, pick the kit, then load only that kit.
+
+## Rules that hold
+
+### The look comes from the subject
+
+A look picked from a menu of styles (a green terminal, paper and ink, a dark instrument panel) has been rejected. A theme here is a contrast-safe starting palette, never the answer.
+
+- Write the direction from the page's subject first (with the `page-direction` skill if it is installed). Then retune the closest theme's accent, type or texture until the page could not be about anything else, or forge a theme from the subject.
+- Two pages in one session never share a theme unchanged.
+- A portfolio or project showcase takes no theme. Its pieces sit in a plain frame.
+- Per screen: one theme (plus at most one nested for contrast), one moment fed by the project's own data (an instrument, a field or a hero chart), at most one material, and motion for entrances and state changes only. Nothing loops behind text people are reading.
+
+### Install checklist
+
+Copy this checklist and tick it off:
+
+```text
+- [ ] 1. Theme: does the project already have CSS variables (Tailwind, shadcn --background, a brand file)?
+        no  -> copy ${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/tokens.css and a theme from its themes/ folder (or forge one)
+        yes -> copy ${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/tokens.css, then map the project's variables onto the contract in one [data-theme="brand"] block
+- [ ] 2. Check the theme file: node "${CLAUDE_PLUGIN_ROOT}/scripts/check-theme.mjs" <theme.css>
+        If any pair fails, change that foreground's lightness and repeat step 2 until it prints "all 23 pairs pass".
+- [ ] 3. Add the Google Fonts <link> from the theme file's first comment.
+- [ ] 4. Put data-theme="<name>" on <html> or on a section.
+- [ ] 5. For each piece: copy the files its README (skills/<kit>/pieces/<piece>/README.md) lists, paste its snippet, swap in real data.
+- [ ] 6. Load the page in a browser. Zero console errors; then once with reduced motion on.
+        If a piece shows paper colors inside a dark theme, a theme file was loaded before tokens.css or a token is missing: go back to step 1.
+```
+
+Why each step:
+
+- Step 1: tokens use zero specificity, so load order doesn't matter, and each themed element paints its own ground, ink and text face. Themes nest.
+- Step 2: mapped brand colors are where contrast fails. This plugin's `theme_contrast` hook also runs it after every edit to a theme file and reports failing pairs.
+- Step 3: without the link, text falls back to Georgia or the system font, and the theme loses its character.
+- Step 5: JS pieces that read colors also need `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/atelier.js`, loaded first as a classic `<script>`. Some kits share a core file (dataviz `assets/viz-core.*`, fields `field-base.js`, instruments `assets/instrument.js`, networks `assets/graph-core.js` with `net-ui.js`). Snippets are defaults: keep their structure and class names, change the content.
+- `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/base.css` is optional. It adds headings, links, focus rings, and each theme's structure (`--backdrop` grids and scanlines, `--heading-rule`). Panels you build use `border: var(--frame)`, so swiss and kinari drop their boxes while eink and brutalist draw hard ones.
+
+## Kits
+
+| Kit | Covers | Invoke | Folder |
+|---|---|---|---|
+| foundations | The token contract, themes, base styles, theme forge | `/atelier:foundations` | `${CLAUDE_PLUGIN_ROOT}/skills/foundations/` |
+| components | App parts: command palette, toasts, data table, log tail, diff, menus, forms | `/atelier:components` | `${CLAUDE_PLUGIN_ROOT}/skills/components/` |
+| dataviz | Small SVG charts: KPI tile, sparkline, bullet, horizon, heatmap, line, fan | `/atelier:dataviz` | `${CLAUDE_PLUGIN_ROOT}/skills/dataviz/` |
+| layouts | Whole pages: app shell, ops grid, long read, docs, settings, wall board, status page | `/atelier:layouts` | `${CLAUDE_PLUGIN_ROOT}/skills/layouts/` |
+| motion | Entrances, reorder and morph transitions, digit rolls, change fades, press feel | `/atelier:motion` | `${CLAUDE_PLUGIN_ROOT}/skills/motion/` |
+| type | Specimens, fitted headlines, editorial details, aligned numerals, footnotes | `/atelier:type` | `${CLAUDE_PLUGIN_ROOT}/skills/type/` |
+| fields | Canvas backgrounds and data fields: contour, flow, rain, dots, engraving | `/atelier:fields` | `${CLAUDE_PLUGIN_ROOT}/skills/fields/` |
+| materials | Print and screen textures: grain, riso, halftone, dither, hatching, CRT | `/atelier:materials` | `${CLAUDE_PLUGIN_ROOT}/skills/materials/` |
+| instruments | Live state: split-flap, dials, seven-segment, strip chart, receipt log, annunciator | `/atelier:instruments` | `${CLAUDE_PLUGIN_ROOT}/skills/instruments/` |
+| networks | Linked data: neighbourhoods, paths, dependency trees, layer maps, matrices | `/atelier:networks` | `${CLAUDE_PLUGIN_ROOT}/skills/networks/` |
+
+Each folder holds `SKILL.md` (the piece table and install steps) and `pieces/<piece>/` with `README.md` (snippet, knobs, accessibility), the files to copy and `demo.html`. If invoking the kit skill does nothing, read its `SKILL.md` from that folder. To find a piece by name, list `${CLAUDE_PLUGIN_ROOT}/skills/*/pieces/`.
+
+In kit and piece files, CLAUDE_PLUGIN_ROOT means `${CLAUDE_PLUGIN_ROOT}/` and CLAUDE_SKILL_DIR means that kit's folder; neither is substituted in files you open.
+
+For charts, a general chart-design skill (such as `dataviz`) decides the form if one is installed, and these dataviz pieces draw it in the theme.
+
+## Themes
+
+Sixteen, one file each in `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/themes/`.
+
+| Theme | World | Mode |
+|---|---|---|
+| paper | editorial ink on warm stock | light |
+| phosphor | green CRT terminal; motion in `steps()` | dark |
+| blueprint | white linework on drafting blue, yellow pencil, grid backdrop | dark |
+| riso | two-drum risograph print, offset shadows, dot backdrop | light |
+| swiss | white, black, one red, no boxes, heavy heading rules | light |
+| nocturne | instrument panel at night, amber indicator | dark |
+| eink | greyscale reading device, hard boxes; motion flashes | light |
+| museum | gallery wall and object label, oxblood, slow | light |
+| almanac | 1970s annual report: cream, brown, orange, mustard, teal | light |
+| kinari | Japanese quiet: unbleached stock, sumi, one vermilion, no boxes | light |
+| broadsheet | newspaper: newsprint, double rules, grotesk headlines | light |
+| brutalist | browser defaults, link blue, Times; no motion at all | light |
+| fineliner | modern sheet drawn in black hairlines and one blue pen; pen-stroke easing | light |
+| maison | fashion lookbook: ivory, one plum-black ink, Garamond, no boxes | light |
+| crayon | white line on a black wall, one turquoise, outlines instead of fills, slow strokes | dark |
+| affiche | exhibition poster: mint ground, black 2px frames, violet, fast hard cuts | light |
+
+Forge a theme from a seed: `node "${CLAUDE_PLUGIN_ROOT}/scripts/forge-cli.mjs" --name <name> --seed "<subject>" [--dark] [--pairing editorial|instrument|grotesk|technical|print|terminal|book] > <name>.css`. It fills every token and repairs lightness until all 23 contrast pairs pass. A world with a concept (a print process, a device) is written by hand from the closest theme. Change its `--ease-*` and `--frame` too, because a world is also how it moves and how it draws a panel.
+
+## Show the library
+
+When the user wants to see the designs, show them running. From the plugin:
+
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/scripts/serve.mjs"                      # local gallery; --piece <name>, --theme <name>, --no-open
+node "${CLAUDE_PLUGIN_ROOT}/scripts/bundle-gallery.mjs" <out.html>  # one self-contained page, to share
+```
+
+Details, and how to publish the bundle as a Claude artifact: [references/show-the-library.md](references/show-the-library.md).
+
+## Rules for pieces you add or change
+
+Each rule keeps a piece working in every theme.
+
+- No color literals in a piece. Use tokens, `color-mix(in oklch, var(--accent) 30%, transparent)` or `oklch(from var(--accent) l c h / 0.5)`. A literal breaks at least one of the sixteen themes.
+- A knob is a `--<piece>-<knob>` property that defaults to a token. Theme-level tokens for one page would leak into every other piece.
+- Read tokens from the element, not `:root`, because themes can wrap one section.
+- Two-series charts use `--viz-1` (always the accent hue) and `--viz-2`. Status needs a glyph, word or pattern as well as color, because eink is greyscale.
+- Anything that animates has a `prefers-reduced-motion` branch with a static state that still makes sense. `--dur-*` drop to 0 under reduced motion, and brutalist sets them to 0 always.
+- Charts and instruments carry a text twin (a hidden table, `aria-label` or SVG `<title>`) with the real numbers, and rate-limit `aria-live` updates.
+- Canvas and WebGL pieces pause offscreen and on hidden tabs, cap work per frame, redraw on `atelier.onTheme()` and stop in `disconnectedCallback`.
+- Text sits on a field or texture only when the field is dimmed (`--field-intensity`) or a surface is behind the text, because fields drop body text below 4.5:1 in several themes.
+
+## Needs
+
+Node 20 or later for the scripts (standard library only). Without Node the contrast hook stays silent, so check contrast in a browser instead. Google Fonts load from the network; offline projects self-host the families named in the theme file.

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Draw in · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="draw-in.css">
+  <link rel="stylesheet" href="../../../materials/pieces/drawing-pens/drawing-pens.css">
+  <style>
+    body { padding: var(--space-6) var(--space-5) var(--space-8); }
+    main { max-width: 62rem; margin-inline: auto; }
+    h1 { font-size: var(--text-2xl); }
+    h2 { font-size: var(--text-l); margin-top: var(--space-7); }
+    .lede { max-width: 62ch; color: var(--ink-2); }
+    figure { margin: 0; }
+    figure svg { width: 100%; height: auto; max-width: 30rem; }
+    figcaption { font-size: var(--text-s); color: var(--ink-2); max-width: 62ch; }
+    .route { fill: none; stroke: var(--accent); stroke-width: calc(var(--border-w) * 2); stroke-linejoin: round; stroke-linecap: round; }
+    .water { stroke: var(--viz-2); }
+  </style>
+</head>
+<body>
+<main>
+<h1>A gauging station, in the order it is built</h1>
+<p class="lede">The river bed, then the weir, then the water it holds back, then the instruments that read it. The order is the explanation.</p>
+<figure data-specimen>
+<draw-in replay-button>
+<svg viewBox="0 0 360 210" role="img">
+  <title>Cross-section of a gauging station: river bed, a weir, the pool behind it at 1.28 metres, and a stilling well holding the float sensor</title>
+  <path class="drawing-pens drawing-pens--cut" data-step="0" d="M10 170H150L162 182H260L272 170H350"/>
+  <path class="drawing-pens drawing-pens--edge" data-step="1" d="M196 182V112L206 104L232 182"/>
+  <path class="drawing-pens drawing-pens--detail water" data-step="2" d="M10 98H196C212 98 222 120 232 150C238 164 250 160 272 158H350"/>
+  <path class="drawing-pens drawing-pens--edge" data-step="3" d="M64 170V40H104V170"/>
+  <path class="drawing-pens drawing-pens--detail" data-step="3" d="M64 150H44"/>
+  <path class="drawing-pens drawing-pens--detail" data-step="4" d="M84 40V90M72 90H96V102H72Z"/>
+  <path class="drawing-pens drawing-pens--dimension" data-step="5" d="M132 98V170M127 98H137M127 170H137"/>
+  <g data-step="5"><text class="drawing-pens__label" x="140" y="138">1.28 m</text></g>
+  <g data-step="3"><text class="drawing-pens__label" x="112" y="50">stilling well</text></g>
+  <g data-step="3"><text class="drawing-pens__label" x="14" y="144">intake</text></g>
+  <g data-step="1"><text class="drawing-pens__label" x="238" y="122">weir</text></g>
+</svg>
+</draw-in>
+<figcaption>Sample station. Dimensions are not to scale.</figcaption>
+</figure>
+
+<h2>Out of the reading room</h2>
+<p class="lede">Walls first, then the one route to follow.</p>
+<figure>
+<draw-in speed="300" replay-button>
+<svg viewBox="0 0 360 180" role="img">
+  <title>Floor plan: from the reading room, go through the east door, turn down the corridor and leave by the south exit</title>
+  <path class="drawing-pens drawing-pens--edge" data-step="0" d="M10 10H350V170H290M250 170H10V10"/>
+  <path class="drawing-pens drawing-pens--edge" data-step="0" d="M220 10V60M220 96V170"/>
+  <path class="drawing-pens drawing-pens--detail" data-step="1" d="M220 60L186 72"/>
+  <path class="route" data-step="2" d="M96 78H270V158"/>
+  <path class="route" data-step="3" d="M262 148L270 160L278 148"/>
+  <g data-step="1"><text class="drawing-pens__label" x="40" y="60">Reading room</text><text class="drawing-pens__label" x="236" y="40">Corridor</text></g>
+  <g data-step="3"><text class="drawing-pens__label" x="296" y="160">Exit</text></g>
+</svg>
+</draw-in>
+<figcaption>Sample plan.</figcaption>
+</figure>
+</main>
+<script src="draw-in.js"></script>
+</body>
+</html>

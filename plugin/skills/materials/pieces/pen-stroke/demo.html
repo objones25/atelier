@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Pen stroke · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <style>
+    body { padding: var(--space-6) var(--space-5) var(--space-8); }
+    main { max-width: 62rem; margin-inline: auto; }
+    h1 { font-size: var(--text-2xl); }
+    h2 { font-size: var(--text-l); margin-top: var(--space-7); }
+    .lede { max-width: 62ch; color: var(--ink-2); }
+    svg.chart { width: 100%; max-width: 34rem; height: auto; }
+    svg text { font: 13px var(--font-mono); fill: var(--ink); stroke: none; }
+    .solid { fill: none; stroke: var(--ink); stroke-width: calc(var(--border-w) * 1.5); stroke-linecap: round; stroke-linejoin: round; }
+    .guess { stroke: var(--accent); }
+    svg .quiet { fill: var(--ink-2); }
+  </style>
+</head>
+<body>
+<main>
+<h1>Measured in ink, guessed by hand</h1>
+<p class="lede">Weeks of work on a footbridge repair. Finished stages are ruled. Stages still ahead are drawn freehand and say "estimate", so nobody reads them as a record. Sample data.</p>
+<svg class="chart" viewBox="0 0 340 190" role="img" aria-label="Weeks per stage. Survey 3, design 6, both measured. Permits 9, build 7, both estimates." data-specimen>
+  <text x="0" y="31">Survey</text><rect class="solid" x="80" y="18" width="54" height="18"/><text x="144" y="31">3 wk</text>
+  <text x="0" y="71">Design</text><rect class="solid" x="80" y="58" width="108" height="18"/><text x="198" y="71">6 wk</text>
+  <text x="0" y="111">Permits</text><rect class="solid guess" data-pen="permits" x="80" y="98" width="162" height="18"/><text x="252" y="111">9 wk est.</text>
+  <text x="0" y="151">Build</text><rect class="solid guess" data-pen="build" x="80" y="138" width="126" height="18"/><text x="216" y="151">7 wk est.</text>
+  <line class="solid" x1="80" y1="8" x2="80" y2="170"/>
+  <text class="quiet" x="80" y="187">weeks from 1 September</text>
+</svg>
+
+<h2>Proposed planting, existing wall</h2>
+<p class="lede">The wall and gate are surveyed. The beds are a sketch until the client agrees.</p>
+<svg class="chart" viewBox="0 0 340 180" role="img" aria-label="Plan of a yard: the existing wall with a gate, and two proposed beds and a proposed tree">
+  <path class="solid" d="M140 170H10V10H330V170H190"/>
+  <path class="solid" d="M140 170L172 146"/>
+  <rect class="solid guess" data-pen="bed-a" data-passes="2" x="26" y="26" width="120" height="42"/>
+  <rect class="solid guess" data-pen="bed-b" data-passes="2" x="26" y="90" width="48" height="62"/>
+  <circle class="solid guess" data-pen="tree" data-passes="2" cx="262" cy="70" r="36"/>
+  <text x="50" y="52">herb bed</text><text x="244" y="74">plum</text><text x="84" y="124">ferns</text>
+  <text class="quiet" x="196" y="160">gate, existing</text>
+</svg>
+</main>
+<script src="pen-stroke.js"></script>
+<script>penStroke.apply();</script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+/* peek-swap: figure.peek-swap > div.__stage (first view, second view, button.__button) + figcaption. */
+.peek-swap { min-width: 0; margin: 0; color: var(--ink); font: var(--weight-body) var(--text-s)/var(--leading) var(--font-body); }
+:where(.peek-swap, .peek-swap *) { box-sizing: border-box; }
+.peek-swap__stage { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); aspect-ratio: var(--peek-swap-ratio, 4 / 5); overflow: hidden; background: var(--peek-swap-plate, var(--surface-2)); }
+.peek-swap__stage > * { grid-area: 1 / 1; min-width: 0; min-height: 0; }
+.peek-swap__stage > :not(.peek-swap__button), .peek-swap__stage > picture > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.peek-swap__stage > :nth-child(2):not(.peek-swap__button) { opacity: 0; }
+/* both fade, so cut-out pictures with no background of their own never show through each other */
+.peek-swap:has(.peek-swap__button[aria-pressed="true"], a:focus-visible) .peek-swap__stage > :first-child { opacity: 0; }
+.peek-swap:has(.peek-swap__button[aria-pressed="true"], a:focus-visible) .peek-swap__stage > :nth-child(2) { opacity: 1; }
+.peek-swap__button { z-index: 1; place-self: end; min-height: 1.75rem; margin: var(--space-2); padding: var(--space-1) var(--space-2); cursor: pointer; font: var(--weight-body) var(--text-xs)/1.2 var(--font-body); color: var(--ink); background: var(--bg); border: var(--border-w) solid var(--line-strong); border-radius: var(--radius-control); corner-shape: var(--corner-shape-control); }
+.peek-swap__button[aria-pressed="true"] { color: var(--bg); background: var(--ink); }
+.peek-swap :is(a, button):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.peek-swap figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--space-3); padding: var(--space-2) var(--space-4) var(--space-3) var(--space-1); }
+.peek-swap figcaption a { color: inherit; text-underline-offset: 0.2em; }
+.peek-swap figcaption span { font-variant-numeric: tabular-nums; }
+@media (hover: hover) {
+  .peek-swap:hover .peek-swap__stage > :first-child { opacity: 0; }
+  .peek-swap:hover .peek-swap__stage > :nth-child(2):not(.peek-swap__button) { opacity: 1; }
+  /* hover already shows the second view, so the button waits for a keyboard */
+  .peek-swap__button:not(:focus-visible, [aria-pressed="true"]) { opacity: 0; pointer-events: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .peek-swap__stage > :not(.peek-swap__button) { transition: opacity var(--dur-3) var(--ease-in-out); }
+}
+@media (forced-colors: active) {
+  .peek-swap__stage { border: 1px solid CanvasText; }
+  .peek-swap__button[aria-pressed="true"] { forced-color-adjust: none; color: HighlightText; background: Highlight; }
+}

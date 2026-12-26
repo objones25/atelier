@@ -1,0 +1,9 @@
+label-morph { display: inline-grid; justify-items: center; white-space: pre; }
+.label-morph__art, .label-morph__ghost { grid-area: 1 / 1; }
+.label-morph__art { position: relative; transition-duration: var(--label-morph-dur, var(--dur-2)); transition-timing-function: var(--ease-out); transition-property: none; }
+.label-morph__ghost { visibility: hidden; }
+.label-morph__ghost::after { content: attr(data-label); }
+.label-morph__part { display: inline-block; }
+.label-morph__old { position: absolute; top: 0; }
+.label-morph__text, .label-morph__live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .label-morph__art { transition-duration: 0s; } }

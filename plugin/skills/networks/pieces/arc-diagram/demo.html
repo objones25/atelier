@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Arc diagram · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="../../../dataviz/assets/demo.css">
+  <link rel="stylesheet" href="../../assets/net.css">
+  <link rel="stylesheet" href="arc-diagram.css">
+</head>
+<body>
+<main class="demo">
+<h1>Arc diagram</h1>
+<p>The folders of a theatre box-office service in layer order, top first. An arc on the left would be an import going back up. The graph is sample data.</p>
+<div class="panel" id="folders" data-specimen></div>
+<h2>Every module</h2>
+<p>The same graph, module by module, grouped by folder. Names stay horizontal and the column scrolls.</p>
+<div class="panel" id="modules"></div>
+</main>
+<script src="../../assets/graph-core.js"></script>
+<script src="../../assets/net-ui.js"></script>
+<script src="../../assets/sample-graph.js"></script>
+<script src="arc-diagram.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+// sample data: a made-up theatre box-office service
+$('folders').append(atelierGraph.arcDiagram(atelierGraph.collapse(atelierGraphSample), { verbs: { noun: 'folder', link: 'folder link' }, unit: 'imports' }));
+$('modules').append(atelierGraph.arcDiagram(atelierGraphSample, { order: 'group', unit: 'names' }));
+</script>
+</body>
+</html>

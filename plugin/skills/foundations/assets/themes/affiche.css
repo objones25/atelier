@@ -1,0 +1,25 @@
+/* affiche: an exhibition poster as a system.
+   https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400..700&family=IBM+Plex+Mono:wght@400;500&display=swap */
+[data-theme="affiche"] {
+  color-scheme: light;
+  --bg: oklch(87% 0.09 178); --surface: oklch(98% 0.012 178); --surface-2: oklch(82% 0.1 178);
+  --ink: oklch(15% 0.01 180); --ink-2: oklch(26% 0.02 180); --ink-3: oklch(36% 0.03 180);
+  --line: oklch(58% 0.07 180); --line-strong: oklch(15% 0.01 180);
+  --accent: oklch(36% 0.19 300); --accent-ink: oklch(98% 0.012 178); --accent-soft: oklch(90% 0.05 300); --focus: oklch(36% 0.19 300);
+  --good: oklch(40% 0.11 145); --warn: oklch(45% 0.11 60); --bad: oklch(44% 0.18 27);
+  --viz-1: oklch(36% 0.19 300); --viz-2: oklch(48% 0.17 35); --viz-3: oklch(40% 0.1 245); --viz-4: oklch(45% 0.15 355); --viz-5: oklch(44% 0.09 100); --viz-6: oklch(15% 0.01 180);
+  --viz-seq-lo: oklch(93% 0.04 178); --viz-seq-hi: oklch(30% 0.12 300);
+  --font-body: "Familjen Grotesk", system-ui, sans-serif; --font-display: "Familjen Grotesk", system-ui, sans-serif; --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --weight-strong: 700; --weight-display: 600; --tracking-display: -0.025em; --leading: 1.45; --leading-tight: 0.95;
+  --text-2xl: clamp(2.25rem, 1.8rem + 2vw, 3.25rem); --text-3xl: clamp(3rem, 2rem + 4vw, 5rem);
+  --space-6: 2rem; --space-7: 3rem; --space-8: 4rem;
+  --radius-s: 0px; --radius-m: 0px; --radius-l: 0px; --border-w: 1px; --shadow-1: none; --shadow-2: none;
+  /* shape: notched poster tickets */
+  --radius-control: 8px; --radius-surface: 14px; --radius-tag: 6px;
+  --corner-shape-control: notch; --corner-shape-surface: notch; --corner-shape-tag: notch;
+  --ease-out: cubic-bezier(0.8, 0, 0.1, 1); --ease-in-out: cubic-bezier(0.85, 0, 0.15, 1); --ease-spring: cubic-bezier(0.3, 1.4, 0.5, 1);
+  --dur-1: 100ms; --dur-2: 200ms; --dur-3: 400ms; --dur-4: 800ms;
+  --grain-opacity: 0;
+  --frame: 2px solid var(--line-strong); --heading-rule: 4px solid var(--ink); --heading-rule-gap: var(--space-2);
+  --backdrop: none; --backdrop-size: auto; --hover-fill: var(--ink); --hover-ink: var(--bg); --hover-lift: 0px;
+}

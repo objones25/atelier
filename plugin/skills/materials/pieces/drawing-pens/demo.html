@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Drawing pens · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="drawing-pens.css">
+  <style>
+    body { padding: var(--space-6) var(--space-5) var(--space-8); }
+    main { max-width: 62rem; margin-inline: auto; }
+    h1 { font-size: var(--text-2xl); }
+    h2 { font-size: var(--text-l); margin-top: var(--space-7); }
+    .lede { max-width: 62ch; color: var(--ink-2); }
+    figure { margin: 0; }
+    figure svg { width: 100%; height: auto; max-width: 30rem; }
+    figcaption { font-size: var(--text-s); color: var(--ink-2); max-width: 62ch; }
+    .key { list-style: none; padding: 0; max-width: 30rem; }
+    .key li { display: grid; grid-template-columns: 4rem 1fr; gap: var(--space-4); align-items: center; padding: var(--space-2) 0; border-bottom: var(--border-w) solid var(--line); }
+    .key span { color: var(--ink-2); font-size: var(--text-s); }
+  </style>
+</head>
+<body>
+<main>
+<h1>A window sill, in section</h1>
+<p class="lede">The heaviest pen is what the saw would cut through. Lighter pens are what you see beyond it. Dashes mean hidden, long and short dashes mean a centre line.</p>
+<figure data-specimen>
+<svg viewBox="0 0 360 230" role="img" aria-label="Section through a timber sill on a stone wall: the sill is cut, with a drip groove underneath, a fixing screw on its centre line, and a 180 millimetre projection">
+  <path class="drawing-pens drawing-pens--hatch" d="M40 130L50 120M40 140L60 120M40 150L70 120M40 160L80 120M40 170L90 120M40 180L100 120M40 190L110 120M40 200L120 120M50 200L130 120M60 200L140 120M70 200L150 120M80 200L160 120M90 200L170 120M100 200L170 130M110 200L170 140M120 200L170 150M130 200L170 160M140 200L170 170M150 200L170 180M160 200L170 190"/>
+  <path class="drawing-pens drawing-pens--cut" d="M40 120H170V200H40Z"/>
+  <path class="drawing-pens drawing-pens--cut" d="M40 92H190L300 108V126H268C268 118 256 118 256 126H170V120H40Z"/>
+  <path class="drawing-pens drawing-pens--edge" d="M40 20V92M66 20V92"/>
+  <path class="drawing-pens drawing-pens--detail" d="M66 70H76V92"/>
+  <path class="drawing-pens drawing-pens--hidden" d="M112 93V150M120 93V150"/>
+  <path class="drawing-pens drawing-pens--centre" d="M116 72V172"/>
+  <path class="drawing-pens drawing-pens--dimension" d="M170 204V216M300 130V216M170 210H300M166 214L174 206M296 214L304 206"/>
+  <text class="drawing-pens__label" x="212" y="226">180 mm</text>
+  <text class="drawing-pens__label" x="196" y="146">drip groove</text>
+  <text class="drawing-pens__label" x="124" y="66">screw, hidden</text>
+  <text class="drawing-pens__label" x="200" y="86">oak sill, cut</text>
+</svg>
+<figcaption>Sample detail, not for construction.</figcaption>
+</figure>
+
+<h2>The pens</h2>
+<ul class="key">
+  <li><svg width="64" height="12" aria-hidden="true"><path class="drawing-pens drawing-pens--cut" d="M2 6H62"/></svg><div>Cut <span>what the section passes through</span></div></li>
+  <li><svg width="64" height="12" aria-hidden="true"><path class="drawing-pens drawing-pens--edge" d="M2 6H62"/></svg><div>Edge <span>outlines seen beyond the cut</span></div></li>
+  <li><svg width="64" height="12" aria-hidden="true"><path class="drawing-pens drawing-pens--detail" d="M2 6H62"/></svg><div>Detail <span>small parts, joints</span></div></li>
+  <li><svg width="64" height="12" aria-hidden="true"><path class="drawing-pens drawing-pens--hatch" d="M2 6H62"/></svg><div>Hatch <span>material fill</span></div></li>
+  <li><svg width="64" height="12" aria-hidden="true"><path class="drawing-pens drawing-pens--hidden" d="M2 6H62"/></svg><div>Hidden <span>behind a surface</span></div></li>
+  <li><svg width="64" height="12" aria-hidden="true"><path class="drawing-pens drawing-pens--centre" d="M2 6H62"/></svg><div>Centre <span>axis of symmetry</span></div></li>
+  <li><svg width="64" height="12" aria-hidden="true"><path class="drawing-pens drawing-pens--dimension" d="M2 6H62"/></svg><div>Dimension <span>measurements and leaders</span></div></li>
+</ul>
+</main>
+</body>
+</html>
