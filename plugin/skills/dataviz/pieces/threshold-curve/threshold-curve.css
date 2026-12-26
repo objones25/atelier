@@ -1,0 +1,43 @@
+/* threshold-curve. Load after viz-core.css. Its time axis starts --threshold-curve-label from the left and ends at the right edge. */
+threshold-curve { display: block; }
+.threshold-curve__note { margin: 0 0 var(--space-3); max-width: 68ch; }
+.threshold-curve { container: threshold-curve / inline-size; }
+.threshold-curve__grid { display: grid; grid-template-columns: var(--threshold-curve-label, var(--lane-timeline-label, 8rem)) minmax(0, 1fr); row-gap: var(--space-1); }
+.threshold-curve__gutter, .threshold-curve__plot { width: 100%; height: var(--threshold-curve-height, 12rem); overflow: visible; }
+.threshold-curve__plot { display: block; touch-action: pan-y; }
+.threshold-curve__axis { grid-column: 2; width: 100%; height: 22px; overflow: visible; }
+.threshold-curve__window { fill: var(--threshold-curve-window, var(--accent-soft)); }
+.threshold-curve__rule { stroke: var(--line); stroke-width: 1px; }
+.threshold-curve__curve { fill: none; stroke: var(--threshold-curve-curve, var(--ink)); stroke-width: 2.5px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.threshold-curve__limit { stroke: var(--threshold-curve-limit, var(--accent)); stroke-width: 1.5px; stroke-dasharray: 6 4; }
+.threshold-curve__now { stroke: var(--threshold-curve-now, var(--lane-timeline-now, var(--accent))); stroke-width: 2px; }
+.threshold-curve .threshold-curve__limit-text,
+.threshold-curve .threshold-curve__now-text { fill: color-mix(in oklch, var(--accent) 60%, var(--ink)); font-weight: 700; }
+.threshold-curve .threshold-curve__now-text { paint-order: stroke; stroke: var(--viz-surface, var(--surface)); stroke-width: 3px; }
+.threshold-curve__side { align-self: center; justify-self: end; padding-inline-end: var(--space-2); }
+.threshold-curve__strip { position: relative; height: 2.75rem; }
+.threshold-curve__strip::before { content: ''; position: absolute; inset: 50% 0 auto; border-top: 1px dashed var(--line-strong); }
+.threshold-curve__on { position: absolute; top: 0; bottom: 0; box-sizing: border-box; container-type: inline-size; overflow: hidden; display: flex; align-items: center; justify-content: center; background: var(--threshold-curve-window, var(--accent-soft)); border: 1px solid var(--line-strong); }
+.threshold-curve__times { display: flex; flex-direction: column; flex: none; align-items: center; position: relative; z-index: 1; padding-inline: 0.25ch; background: var(--threshold-curve-window, var(--accent-soft)); font: var(--text-xs)/1.25 var(--font-mono); white-space: nowrap; color: var(--ink); }
+.threshold-curve__dash { display: none; }
+.threshold-curve__over { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.threshold-curve__says { margin: var(--space-3) 0 0; max-width: 68ch; font-size: var(--text-s); font-variant-numeric: tabular-nums; color: var(--ink); }
+/* too narrow for its times: the sentence below still has them */
+@container (max-width: 2.9rem) { .threshold-curve__times { display: none; } }
+@container (min-width: 8rem) {
+  .threshold-curve__times { flex-direction: row; gap: 0.25ch; }
+  .threshold-curve__dash { display: inline; }
+}
+/* below 36rem lane-timeline shows its list, so there is no column to line up with */
+@container threshold-curve (max-width: 36rem) {
+  .threshold-curve__grid { grid-template-columns: var(--threshold-curve-label, 4.5rem) minmax(0, 1fr); }
+  .threshold-curve__odd { display: none; }
+}
+@media (forced-colors: active) {
+  .threshold-curve__window { fill: none; stroke: CanvasText; stroke-width: 1px; stroke-dasharray: 1 3; }
+  .threshold-curve__rule { stroke: GrayText; }
+  .threshold-curve :is(.threshold-curve__curve, .threshold-curve__limit, .threshold-curve__now) { stroke: CanvasText; }
+  .threshold-curve :is(text, .threshold-curve__limit-text, .threshold-curve__now-text) { fill: CanvasText; }
+  .threshold-curve .threshold-curve__now-text { stroke: Canvas; }
+  .threshold-curve__on { border: 2px solid CanvasText; }
+}
