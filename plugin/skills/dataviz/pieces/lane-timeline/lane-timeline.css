@@ -1,0 +1,90 @@
+/* lane-timeline. Load with tokens.css. Blocks have square ends: they sit at true times. */
+lane-timeline {
+  display: block; position: relative; min-width: 0;
+  color: var(--ink); font-family: var(--font-body); font-variant-numeric: tabular-nums;
+  --_label: var(--lane-timeline-label, 8rem);
+  --_row: var(--lane-timeline-row, 2.25rem);
+}
+lane-timeline[inline] { --_label: 0px; --_row: var(--lane-timeline-row, 0.875rem); }
+
+.lane-timeline__scroll { overflow-x: auto; overflow-y: hidden; }
+.lane-timeline__scroll:focus-visible, .lane-timeline__button:focus-visible, .lane-timeline__block:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+lane-timeline[inline] .lane-timeline__scroll { overflow: visible; }
+.lane-timeline__sheet { position: relative; min-width: calc(var(--_label) + var(--_hours) * var(--lane-timeline-px-per-hour, 0px)); }
+.lane-timeline__ruler, .lane-timeline__lane { display: grid; grid-template-columns: var(--_label) minmax(0, 1fr); }
+lane-timeline[inline] :is(.lane-timeline__ruler, .lane-timeline__lane) { grid-template-columns: minmax(0, 1fr); }
+.lane-timeline__lane { border-bottom: var(--border-w) solid var(--line); }
+lane-timeline[inline] .lane-timeline__lane { border-bottom: 0; }
+.lane-timeline__name { position: sticky; left: 0; z-index: 3; align-self: stretch; display: flex; flex-direction: column; justify-content: center; min-width: 0; padding-right: var(--space-2); background: var(--lane-timeline-surface, var(--surface)); font-size: var(--text-s); font-weight: var(--weight-strong); line-height: 1.25; overflow-wrap: anywhere; }
+.lane-timeline__total { font: var(--text-xs)/1.4 var(--font-mono); color: var(--ink-2); }
+
+.lane-timeline__axis { position: relative; display: block; height: 1.75rem; border-bottom: var(--border-w) solid var(--line-strong); font: var(--text-xs)/1 var(--font-mono); color: var(--ink-2); }
+lane-timeline[data-now] .lane-timeline__axis { height: 3rem; }
+.lane-timeline__tick { position: absolute; left: var(--_x); bottom: 0; height: 0.25rem; border-left: var(--border-w) solid var(--line-strong); white-space: nowrap; }
+.lane-timeline__tick[data-major] { height: 1.25rem; padding-left: 0.3em; }
+.lane-timeline__flag { position: absolute; left: var(--_x); top: 0.15rem; transform: translateX(-50%); padding: 0.15rem 0.35rem; background: var(--ink); color: var(--bg); white-space: nowrap; border-radius: var(--radius-tag); corner-shape: var(--corner-shape-tag); }
+.lane-timeline__flag[data-edge="start"] { transform: none; }
+.lane-timeline__flag[data-edge="end"] { transform: translateX(-100%); }
+
+/* for an author's key; nothing here moves, so there is no reduced-motion case */
+.lane-timeline__swatch { --_c: var(--lane-timeline-fill, var(--viz-1)); display: inline-block; width: 1.25rem; height: 0.75rem; box-sizing: border-box; vertical-align: -1px; border: var(--border-w) solid var(--_c); background: var(--_c); }
+.lane-timeline__track { position: relative; display: block; min-width: 0; height: calc(var(--_rows) * var(--_row) + 6px); background: var(--_grid, none); }
+.lane-timeline__block {
+  --_c: var(--lane-timeline-fill, var(--viz-1));
+  position: absolute; box-sizing: border-box; display: flex; align-items: center; justify-content: center;
+  left: var(--_x); width: var(--_w); top: calc(3px + var(--_row) * var(--_i, 0)); height: calc(var(--_row) - 1px);
+  min-width: 2px; border: var(--border-w) solid var(--_c); background: color-mix(in oklch, var(--_c) 24%, var(--surface));
+  color: var(--ink); font-size: var(--text-xs); line-height: 1.2; text-decoration: none;
+}
+.lane-timeline__block[data-kind="hatch"], .lane-timeline__swatch--hatch {
+  --_c: var(--lane-timeline-hatch, var(--viz-2));
+  background: repeating-linear-gradient(135deg, color-mix(in oklch, var(--_c) 55%, var(--surface)) 0 2px, var(--surface) 2px 6px);
+}
+.lane-timeline__block[data-kind="outline"], .lane-timeline__swatch--outline {
+  --_c: var(--lane-timeline-outline, var(--ink-3));
+  background: var(--surface); border-style: dashed;
+}
+lane-timeline[inline] .lane-timeline__block[data-kind="fill"] { background: var(--_c); }
+/* a cell is a strip of marks: names are in its list */
+lane-timeline[inline] .lane-timeline__text { display: none; }
+a.lane-timeline__block { border-width: 2px; }
+a.lane-timeline__block .lane-timeline__text { text-decoration: underline; text-underline-offset: 2px; }
+a.lane-timeline__block:hover { background: var(--accent-soft); }
+.lane-timeline__text { max-width: 100%; overflow: hidden; white-space: nowrap; padding: 0 3px; }
+.lane-timeline__block[data-kind="hatch"] .lane-timeline__text { background: var(--surface); }
+.lane-timeline__block[data-fit="key"] .lane-timeline__text { overflow: visible; padding: 0; font-family: var(--font-mono); }
+
+.lane-timeline__now { position: absolute; z-index: 2; top: 3rem; bottom: 0; left: calc(var(--_label) + (100% - var(--_label)) * var(--_at, 0)); width: 0; margin-left: -1px; border-left: 2px solid var(--lane-timeline-now, var(--accent)); pointer-events: none; }
+lane-timeline[inline] .lane-timeline__now { top: -2px; bottom: -2px; }
+.lane-timeline__now[hidden], .lane-timeline__button[hidden] { display: none; }
+
+.lane-timeline__keys { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: var(--space-2) 0 0; padding: 0; list-style-position: inside; font: var(--text-xs)/1.5 var(--font-mono); color: var(--ink-2); }
+.lane-timeline__keys:empty { display: none; }
+.lane-timeline__bar { display: flex; flex-wrap: wrap; align-items: start; justify-content: end; gap: var(--space-2); margin-top: var(--space-2); }
+.lane-timeline__status { flex: 1 1 16rem; margin: 0; margin-inline-end: auto; font-size: var(--text-s); line-height: 1.45; color: var(--ink-2); }
+.lane-timeline__button { font: var(--text-xs)/1 var(--font-mono); padding: var(--space-2) var(--space-3); background: transparent; color: var(--ink); border: var(--border-w) solid var(--line-strong); border-radius: var(--radius-control); corner-shape: var(--corner-shape-control); cursor: pointer; }
+.lane-timeline__button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+
+/* the source list: the text twin, out of sight while the plot is drawn */
+lane-timeline > .lane-timeline__list { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+lane-timeline[data-view="list"] > .lane-timeline__list { position: static; width: auto; height: auto; margin: var(--space-3) 0 0; overflow: visible; clip-path: none; white-space: normal; list-style: none; font-size: var(--text-s); }
+lane-timeline[data-view="list"] > .lane-timeline__list > li { padding: var(--space-2) 0; border-top: var(--border-w) solid var(--line); font-weight: var(--weight-strong); }
+lane-timeline[data-view="list"] .lane-timeline__list ol { margin: var(--space-1) 0 0; padding: 0; list-style: none; font-weight: var(--weight-body); }
+.lane-timeline__list ol li { display: flex; flex-direction: row-reverse; justify-content: flex-end; gap: var(--space-3); padding: 2px 0; }
+.lane-timeline__list :is(time, .lane-timeline__when) { flex: none; min-width: 7.5em; font: var(--text-xs)/1.8 var(--font-mono); color: var(--ink-2); white-space: nowrap; }
+/* accent alone is under 4.5:1 for small text in some themes */
+.lane-timeline__list a { color: color-mix(in oklch, var(--accent) 70%, var(--ink)); }
+lane-timeline[data-narrow] > :is(.lane-timeline__scroll, .lane-timeline__keys) { display: none; }
+lane-timeline[data-narrow] > .lane-timeline__bar { display: flex; }
+
+@media (forced-colors: active) {
+  .lane-timeline__block { forced-color-adjust: none; background: Canvas; border-color: CanvasText; color: CanvasText; }
+  .lane-timeline__block[data-kind="hatch"], .lane-timeline__swatch--hatch { background: repeating-linear-gradient(135deg, CanvasText 0 1px, Canvas 1px 6px); }
+  .lane-timeline__block[data-kind="fill"], lane-timeline[inline] .lane-timeline__block[data-kind="fill"], .lane-timeline__swatch:not([class*="--"]) { background: CanvasText; color: Canvas; }
+  .lane-timeline__block[data-kind="hatch"] .lane-timeline__text { background: Canvas; }
+  a.lane-timeline__block[data-kind] { background: Canvas; border-color: LinkText; color: LinkText; }
+  .lane-timeline__now { border-left-color: Highlight; }
+  .lane-timeline__swatch { forced-color-adjust: none; border-color: CanvasText; }
+  .lane-timeline__button[aria-pressed="true"] { forced-color-adjust: none; background: CanvasText; color: Canvas; }
+}
+

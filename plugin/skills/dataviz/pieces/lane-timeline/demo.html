@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Lane timeline · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="../../assets/demo.css">
+  <link rel="stylesheet" href="lane-timeline.css">
+  <style>
+    .seeds { width: 100%; border-collapse: collapse; font-size: var(--text-s); }
+    .seeds th, .seeds td { padding: var(--space-2) var(--space-3) var(--space-2) 0; border-bottom: var(--border-w) solid var(--line); text-align: left; vertical-align: middle; }
+    .seeds thead th { border-bottom-color: var(--line-strong); font-weight: var(--weight-strong); vertical-align: bottom; }
+    .seeds td:last-child, .seeds th:last-child { width: 58%; padding-right: 0; }
+    .seeds tbody th { font-weight: var(--weight-strong); }
+    .seeds small { display: block; font-weight: var(--weight-body); color: var(--ink-2); }
+    .key { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: var(--space-3) 0 0; font-size: var(--text-xs); color: var(--ink-2); }
+    .key span { white-space: nowrap; }
+    lane-timeline[label] { --lane-timeline-px-per-hour: 140px; }
+    /* the key explains the blocks, so it goes when the list replaces them */
+    lane-timeline[data-narrow] + .key { display: none; }
+    @media (max-width: 34rem) {
+      .seeds thead th:first-child { display: none; }
+      .seeds, .seeds thead, .seeds tbody, .seeds tr, .seeds th, .seeds td { display: block; }
+      .seeds th, .seeds td { border-bottom: 0; padding-right: 0; }
+      .seeds td:last-child, .seeds th:last-child { width: auto; }
+      .seeds tbody tr { border-bottom: var(--border-w) solid var(--line); }
+    }
+  </style>
+</head>
+<body>
+<main class="demo">
+<h1>Lane timeline</h1>
+<p>A morning's bake and a season of seeds, drawn to scale. Gaps are free time, and the line is now. Sample data.</p>
+
+<section class="panel" aria-labelledby="ovens-title">
+<h2 id="ovens-title" style="margin-top:0">Oven board, Saturday</h2>
+<lane-timeline from="03:30" to="10:00" now="06:40" totals label="Oven board" data-specimen>
+<ol>
+  <li>Deck oven 1
+    <ol>
+      <li data-start="03:30" data-end="04:15" data-kind="hatch">Preheat</li>
+      <li data-start="04:15" data-end="05:00">Baguettes</li>
+      <li data-start="05:10" data-end="06:05">Sourdough</li>
+      <li data-start="06:20" data-end="07:05">Seeded rye</li>
+      <li data-start="07:20" data-end="08:10">Baguettes</li>
+      <li data-start="08:30" data-end="09:30">Focaccia</li>
+    </ol>
+  </li>
+  <li>Deck oven 2
+    <ol>
+      <li data-start="04:00" data-end="04:45" data-kind="hatch">Preheat</li>
+      <li data-start="05:00" data-end="05:25">Croissants</li>
+      <li data-start="05:30" data-end="05:50">Chocolatines</li>
+      <li data-start="06:15" data-end="06:30">Rolls</li>
+      <li data-start="07:00" data-end="08:15">Sandwich tins</li>
+      <li data-start="08:30" data-end="09:00" data-kind="outline">Brush out</li>
+    </ol>
+  </li>
+  <li>Rack oven
+    <ol>
+      <li data-start="04:30" data-end="06:00">Cinnamon buns</li>
+      <li data-start="06:30" data-end="06:40">Croutons</li>
+      <li data-start="06:45" data-end="08:00"><a href="#rye-order">Caf&eacute; order: rye</a></li>
+      <li data-start="08:15" data-end="09:45">Meringues</li>
+    </ol>
+  </li>
+</ol>
+</lane-timeline>
+<p class="key">
+  <span><i class="lane-timeline__swatch"></i> Bake</span>
+  <span><i class="lane-timeline__swatch lane-timeline__swatch--hatch"></i> Preheat</span>
+  <span><i class="lane-timeline__swatch lane-timeline__swatch--outline"></i> Cleaning</span>
+</p>
+<p id="rye-order">Caf&eacute; order: eight rye tins, collected at 08:30. Sample order.</p>
+</section>
+
+<section class="panel" aria-labelledby="seeds-title" style="margin-top: var(--space-6)">
+<h2 id="seeds-title" style="margin-top:0">Seed catalogue: when to sow and pick</h2>
+<table class="seeds">
+  <thead><tr><th scope="col">Variety</th><th scope="col">Months<lane-timeline inline ruler scale="year" from="01" to="12" now="05-20"></lane-timeline></th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Tomato, Brandywine<small>Slicing, indeterminate</small></th><td>
+      <lane-timeline inline scale="year" from="01" to="12" now="05-20"><ol>
+        <li data-start="03" data-end="04" data-kind="hatch">Sow indoors</li>
+        <li data-start="08" data-end="09">Pick</li>
+      </ol></lane-timeline></td></tr>
+    <tr><th scope="row">Tomato, Stupice<small>Early, cold tolerant</small></th><td>
+      <lane-timeline inline scale="year" from="01" to="12" now="05-20"><ol>
+        <li data-start="03" data-end="04-15" data-kind="hatch">Sow indoors</li>
+        <li data-start="07" data-end="09">Pick</li>
+      </ol></lane-timeline></td></tr>
+    <tr><th scope="row">Broad bean, Aquadulce<small>Autumn sown</small></th><td>
+      <lane-timeline inline scale="year" from="01" to="12" now="05-20"><ol>
+        <li data-start="10" data-end="11" data-kind="hatch">Sow outdoors</li>
+        <li data-start="05" data-end="06">Pick</li>
+      </ol></lane-timeline></td></tr>
+    <tr><th scope="row">Kale, Nero di Toscana<small>Stands the winter</small></th><td>
+      <lane-timeline inline scale="year" from="01" to="12" now="05-20"><ol>
+        <li data-start="04" data-end="05" data-kind="hatch">Sow outdoors</li>
+        <li data-start="09" data-end="02">Pick</li>
+      </ol></lane-timeline></td></tr>
+    <tr><th scope="row">Lettuce, Little Gem<small>Sow in succession</small></th><td>
+      <lane-timeline inline scale="year" from="01" to="12" now="05-20"><ol>
+        <li data-start="03" data-end="07" data-kind="hatch">Sow every three weeks</li>
+        <li data-start="06" data-end="10">Pick</li>
+      </ol></lane-timeline></td></tr>
+  </tbody>
+</table>
+<p class="key">
+  <span><i class="lane-timeline__swatch"></i> Pick</span>
+  <span><i class="lane-timeline__swatch lane-timeline__swatch--hatch"></i> Sow</span>
+  <span>Line: 20&nbsp;May, the sample date</span>
+</p>
+</section>
+</main>
+<script src="lane-timeline.js"></script>
+</body>
+</html>
