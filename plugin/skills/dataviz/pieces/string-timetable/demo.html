@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>String timetable · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="../../assets/viz-core.css">
+  <link rel="stylesheet" href="../../assets/demo.css">
+  <link rel="stylesheet" href="string-timetable.css">
+</head>
+<body>
+<main class="demo">
+<h1>String timetable</h1>
+<p>A day of crossings on one sheet. Stops are spaced by distance, so a steep line is a quick leg, a flat one is a wait, and two boats pass where their lines cross. Sample sailings, not for travel.</p>
+<div class="panel" id="ferry" data-specimen></div>
+<h2>A single-track branch line</h2>
+<p>Trains can only pass each other at Cawdle, where there is a loop. On the sheet, every crossing sits on that line. Sample working timetable.</p>
+<div class="panel" id="rail"></div>
+</main>
+<script src="../../assets/viz-core.js"></script>
+<script src="string-timetable.js"></script>
+<script>
+// sample data only
+const at = (h, m = 0) => h * 60 + m;
+
+// a boat or train that calls at each stop in turn: legs and waits are minutes
+const run = (name, stops, start, legs, waits = []) => {
+  let t = start;
+  const calls = stops.map((stop, i) => {
+    const arrive = i ? (t += legs[i - 1]) : undefined;
+    const depart = i < stops.length - 1 ? (t += waits[i - 1] ?? 0) : undefined;
+    return { stop, arrive, depart };
+  });
+  return { name, calls };
+};
+
+const piers = [{ name: 'Portavar', at: 0 }, { name: 'Calf Pier', at: 4 }, { name: 'Innisvar', at: 14 }];
+const over = piers.map((s) => s.name), home = [...over].reverse();
+const sailings = [
+  ...[at(7, 30), at(10), at(12, 30), at(15), at(17, 30)].map((t) => run(`Tern ${atelierViz.clock(t)}`, over, t, [14, 32], [6])),
+  ...[at(8, 45), at(11, 15), at(13, 45), at(16, 15), at(18, 45)].map((t) => run(`Tern ${atelierViz.clock(t)}`, home, t, [32, 14], [6])),
+  // Skua ends each sailing where the next one starts; the 09:10 school run skips Calf Pier
+  run('Skua 07:00', home, at(7), [32, 14], [4]),
+  run('Skua 09:10', ['Portavar', 'Innisvar'], at(9, 10), [44]),
+  run('Skua 11:40', home, at(11, 40), [32, 14], [4]),
+  run('Skua 16:40', over, at(16, 40), [14, 32], [4]),
+];
+document.getElementById('ferry').append(atelierViz.stringTimetable(sailings, { stops: piers, now: at(13, 5), unit: 'km', title: 'Innisvar ferry, Saturday' }));
+
+const line = [{ name: 'Thornley Jn', at: 0 }, { name: 'Broadmoor', at: 4.5 }, { name: 'Cawdle', at: 11 }, { name: 'Fen Halt', at: 12.2 }, { name: 'Ashby End', at: 21 }];
+const down = line.map((s) => s.name), up = [...down].reverse();
+const trains = [7, 9, 11, 13, 15, 17].flatMap((h, i) => [
+  run(`2D${11 + 2 * i}`, down, at(h, 2), [7, 9, 3, 12], [1, 4, 0]),
+  run(`2U${12 + 2 * i}`, up, at(h, 4), [12, 3, 9, 7], [0, 2, 1]),
+]);
+document.getElementById('rail').append(atelierViz.stringTimetable(trains, { stops: line, now: at(10, 25), unit: 'km', height: 260, title: 'Ashby branch, weekdays' }));
+</script>
+</body>
+</html>
