@@ -83,7 +83,7 @@ lane-timeline[data-narrow] > .lane-timeline__bar { display: flex; }
   .lane-timeline__block[data-kind="fill"], lane-timeline[inline] .lane-timeline__block[data-kind="fill"], .lane-timeline__swatch:not([class*="--"]) { background: CanvasText; color: Canvas; }
   .lane-timeline__block[data-kind="hatch"] .lane-timeline__text { background: Canvas; }
   a.lane-timeline__block[data-kind] { background: Canvas; border-color: LinkText; color: LinkText; }
-  .lane-timeline__now { border-left-color: Highlight; }
+  .lane-timeline__now { border-left-color: CanvasText; }
   .lane-timeline__swatch { forced-color-adjust: none; border-color: CanvasText; }
   .lane-timeline__button[aria-pressed="true"] { forced-color-adjust: none; background: CanvasText; color: Canvas; }
 }
