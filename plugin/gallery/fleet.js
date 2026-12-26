@@ -1,7 +1,22 @@
 // The fleet review: a kit's pieces as live screens on a curved ring around the viewer. Drag, wheel, swipe or arrow keys
 // spin it; the front screen is the real demo. At most three demos are alive on the ring, the rest show the piece's
 // space object. "Every theme" deals the front piece out once per theme. wrap, pose, landing and liveSet have no DOM.
+import { frameDemo, SETTLE_MS } from './previews.js';
+
 const LIVE_MAX = 3, WARP_MS = 600, SHOWN_SIDES = 4;
+
+// A demo that is about one animal is taller than the screen it shows on, so it is zoomed to the animal and never cut
+// off at the foot; every other demo is a page, and stays one. `screen` holds the frame at its own page size.
+function frameCreature(screen, frame, bar) {
+  if (!frame.contentDocument?.querySelector('.creature__stage')) return;
+  const page = { page_w: parseFloat(getComputedStyle(frame).width), page_h: parseFloat(getComputedStyle(screen).height) };
+  frameDemo(screen, { frame, bar, ...page });
+  screen.classList.add('framed'); // the object painted behind would show round the zoomed demo
+}
+const onDrawn = (screen, frame, bar) => {
+  frameCreature(screen, frame, bar);
+  setTimeout(() => { if (frame.isConnected) frameCreature(screen, frame, bar); }, SETTLE_MS); // once its scripts have drawn
+};
 
 // How far screen `d` places along sits from the front, the short way round a ring of `n`.
 export const wrap = (d, n) => ((d % n) + n * 1.5) % n - n / 2;
@@ -37,8 +52,10 @@ export function makeFleet(dialog, { source, info, kits, kitName, piecesOf, portr
 
   function size() {
     const w = dialog.clientWidth, h = dialog.clientHeight, phone = narrow.matches;
-    width = phone ? w - 24 : Math.min(980, w * .6, (h - 330) * 1.6);
-    const height = phone ? Math.max(240, h - 390) : width / 1.6;
+    /* never taller than the stage: a wrapped header or a long caption would cut the front screen's foot off */
+    const room = stage.clientHeight - 8;
+    width = phone ? w - 24 : Math.min(980, w * .6, (h - 330) * 1.6, room * 1.6);
+    const height = phone ? Math.min(room, Math.max(240, h - 390)) : width / 1.6;
     const logical = phone ? 390 : 1040;
     ring.style.setProperty('--w', `${width}px`);
     ring.style.setProperty('--h', `${height}px`);
@@ -64,7 +81,8 @@ export function makeFleet(dialog, { source, info, kits, kitName, piecesOf, portr
     front = -1;
   }
 
-  const unload = (i) => screens[i]?.querySelector('iframe')?.remove();
+  const unload = (i) => { screens[i]?.querySelector('iframe')?.remove(); screens[i]?.style.removeProperty('background'); screens[i]?.classList.remove('framed'); };
+  const reframe = () => screens.forEach((el) => { const frame = el.querySelector('iframe'); if (frame) frameCreature(el, frame, true); });
   const unloadAll = () => screens.forEach((_, i) => unload(i));
   function sync() {
     if (asleep || !hand.hidden || !dialog.open || !ids.length) return;
@@ -74,7 +92,10 @@ export function makeFleet(dialog, { source, info, kits, kitName, piecesOf, portr
       if (screens[i].querySelector('iframe')) continue;
       const frame = document.createElement('iframe');
       frame.title = `Demo of ${info(ids[i]).title}`;
-      frame.onload = () => frame.contentWindow?.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+      frame.onload = () => {
+        frame.contentWindow?.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+        onDrawn(screens[i], frame, true);
+      };
       source(frame, ids[i], false);
       screens[i].insertBefore(frame, screens[i].lastElementChild);
     }
@@ -213,6 +234,7 @@ export function makeFleet(dialog, { source, info, kits, kitName, piecesOf, portr
       const frame = document.createElement('iframe');
       frame.title = `${info(id).title} in ${themes[i]}`;
       frame.tabIndex = -1; frame.inert = true;
+      frame.onload = () => onDrawn(card.firstElementChild, frame, false);
       source(frame, id, true, themes[i]);
       card.firstElementChild.append(frame);
     }, 120 + i * 70)));
@@ -280,7 +302,9 @@ export function makeFleet(dialog, { source, info, kits, kitName, piecesOf, portr
     arrange();
     wheel = setTimeout(() => { wheel = 0; aim = Math.round(pos + Math.sign(by) * .3); wake(); }, 130);
   }, { passive: false });
-  new ResizeObserver(() => { if (dialog.open) { size(); arrange(); } }).observe(dialog);
+  new ResizeObserver(() => { if (dialog.open) { size(); arrange(); reframe(); } }).observe(stage);
+
+  const paintDots = () => dots.querySelectorAll('button').forEach((b) => portrait(b.firstElementChild, piecesOf(b.dataset.kit)[0]));
 
   return {
     // Deal the front piece in every theme, once the warp has landed.
@@ -290,7 +314,7 @@ export function makeFleet(dialog, { source, info, kits, kitName, piecesOf, portr
     show(id) {
       if (!dialog.open) {
         kit = null; ids = []; screens = []; dialog.showModal(); size(); ring.replaceChildren(); q('.fleet__close').focus();
-        dots.querySelectorAll('button').forEach((b) => portrait(b.firstElementChild, piecesOf(b.dataset.kit)[0]));
+        paintDots();
         return jump(id);
       }
       if (ids.length && current() !== id) {
@@ -306,6 +330,12 @@ export function makeFleet(dialog, { source, info, kits, kitName, piecesOf, portr
     },
     // Let go of every demo while something covers the ring, and bring them back after.
     suspend(on) { asleep = on; if (on) { closeHand(false); unloadAll(); } else sync(); },
+    // The creatures' silhouettes or portraits have arrived after they were painted.
+    repaint() {
+      if (!dialog.open) return;
+      paintDots();
+      screens.forEach((el, i) => portrait(el.querySelector('canvas'), ids[i]));
+    },
     // The demos wear the page's theme.
     reload() { if (dialog.open) { unloadAll(); sync(); } },
   };

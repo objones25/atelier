@@ -9,7 +9,7 @@ A design library for HTML, CSS and JS, shipped as a Claude Code plugin. This rep
 | `.claude-plugin/marketplace.json` | The marketplace; its one plugin is `./plugin` |
 | `plugin/` | Everything that gets installed, and the root of the Pages site |
 | `plugin/skills/atelier/` | Router skill |
-| `plugin/skills/<kit>/` | 10 kit skills: `SKILL.md`, `pieces/`, `assets/` |
+| `plugin/skills/<kit>/` | 12 kit skills: `SKILL.md`, `pieces/`, `assets/` |
 | `plugin/gallery/` | Dashboard, atlas and Dialects pages |
 | `plugin/hooks/` | Theme contrast hook and its pytest |
 | `plugin/scripts/` | User-facing scripts: serve, bundle, check a theme, forge a theme |
@@ -68,3 +68,4 @@ Run from the repo root. First time: `npm ci && npx playwright install chromium &
 - [Testing](.claude/rules/testing.md)
 - [Release](.claude/rules/release.md)
 - [Showcase pages](.claude/rules/showcase-pages.md): read before touching the gallery
+- [Models](.claude/rules/models.md): 3D animals, machines and buildings on the creatures runtime; `/model <subject>` builds one

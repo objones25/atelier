@@ -29,7 +29,10 @@ const THEMES = readdirSync(join(ROOT, 'skills/foundations/assets/themes')).map((
 const arg = (name, fallback) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? fallback : process.argv[i + 1]; };
 const flag = (name) => process.argv.includes(`--${name}`);
 const QUICK = flag('quick'), CHANGED = flag('changed'), FAILED = flag('failed');
-const OUT = arg('out', join(tmpdir(), 'atelier-qa'));
+// each run gets its own folder, so parallel runs don't overwrite each other's reports; fonts are shared
+const CACHE = join(tmpdir(), 'atelier-qa');
+const OUT = arg('out', join(CACHE, `run-${process.pid}`));
+const FONTS = join(CACHE, 'fonts');
 const WIDTHS = { 1440: 900, 1280: 800, 1180: 720, 1024: 720, 390: 844 }; // width: height
 const widths = arg('widths')?.split(',').map(Number) ?? (QUICK ? QUICK_WIDTHS : Object.keys(WIDTHS).map(Number));
 if (widths.some((w) => !Number.isInteger(w) || w <= 0)) throw new Error(`bad --widths ${arg('widths')}`);
@@ -37,7 +40,7 @@ const themes = arg('theme') ? THEMES.filter((t) => arg('theme').split(',').inclu
 const JOBS = Number(arg('jobs', Math.min(8, cpus().length)));
 const ROUNDS = 3, ACTIONS_MAX = 8, TABS = 8;
 mkdirSync(join(OUT, 'shots'), { recursive: true });
-mkdirSync(join(OUT, 'fonts'), { recursive: true });
+mkdirSync(FONTS, { recursive: true });
 
 const dirs = (p) => existsSync(p) ? readdirSync(p).filter((d) => statSync(join(p, d)).isDirectory()) : [];
 const allPages = [{ name: 'gallery', path: 'gallery/index.html' },
@@ -77,7 +80,7 @@ const fontCache = new Map();
 function fontResponse(route, attempt = 1) {
   const url = route.request().url();
   if (!fontCache.has(url)) fontCache.set(url, (async () => {
-    const file = join(OUT, 'fonts', createHash('sha1').update(url).digest('hex'));
+    const file = join(FONTS, createHash('sha1').update(url).digest('hex'));
     const type = url.includes('googleapis') ? 'text/css' : 'font/woff2';
     if (existsSync(file)) return { body: readFileSync(file), contentType: type, headers: { 'access-control-allow-origin': '*' } };
     /* not route.fetch: that belongs to the page that asked first, and if it closes mid-download

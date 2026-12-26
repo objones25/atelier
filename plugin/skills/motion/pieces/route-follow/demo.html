@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Route follow · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="route-follow.css">
+  <style>
+    body { padding: var(--space-6) var(--space-5) var(--space-8); }
+    main { max-width: 46rem; margin-inline: auto; }
+    h1 { font-size: var(--text-2xl); }
+    h2 { font-size: var(--text-l); margin-top: var(--space-7); }
+    .lede { max-width: 62ch; color: var(--ink-2); }
+    figure { margin: 0; }
+    figcaption { font-size: var(--text-s); color: var(--ink-2); max-width: 62ch; }
+    .map { fill: none; stroke: var(--line-strong); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+    .track { stroke-dasharray: 2 7; }
+    .stop { fill: var(--surface); stroke: var(--ink); stroke-width: 2; }
+    .river { stroke: var(--viz-2); stroke-width: 1.5; }
+    .craft { fill: var(--ink); stroke: var(--surface); stroke-width: 1.5; stroke-linejoin: round; }
+    .glass { fill: var(--surface); }
+    .wings { transform: scaleY(cos(var(--route-follow-bank, 0deg))); }
+    svg text { fill: var(--ink); font: var(--text-s) var(--font-body); }
+    route-follow { margin-bottom: var(--space-3); }
+    .control { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-block: var(--space-3); font-size: var(--text-s); }
+    .control input { accent-color: var(--accent); width: min(16rem, 100%); min-height: 24px; }
+    .control input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+    .control output { font-variant-numeric: tabular-nums; }
+    /* SVG paint is not replaced in forced colours, so the drawing asks for the system's */
+    @media (forced-colors: active) {
+      svg text { fill: CanvasText; }
+      .map, .river { stroke: CanvasText; }
+      .stop { fill: Canvas; stroke: CanvasText; }
+      .craft { fill: CanvasText; stroke: Canvas; }
+      .glass { fill: Canvas; }
+    }
+    /* the figure is drawn 600 wide; on a phone its labels grow to stay readable */
+    @media (max-width: 30rem) { svg text { font-size: 1.35rem; } }
+  </style>
+</head>
+<body>
+<main>
+<h1>Where the parcel is</h1>
+<p class="lede">The van sits as far along the road as the tracking data says, measured by distance. Sample delivery.</p>
+<figure data-specimen>
+  <route-follow id="parcel" progress="0.62" trail>
+    <svg viewBox="0 0 600 190">
+      <path class="map river" d="M330 6C300 60 350 100 318 184"/>
+      <path class="map" data-route d="M30 150C90 150 100 70 170 70S250 140 330 128S420 40 470 52S540 120 570 104"/>
+      <circle class="stop" cx="30" cy="150" r="7"/><circle class="stop" cx="170" cy="70" r="7"/><circle class="stop" cx="330" cy="128" r="7"/><circle class="stop" cx="570" cy="104" r="7"/>
+      <text data-at="0" data-place="the depot" x="8" y="178">Depot</text>
+      <text data-at="0.29" data-place="Coppice Lane" x="170" y="46" text-anchor="middle">Coppice Lane</text>
+      <text data-at="0.57" data-place="Sallow Bridge" x="306" y="164" text-anchor="end">Sallow Bridge</text>
+      <text data-at="1" data-place="your door" x="592" y="142" text-anchor="end">Your door</text>
+      <g data-subject><path class="craft" d="M-19 -9H5V9H-19ZM7 -8H13Q18 -8 18 -3V3Q18 8 13 8H7Z"/><path class="glass" d="M12 -6H14V6H12Z"/></g>
+    </svg>
+  </route-follow>
+  <p class="control">
+    <label for="scrub">Move the data</label>
+    <input id="scrub" type="range" min="0" max="100" value="62">
+    <output for="scrub" id="said"></output>
+  </p>
+  <figcaption>Drag the slider to stand in for new tracking data. The sentence beside it says the position in words.</figcaption>
+</figure>
+
+<h2>A circuit, flown at constant speed</h2>
+<p class="lede">The wings foreshorten as the aircraft banks into each turn, up to 35 degrees. Sample flight pattern.</p>
+<figure>
+  <route-follow duration="24" loop pause-button trail bank="75" metres-per-unit="10">
+    <svg viewBox="0 0 600 240">
+      <path class="map track" data-route d="M150 50H430C500 50 545 80 545 120S500 190 430 190H150C90 190 55 160 55 120S90 50 150 50Z"/>
+      <path class="map" d="M200 190H380M200 178V202M380 178V202"/>
+      <text x="290" y="222" text-anchor="middle">Runway 09</text>
+      <text x="300" y="96" text-anchor="middle">Downwind leg</text>
+      <g data-subject>
+        <path class="craft wings" d="M2 -3L-4 -24H1L9 -3V3L1 24H-4L2 3Z"/>
+        <path class="craft" d="M-15 -9H-11L-8 -2H10Q17 0 10 2H-8L-11 9H-15L-13 0Z"/>
+      </g>
+    </svg>
+  </route-follow>
+  <figcaption>An ambient loop, so it has a pause button. Under reduced motion, or in a theme with no motion, it is a still with the whole circuit flown.</figcaption>
+</figure>
+</main>
+<script src="route-follow.js"></script>
+<script>
+  const parcel = document.getElementById('parcel'), scrub = document.getElementById('scrub'), said = document.getElementById('said');
+  const say = () => { said.textContent = routeFollow.describe(scrub.value / 100, [...parcel.querySelectorAll('[data-place]')].map((t) => ({ at: Number(t.dataset.at), name: t.dataset.place }))); };
+  scrub.addEventListener('input', () => { parcel.progress = scrub.value / 100; say(); });
+  addEventListener('DOMContentLoaded', say);
+</script>
+</body>
+</html>

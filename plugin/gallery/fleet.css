@@ -21,6 +21,7 @@
 .fleet__screen.front { border-color: #8fc0ff; }
 .fleet__screen canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .fleet__screen span { position: absolute; left: 0; right: 0; bottom: var(--space-3); text-align: center; font: var(--weight-strong) var(--text-l)/1.2 var(--font-body); color: #fff; }
+.fleet__screen.framed > canvas, .fleet__screen.framed > span { visibility: hidden; }
 .fleet__screen iframe { position: absolute; top: 0; left: 0; width: var(--lw); height: var(--lh); border: 0; background: var(--bg); transform: scale(var(--s)); transform-origin: 0 0; }
 .fleet__cover { position: absolute; inset: 0; cursor: pointer; }
 .fleet__cover { background: rgb(4 6 12 / var(--dim, 0)); }

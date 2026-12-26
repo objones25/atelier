@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Cross-references · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="xref.css">
+  <style>
+    main { max-width: 40rem; margin: 0 auto; padding: var(--space-6) var(--space-4) var(--space-8); }
+    h1 { font-size: var(--text-2xl); }
+    h2 { font-size: var(--text-xl); margin-top: var(--space-6); }
+    h3 { font-size: var(--text-m); margin-top: var(--space-5); }
+    figure { margin: var(--space-5) 0; }
+    figure svg { display: block; width: 100%; height: auto; }
+    /* the drawing scales down on a phone, so its type is set larger there */
+    @media (max-width: 34rem) { figure svg g[font-size] { font-size: 1.5rem; } }
+    figcaption, caption { font-size: var(--text-s); color: var(--ink-2); text-align: left; margin-top: var(--space-2); }
+    caption { margin: 0 0 var(--space-2); }
+    table { width: 100%; border-collapse: collapse; font-size: var(--text-s); margin-block: var(--space-5); font-variant-numeric: tabular-nums; }
+    th, td { text-align: right; padding: var(--space-2) 0 var(--space-2) var(--space-3); border-bottom: var(--border-w) solid var(--line); }
+    th:first-child, td:first-child { text-align: left; padding-left: 0; }
+    .memo { margin-top: var(--space-8); background: var(--surface); border: var(--frame); border-radius: var(--radius-surface); corner-shape: var(--corner-shape-surface); padding: var(--space-4) var(--space-5); }
+    .memo h2 { margin-top: 0; }
+  </style>
+</head>
+<body><main>
+<h1>Cross-references</h1>
+<p>Figures, tables and sections are numbered from their order on the page, and every mention of one is written from its target. Follow a reference and focus goes with it. All figures are sample data.</p>
+
+<article id="report" data-specimen>
+  <section id="sec-result" data-xref="section">
+    <h2>Checkout latency, week 51</h2>
+    <p><a data-xref-to="fig-latency">The chart</a> shows the slow tail rising on Thursday while the median held. The daily values are in <a data-xref-to="tab-latency">the table</a>, and <a data-xref-to="sec-next">the last section</a> says what we changed.</p>
+    <figure id="fig-latency" data-xref="figure">
+      <svg viewBox="0 0 600 150" role="img" aria-label="Median latency stays near 90 ms from Monday to Friday; p95 rises from 210 to 380 ms on Thursday">
+        <path d="M10 130H590" stroke="var(--line-strong)" fill="none"/>
+        <path d="M30 80L165 82L300 76L435 20L570 72" stroke="var(--viz-1)" stroke-width="3" fill="none"/>
+        <path d="M30 112L165 111L300 113L435 110L570 112" stroke="var(--viz-2)" stroke-width="3" stroke-dasharray="8 5" fill="none"/>
+        <g fill="var(--ink-2)" font-family="var(--font-mono)" font-size="14"><text x="30" y="68">p95</text><text x="30" y="103">median</text></g>
+      </svg>
+      <figcaption>Latency by day, Monday to Friday.</figcaption>
+    </figure>
+    <table id="tab-latency" data-xref="table">
+      <caption>Latency in milliseconds.</caption>
+      <thead><tr><th scope="col">Day</th><th scope="col">Median</th><th scope="col">p95</th></tr></thead>
+      <tbody>
+        <tr><td>Wednesday</td><td>92</td><td>224</td></tr>
+        <tr><td>Thursday</td><td>96</td><td>381</td></tr>
+        <tr><td>Friday</td><td>93</td><td>231</td></tr>
+      </tbody>
+    </table>
+  </section>
+  <section id="sec-next" data-xref="section">
+    <h2>What changed</h2>
+    <p>We raised the connection pool from 20 to 60. The Thursday peak in <a data-xref-to="fig-latency">the chart</a> is the case to replay before closing this.</p>
+  </section>
+</article>
+
+<article class="memo" id="memo">
+  <h2>Restore drill, December</h2>
+  <p>The order of work is in <a data-xref-to="tab-drill">the table</a>. Why it is timed at all is in <a data-xref-to="sec-why">the note below</a>.</p>
+  <table id="tab-drill" data-xref="table">
+    <caption>Steps and time taken.</caption>
+    <thead><tr><th scope="col">Step</th><th scope="col">Minutes</th></tr></thead>
+    <tbody><tr><td>Fetch last night's snapshot</td><td>6</td></tr><tr><td>Restore to a spare host</td><td>23</td></tr><tr><td>Compare row counts</td><td>4</td></tr></tbody>
+  </table>
+  <section id="sec-why" data-xref="section">
+    <h3>Why we time it</h3>
+    <p>The target is 45 minutes. A backup nobody has restored is a guess.</p>
+  </section>
+</article>
+</main>
+<script src="xref.js"></script>
+<script>
+  // two documents on one page, each numbered from 1
+  xref(document.getElementById('report'));
+  xref(document.getElementById('memo'));
+</script>
+</body></html>

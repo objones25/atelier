@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { flattenModules } from '../plugin/scripts/bundle-gallery.mjs';
-import { layout, orbitOrder, placeLabels, fitSystem, parseQuery } from '../plugin/gallery/orrery.js';
+import { layout, orbitOrder, placeLabels, fitSystem, parseQuery, nearest } from '../plugin/gallery/orrery.js';
 import { thingFor } from '../plugin/gallery/sky.js';
 
 const node = (area, i, tokens = ['--ink']) => ({ id: `${area}-${i}`, area, topic: `${area}:t${i % 3}`, tokens, viaCore: [] });
 const kit = (area, n, tokens) => Array.from({ length: n }, (_, i) => node(area, i, tokens));
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-const KITS = ['components', 'dataviz', 'instruments', 'layouts', 'materials', 'motion', 'type', 'fields', 'networks', 'foundations'];
-const SIZES = [43, 20, 13, 20, 14, 14, 11, 6, 12, 1];
+const KITS = ['components', 'dataviz', 'instruments', 'layouts', 'materials', 'motion', 'type', 'fields', 'networks', 'creatures', 'structures', 'foundations'];
+const SIZES = [47, 20, 14, 22, 14, 15, 14, 8, 12, 15, 3, 1];
 const library = (n = SIZES) => KITS.flatMap((a, i) => kit(a, n[i], Array.from({ length: 30 - i }, (_, t) => `--t${t}`)));
 
 test('the atlas modules still parse once the bundle has joined them into one', () => {
@@ -52,7 +52,7 @@ test('systems never overlap, on wide screens and tall ones, however large the ki
   let seed = 11;
   const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
   for (let round = 0; round < 12; round++) {
-    const l = layout(library(SIZES.map((_, i) => (i === 9 ? 1 : 1 + Math.floor(rnd() * 45)))), [], [0.6, 1, 1.8][round % 3]);
+    const l = layout(library(SIZES.map((_, i) => (i === SIZES.length - 1 ? 1 : 1 + Math.floor(rnd() * 45)))), [], [0.6, 1, 1.8][round % 3]);
     l.bodies.forEach((a, i) => { for (const b of l.bodies.slice(i + 1)) assert.ok(dist(a, b) >= a.extent + b.extent, `${a.area} over ${b.area}`); });
   }
 });
@@ -67,6 +67,7 @@ test('each kit has its own sort of object, the same every time, with variety ins
   const families = {
     foundations: ['blackhole'], layouts: ['gas', 'storm', 'rocky', 'ice', 'ringed', 'ocean', 'dune'], components: ['dart', 'freighter', 'station', 'cruiser'],
     motion: ['comet', 'ufo'], dataviz: ['star'], networks: ['dyson'], fields: ['nebula'], materials: ['asteroid'], type: ['jelly', 'watcher', 'tesseract'], instruments: ['satellite', 'probe'],
+    creatures: ['helmet'], structures: ['settlement'],
   };
   for (const [name, family] of Object.entries(families)) {
     const make = () => Array.from({ length: 12 }, (_, i) => thingFor(`${name}-piece-${i}`, name, i));
@@ -117,4 +118,23 @@ test('each kit is composed its own way, not as even rings', () => {
     const away = body.pieces.slice(1).map((id) => Math.round(dist(l.things.get(id), body) / body.scale));
     assert.ok(new Set(away).size > away.length / 3, `${body.area}: ${new Set(away).size} distances`);
   }
+});
+
+test('the T. rex leads the creatures, though nothing depends on it more than on the others', () => {
+  const nodes = ['creature-bat', 'creature-orca', 'creature-trex'].map((id) => ({ id, area: 'creatures', topic: 'x', tokens: [], viaCore: [] }));
+  const l = layout(nodes, []);
+  assert.deepEqual([...l.things.values()].filter((t) => t.hero).map((t) => t.id), ['creature-trex']);
+});
+
+test('the animals are of a size but for the lead, which is a hero like the other kits have', () => {
+  const l = layout(kit('creatures', 15), []), sizes = [...l.things.values()].map((t) => t.size).sort((a, b) => a - b);
+  const median = sizes[7], hero = [...l.things.values()].find((t) => t.hero).size;
+  assert.ok(hero >= median * 2 && hero <= median * 3.5, `hero ${hero}, median ${median}`);
+  assert.ok(sizes[13] / sizes[0] <= 1.25, `${sizes[0]} to ${sizes[13]}`);
+  assert.ok(new Set(sizes).size > 5, 'with some variety');
+});
+
+test('pointing at one piece names the pieces beside it', () => {
+  const at = new Map([['a', { x: 0, y: 0 }], ['b', { x: 3, y: 0 }], ['c', { x: 1, y: 0 }], ['d', { x: 9, y: 0 }], ['e', { x: 0, y: 2 }]]);
+  assert.deepEqual(nearest('a', ['a', 'b', 'c', 'd', 'e'], at, 3), ['c', 'e', 'b']);
 });

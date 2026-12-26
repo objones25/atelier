@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fitRect } from '../plugin/gallery/previews.js';
+import { fitRect, focusOf } from '../plugin/gallery/previews.js';
 
 const frame = { width: 384, height: 240 };
 const corners = (part, { k, x, y }) => [part.x * k + x, part.y * k + y, (part.x + part.width) * k + x, (part.y + part.height) * k + y];
@@ -16,4 +16,10 @@ test('the part shown is whole, inside the frame and centred, whatever its shape'
 test('a small part is enlarged, but not without limit', () => {
   assert.equal(fitRect({ x: 0, y: 0, width: 480, height: 300 }, frame).k, .8);
   assert.equal(fitRect({ x: 0, y: 0, width: 20, height: 10 }, frame).k, 2.6 * .4);
+});
+
+test('a creature demo previews the drawing, not just the headline above it', () => {
+  const stage = { left: 0, top: 300, right: 900, bottom: 710 };
+  const doc = { querySelector: (selector) => (selector.includes('.creature__stage') ? { getBoundingClientRect: () => stage } : null) };
+  assert.deepEqual(focusOf(doc), stage);
 });

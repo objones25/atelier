@@ -1,0 +1,14 @@
+city-skyline { display: block; min-width: 0; color: var(--ink); }
+city-skyline > ul { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
+.city-skyline__stage { min-width: 0; border-bottom: var(--border-w) solid var(--line); }
+.city-skyline__stage canvas { display: block; width: 100%; height: auto; }
+.city-skyline__stage:focus-visible, .city-skyline__pause:focus-visible, .city-skyline__controls input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.city-skyline__controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); margin-top: var(--space-3); font-size: var(--text-s); }
+.city-skyline__controls label { display: flex; align-items: center; gap: var(--space-2); }
+.city-skyline__controls input { accent-color: var(--city-skyline-accent, var(--accent)); width: min(14rem, 60vw); min-height: 24px; }
+.city-skyline__said { font-variant-numeric: tabular-nums; flex: 1 1 16rem; min-width: 0; }
+.city-skyline__pause { min-height: 28px; cursor: pointer; font: var(--text-xs) / 1 var(--font-mono); color: var(--ink); background: transparent; border: var(--border-w) solid var(--line-strong); border-radius: var(--radius-control); corner-shape: var(--corner-shape-control); padding: var(--space-2) var(--space-3); }
+.city-skyline__pause[hidden] { display: none; }
+.city-skyline__building { margin: var(--space-2) 0 0; min-height: 3em; font-size: var(--text-s); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+/* a day is played only when motion is wanted; otherwise the script shows one dusk frame */
+@media (prefers-reduced-motion: reduce), print { .city-skyline__pause { display: none; } }

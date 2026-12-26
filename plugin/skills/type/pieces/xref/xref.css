@@ -1,0 +1,8 @@
+/* xref: references and the numbers on their targets */
+.xref__ref { color: var(--xref-link, color-mix(in oklch, var(--accent) 70%, var(--ink))); font-variant-numeric: tabular-nums; white-space: nowrap; text-decoration: underline; text-underline-offset: 0.18em; border-radius: var(--radius-tag); corner-shape: var(--corner-shape-tag); }
+.xref__ref:hover { background: var(--accent-soft); color: var(--ink); }
+.xref__ref:focus-visible, .xref__target:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.xref__label { font-weight: var(--weight-strong); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* show where a followed reference landed */
+.xref__target { scroll-margin-top: var(--space-5); }
+.xref__target:target .xref__label { text-decoration: underline; text-decoration-color: var(--xref-link, color-mix(in oklch, var(--accent) 70%, var(--ink))); text-decoration-thickness: 3px; text-underline-offset: 0.2em; }

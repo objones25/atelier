@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Strip map · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="../../../motion/pieces/route-follow/route-follow.css">
+  <link rel="stylesheet" href="../../../dataviz/pieces/scale-bar/scale-bar.css">
+  <link rel="stylesheet" href="strip-map.css">
+  <style>
+    body { padding: var(--space-6) var(--space-5) var(--space-8); }
+    main { max-width: 68rem; margin-inline: auto; }
+    h1 { font-size: var(--text-2xl); }
+    h2 { font-size: var(--text-l); margin-top: var(--space-8); }
+    .lede { max-width: 62ch; color: var(--ink-2); }
+  </style>
+</head>
+<body>
+<main>
+<h1>The road from Aldermere to Port Sennet</h1>
+<p class="lede">Read each strip from the bottom up, then carry on at the foot of the next. Distances are true along the road's length up the sheet; the bends are not to scale. An invented route, as sample data.</p>
+<strip-map data-specimen unit="mile" now="47" per-strip="30" ticks="5">
+  <ol>
+    <li data-at="0" data-side="left" data-bearing="270"><a href="#aldermere">Aldermere</a> <small id="aldermere">Market cross, start of the count</small></li>
+    <li data-at="7" data-side="right" data-kind="branch">To Hollin Fell</li>
+    <li data-at="12.5" data-side="right" data-bearing="255">Cobb's Cross</li>
+    <li data-at="19" data-side="left" data-kind="ford">River Teasel, stone bridge</li>
+    <li data-at="27" data-side="right" data-bearing="240">Wether Down</li>
+    <li data-at="38" data-side="left" data-bearing="200"><a href="#kingsett">Kingsett</a> <small id="kingsett">Inn and farrier</small></li>
+    <li data-at="44" data-side="right" data-kind="branch">To Saltings ferry</li>
+    <li data-at="56" data-side="left" data-bearing="215" data-state="skipped">Oxney <small>By-passed in winter</small></li>
+    <li data-at="63" data-side="right" data-kind="ford">Mere Brook, ford</li>
+    <li data-at="74" data-side="left" data-bearing="260">Stell</li>
+    <li data-at="86" data-side="right">Port Sennet</li>
+  </ol>
+</strip-map>
+
+<h2>Booking service, rebuilt in 26 weeks</h2>
+<p class="lede">The same drawing for a roadmap: weeks for miles, milestones for towns, a code freeze as a river to cross, and side work as roads leading off. Sample plan.</p>
+<strip-map unit="week" now="14" per-strip="9" ticks="1" seed="8">
+  <ol>
+    <li data-at="0" data-side="left">Kick-off</li>
+    <li data-at="3" data-side="right">Data model agreed</li>
+    <li data-at="5" data-side="left" data-kind="branch">To the mobile spike</li>
+    <li data-at="8" data-side="right">Read path live <small>10% of traffic</small></li>
+    <li data-at="11" data-side="left" data-state="skipped">Partner beta <small>Dropped, no partner</small></li>
+    <li data-at="16" data-side="right" data-state="current"><a href="#payments">Payments moved</a> <small id="payments">Waiting on the bank's test system</small></li>
+    <li data-at="18" data-side="left" data-kind="ford">December code freeze</li>
+    <li data-at="21" data-side="right">All regions</li>
+    <li data-at="23" data-side="left" data-kind="branch">To the reporting rework</li>
+    <li data-at="26" data-side="right">Old system off</li>
+  </ol>
+</strip-map>
+</main>
+<script src="../../../motion/pieces/route-follow/route-follow.js"></script>
+<script src="../../../dataviz/pieces/scale-bar/scale-bar.js"></script>
+<script src="strip-map.js"></script>
+</body>
+</html>

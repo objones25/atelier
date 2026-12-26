@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Rattlesnake · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <script src="../../assets/creature-geom.js"></script>
+  <script src="../../assets/creature-base.js"></script>
+  <script src="creature-rattlesnake.js"></script>
+  <style>
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); line-height: var(--leading); }
+    main { max-width: 76rem; margin: 0 auto; padding: var(--space-6) var(--space-5) var(--space-8); display: grid; gap: var(--space-8); grid-template-columns: minmax(0, 1fr); }
+    h1, h2 { font-family: var(--font-display); font-weight: var(--weight-display); line-height: var(--leading-tight); letter-spacing: var(--tracking-display); margin: 0 0 var(--space-3); text-wrap: balance; }
+    h1 { font-size: var(--text-3xl); overflow-wrap: anywhere; } h2 { font-size: var(--text-xl); }
+    p { color: var(--ink-2); max-width: 34rem; margin: 0 0 var(--space-3); }
+    .hero { display: grid; gap: var(--space-5); grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); align-items: center; }
+    .hero creature-rattlesnake { grid-column: span 1; }
+    @media (min-width: 900px) { .hero { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); } }
+    .empty { max-width: 34rem; justify-self: center; text-align: center; border-top: var(--border-w) solid var(--line); padding-top: var(--space-6); }
+    .empty p { margin-inline: auto; }
+    .empty h2 { margin-top: var(--space-5); }
+    .empty .creature__caption { text-align: left; }
+  </style>
+</head>
+<body><main>
+  <section class="hero">
+    <div>
+      <h1>Give it room</h1>
+      <p>Trail 4 is closed past the creek crossing while a western diamondback is denning beside the path.</p>
+      <p>Sample notice from a made-up park. Use the north loop, 2.1 km longer.</p>
+    </div>
+    <creature-rattlesnake></creature-rattlesnake>
+  </section>
+  <section class="empty">
+    <creature-rattlesnake></creature-rattlesnake>
+    <h2>Nothing under this rock</h2>
+    <p>No sightings match “king cobra” in this park's sample log. Clear the search to see all 14.</p>
+  </section>
+</main></body>
+</html>

@@ -1,0 +1,37 @@
+crane-progress { display: block; min-width: 0; color: var(--ink); }
+crane-progress > ol { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
+.crane-progress__head, .crane-progress__foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2) var(--space-4); }
+.crane-progress__title { font: var(--weight-display) var(--text-l) / var(--leading-tight) var(--font-display); }
+.crane-progress__count { font: var(--text-s) var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.crane-progress__drawing { margin-block: var(--space-3); min-width: 0; }
+.crane-progress__drawing:focus-visible, .crane-progress__pause:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.crane-progress__drawing svg { display: block; fill: none; stroke: var(--crane-progress-ink, var(--ink)); stroke-linejoin: round; }
+.crane-progress__ground { stroke-width: 2.5px; }
+.crane-progress__profile { stroke-width: 1.75px; }
+.crane-progress__member { stroke-width: 1px; }
+.crane-progress__detail { stroke-width: 0.55px; }
+.crane-progress__rope { stroke-width: 0.75px; }
+.crane-progress__block { fill: var(--crane-progress-paper, var(--surface)); stroke-width: 1px; }
+.crane-progress__solid { fill: var(--crane-progress-ink, var(--ink)); stroke: none; }
+.crane-progress__ghost { stroke: var(--line-strong); stroke-width: 0.6px; stroke-dasharray: 3 3; }
+.crane-progress__face { fill: var(--crane-progress-paper, var(--surface)); stroke: none; }
+.crane-progress__target { fill: transparent; stroke: none; }
+.crane-progress__level[data-active] > rect { stroke: var(--crane-progress-accent, var(--accent)); stroke-width: 2px; }
+.crane-progress__level[data-active] > .crane-progress__face { fill: color-mix(in oklab, var(--crane-progress-accent, var(--accent)) 16%, var(--crane-progress-paper, var(--surface))); }
+.crane-progress__load rect { fill: var(--crane-progress-accent, var(--accent)); stroke: var(--crane-progress-accent, var(--accent)); }
+.crane-progress__foot { flex-wrap: nowrap; min-height: 28px; }
+.crane-progress__floor { font: var(--text-s) var(--font-body); min-width: 0; }
+.crane-progress__pause { flex: none; }
+.crane-progress__pause { min-height: 28px; cursor: pointer; font: var(--text-xs) / 1 var(--font-mono); color: var(--ink); background: transparent; border: var(--border-w) solid var(--line-strong); border-radius: var(--radius-control); corner-shape: var(--corner-shape-control); padding: var(--space-2) var(--space-3); }
+.crane-progress__pause:disabled { display: none; }
+.crane-progress__note { margin: var(--space-2) 0 0; font: var(--text-xs) var(--font-mono); color: var(--ink-3); }
+@media (forced-colors: active) {
+  .crane-progress__drawing svg { stroke: CanvasText; }
+  .crane-progress__solid { fill: CanvasText; }
+  .crane-progress__block, .crane-progress__face { fill: Canvas; }
+  .crane-progress__ghost { stroke: GrayText; }
+  .crane-progress__level[data-active] > rect, .crane-progress__load rect { stroke: Highlight; }
+  .crane-progress__level[data-active] > .crane-progress__face, .crane-progress__load rect { fill: Canvas; }
+}
+/* the script shows the building at its height and never lifts; there is nothing to pause */
+@media (prefers-reduced-motion: reduce), print { .crane-progress__pause, .crane-progress__note { display: none; } }

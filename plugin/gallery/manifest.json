@@ -26,7 +26,7 @@
       "kit": "motion",
       "letter": "B",
       "title": "motion",
-      "description": "Motion for dashboards, apps and reports that follows the theme's own easing and durations: spring easings, staggered entrances, scroll reveals, view-transition reorder and card-to-detail morphs, live table re-sorting, a circular theme switch, print-registration entrances, rolling KPI digits, skeleton-to-content handoffs, inline saved confirmations, button and card hover and press states, and fading highlights on live data that changed. Use when a user asks to add animation or transitions, make an interface feel less static, or show what changed in live data. No build step, no dependencies.",
+      "description": "Motion for dashboards, apps and reports that follows the theme's own easing and durations: spring easings, staggered entrances, scroll reveals, view-transition reorder and card-to-detail morphs, live table re-sorting, a circular theme switch, print-registration entrances, rolling KPI digits, skeleton-to-content handoffs, inline saved confirmations, button and card hover and press states, movement along an SVG path, and fading highlights on live data that changed. Use when a user asks to add animation or transitions, make an interface feel less static, or show what changed in live data. No build step, no dependencies.",
       "pieces": [
         {
           "id": "B-01",
@@ -145,6 +145,19 @@
         },
         {
           "id": "B-10",
+          "name": "route-follow",
+          "title": "Route follow",
+          "summary": "Puts something on an SVG path at a given fraction of its length, or moves it along at constant speed, turned to the direction of travel. Use it for a delivery or a job with a known share done, or a slow ambient loop around a diagram. Do not use it to…",
+          "demo": "skills/motion/pieces/route-follow/demo.html",
+          "readme": "skills/motion/pieces/route-follow/README.md",
+          "files": [
+            "route-follow.css",
+            "route-follow.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "B-11",
           "name": "saved-confirm",
           "title": "Saved confirm",
           "summary": "A tick and the word \"Saved\" appear on the control that was just saved, settle, and leave. For autosaving settings, toggles and editable table rows, where a toast in a corner is too far from the eye. Not for failures (those need to stay, with a way to…",
@@ -157,7 +170,7 @@
           "versions": 0
         },
         {
-          "id": "B-11",
+          "id": "B-12",
           "name": "spring-lab",
           "title": "Spring lab",
           "summary": "Three damped springs (gentle, snappy, bouncy) compiled to CSS linear() easings, with a curve explorer. Use it for things that move in space: drawers, toggles, panels, pills. Not for color or opacity, where overshoot does nothing or clips. Under a steps()…",
@@ -170,7 +183,7 @@
           "versions": 1
         },
         {
-          "id": "B-12",
+          "id": "B-13",
           "name": "stagger-in",
           "title": "Stagger in",
           "summary": "Entrances in two forms. On load, the children of a container arrive one after another. On a long report, blocks rise as they are scrolled into view, rules draw themselves and a bar shows reading progress. Use it once per view, on first load or when a list…",
@@ -182,7 +195,7 @@
           "versions": 0
         },
         {
-          "id": "B-13",
+          "id": "B-14",
           "name": "theme-wipe",
           "title": "Theme wipe",
           "summary": "Switches data-theme and reveals the new theme as a circle spreading from the button that was pressed. For a theme or light/dark control. Not for automatic theme changes (system preference, time of day), which should not draw attention.",
@@ -195,7 +208,7 @@
           "versions": 0
         },
         {
-          "id": "B-14",
+          "id": "B-15",
           "name": "view-morph",
           "title": "View morph",
           "summary": "One function that animates any DOM change between keyed elements with the View Transitions API: list reorder, promote to top, card to detail. Use it when the user should be able to follow where a thing went. Not for high-frequency live updates, because the…",
@@ -389,7 +402,7 @@
       "kit": "fields",
       "letter": "D",
       "title": "fields",
-      "description": "Theme-aware backdrops and data fields as custom elements with no dependencies (contour maps from noise or a real grid, wind and current arrows, traffic rain, history-as-water cards, a dot matrix that spells words, banknote engraving). Use when a hero, status panel, stat tile, empty state, certificate, login panel or divider needs texture that carries meaning and text can sit on, or for a terrain, heatmap or vector-field picture. Not for charts that must be read precisely.",
+      "description": "Theme-aware backdrops and data fields as custom elements with no dependencies (contour maps from noise or a real grid, wind and current arrows, traffic rain, history-as-water cards, a dot matrix that spells words, banknote engraving, a long series as colour stripes, one dot per thing). Use when a hero, status panel, stat tile, empty state, certificate, login panel or divider needs texture that carries meaning and text can sit on, or for a terrain, heatmap or vector-field picture. Not for charts that must be read precisely.",
       "pieces": [
         {
           "id": "D-01",
@@ -453,6 +466,18 @@
         },
         {
           "id": "D-06",
+          "name": "field-stripes",
+          "title": "Field stripes",
+          "summary": "One vertical band per period, tinted by how far its value sits from a neutral point, behind a report cover or a section head. A long series reads as one shape. It has no axis, so always say what the series is and print the key figures beside it: without…",
+          "demo": "skills/fields/pieces/field-stripes/demo.html",
+          "readme": "skills/fields/pieces/field-stripes/README.md",
+          "files": [
+            "field-stripes.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "D-07",
           "name": "field-tide",
           "title": "Field tide",
           "summary": "A card or divider whose backdrop is its own history: the series fills from the bottom as ruled water, with an optional dashed threshold and hatching above it. For capacity, storage, budget burn or water level. It is a sketch of the trend with no axis; use…",
@@ -460,6 +485,18 @@
           "readme": "skills/fields/pieces/field-tide/README.md",
           "files": [
             "field-tide.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "D-08",
+          "name": "field-units",
+          "title": "Field units",
+          "summary": "One dot per thing, with a marked subset drawn as crosses: 4,810 requests, 312 failed. It shows the size of a count that a percentage hides. Use it only where one dot really is one thing, and say so in the caption. For shares of 100 use a waffle chart;…",
+          "demo": "skills/fields/pieces/field-units/demo.html",
+          "readme": "skills/fields/pieces/field-units/README.md",
+          "files": [
+            "field-units.js"
           ],
           "versions": 0
         }
@@ -1772,6 +1809,19 @@
         },
         {
           "id": "H-19",
+          "name": "strip-map",
+          "title": "Strip map",
+          "summary": "A route or a roadmap drawn to scale as ribbons, after Ogilby's road books: each strip runs bottom to top and the next carries on from it, places are towns at their true distance or date, side work is a road leading off, a freeze or a risk is a river across…",
+          "demo": "skills/layouts/pieces/strip-map/demo.html",
+          "readme": "skills/layouts/pieces/strip-map/README.md",
+          "files": [
+            "strip-map.css",
+            "strip-map.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "H-20",
           "name": "ticket-stub",
           "title": "Ticket stub",
           "summary": "A card split by a perforation, with a bite out of the top and bottom of the tear line. Use it for bookings, passes and vouchers, where one part is shown or kept separately.",
@@ -1783,7 +1833,7 @@
           "versions": 0
         },
         {
-          "id": "H-20",
+          "id": "H-21",
           "name": "viewing-room",
           "title": "Viewing room",
           "summary": "A paced sequence: a short passage about one item, then the item large with its facts beside it, then a wide gap and the next. For a portfolio, a collection or a product walk-through where each item deserves a screen. It needs real caption facts; without…",
@@ -1795,7 +1845,7 @@
           "versions": 0
         },
         {
-          "id": "H-21",
+          "id": "H-22",
           "name": "wall-board",
           "title": "Wall status board",
           "summary": "One screen for a TV across the room: a heading with a clock, a main board, a side column of big numbers and a bottom strip. No scrolling on a landscape screen, so it holds a fixed, small amount: about four board rows, three numbers and two service strips.…",
@@ -1812,10 +1862,23 @@
       "kit": "type",
       "letter": "I",
       "title": "type",
-      "description": "Typography pieces for web pages, dashboards and reports that follow the theme's fonts and tokens: a type specimen sheet, headlines fitted to their container, numbers whose weight tracks a live value, drop caps, sidenotes, pull quotes and small caps, decimal-aligned data tables with units and fractions, a sentence that inks in on scroll, words keyed to a figure, popover footnotes and a type tester. Use when a user asks to improve typography, present or compare fonts, make a headline fill the width, typeset an article, or make numbers in a table line up. No build step, no dependencies.",
+      "description": "Typography pieces for web pages, dashboards and reports that follow the theme's fonts and tokens: a type specimen sheet, headlines fitted to their container, numbers whose weight tracks a live value, drop caps, sidenotes, pull quotes and small caps, decimal-aligned data tables with units and fractions, a sentence that inks in on scroll, words keyed to a figure, popover footnotes, middle truncation of long ids and paths, numbered cross-references, linkable clauses for terms and policies, and a type tester. Use when a user asks to improve typography, present or compare fonts, make a headline fill the width, typeset an article, make numbers in a table line up, shorten a long id or path, number figures and references, or lay out terms or a policy. No build step, no dependencies.",
       "pieces": [
         {
           "id": "I-01",
+          "name": "clauses",
+          "title": "Clauses",
+          "summary": "Numbered, nested, individually linkable clauses for terms, policies and specs: 4, 4(2), 4(2)(a), 4(2)(a)(i). Use it where people cite a single line. For ordinary numbered steps a plain ol is enough.",
+          "demo": "skills/type/pieces/clauses/demo.html",
+          "readme": "skills/type/pieces/clauses/README.md",
+          "files": [
+            "clauses.css",
+            "clauses.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "I-02",
           "name": "data-numerals",
           "title": "Data numerals",
           "summary": "Numeral handling for dashboards and reports: a table that lines up decimal points (CSS has no text-align: \".\" that you can rely on), small muted units, built fractions, and tabular or proportional figure classes. Data cells use the mono token, because not…",
@@ -1828,7 +1891,7 @@
           "versions": 0
         },
         {
-          "id": "I-02",
+          "id": "I-03",
           "name": "editorial",
           "title": "Editorial",
           "summary": "Long-reading details as one stylesheet: drop cap, small caps for acronyms, a pull quote with its opening mark hung in the margin, numbered figure captions, and sidenotes that sit beside the text when there is room and drop inline when there is not. For…",
@@ -1840,7 +1903,7 @@
           "versions": 0
         },
         {
-          "id": "I-03",
+          "id": "I-04",
           "name": "figure-words",
           "title": "Figure words",
           "summary": "Words in the prose are keyed to parts of a figure, so the reader never goes to a legend and back. Each key is a colour and a line style, on the word's underline and on the mark. Pointing at or focusing either one thickens it and fades the other lines. Use…",
@@ -1853,7 +1916,7 @@
           "versions": 0
         },
         {
-          "id": "I-04",
+          "id": "I-05",
           "name": "fit-headline",
           "title": "Fit headline",
           "summary": "A line of type that fills its container exactly: mastheads, stacked lockups, one-figure cards. Each element is one line, so stack several for a lockup. Not for long headings or anything a reader has to compare across cards, because the size depends on the…",
@@ -1866,7 +1929,7 @@
           "versions": 1
         },
         {
-          "id": "I-05",
+          "id": "I-06",
           "name": "footnote-pop",
           "title": "Footnote pop",
           "summary": "A footnote marker opens its note beside it, so the reader does not jump to the end and back. The end list stays as the record, with its back-links. For long reading with a few notes. If the page has room for margin notes, the sidenotes in editorial are…",
@@ -1879,7 +1942,7 @@
           "versions": 0
         },
         {
-          "id": "I-06",
+          "id": "I-07",
           "name": "kinetic-line",
           "title": "Kinetic line",
           "summary": "One sentence that inks in word by word as the reader scrolls it up the screen. Use it once on a page, for the line you would otherwise set as a pull quote. Not for body text, and not on a line that is already on screen when the page loads near the top of…",
@@ -1892,7 +1955,7 @@
           "versions": 0
         },
         {
-          "id": "I-07",
+          "id": "I-08",
           "name": "live-weight",
           "title": "Live weight",
           "summary": "A number whose font weight follows its value, so the loaded rows of a fleet table stand out before anyone reads a digit. The second part, .live-weight-hover, thickens a nav link on hover, focus and aria-current without moving its neighbours. Weight is a…",
@@ -1905,7 +1968,7 @@
           "versions": 0
         },
         {
-          "id": "I-08",
+          "id": "I-09",
           "name": "margin-marks",
           "title": "Margin marks",
           "summary": "A circle, underline, bracket or arrow drawn on a phrase in running text, with an optional short note. For the one number in a report that the reader must leave with. Use one or two on a screen; more and nothing is marked. Charts have chart-notes.",
@@ -1918,7 +1981,20 @@
           "versions": 0
         },
         {
-          "id": "I-09",
+          "id": "I-10",
+          "name": "mid-truncate",
+          "title": "Mid truncate",
+          "summary": "Shortens a long id, hash, path, branch or URL in the middle, so both ends stay readable: in a table of deploys or a log view, the ends are what tell two rows apart, and an end ellipsis removes one of them. Not for prose, titles or names, where a missing…",
+          "demo": "skills/type/pieces/mid-truncate/demo.html",
+          "readme": "skills/type/pieces/mid-truncate/README.md",
+          "files": [
+            "mid-truncate.css",
+            "mid-truncate.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "I-11",
           "name": "title-lockup",
           "title": "Title lockup",
           "summary": "A page head where name, title and dates are all large and told apart by tone or size, with no label above them. For exhibitions, projects, releases, reports and case studies. Not for dense app screens. Set it on the page ground, not over a photograph.",
@@ -1930,7 +2006,7 @@
           "versions": 0
         },
         {
-          "id": "I-10",
+          "id": "I-12",
           "name": "type-specimen",
           "title": "Type specimen",
           "summary": "A specimen sheet of whatever theme the element sits in: the three faces with their loaded weights, the type scale with rendered pixel sizes, the three weight tokens, tabular against proportional figures, and a paragraph at the measure with its characters…",
@@ -1943,7 +2019,7 @@
           "versions": 0
         },
         {
-          "id": "I-11",
+          "id": "I-13",
           "name": "type-tester",
           "title": "Type tester",
           "summary": "A foundry-style specimen tester: your own words in a face the theme loads, with size, leading, tracking, weight, width and OpenType features. Use it to choose a theme or to check a headline before committing to it. type-specimen shows a whole theme's type;…",
@@ -1952,6 +2028,19 @@
           "files": [
             "type-tester.css",
             "type-tester.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "I-14",
+          "name": "xref",
+          "title": "Xref",
+          "summary": "Numbers the figures, tables and sections of a report or doc, and writes \"Figure 3\" into each reference from its target, so adding a figure cannot leave a wrong number behind. For documents that refer to their own parts. A page with one figure does not need it.",
+          "demo": "skills/type/pieces/xref/demo.html",
+          "readme": "skills/type/pieces/xref/README.md",
+          "files": [
+            "xref.css",
+            "xref.js"
           ],
           "versions": 0
         }
@@ -2116,6 +2205,241 @@
           "files": [
             "reading-map.css",
             "reading-map.js"
+          ],
+          "versions": 0
+        }
+      ]
+    },
+    {
+      "kit": "structures",
+      "letter": "K",
+      "title": "structures",
+      "description": "Buildings and cityscapes drawn as engraved line plates, live and themed only from tokens, as dependency-free custom elements. A tower crane that builds floor by floor as a determinate progress bar, a building's front elevation drawn line by line for portfolio and docs heroes or a 404, and a skyline whose light, shadows and lit windows follow date, hour and latitude. Use when a page wants architecture as its subject, a progress indicator with real units, or a header that carries the time of day. Not for maps, floor plans or charts.",
+      "pieces": [
+        {
+          "id": "K-01",
+          "name": "city-skyline",
+          "title": "City skyline",
+          "summary": "A skyline whose light, ground shadows and lit windows follow a date, hour and latitude. Use it as a header that tells the local time of a place, or to compare a few buildings' shadows. The sampled city is not a real one, and the windows are a model, not a…",
+          "demo": "skills/structures/pieces/city-skyline/demo.html",
+          "readme": "skills/structures/pieces/city-skyline/README.md",
+          "files": [
+            "city-skyline.css",
+            "city-skyline.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "K-02",
+          "name": "crane-progress",
+          "title": "Crane progress",
+          "summary": "A tower crane sets a building floor by floor; progress is floors finished. The ground floor has shopfronts, the first floor tall windows under pediments, the floors above are banded, and the cornice arrives with the last floor. The pile beside the building…",
+          "demo": "skills/structures/pieces/crane-progress/demo.html",
+          "readme": "skills/structures/pieces/crane-progress/README.md",
+          "files": [
+            "crane-progress.css",
+            "crane-progress.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "K-03",
+          "name": "elevation-plate",
+          "title": "Elevation plate",
+          "summary": "One building's front elevation, generated from a few numbers and drawn line by line, with a lettered key and a scale bar. Use it as a portfolio or docs hero, a section header, or a 404. Do not use it to show data: every part is architecture.",
+          "demo": "skills/structures/pieces/elevation-plate/demo.html",
+          "readme": "skills/structures/pieces/elevation-plate/README.md",
+          "files": [
+            "elevation-plate.css",
+            "elevation-plate.js"
+          ],
+          "versions": 0
+        }
+      ]
+    },
+    {
+      "kit": "creatures",
+      "letter": "L",
+      "title": "creatures",
+      "description": "Animated animals drawn as engraved natural-history plates, as dependency-free custom elements in WebGL2 (rattlesnake, Tyrannosaurus, dragon, grizzly, great white shark, Stegosaurus, bat, rabbit, beaver, orca, sea turtle, eagle, hummingbird, chameleon, octopus), coloured only from theme tokens. Use when a hero, exhibit or field-guide page, 404 or empty state should have a lifelike animal as its subject. Not for mascots, icons or decoration on pages that have nothing to do with the animal.",
+      "pieces": [
+        {
+          "id": "L-01",
+          "name": "creature-bat",
+          "title": "Flying fox",
+          "summary": "A flying fox in flapping flight, seen from ahead and above: the wing membrane hangs from the arm and four long finger bones back to the ankle, a deep chest carries the flight muscles under a pale mantle, and the face, turned side-on, is a fox’s: tall ears,…",
+          "demo": "skills/creatures/pieces/creature-bat/demo.html",
+          "readme": "skills/creatures/pieces/creature-bat/README.md",
+          "files": [
+            "creature-bat.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "L-02",
+          "name": "creature-beaver",
+          "title": "Beaver",
+          "summary": "A beaver afloat: the water line is the drawing's main line, with the blunt head and low back crisp above it, the scaly paddle tail trailing, and below it only a few ink strokes for the belly and the webbed hind feet paddling in turn. Every few seconds the…",
+          "demo": "skills/creatures/pieces/creature-beaver/demo.html",
+          "readme": "skills/creatures/pieces/creature-beaver/README.md",
+          "files": [
+            "creature-beaver.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "L-03",
+          "name": "creature-chameleon",
+          "title": "Veiled chameleon",
+          "summary": "A veiled chameleon on a branch, drawn as an engraved plate: casque, granular skin with tubercles, flank bars, grasping feet and a curled tail. It walks with a hesitant sway, each eye looking about on its own; hover, focus or \"Catch the fly\" and both eyes…",
+          "demo": "skills/creatures/pieces/creature-chameleon/demo.html",
+          "readme": "skills/creatures/pieces/creature-chameleon/README.md",
+          "files": [
+            "creature-chameleon.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "L-04",
+          "name": "creature-dragon",
+          "title": "Dragon",
+          "summary": "A dragon in a banking turn, drawn as an engraved plate: the wing is a bat's, its membrane stretched and scalloped between four raised finger bones, the strokes hanging from bone to bone and thinning toward the trailing edge, folding on the upstroke, with…",
+          "demo": "skills/creatures/pieces/creature-dragon/demo.html",
+          "readme": "skills/creatures/pieces/creature-dragon/README.md",
+          "files": [
+            "creature-dragon.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "L-05",
+          "name": "creature-eagle",
+          "title": "Bald eagle",
+          "summary": "A bald eagle soaring, drawn as an engraved plate: contour feathers on the body and wing, flight feathers as separate vanes with six splayed fingers at each tip, white head and tail, dark everything else. It soars for 8 seconds, flaps four times, and soars…",
+          "demo": "skills/creatures/pieces/creature-eagle/demo.html",
+          "readme": "skills/creatures/pieces/creature-eagle/README.md",
+          "files": [
+            "creature-eagle.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "L-06",
+          "name": "creature-grizzly",
+          "title": "Grizzly bear",
+          "summary": "A grizzly walking in place, drawn as an engraved plate in short tapered hairs that lie the way the coat does and thicken in shadow: the shoulder hump, the highest point of the back, rolls as each forepaw takes the weight, the face is dished, with a short…",
+          "demo": "skills/creatures/pieces/creature-grizzly/demo.html",
+          "readme": "skills/creatures/pieces/creature-grizzly/README.md",
+          "files": [
+            "creature-grizzly.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "L-07",
+          "name": "creature-hummingbird",
+          "title": "Ruby-throated hummingbird",
+          "summary": "A ruby-throated hummingbird hovering beside a trumpet flower, drawn as an engraved plate, with the accent on its throat. Head and body hold dead still while the wings row forward and back in a figure eight and turn over at each end. The real 42 beats a…",
+          "demo": "skills/creatures/pieces/creature-hummingbird/demo.html",
+          "readme": "skills/creatures/pieces/creature-hummingbird/README.md",
+          "files": [
+            "creature-hummingbird.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "L-08",
+          "name": "creature-octopus",
+          "title": "Octopus",
+          "summary": "An octopus on the sea floor, drawn as an engraved plate: eight arms of different lengths with two rows of suckers where they curl up, webbing between them, warts and flaps of skin on a breathing mantle, and two small eyes sunk in raised turrets of the same…",
+          "demo": "skills/creatures/pieces/creature-octopus/demo.html",
+          "readme": "skills/creatures/pieces/creature-octopus/README.md",
+          "files": [
+            "creature-octopus.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "L-09",
+          "name": "creature-orca",
+          "title": "Orca",
+          "summary": "An adult male orca, drawn as an engraved plate: black above and white below, the eye patch, the grey saddle and the tall straight dorsal keep their values in every theme. It swims on flat, swept-back flukes that beat up and down, and every 23 seconds rolls…",
+          "demo": "skills/creatures/pieces/creature-orca/demo.html",
+          "readme": "skills/creatures/pieces/creature-orca/README.md",
+          "files": [
+            "creature-orca.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "L-10",
+          "name": "creature-rabbit",
+          "title": "Rabbit",
+          "summary": "A European rabbit sitting on its haunches, one ear forward and one turned, nose and whiskers twitching in bursts. Hover, focus or \"Ears up and hop\" and both ears rise, then it hops three times on the spot, hind feet together and forefeet one just after the…",
+          "demo": "skills/creatures/pieces/creature-rabbit/demo.html",
+          "readme": "skills/creatures/pieces/creature-rabbit/README.md",
+          "files": [
+            "creature-rabbit.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "L-11",
+          "name": "creature-rattlesnake",
+          "title": "Rattlesnake",
+          "summary": "A coiled western diamondback drawn as an engraved plate. It breathes, flicks its tongue and every ten seconds raises its head and rattles; hover, focus or the Rattle button makes it rattle now. Reach for it as the subject of a hero, a field guide, a…",
+          "demo": "skills/creatures/pieces/creature-rattlesnake/demo.html",
+          "readme": "skills/creatures/pieces/creature-rattlesnake/README.md",
+          "files": [
+            "creature-rattlesnake.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "L-12",
+          "name": "creature-shark",
+          "title": "Great white shark",
+          "summary": "A great white cruising, drawn as an engraved plate on the bare page: no water, no bubbles. The tail sweeps and the wave grows toward it while the front half stays nearly rigid. Hover, focus or \"Make a pass\" and it turns toward you with two quick tail…",
+          "demo": "skills/creatures/pieces/creature-shark/demo.html",
+          "readme": "skills/creatures/pieces/creature-shark/README.md",
+          "files": [
+            "creature-shark.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "L-13",
+          "name": "creature-stegosaurus",
+          "title": "Stegosaurus",
+          "summary": "A Stegosaurus grazing: the head browses from side to side close to the ground, the tail swings slowly, and a drifting light moves across the two staggered rows of plates. Hover, focus or \"Disturb it\" and it lifts its head and swings the spikes on its tail.…",
+          "demo": "skills/creatures/pieces/creature-stegosaurus/demo.html",
+          "readme": "skills/creatures/pieces/creature-stegosaurus/README.md",
+          "files": [
+            "creature-stegosaurus.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "L-14",
+          "name": "creature-trex",
+          "title": "Tyrannosaurus",
+          "summary": "A full-grown Tyrannosaurus walking in place at its published pace, drawn as an engraved plate: spine level, tail held out as the counterweight, head carried steady while the hips rise and fall. Hover, focus or \"Stop and look\" and it finishes its step,…",
+          "demo": "skills/creatures/pieces/creature-trex/demo.html",
+          "readme": "skills/creatures/pieces/creature-trex/README.md",
+          "files": [
+            "creature-trex.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "L-15",
+          "name": "creature-turtle",
+          "title": "Green sea turtle",
+          "summary": "A green sea turtle flying under water, drawn as an engraved plate: seen from above and ahead: a low shell of shields streaked from their growth centres, with pale seams, polygonal plates on the flippers and neck, and on the head a laid-out set of shields:…",
+          "demo": "skills/creatures/pieces/creature-turtle/demo.html",
+          "readme": "skills/creatures/pieces/creature-turtle/README.md",
+          "files": [
+            "creature-turtle.js"
           ],
           "versions": 0
         }

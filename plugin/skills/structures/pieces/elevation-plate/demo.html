@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Elevation plate · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="elevation-plate.css">
+  <style>
+    body { padding: var(--space-6) var(--space-5) var(--space-8); }
+    main { max-width: 60rem; margin-inline: auto; }
+    h1 { font-size: var(--text-2xl); }
+    h2 { font-size: var(--text-l); margin-top: var(--space-8); }
+    .lede { max-width: 62ch; color: var(--ink-2); }
+    .sample { font-size: var(--text-s); color: var(--ink-2); max-width: 62ch; }
+    .control { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-block: var(--space-4); font-size: var(--text-s); }
+    .control button { min-height: 32px; cursor: pointer; font: var(--text-s) var(--font-body); color: var(--accent-ink); background: var(--accent); border: var(--border-w) solid var(--accent); border-radius: var(--radius-control); corner-shape: var(--corner-shape-control); padding: var(--space-2) var(--space-4); }
+    .control button.quiet { color: var(--ink); background: transparent; border-color: var(--line-strong); }
+    .control button:focus-visible, .control input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+    .control input { accent-color: var(--accent); width: min(16rem, 100%); min-height: 24px; }
+    .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(21rem, 100%), 1fr)); gap: var(--space-7) var(--space-6); align-items: end; }
+    .hero { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr)); gap: var(--space-6); align-items: center; }
+    .hero h1 { margin-top: 0; }
+    .lost { width: min(15rem, 100%); justify-self: center; }
+    .found { align-items: center; }
+  </style>
+</head>
+<body>
+<main>
+<div class="hero">
+  <div>
+    <h1>Restoration notes, 14 Alder Row</h1>
+    <p class="lede">Survey of the street front before work starts. Point at a letter in the key to find that part on the drawing. Sample project.</p>
+    <p class="sample">The shopfronts and the door are sound. One shutter on the upper floors no longer closes, and one blind has been left half drawn since the last tenant.</p>
+  </div>
+  <elevation-plate data-specimen bays="5" floors="2" seed="7" label="14 Alder Row, street front"></elevation-plate>
+</div>
+
+<h2>A page that does not exist</h2>
+<div class="pair found">
+  <div>
+    <p class="lede">This address is not built. The plot is marked out, but no page was ever put on it.</p>
+    <p class="control"><a href="#">Back to the street directory</a></p>
+  </div>
+  <elevation-plate class="lost" bays="3" floors="1" unbuilt label="14B Alder Row"></elevation-plate>
+</div>
+
+<h2>The same rules, other numbers</h2>
+<p class="lede">Three, five or seven bays and any number of upper floors. Sample plots.</p>
+<div class="pair">
+  <elevation-plate bays="3" floors="3" seed="12" label="2 Alder Row"></elevation-plate>
+  <elevation-plate bays="7" floors="1" seed="21" label="Corn Exchange"></elevation-plate>
+</div>
+</main>
+<script src="../../assets/facade.js"></script>
+<script src="elevation-plate.js"></script>
+</body>
+</html>

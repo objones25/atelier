@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Stripes field · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <script src="../../field-base.js"></script>
+  <script src="field-stripes.js"></script>
+  <style>
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); line-height: var(--leading); }
+    main { max-width: 68rem; margin: 0 auto; padding: var(--space-6) var(--space-5) var(--space-8); display: grid; gap: var(--space-7); grid-template-columns: minmax(0, 1fr); }
+    h1, h2 { font-family: var(--font-display); font-weight: var(--weight-display); line-height: var(--leading-tight); letter-spacing: var(--tracking-display); margin: 0; }
+    h1 { font-size: var(--text-2xl); } h2 { font-size: var(--text-l); }
+    p { margin: var(--space-2) 0 0; color: var(--ink-2); max-width: 38rem; font-variant-numeric: tabular-nums; }
+    .panel { border: var(--border-w) solid var(--line); border-radius: var(--radius-m); overflow: hidden; }
+    .legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); font-size: var(--text-s); }
+    .legend b { margin-right: var(--space-2); }
+    .cover { display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; min-height: 24rem; padding: var(--space-5); }
+    .cover .plate { padding: var(--space-4) var(--space-5); border-radius: var(--radius-s); }
+    .head { min-height: 9rem; padding: var(--space-4); }
+    .head h2 { padding: var(--space-2) var(--space-3); }
+    .swatch { display: inline-block; width: 0.8em; height: 0.8em; margin-right: var(--space-2); }
+  </style>
+</head>
+<body><main>
+  <article>
+    <field-stripes class="panel cover" id="lake" label="Lake Orrin surface temperature" unit="°C">
+      <div class="plate">
+        <h1>Lake Orrin, 1905 to 2024</h1>
+        <p>Annual mean surface temperature. One band is one year; a band fades out as it nears the 120-year mean, <span id="lake-mid"></span>. Sample data.</p>
+      </div>
+    </field-stripes>
+    <p class="legend"><span><span class="swatch" style="background: var(--viz-2)" aria-hidden="true"></span>colder than the mean</span><span><span class="swatch" style="background: var(--viz-1)" aria-hidden="true"></span>warmer</span></p>
+    <p id="lake-figures"></p>
+  </article>
+  <section>
+    <field-stripes class="panel head" id="tickets" mid="240" unit="tickets" label="Support tickets per week"
+      values="[182,190,205,197,214,221,236,229,243,251,238,262,270,255,281,266,249,233,240,226,212,219,204,198,210,225,231,247,260,284,302,318,296,279,263,251,240,228,236,221,209,215,230,244,252,268,290,311,327,305,214,176]">
+      <h2>Support tickets, week by week</h2>
+    </field-stripes>
+    <p>52 weeks of sample data. Neutral is 240 tickets, what the team can close in a week. The worst week took 327 and the quietest 176; the backlog came from the two long runs above 240, in weeks 28 to 36 and 44 to 50.</p>
+  </section>
+</main>
+<script type="module">
+  const years = Array.from({ length: 120 }, (_, i) => 1905 + i);
+  // sample series: a slow rise plus two overlapping cycles
+  const temps = years.map((y, i) => Math.round((8.6 + 1.9 * (i / 119) ** 2 + 0.45 * Math.sin(i * 1.7) + 0.3 * Math.sin(i * 0.47)) * 10) / 10);
+  const lake = document.getElementById('lake');
+  lake.setAttribute('periods', JSON.stringify(years));
+  lake.values = temps;
+  const mean = temps.reduce((a, b) => a + b, 0) / temps.length;
+  const lo = Math.min(...temps), hi = Math.max(...temps);
+  const c = (v) => `${v.toFixed(1)}\u00a0°C`;
+  document.getElementById('lake-mid').textContent = c(mean);
+  document.getElementById('lake-figures').textContent = `Coldest ${c(lo)} in ${years[temps.indexOf(lo)]}, warmest ${c(hi)} in ${years[temps.indexOf(hi)]}. 2024 closed at ${c(temps.at(-1))}.`;
+</script></body>
+</html>

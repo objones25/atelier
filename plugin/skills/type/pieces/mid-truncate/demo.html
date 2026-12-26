@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Middle truncation · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="mid-truncate.css">
+  <style>
+    main { max-width: 46rem; margin: 0 auto; padding: var(--space-6) var(--space-4) var(--space-8); }
+    h1 { font-size: var(--text-2xl); }
+    h2 { font-size: var(--text-l); margin-top: var(--space-7); }
+    .note { font-size: var(--text-s); color: var(--ink-3); }
+    /* a fixed layout is what lets a column be narrower than its longest id */
+    table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: var(--text-s); }
+    th, td { text-align: left; padding: var(--space-2) var(--space-3) var(--space-2) 0; border-bottom: var(--border-w) solid var(--line); }
+    th { font-weight: var(--weight-strong); color: var(--ink-2); }
+    td { font-family: var(--font-mono); }
+    td:last-child, th:last-child { width: 5.5rem; padding-right: 0; font-family: var(--font-body); }
+    .panel { background: var(--surface); border: var(--frame); border-radius: var(--radius-surface); corner-shape: var(--corner-shape-surface); padding: var(--space-4) var(--space-5); max-width: 100%; box-sizing: border-box; }
+    .panel ul { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: var(--text-s); }
+    .panel li { display: flex; gap: var(--space-3); align-items: baseline; padding-block: var(--space-2); border-top: var(--border-w) solid var(--line); }
+    .panel li:first-child { border-top: 0; }
+    .panel li mid-truncate, .panel li a { flex: 1; min-width: 0; }
+    /* small link text: the bare accent is under 4.5:1 on a surface in riso */
+    .panel li a { display: flex; color: color-mix(in oklch, var(--accent) 70%, var(--ink)); }
+    .panel li a mid-truncate { min-width: 0; }
+    .panel li > span { color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    label { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; font-size: var(--text-s); color: var(--ink-2); margin-bottom: var(--space-3); }
+    input[type=range] { accent-color: var(--accent); min-height: 24px; }
+  </style>
+</head>
+<body><main>
+<h1>Middle truncation</h1>
+<p>The ends of an id or a path are what tell two rows apart, so the middle goes first. Point at a shortened value, or tab to it, to read it whole. One click selects all of it. All values are sample data.</p>
+
+<h2>Deployments</h2>
+<table data-specimen>
+  <thead><tr><th scope="col">Deployment</th><th scope="col">Branch</th><th scope="col">State</th></tr></thead>
+  <tbody>
+    <tr><td><mid-truncate>dpl_8GkQ2xV9mT4wLhRn3cZbY6pJd7aF1</mid-truncate></td><td><mid-truncate>fix/checkout-retry-on-gateway-timeout-eu</mid-truncate></td><td>Ready</td></tr>
+    <tr><td><mid-truncate>dpl_8GkQ2xV9mT4wLhRn3cZbY6pJd7aC8</mid-truncate></td><td><mid-truncate>fix/checkout-retry-on-gateway-timeout-us</mid-truncate></td><td>Ready</td></tr>
+    <tr><td><mid-truncate>dpl_3NfW5kHs1dQy8vBt6mXcR2zLa9uE4</mid-truncate></td><td><mid-truncate>feature/invoice-export-as-spreadsheet-v2</mid-truncate></td><td>Failed</td></tr>
+    <tr><td><mid-truncate>dpl_7Jp</mid-truncate></td><td><mid-truncate>main</mid-truncate></td><td>Queued</td></tr>
+  </tbody>
+</table>
+
+<h2>Build artefacts</h2>
+<label>Panel width <input type="range" id="width" min="45" max="100" value="80"><output id="shown" for="width">80%</output></label>
+<div class="panel" id="panel" style="width: 80%">
+  <ul style="--mid-truncate-tail: 14">
+    <li><mid-truncate>services/billing/adapters/payment-gateway/retry_policy.test.ts</mid-truncate><span>4 kB</span></li>
+    <li><mid-truncate>services/billing/adapters/payment-gateway/retry_policy.ts</mid-truncate><span>11 kB</span></li>
+    <li><mid-truncate>sha256:9f2c4b7e1a8d3f6c0b5e2a9d7c4f1b8e6a3d0c7f4b1e8a5d2c9f6b3e0a7d4c1f</mid-truncate><span>212 MB</span></li>
+    <li><a href="https://preview-checkout-retry-7aF1.acme.example/orders/2026/12"><mid-truncate>https://preview-checkout-retry-7aF1.acme.example/orders/2026/12</mid-truncate></a><span>preview</span></li>
+  </ul>
+</div>
+<p class="note">Do not use this for prose, titles or people's names: a missing middle changes what they say.</p>
+</main>
+<script src="mid-truncate.js"></script>
+<script>
+  const slider = document.getElementById('width');
+  slider.addEventListener('input', () => {
+    const percent = `${Math.round(slider.value)}%`;
+    document.getElementById('panel').style.width = document.getElementById('shown').value = percent;
+  });
+</script>
+</body></html>

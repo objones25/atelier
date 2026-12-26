@@ -2,7 +2,7 @@
 import { chromium } from 'playwright';
 const root = new URL('../../../', import.meta.url);
 const out = process.argv[2];
-const pieces = process.argv[3]?.split(',') ?? ['contour', 'flow', 'dots', 'engrave', 'rain', 'tide'];
+const pieces = process.argv[3]?.split(',') ?? ['contour', 'flow', 'dots', 'engrave', 'rain', 'tide', 'stripes', 'units'];
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1100, height: 720 } });
 page.on('pageerror', (e) => console.log('ERR', e.message));

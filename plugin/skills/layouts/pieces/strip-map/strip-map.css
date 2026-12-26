@@ -1,0 +1,75 @@
+strip-map { display: block; min-width: 0; color: var(--ink); font-family: var(--font-body); }
+.strip-map__now { margin: 0 0 var(--space-4); font-size: var(--text-s); font-variant-numeric: tabular-nums; }
+.strip-map__strips { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(var(--strip-map-ribbon, 16rem), 100%), 1fr)); gap: var(--space-6) var(--space-4); }
+.strip-map__strip { display: flex; flex-direction: column; min-width: 0; max-width: 24rem; }
+.strip-map__head { display: flex; align-items: center; gap: var(--space-2); flex: 1; min-height: 40px; margin: 0 0 var(--space-2); font: var(--weight-strong) var(--text-s)/1.35 var(--font-body); }
+.strip-map__title { display: flex; flex-wrap: wrap; column-gap: var(--space-2); min-width: 0; }
+.strip-map__range { font-weight: var(--weight-body); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+/* the scroll: a sheet between two rolled ends, which say the strips are one long road */
+.strip-map__sheet { position: relative; height: var(--strip-map-height, 30rem); margin-block: 7px; background: var(--surface); border-inline: var(--border-w) solid var(--line-strong); }
+.strip-map__sheet::before, .strip-map__sheet::after { content: ""; position: absolute; inset-inline: -7px; height: 12px; box-sizing: border-box; background: var(--surface-2); border: var(--border-w) solid var(--line-strong); border-radius: 999px; z-index: 1; }
+.strip-map__sheet::before { top: -7px; }
+.strip-map__sheet::after { bottom: -7px; }
+.strip-map__sheet route-follow, .strip-map__sheet route-follow > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.strip-map__sheet svg :is(path, rect) { fill: none; }
+
+.strip-map__casing { stroke: var(--ink-2); stroke-width: calc(var(--strip-map-road, 9px) + 3px); }
+.strip-map__road { stroke: var(--surface); stroke-width: var(--strip-map-road, 9px); }
+.strip-map__sheet .route-follow__trail { stroke: var(--accent); stroke-width: var(--strip-map-road, 9px); stroke-linecap: butt; }
+.strip-map__tick { stroke: var(--line-strong); stroke-width: 1; }
+.strip-map__mile { fill: var(--ink-2); font: var(--text-xs) var(--font-mono); font-variant-numeric: tabular-nums; }
+.strip-map__leader { stroke: var(--line-strong); stroke-width: 1; }
+.strip-map__stub { stroke: var(--ink-2); stroke-width: 3; stroke-dasharray: 7 3; }
+.strip-map__water { stroke: var(--viz-2); stroke-width: 1.5; }
+.strip-map__sheet svg .strip-map__town { fill: var(--surface); stroke: var(--ink); stroke-width: 2; }
+.strip-map__sheet svg .strip-map__town[data-state="done"] { fill: var(--ink); }
+.strip-map__town[data-state="skipped"] { stroke-dasharray: 3 2; }
+.strip-map__ring { stroke: var(--ink); stroke-width: 1.5; }
+.strip-map__sheet svg .strip-map__traveller { fill: var(--ink); stroke: var(--surface); stroke-width: 2; }
+.strip-map__strip:not(.strip-map__strip--here) [data-subject] { display: none; }
+.strip-map__sheet svg :is(.strip-map__town, .strip-map__leader, .strip-map__stub, .strip-map__water).is-lit { stroke: var(--focus); stroke-width: 3; }
+
+.strip-map__label { position: absolute; z-index: 2; box-sizing: border-box; padding-block: 1px; font-size: var(--text-s); line-height: 1.2; overflow-wrap: anywhere; }
+.strip-map__label--left { text-align: right; }
+.strip-map__label[data-kind="branch"], .strip-map__label[data-kind="ford"] { font-style: italic; }
+.strip-map__label[data-kind="now"] { font-weight: var(--weight-strong); }
+.strip-map__label[data-state="skipped"] { text-decoration: line-through; }
+.strip-map__label.is-lit { outline: 2px solid var(--focus); }
+.strip-map__dist { display: block; font: var(--text-xs)/1.3 var(--font-mono); font-style: normal; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.strip-map__compass { flex: none; fill: var(--ink); }
+.strip-map__compass > circle { fill: none; stroke: var(--line-strong); }
+.strip-map__compass .strip-map__south { fill: var(--surface); stroke: var(--ink); }
+.strip-map__compass .strip-map__north { font: var(--text-xs) var(--font-mono); }
+.strip-map__strip > scale-bar { --scale-bar-max: 5rem; margin-top: var(--space-2); }
+
+/* the cartouche: the itinerary in words, which is also the key to the marks */
+.strip-map__list { list-style: none; margin: var(--space-6) 0 0; padding: var(--space-4) var(--space-5); columns: 18rem; column-gap: var(--space-6); font-size: var(--text-s); line-height: 1.45; border: var(--frame); border-radius: var(--radius-surface); corner-shape: var(--corner-shape-surface); }
+.strip-map__list li { position: relative; break-inside: avoid; padding: 2px 0 2px 1.5rem; }
+.strip-map__list li::before { content: ""; position: absolute; box-sizing: border-box; left: 0; top: 0.55em; width: 10px; height: 10px; border: 2px solid var(--ink); }
+.strip-map__list li[data-state="done"]::before { border-width: 5px; }
+.strip-map__list li[data-state="current"]::before { width: 12px; height: 12px; left: -1px; border: 6px double var(--ink); }
+.strip-map__list li[data-state="skipped"]::before { border-style: dashed; }
+.strip-map__list li[data-kind="ford"]::before { height: 6px; top: 0.7em; border: 0; border-block: 2px solid var(--viz-2); }
+.strip-map__list li[data-kind="branch"]::before { height: 0; top: 0.85em; border: 0; border-top: 3px dashed var(--ink-2); }
+.strip-map__list li a { color: inherit; text-underline-offset: 0.18em; }
+.strip-map__list li a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.strip-map__list small { display: block; font-size: inherit; color: var(--ink-2); }
+.strip-map__at { display: inline-block; min-width: 4.5em; font: var(--text-xs) var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink-2); }
+.strip-map__state { display: block; color: var(--ink-2); }
+.strip-map__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* SVG paint is not replaced for us in forced colours */
+@media (forced-colors: active) {
+  .strip-map__casing, .strip-map__tick, .strip-map__leader, .strip-map__stub, .strip-map__water, .strip-map__ring { stroke: CanvasText; }
+  .strip-map__road { stroke: Canvas; }
+  .strip-map__sheet .route-follow__trail { stroke: Highlight; }
+  .strip-map__sheet svg .strip-map__town { fill: Canvas; stroke: CanvasText; }
+  .strip-map__sheet svg .strip-map__town[data-state="done"] { fill: CanvasText; }
+  .strip-map__sheet svg .strip-map__traveller { fill: CanvasText; stroke: Canvas; }
+  .strip-map__mile, .strip-map__compass { fill: CanvasText; }
+  .strip-map__compass .strip-map__south { fill: Canvas; stroke: CanvasText; }
+}
+/* the script jumps to "now" and draws nothing under reduced motion */
+@media (prefers-reduced-motion: reduce) { .strip-map__sheet .route-follow__trail { transition: none; } }

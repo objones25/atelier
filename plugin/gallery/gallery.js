@@ -171,6 +171,7 @@ const SHOWPIECE = { // a piece per kit and its main figure
   'dataviz': ['ridgeline', '.ridge__rows'], 'instruments': ['dial-gauge', '#inc svg'],
   'components': ['paint-grid', '.paint-grid__scroll'], 'layouts': ['iso-stack', '.iso-stack__drawing'],
   'type': ['fit-headline', 'header.front'], 'networks': ['bundled-ring', '#ring svg'],
+  'structures': ['elevation-plate', 'elevation-plate svg'], 'creatures': ['creature-dragon', '.creature__stage'],
 };
 const TILE_W = 420, TILE_PAD = 8;
 // scale and move the frame so the figure fills the tile, and clip away the rest of the demo

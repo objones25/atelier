@@ -5,7 +5,7 @@ description: Use when starting a new page or app and it needs a whole-page layou
 
 # Atelier layouts
 
-Twelve layouts: six page skeletons with named regions, and six page or section patterns. Pick one by what the reader does, copy its CSS and markup, then fill the regions.
+Twenty-two layouts: page skeletons with named regions, and page or section patterns. Pick one by what the reader does, copy its CSS and markup, then fill the regions.
 
 | Template | The reader is | Files in `${CLAUDE_SKILL_DIR}/pieces/<name>/` |
 |---|---|---|
@@ -28,6 +28,7 @@ Twelve layouts: six page skeletons with named regions, and six page or section p
 | connector-lines | following arrows between cards already on the page | `connector-lines.css`, `.js` |
 | index-menu | choosing one of three to eight large entries with a figure | `index-menu.css` |
 | iso-stack | reading the layers of a system beside an isometric drawing | `iso-stack.css`, `.js` |
+| strip-map | following a long route or roadmap to scale and seeing how far along it is | `strip-map.css`, `.js`, plus route-follow (motion) and scale-bar (dataviz) |
 | split-plates | opening a page on two or three full-bleed figures | `split-plates.css` |
 | viewing-room | taking a collection one item at a time | `viewing-room.css` |
 
@@ -35,7 +36,7 @@ This kit's folder is `${CLAUDE_SKILL_DIR}/`. Piece READMEs write it as CLAUDE_SK
 
 ## Install a template
 
-1. Pick one. Scripts: `statusPage`, `stepForm` and `changelog` are globals; step-figure is a custom element. If two seem to fit, choose by the reader's main action in the table.
+1. Pick one. Scripts: `statusPage`, `stepForm` and `changelog` are globals; step-figure is a custom element, as is strip-map. If two seem to fit, choose by the reader's main action in the table.
 2. Copy its `.css`, and take the markup from its README. Keep the class names; they are the grid areas.
 3. Load `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/tokens.css` and a theme, or map the project's variables onto the tokens (`--bg`, `--surface`, `--ink`, `--line`, `--accent` and so on).
 4. Fill regions with the project's real content. Each comment in the snippet names a piece that fits there; copy that piece from its own kit.

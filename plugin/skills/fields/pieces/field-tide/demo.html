@@ -17,7 +17,9 @@
     button, input { font: inherit; font-size: var(--text-s); color: var(--ink); background: var(--surface); border: var(--border-w) solid var(--line-strong); border-radius: var(--radius-s); padding: var(--space-2) var(--space-3); }
     button:focus-visible, input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
     .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: var(--space-4); }
-    .tile { min-height: 17rem; --field-mask: linear-gradient(transparent 45%, black 75%); }
+    /* no mask: it would hide the 80% line, and each line of text already has its own backing */
+    .tile { min-height: 17rem; }
+    .tile > :is(h2, p, .big) { box-shadow: 0 0 0 var(--space-2) var(--bg); }
     .divider { height: 9rem; margin: var(--space-4) 0; border-bottom: var(--border-w) solid var(--line-strong); }
   </style>
 </head>

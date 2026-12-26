@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Rabbit · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <script src="../../assets/creature-geom.js"></script>
+  <script src="../../assets/creature-base.js"></script>
+  <script src="creature-rabbit.js"></script>
+  <style>
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); line-height: var(--leading); }
+    main { max-width: 76rem; margin: 0 auto; padding: var(--space-6) var(--space-5) var(--space-8); display: grid; gap: var(--space-8); grid-template-columns: minmax(0, 1fr); }
+    h1, h2 { font-family: var(--font-display); font-weight: var(--weight-display); line-height: var(--leading-tight); letter-spacing: var(--tracking-display); margin: 0 0 var(--space-3); text-wrap: balance; }
+    h1 { font-size: var(--text-3xl); overflow-wrap: anywhere; } h2 { font-size: var(--text-xl); }
+    p { color: var(--ink-2); max-width: 34rem; margin: 0 0 var(--space-3); }
+    .hero { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
+    .hero creature-rabbit { width: min(100%, 46rem); justify-self: center; } /* nearly square: full width would run past the first screen */
+    .empty { justify-items: center; }
+    .empty creature-rabbit { width: 100%; }
+    .empty { max-width: 34rem; justify-self: center; text-align: center; border-top: var(--border-w) solid var(--line); padding-top: var(--space-6); }
+    .empty p { margin-inline: auto; }
+    .empty h2 { margin-top: var(--space-5); }
+    .empty .creature__caption { text-align: left; }
+  </style>
+</head>
+<body><main>
+  <section class="hero">
+    <div>
+      <h1>The warren meadow is closed for spring</h1>
+      <p>Please keep dogs on a lead by the south hedge. Sample notice from a made-up nature reserve: the path reopens when the young are up.</p>
+    </div>
+    <creature-rabbit></creature-rabbit>
+  </section>
+  <section class="empty">
+    <creature-rabbit></creature-rabbit>
+    <h2>No burrows logged yet</h2>
+    <p>This sample survey is empty. Add the first entry after your walk round the meadow.</p>
+  </section>
+</main></body>
+</html>
