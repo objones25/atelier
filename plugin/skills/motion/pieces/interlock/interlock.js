@@ -13,7 +13,7 @@
   const TEXT_IN_PAGE_MAX = 12000, TEXT_NODES_MAX = 5000, ELEMENTS_MAX = 1000; // the last two count what is on screen
   const STUB_PX = 10, TURN_COST_PX = 24, GUTTER_PX = 8, CLEAR_PX = 3, RING_PX = 5, GAP_PX = 6, GLYPH_W = 16, GLYPH_H = 18;
   const SVG = 'http://www.w3.org/2000/svg';
-  const BUTTONS = 'button, input[type="submit"], input[type="button"], input[type="image"]';
+  const BUTTONS = 'button, input[type="submit"], input[type="button"], input[type="image"], input[type="reset"]';
   const LINKS = 'a[href^="#"]:not([href="#"])';
   /* what takes room on screen without having words */
   const PICTURES = 'button, input, select, textarea, img, video, audio, canvas, svg, iframe, embed, object, progress, meter, ' +
@@ -178,9 +178,9 @@
       this.hush();
     }
 
-    /* once there is a button and a reason */
+    /* once there is a button and a reason, in the page: a link can only be followed there */
     check() {
-      if (this.checked || !this.reason || !this.buttons.length) return;
+      if (!this.isConnected || this.checked || !this.reason || !this.buttons.length) return;
       this.checked = true;
       const { found, missing } = this.resolve();
       for (const el of found) el.removeAttribute('data-interlock-held'); // copied along with re-serialised markup
@@ -194,16 +194,21 @@
     get heldButtons() { return this.buttons.filter((el) => el.getAttribute('aria-disabled') === 'true'); }
     get held() { return this.heldButtons.length > 0; }
 
-    /* one wire and one status of our own, and each held button described by the reason that is there now */
+    /* one wire and one status of our own, and the held buttons, no others, described by the reason that is there now */
     tidy() {
       for (const copy of this.querySelectorAll(':scope > .interlock__wire, :scope > .interlock__status')) if (copy !== this.wire && copy !== this.status) copy.remove();
       for (const own of [this.wire, this.status]) if (own.parentNode !== this) this.append(own);
-      const reason = this.reason, held = this.heldButtons;
-      if (!reason || !held.length) return;
+      const reason = this.reason;
+      if (!reason) return;
       reason.id ||= `interlock-reason-${++uid}`;
-      for (const button of held) {
+      for (const button of this.buttons) {
         const had = button.getAttribute('aria-describedby')?.split(/\s+/) ?? [];
-        if (!had.includes(reason.id)) button.setAttribute('aria-describedby', [...had.filter((id) => id !== this.described), reason.id].join(' '));
+        const held = button.getAttribute('aria-disabled') === 'true';
+        const ids = had.filter((id) => (id === reason.id ? held : id !== this.described));
+        if (held && !ids.includes(reason.id)) ids.push(reason.id);
+        if (ids.join(' ') === had.join(' ')) continue;
+        if (ids.length) button.setAttribute('aria-describedby', ids.join(' '));
+        else button.removeAttribute('aria-describedby');
       }
       this.described = reason.id;
     }
@@ -346,7 +351,8 @@
       const first = seen.indexOf(true);
       const control = button.getBoundingClientRect(), placed = [];
       const free = (i) => {
-        const taken = [...(walls ?? []), ...boxes.filter((_, k) => seen[k]), ...placed, control];
+        if (!walls) return []; // too much to say what is beside it: the corner of the blocker is its own
+        const taken = [...walls, ...boxes.filter((_, k) => seen[k]), ...placed, control];
         return seats(boxes[i], unit).filter((s) => within(s, view) && !taken.some((r) => overlaps(s, r)));
       };
       const sit = (i, seat) => {
@@ -404,6 +410,10 @@
 
     /* the block has cleared: the shackle opens, line and lock fade, then the button is live */
     release() {
+      // what was written before this call is dealt with first, so it is not the page holding a button again
+      const written = this.watch.takeRecords();
+      if (written.length) this.changed(written);
+      this.reheld?.clear(); // the latest call wins over an earlier hold
       this.releasing ??= this.clear().finally(() => { this.releasing = null; });
       return this.releasing;
     }

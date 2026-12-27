@@ -22,7 +22,7 @@ Copy `${CLAUDE_SKILL_DIR}/pieces/interlock/interlock.js` and `interlock.css`. Th
 <script src="interlock.js"></script>
 ```
 
-A lock holds every button inside it, outside the reason, that has `aria-disabled="true"`. The one you press nudges and the line starts from it, each held one is described by the reason, and the other buttons work as usual. A button belongs to its nearest `<inter-lock>`. A lock appended empty by a script starts working once it is filled.
+A lock holds every button inside it, outside the reason, that has `aria-disabled="true"`. The one you press nudges and the line starts from it, each held one is described by the reason, and the other buttons work as usual, without that description. A button belongs to its nearest `<inter-lock>`. A lock appended empty by a script starts working once it is filled.
 
 A held button's clicks, Enter and Space are stopped before its own listeners and any bubbling listener further up; a capture listener your page puts on an ancestor, `document` or `window` runs first and still sees them. Also stopped is form submission, both by the button and by Enter in a field when it is the form's default button. A script that calls `form.requestSubmit()` or `form.submit()` itself is not stopped, and neither is Enter in a form whose default button is some other button.
 
@@ -30,9 +30,9 @@ The blockers are the `#id` links in the reason; `href="#"` is not one, and two l
 
 ## Clearing
 
-- `await el.release()`: the shackle opens, the line and marks fade, then `aria-disabled` is removed from every held button in the lock. Change the reason text after it resolves.
+- `await el.release()`: the shackle opens, the line and marks fade, then `aria-disabled` is removed from every held button in the lock, including one added while it played, even one written as held: hold a new button after the promise resolves. Change the reason text after it resolves too.
 - Removing `aria-disabled` yourself also works, and drops the marks at once. Set it to `"true"` to hold again.
-- To keep a button held through a `release()` that is playing, write `aria-disabled="true"` on it while it plays. The piece tells the two apart by that write: a button that is only re-rendered, its markup still saying `aria-disabled="true"`, is freed. A framework that rewrites the same value on an existing button counts as holding it.
+- To keep a button held through a `release()` that is playing, write `aria-disabled="true"` on it while it plays. The piece tells the two apart by that write: a button that is only re-rendered, its markup still saying `aria-disabled="true"`, is freed. A framework that rewrites the same value on an existing button counts as holding it. Calling `release()` again lifts such a hold: the latest call wins, and a write made before it does not count.
 - When only some blockers clear, rewrite the reason with the links that are left.
 
 ## Behaviour

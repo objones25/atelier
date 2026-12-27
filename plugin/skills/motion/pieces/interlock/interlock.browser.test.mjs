@@ -1,26 +1,32 @@
 // Behaviour check for interlock. Run: node --test plugin/skills/motion/pieces/interlock/interlock.browser.test.mjs
-import { after, afterEach, before, test } from 'node:test';
+import { after, before, describe, test as run } from 'node:test';
 import assert from 'node:assert/strict';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
 const file = (name) => fileURLToPath(new URL(name, import.meta.url));
-let browser, page;
-const errors = [];
-before(async () => {
-  browser = await chromium.launch();
-  page = await browser.newPage({ viewport: { width: 1000, height: 700 } });
-  page.on('pageerror', (e) => errors.push(e.message));
-  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-  await page.route('http://piece.test/**', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>t</title><body></body>' }));
+// one browser for the file, and the cases run side by side: `page` is the running case's own
+const cases = [];
+const test = (name, body) => cases.push([name, body]);
+const here = new AsyncLocalStorage();
+const page = new Proxy({}, {
+  get: (_, key) => {
+    const mine = here.getStore(), value = mine[key];
+    return typeof value === 'function' ? value.bind(mine) : value;
+  },
 });
+let browser;
+before(async () => { browser = await chromium.launch(); });
 after(() => browser.close());
-afterEach(async () => {
-  const seen = errors.splice(0);
-  await page.emulateMedia({ reducedMotion: 'no-preference', forcedColors: 'none' });
-  await page.setViewportSize({ width: 1000, height: 700 });
-  assert.deepEqual(seen, [], 'no page errors');
-});
+const open = async () => {
+  const mine = await browser.newPage({ viewport: { width: 1000, height: 700 } });
+  mine.errors = [];
+  mine.on('pageerror', (e) => mine.errors.push(e.message));
+  mine.on('console', (m) => m.type() === 'error' && mine.errors.push(m.text()));
+  await mine.route('http://piece.test/**', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>t</title><body></body>' }));
+  return mine;
+};
 const $ = (fn, arg) => page.evaluate(fn, arg);
 const load = async (body) => {
   await page.goto('http://piece.test/');
@@ -49,7 +55,14 @@ const state = () => $(() => {
     focus: document.activeElement.id,
   };
 });
-const settle = () => page.waitForTimeout(700);
+/* two rendering steps and a task: enough for observers and the redraw they ask for */
+const tick = () => $(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r)))));
+/* until nothing is moving, then past the announcement's delay (a later, longer timer in the page fires later) */
+const settle = async () => {
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
+  await $(() => new Promise((r) => setTimeout(r, 100)));
+  await tick();
+};
 const several = 'Held by <a href="#a">a price</a> and <a href="#b">the licence</a>.';
 
 test('a held control is really blocked, by every way of pressing it', async () => {
@@ -69,13 +82,18 @@ test('the press: 3 px down, stop, hold, back; then line, then mark', async () =>
   let s;
   await load(simple());
   await page.focus('#other');
-  await $(() => go.click()); // a press that moves no focus
-  assert.equal((await state()).focus, 'other', 'focus is not moved');
-  const nudge = await $(() => go.getAnimations().map((a) => ({ ms: a.effect.getTiming().duration, at: a.effect.getKeyframes().map((k) => [Math.round(k.computedOffset * 250), k.translate]) })));
-  assert.deepEqual(nudge, [{ ms: 250, at: [[0, '0px'], [60, '0px 3px'], [160, '0px 3px'], [250, '0px']] }]);
-  assert.equal(await $(() => getComputedStyle(lic).outlineStyle !== 'none' && getComputedStyle(lic).outlineColor !== 'rgba(0, 0, 0, 0)'), false, 'the blocker is not marked before the line arrives');
-  await $(() => { go.click(); go.click(); });
-  assert.equal(await $(() => go.getAnimations().length), 1, 'presses do not stack');
+  const at = await $(() => {
+    go.click(); // a press that moves no focus
+    const focus = document.activeElement.id;
+    const nudge = go.getAnimations().map((a) => ({ ms: a.effect.getTiming().duration, at: a.effect.getKeyframes().map((k) => [Math.round(k.computedOffset * 250), k.translate]) }));
+    const marked = getComputedStyle(lic).outlineStyle !== 'none' && getComputedStyle(lic).outlineColor !== 'rgba(0, 0, 0, 0)';
+    go.click(); go.click();
+    return { focus, nudge, marked, moving: go.getAnimations().length };
+  });
+  assert.equal(at.focus, 'other', 'focus is not moved');
+  assert.deepEqual(at.nudge, [{ ms: 250, at: [[0, '0px'], [60, '0px 3px'], [160, '0px 3px'], [250, '0px']] }]);
+  assert.equal(at.marked, false, 'the blocker is not marked before the line arrives');
+  assert.equal(at.moving, 1, 'presses do not stack');
   await settle();
   s = await state();
   assert.deepEqual([s.marked, s.line, s.glyphs, s.held], [['lic'], true, 1, 'true']);
@@ -92,7 +110,7 @@ test('the press: 3 px down, stop, hold, back; then line, then mark', async () =>
   });
   const near = (p, r, slack = 1.5) => p.x >= r.left - slack && p.x <= r.right + slack && p.y >= r.top - slack && p.y <= r.bottom + slack;
   const joined = async (why) => {
-    await page.waitForTimeout(150);
+    await tick();
     const e = await ends();
     assert.ok(near(e.a, e.go), `${why}: starts on the control ${JSON.stringify(e)}`);
     assert.ok(near(e.b, e.glyph), `${why}: ends on the glyph ${JSON.stringify(e)}`);
@@ -126,9 +144,12 @@ test('clearing: the shackle opens and the marks fade before the control goes liv
     await load(simple());
     await $(() => go.click());
     await page.waitForTimeout(wait);
-    const done = $(() => document.querySelector('inter-lock').release());
-    assert.equal((await state()).held, 'true', 'still held while it clears');
-    await done;
+    const during = await $(async () => {
+      const done = document.querySelector('inter-lock').release(), held = go.getAttribute('aria-disabled');
+      await done;
+      return held;
+    });
+    assert.equal(during, 'true', 'still held while it clears');
     s = await state();
     assert.deepEqual([s.held, s.marked, s.line, s.glyphs], [null, [], false, 0]);
     await $(() => go.click());
@@ -159,7 +180,7 @@ test('several blockers: all marked, the line goes to the first one in view, and 
   assert.deepEqual([s.marked, s.line, s.glyphs], [['a', 'b'], true, 1], 'the hidden one gets no glyph');
   assert.equal(s.said, '2 things are holding this. Held by a price and the licence.');
   await $(() => { a.style.cssText = 'width:200px'; });
-  await page.waitForTimeout(150);
+  await tick();
   assert.equal((await state()).glyphs, 2);
 });
 
@@ -226,7 +247,8 @@ test('out of sight: no line and no scrolling; the link travels and the mark is t
   s = await state();
   assert.deepEqual([s.marked, s.line, s.glyphs, await $(() => scrollY)], [['lic'], false, 0, 0]);
   await page.click('[data-interlock-reason] a');
-  await page.waitForTimeout(200);
+  await page.waitForFunction(() => scrollY > 500);
+  await tick();
   s = await state();
   assert.ok(await $(() => scrollY) > 500, 'the link did the travelling');
   assert.deepEqual([s.marked, s.glyphs], [['lic'], 1]);
@@ -235,7 +257,7 @@ test('out of sight: no line and no scrolling; the link travels and the mark is t
 test('a link followed without any press marks on arrival too', async () => {
   await load(`${lock(one)}<div style="height:1500px"></div><div id="lic" style="width:200px">Licence</div>`);
   await page.click('[data-interlock-reason] a');
-  await page.waitForTimeout(200);
+  await tick();
   assert.deepEqual((await state()).marked, ['lic']);
 });
 
@@ -247,7 +269,7 @@ test('in a scroll container, scrolled out: no line, the container is not scrolle
   s = await state();
   assert.deepEqual([s.line, s.glyphs, await $(() => box.scrollTop)], [false, 0, 0]);
   await $(() => { box.scrollTop = 400; });
-  await page.waitForTimeout(150);
+  await tick();
   assert.equal((await state()).line, true, 'and it appears once scrolled to');
 });
 
@@ -276,7 +298,7 @@ test('a hold the reader cannot clear: words, no link', async () => {
   await settle();
   s = await state();
   assert.deepEqual([s.marked, s.line, s.said, await $(() => window.ran)], [[], false, 'Only a release manager can publish. Ask in the releases channel.', 0]);
-  assert.deepEqual(errors, []);
+  assert.deepEqual(page.errors, []);
 });
 
 test('removal cleans up', async () => {
@@ -286,7 +308,7 @@ test('removal cleans up', async () => {
   await settle();
   await $(() => { dispatchEvent(new Event('resize')); document.dispatchEvent(new Event('scroll')); });
   assert.equal(await $(() => document.querySelectorAll('[data-interlock-held]').length), 0);
-  assert.deepEqual(errors, []);
+  assert.deepEqual(page.errors, []);
 });
 
 test('reduced motion, and a theme with no motion: no nudge, everything at once', async () => {
@@ -303,13 +325,13 @@ test('reduced motion, and a theme with no motion: no nudge, everything at once',
 
 test('a link to nothing is a mistake in the page, said out loud; the control stays blocked', async () => {
   await load(lock('Held by <a href="#gone">something</a>.'));
-  await page.waitForTimeout(50);
-  assert.match(errors.join(), /interlock: no element with id "gone"/);
-  errors.length = 0;
+  await tick();
+  assert.match(page.errors.join(), /interlock: no element with id "gone"/);
+  page.errors.length = 0;
   await $(() => go.click());
   assert.equal(await $(() => window.ran), 0);
-  await page.waitForTimeout(50);
-  errors.length = 0; // pressing it reports the dead link again
+  await tick();
+  page.errors.length = 0; // pressing it reports the dead link again
 });
 
 /* ---- found in review ---- */
@@ -384,7 +406,7 @@ test('a blocker re-rendered while marked keeps its mark', async () => {
   await go();
   await settle();
   await $(() => { lic.outerHTML = '<div id="lic" style="width:200px">Licence, again</div>'; });
-  await page.waitForTimeout(150);
+  await tick();
   const s = await state();
   assert.deepEqual([s.marked, s.line, s.glyphs], [['lic'], true, 1]);
   await $(() => lic.removeAttribute('data-interlock-held'));
@@ -433,10 +455,10 @@ for (const [how, lift] of [
 test('the demo says how many things hold Publish once', async () => {
   await page.goto(new URL('demo.html', import.meta.url).href);
   await $(() => document.querySelector('#publish button').click());
-  await page.waitForTimeout(150);
+  await page.waitForFunction(() => document.querySelector('#publish [role="status"]').textContent);
   const said = await page.textContent('#publish [role="status"]');
   assert.equal(said.match(/2 things|two things/gi).length, 1, said);
-  errors.length = 0; // fonts are not reachable from file://
+  page.errors.length = 0; // fonts are not reachable from file://
 });
 
 for (const [name, middle, selector] of [
@@ -465,7 +487,7 @@ test('a blocker under a sticky header is not in view: no line, no lock', async (
   const s = await state();
   assert.deepEqual([s.marked, s.line, s.glyphs], [['lic'], false, 0]);
   await $(() => scrollTo(0, 0));
-  await page.waitForTimeout(150);
+  await tick();
   assert.equal((await state()).line, true);
 });
 
@@ -474,7 +496,7 @@ test('the line and lock follow a blocker moved by a CSS transition', async () =>
   await go();
   await settle();
   await $(() => { lic.style.marginLeft = '600px'; });
-  await page.waitForTimeout(700);
+  await settle();
   const gap_px = await $(() => { const g = document.querySelector('.interlock__glyph').getBoundingClientRect(), r = lic.getBoundingClientRect(); return Math.hypot(Math.max(0, r.left - g.right, g.left - r.right), Math.max(0, r.top - g.bottom, g.top - r.bottom)); }); // box to box: the lock may sit on any side
   assert.ok(gap_px < 10, `lock is ${gap_px}px from the blocker`);
 });
@@ -533,7 +555,7 @@ test('a rewritten reason moves the marks', async () => {
   await go();
   await settle();
   await $(() => { document.querySelector('[data-interlock-reason]').innerHTML = 'Held by <a href="#x">something else</a>.'; });
-  await page.waitForTimeout(150);
+  await tick();
   assert.deepEqual((await state()).marked, ['x']);
 });
 
@@ -549,7 +571,7 @@ test('a viewport that grows taller brings the line in', async () => {
   await settle();
   assert.equal((await state()).line, false);
   await page.setViewportSize({ width: 1000, height: 700 });
-  await page.waitForTimeout(150);
+  await tick();
   assert.equal((await state()).line, true);
 });
 
@@ -568,8 +590,8 @@ test('a blocker removed before the reason is rewritten: the press still marks th
   await settle();
   const s = await state();
   assert.deepEqual([s.marked, s.said], [['b'], '2 things are holding this. Held by a price and the licence.']);
-  assert.match(errors.join(), /no element with id "a"/, 'and it is still said out loud');
-  errors.length = 0;
+  assert.match(page.errors.join(), /no element with id "a"/, 'and it is still said out loud');
+  page.errors.length = 0;
 });
 
 test('two links to one target are one thing', async () => {
@@ -608,7 +630,7 @@ test('in a modal dialog: nothing is marked behind the backdrop, and text back th
   assert.equal((await state()).line, true);
   assert.equal(await $(() => { const p = document.querySelector('.interlock__line').getBoundingClientRect(), d = document.querySelector('dialog').getBoundingClientRect(); return p.left >= d.left && p.right <= d.right && p.top >= d.top && p.bottom <= d.bottom; }), true, 'the line stays inside the dialog');
   await $(() => { document.querySelector('[data-interlock-reason]').innerHTML = 'Held by <a href="#behind">the page</a>.'; });
-  await page.waitForTimeout(150);
+  await tick();
   const s = await state();
   assert.deepEqual([s.line, s.glyphs], [false, 0]);
 });
@@ -633,17 +655,19 @@ test('with no room beside the blockers, the other lock moves out of the way of t
 /* ---- second review ---- */
 const reason = `<p data-interlock-reason>${one}</p>`;
 const held = (id, label = id) => `<button type="button" id="${id}" aria-disabled="true">${label}</button>`;
+/* press Publish and count, in that same task, what each button is then playing */
+const pressed = (ids) => $((ids) => { document.getElementById('go').click(); return ids.map((id) => document.getElementById(id).getAnimations().length); }, ids);
 const attrs = (id) => $((id) => { const b = document.getElementById(id); return [b.getAttribute('aria-disabled'), !!b.getAttribute('aria-describedby'), b.getAnimations().length]; }, id);
 
 test('a button that is not held works normally beside one that is', async () => {
   await load(`${licence}<form><inter-lock><button type="button" id="cancel">Cancel</button>${held('go')}${reason}</inter-lock></form>`);
   await $(() => { window.cancelled = 0; cancel.onclick = () => window.cancelled++; });
-  await go();
-  assert.deepEqual([await attrs('go'), await attrs('cancel')], [['true', true, 1], [null, false, 0]]);
+  assert.deepEqual(await pressed(['go', 'cancel']), [1, 0]);
+  assert.deepEqual([(await attrs('go')).slice(0, 2), (await attrs('cancel')).slice(0, 2)], [['true', true], [null, false]]);
   await page.click('#cancel');
   assert.equal(await $(() => window.cancelled), 1);
   await $(() => document.querySelector('inter-lock').release());
-  assert.deepEqual(await attrs('go'), [null, true, 0]);
+  assert.deepEqual(await attrs('go'), [null, false, 0]);
   await go();
   assert.equal(await $(() => window.ran), 1);
 });
@@ -651,8 +675,7 @@ test('a button that is not held works normally beside one that is', async () => 
 test('several held buttons: the pressed one nudges, all are described, release lifts them all', async () => {
   await load(`${licence}<inter-lock>${held('draft')}${held('go')}${reason}</inter-lock>`);
   assert.deepEqual([await attrs('draft'), await attrs('go')], [['true', true, 0], ['true', true, 0]]);
-  await go();
-  assert.deepEqual([(await attrs('draft'))[2], (await attrs('go'))[2]], [0, 1]);
+  assert.deepEqual(await pressed(['draft', 'go']), [0, 1]);
   await settle();
   assert.ok(await $(() => { const p = document.querySelector('.interlock__line'), a = p.getPointAtLength(0).matrixTransform(p.getScreenCTM()), r = go.getBoundingClientRect(); return a.x >= r.left - 2 && a.x <= r.right + 2 && a.y >= r.top - 2 && a.y <= r.bottom + 2; }), 'the line starts on the pressed button');
   await $(() => document.querySelector('inter-lock').release());
@@ -664,12 +687,12 @@ test('each button belongs to its nearest lock', async () => {
   await go();
   await settle();
   assert.deepEqual([(await state()).marked, await $(() => inner.querySelector('[role="status"]').textContent)], [['lic'], 'Held by the cover photo licence.']);
+  // the outer lock keeps to its own button and reason
+  assert.equal(await $(() => go.getAttribute('aria-describedby') === inner.querySelector('[data-interlock-reason]').id), true);
   await $(() => inner.release());
   assert.deepEqual([(await attrs('go'))[0], (await attrs('far'))[0]], [null, 'true']);
   await go();
   assert.equal(await $(() => window.ran), 1);
-  // the outer lock keeps to its own button and reason
-  assert.equal(await $(() => go.getAttribute('aria-describedby') === inner.querySelector('[data-interlock-reason]').id), true);
   await $(() => far.click());
   await settle();
   assert.deepEqual([(await state()).marked, await $(() => outer.querySelector(':scope > [role="status"]').textContent)], [['x'], 'Held by outer.']);
@@ -681,9 +704,9 @@ test('each button belongs to its nearest lock', async () => {
 test('a lock filled later still says when a link goes nowhere', async () => {
   await load(licence);
   await $(([b]) => { const l = document.createElement('inter-lock'); document.body.append(l); l.innerHTML = b + '<p data-interlock-reason>Held by <a href="#gone">something</a>.</p>'; }, [held('go')]);
-  await page.waitForTimeout(50);
-  assert.match(errors.join(), /no element with id "gone"/);
-  errors.length = 0;
+  await tick();
+  assert.match(page.errors.join(), /no element with id "gone"/);
+  page.errors.length = 0;
 });
 
 test('a button re-rendered during release() is freed', async () => {
@@ -714,9 +737,8 @@ test('after a release that the page overrode, no faded marks are left behind', a
 
 test('a ticking reason does not restart or cancel the press', async () => {
   await load(`${licence}${lock(`${one} <span id="t">9</span> s left.`)}`);
-  await go();
-  await page.waitForTimeout(100);
   const got = await $(async () => {
+    go.click();
     const running = () => [go.getAnimations().length, document.querySelector('.interlock__line').getAnimations().length];
     const before = running();
     t.textContent = '8';
@@ -767,7 +789,7 @@ test('the line and lock follow a blocker moved by a CSS animation', async () => 
   await go();
   await settle();
   await $(() => { lic.style.animation = 'away .3s forwards'; });
-  await page.waitForTimeout(700);
+  await settle();
   const gap_px = await $(() => { const g = document.querySelector('.interlock__glyph').getBoundingClientRect(), r = lic.getBoundingClientRect(); return Math.hypot(Math.max(0, r.left - g.right, g.left - r.right), Math.max(0, r.top - g.bottom, g.top - r.bottom)); });
   assert.ok(gap_px < 10, `lock is ${gap_px}px from the blocker`);
 });
@@ -790,4 +812,123 @@ test('a held image button does not submit', async () => {
   await page.keyboard.press('Enter');
   await page.click('#go', { force: true });
   assert.equal(await $(() => window.sent), 0);
+});
+
+/* ---- third review ---- */
+const off = () => $(() => document.getElementById('go').getAttribute('aria-disabled'));
+
+test('a held reset input does not reset the form', async () => {
+  await load(`<form><input id="title" aria-label="Title">${licence}<inter-lock><input type="reset" id="go" aria-disabled="true">${reason}</inter-lock></form>`);
+  await page.fill('#title', 'typed');
+  await page.click('#go', { force: true });
+  assert.equal(await page.inputValue('#title'), 'typed');
+});
+
+for (const [when, delivered] of [['at once', false], ['after the observer has run', true]]) {
+  test(`release() again ${when} after holding again during a release: the latest call wins`, async () => {
+    await load(`${licence}${lock(one)}`);
+    await go();
+    await settle();
+    await $(async (delivered) => {
+      const lock = document.querySelector('inter-lock');
+      lock.release();
+      go.setAttribute('aria-disabled', 'true');
+      if (delivered) await null;
+      await lock.release();
+    }, delivered);
+    assert.equal(await off(), null);
+  });
+}
+
+for (const marked of [true, false]) {
+  test(`"true" written just before release() is not holding again (mark up: ${marked})`, async () => {
+    await load(`${licence}${lock(one)}`);
+    if (marked) { await go(); await settle(); }
+    await $(async () => {
+      go.setAttribute('aria-disabled', 'true');
+      await document.querySelector('inter-lock').release();
+    });
+    assert.equal(await off(), null);
+  });
+}
+
+test('past the text limit the lock keeps to the corner of its blocker, off the control beside it', async () => {
+  await load(`<div style="display:flex;gap:8px;margin-top:20px"><div id="lic" style="width:200px">Licence</div><button id="fix" type="button">Attach licence</button></div><div style="height:200px"></div><div style="margin-left:300px">${lock(one)}</div><div style="margin-top:900px">${'<i>x </i>'.repeat(13000)}</div>`);
+  await go();
+  await settle();
+  assert.equal((await state()).glyphs, 1);
+  assert.equal(await $(() => { const g = document.querySelector('.interlock__glyph').getBoundingClientRect(), r = fix.getBoundingClientRect(); return g.left < r.right && g.right > r.left && g.top < r.bottom && g.bottom > r.top; }), false);
+});
+
+test('a button the page frees loses our description and keeps its own', async () => {
+  await load(`${licence}<p id="hint">Public.</p><inter-lock><button type="button" id="draft" aria-disabled="true" aria-describedby="hint">Draft</button>${held('go')}<button type="button" id="send" aria-disabled="true">Send</button>${reason}</inter-lock>`);
+  await $(() => { draft.removeAttribute('aria-disabled'); send.removeAttribute('aria-disabled'); });
+  const got = await $(() => [draft, go, send].map((b) => b.getAttribute('aria-describedby')));
+  assert.deepEqual([got[0], !!got[1], got[2]], ['hint', true, null]);
+});
+
+test('an empty lock that is removed and then filled waits until it is back', async () => {
+  await load(licence);
+  await $(([b, r]) => { window.l = document.createElement('inter-lock'); document.body.append(l); l.remove(); l.innerHTML = b + r; }, [held('go'), reason]);
+  await $(() => document.body.append(l));
+  await go();
+  await settle();
+  assert.deepEqual([(await state()).marked, await $(() => window.ran)], [['lic'], 0]);
+});
+
+/* each of these could be removed from the piece and nothing else here noticed */
+test('hidden text past the node limit costs nothing: the line still draws', async () => {
+  await load(`${licence}${lock(one)}<div hidden>${'<i>x </i>'.repeat(5100)}</div>`);
+  await go();
+  await settle();
+  assert.equal((await state()).line, true);
+});
+
+for (const [what, inside] of [['a button', `<button>Publish</button>`], ['a reason', reason]]) {
+  test(`a filled lock with only ${what} is a mistake, said out loud`, async () => {
+    await load(`${licence}<inter-lock>${inside}</inter-lock>`);
+    await tick();
+    assert.match(page.errors.join(), /needs a <button> and an element with data-interlock-reason/);
+    page.errors.length = 0;
+  });
+}
+
+test('a lock that only wraps other locks needs no button of its own', async () => {
+  await load(`${licence}<inter-lock><inter-lock>${held('go')}${reason}</inter-lock></inter-lock>`);
+  await tick(); // afterwards the hook asserts that nothing was thrown
+});
+
+test('content that moves the button without moving the blockers redraws the line', async () => {
+  await load(`${licence}<inter-lock style="display:block;height:120px"><div><span id="t">Now </span>${held('go')}</div>${reason}</inter-lock>`);
+  await go();
+  await settle();
+  await $(() => { t.textContent = 'In a moment, when it can be, '; });
+  await tick();
+  assert.ok(await $(() => { const p = document.querySelector('.interlock__line'), a = p.getPointAtLength(0).matrixTransform(p.getScreenCTM()), r = go.getBoundingClientRect(); return a.x >= r.left - 2 && a.x <= r.right + 2 && a.y >= r.top - 2 && a.y <= r.bottom + 2; }), 'the line starts on the button where it is now');
+});
+
+test('freed by the page in the same task as release(): the description still goes', async () => {
+  await load(`${licence}${lock(one)}`);
+  await $(async () => {
+    go.removeAttribute('aria-disabled');
+    await document.querySelector('inter-lock').release();
+  });
+  assert.equal(await page.getAttribute('#go', 'aria-describedby'), null);
+});
+
+test("a description order the page wrote itself is left as it is", async () => {
+  await load(`${licence}<p id="hint">Public.</p><inter-lock><button id="go" aria-disabled="true" aria-describedby="why hint">Publish</button><p data-interlock-reason id="why">${one}</p></inter-lock>`);
+  assert.equal(await page.getAttribute('#go', 'aria-describedby'), 'why hint');
+});
+
+describe('interlock', { concurrency: 4 }, () => {
+  for (const [name, body] of cases) {
+    run(name, async () => {
+      const mine = await open();
+      try {
+        await here.run(mine, body);
+        assert.deepEqual(mine.errors, [], 'no page errors');
+      } finally { await mine.close(); }
+    });
+  }
 });
