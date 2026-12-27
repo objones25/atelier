@@ -1,11 +1,13 @@
 /* rows by default; columns only where there is room for them */
 .bridge { container-type: inline-size; }
 .bridge__note { margin: 0 0 var(--space-2); max-width: 65ch; }
-.bridge__toggle { margin: 0 0 var(--space-3); padding: var(--space-1) var(--space-3); border: var(--border-w) solid var(--line-strong); border-radius: var(--radius-control); corner-shape: var(--corner-shape-control); background: none; color: var(--ink); font: var(--text-xs) var(--font-body); cursor: pointer; }
+.bridge__toggle { margin: 0 0 var(--space-3); padding: var(--space-1) var(--space-4); border: var(--border-w) solid var(--line-strong); border-radius: var(--radius-control); corner-shape: var(--corner-shape-control); background: none; color: var(--ink); font: var(--text-xs) var(--font-body); cursor: pointer; }
 .bridge__toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .bridge__item, .bridge__axis { display: grid; grid-template-columns: var(--bridge-label, 10rem) minmax(0, 1fr) 6.5rem; column-gap: var(--space-3); align-items: center; }
 .bridge__item { min-height: 2.25rem; }
 .bridge__label { font-size: var(--text-s); line-height: 1.25; overflow-wrap: anywhere; }
+.bridge[data-noted] .bridge__item { min-height: 3rem; }
+.bridge__entry { display: block; font-weight: var(--weight-body); }
 .bridge__value { text-align: right; white-space: normal; line-height: 1.25; }
 .bridge__track { position: relative; align-self: stretch; }
 .bridge__item[data-kind='start'], .bridge__item[data-kind='end'], .bridge__item[data-kind='subtotal'] { font-weight: var(--weight-strong); }
@@ -44,6 +46,15 @@
 @container (max-width: 30rem) {
   .bridge__item, .bridge__axis { grid-template-columns: 6.5rem minmax(0, 1fr) 4.75rem; column-gap: var(--space-2); }
   .bridge__tick:nth-of-type(even) { display: none; }
+}
+
+/* a note needs the whole line: label and note above, bar and value below */
+@container (max-width: 30rem) {
+  .bridge[data-noted] :is(.bridge__item, .bridge__axis) { grid-template-columns: minmax(0, 1fr) 4.75rem; }
+  .bridge[data-noted] .bridge__item { grid-template-rows: auto 1.6rem; padding-block: var(--space-1); }
+  .bridge[data-noted] .bridge__label { grid-column: 1 / -1; }
+  .bridge[data-noted] .bridge__axis .bridge__track { grid-column: 1; }
+  .bridge[data-noted] .bridge__link { display: none; }
 }
 
 @container (min-width: 34rem) {

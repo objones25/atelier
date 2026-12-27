@@ -177,6 +177,7 @@ test('the toggle moves the same dots sideways, and reduced motion does not anima
       await page.getByRole('button', { name: 'League table' }).click();
       assert.deepEqual(await page.locator('.funnel-limits__end:visible').allTextContents(), ['Tiny, 2 of 6', 'Site 4, 8 of 100']);
       await page.getByRole('button', { name: 'Funnel' }).click();
+      await page.getByRole('button', { name: 'Funnel' }).click();
       const dots = () => page.locator('.funnel-limits__dot').evaluateAll((els) => els.map((e) => [e.style.left, e.style.top]));
       const funnel = await dots();
       await page.getByRole('button', { name: 'League table' }).click();
@@ -190,3 +191,150 @@ test('the toggle moves the same dots sideways, and reduced motion does not anima
     }
   } finally { await browser.close(); }
 });
+
+test('each unit carries the limits its verdict was taken from, and its side follows from them', () => {
+  const rows = sites();
+  const s = v.funnelStats(rows);
+  for (const u of s.units) {
+    s.levels.forEach((level, i) => {
+      const { lowAt, highAt } = v.funnelCuts('proportion', u.size, s.benchmark, level);
+      assert.deepEqual(u.limits[i], { lo: lowAt === null ? null : lowAt / u.size, hi: highAt === null ? null : highAt / u.size });
+    });
+    const past = (x) => u.limits.filter((l) => x(l)).length;
+    const above = past((l) => l.hi !== null && u.value > l.hi), below = past((l) => l.lo !== null && u.value < l.lo);
+    assert.equal(u.zone, above || below, u.name);
+    assert.equal(u.side, above ? 'above' : below ? 'below' : null, u.name);
+  }
+});
+
+async function withFigure(rows, width, run, options = {}) {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.setContent(`<!doctype html><body style="width:${width}px;margin:0">`);
+    for (const f of SCRIPTS) await page.addScriptTag({ path: fileURLToPath(new URL(f, import.meta.url)) });
+    for (const f of ['../../../dataviz/assets/viz-core.css', './funnel-limits.css']) await page.addStyleTag({ path: fileURLToPath(new URL(f, import.meta.url)) });
+    await page.evaluate(([r, o]) => document.body.append(atelierViz.funnelLimits(r, o)), [rows, options]);
+    const frames = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    await frames();
+    const show = async (name) => { await page.getByRole('button', { name }).click(); await frames(); };
+    await run(page, show);
+  } finally { await browser.close(); }
+}
+
+test('opens on the league table; each bar keeps its ends and lands on the limit curves in the funnel; verdicts do not change', () =>
+  withFigure(sites(), 700, async (page, show) => {
+    assert.equal(await page.locator('figure').getAttribute('data-view'), 'league');
+    const read = () => page.evaluate(() => ({
+      bars: [...document.querySelectorAll('.funnel-limits__range')].map((e) => ({ unit: e.dataset.unit, level: +e.dataset.level, left: parseFloat(e.style.left), top: parseFloat(e.style.top), height: parseFloat(e.style.height) })),
+      verdicts: [...document.querySelectorAll('.funnel-limits__dot')].map((e) => `${e.className} ${e.getAttribute('aria-label')}`),
+      finding: document.querySelector('.viz__finding').textContent,
+      curves: [...document.querySelectorAll('.funnel-limits__limit')].map((e) => ({ level: +e.dataset.level, side: e.dataset.side, points: [...e.getAttribute('d').matchAll(/[ML]([\d.-]+) ([\d.-]+)/g)].map((m) => [+m[1], +m[2]]) })),
+      height: document.querySelector('.funnel-limits__dots').clientHeight,
+    }));
+    const league = await read();
+    await show('Funnel');
+    const funnel = await read();
+    assert.equal(league.bars.length, 15 * 2);
+    assert.deepEqual(funnel.verdicts, league.verdicts);
+    assert.equal(funnel.finding, league.finding);
+    assert.deepEqual(funnel.bars.map((b) => [b.top, b.height]), league.bars.map((b) => [b.top, b.height]));
+    let landed = 0;
+    for (const bar of funnel.bars) for (const [side, y] of [['highAt', bar.top], ['lowAt', bar.top + bar.height]]) {
+      const curve = funnel.curves.find((c) => c.level === bar.level && c.side === side);
+      const vertex = curve.points.find(([x]) => Math.abs(x - bar.left * 10) < 0.01);
+      if (!vertex) continue; // no limit on this side at this n: nothing for the bar to land on
+      assert.ok(Math.abs(vertex[1] - y) < 0.01, `${bar.unit} ${bar.level} ${side}: bar ${y}, curve ${vertex[1]}`);
+      landed++;
+    }
+    assert.ok(landed >= 15 * 2, `${landed} ends checked`);
+  }));
+
+test('when the spread is too wide for verdicts the bars are faint and the caption says so', () =>
+  withFigure(Array.from({ length: 12 }, (_, i) => ({ name: `u${i}`, events: i % 2 ? 60 : 40, n: 100 })), 700, async (page) => {
+    assert.equal(await page.locator('.funnel-limits--untold').count(), 1);
+    assert.match(await page.locator('.funnel-limits__caption').textContent(), /bars are faint/);
+  }, { benchmark: 0.5 }));
+
+test('names in the funnel are clear of curves, dots, line labels and each other, or dropped', async () => {
+  let placed = 0;
+  for (const width of [320, 700, 1100]) await withFigure(sites(), width, async (page, show) => {
+    assert.deepEqual(await page.locator('.funnel-limits__end:visible').allTextContents(), ['Tiny, 2 of 6', 'Site 4, 8 of 100']);
+    await show('Funnel');
+    const hits = await page.evaluate(() => {
+      const rect = (e) => e.getBoundingClientRect();
+      const meet = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+      const names = [...document.querySelectorAll('.funnel-limits__end')].filter((e) => e.offsetParent && !e.hidden);
+      const others = [...document.querySelectorAll('.funnel-limits__dot svg, .funnel-limits__num, .funnel-limits svg.viz__plot text')].filter((e) => !e.closest('[hidden]'));
+      const points = [...document.querySelectorAll('.funnel-limits__limit, .funnel-limits__benchmark')].flatMap((line) => {
+        const m = line.getScreenCTM(), length = line.getTotalLength(), box = rect(line.ownerSVGElement);
+        return Array.from({ length: 1500 }, (_, i) => line.getPointAtLength((length * i) / 1499).matrixTransform(m)).filter((p) => p.y >= box.top && p.y <= box.bottom);
+      });
+      return { names: names.length, hits: names.flatMap((n, i) => [
+        ...others.filter((o) => meet(rect(n), rect(o))).map((o) => `${n.textContent} on ${o.textContent || 'a dot'}`),
+        ...names.slice(i + 1).filter((o) => meet(rect(n), rect(o))).map((o) => `${n.textContent} on ${o.textContent}`),
+        ...(points.some((p) => p.x > rect(n).left && p.x < rect(n).right && p.y > rect(n).top && p.y < rect(n).bottom) ? [`${n.textContent} on a line`] : []),
+      ]) };
+    });
+    assert.deepEqual(hits.hits, [], `width ${width}`);
+    const leaders = await page.locator('.funnel-limits__leaders line').evaluateAll((lines) => lines.map((l) => Math.hypot(l.x2.baseVal.value - l.x1.baseVal.value, l.y2.baseVal.value - l.y1.baseVal.value)));
+    assert.ok(leaders.every((length) => length <= 62), `width ${width}: leaders ${leaders.map(Math.round)}`);
+    placed += hits.names;
+  });
+  assert.ok(placed > 0, 'at least one name is placed at some width');
+});
+
+test('the line labels sit in a gutter right of the plot, level with their lines and apart', async () => {
+  // the demo's clinics: the 95% limit ends close above the benchmark
+  const rows = [[4, 14], [0, 18], [7, 41], [9, 66], [22, 131], [49, 196], [31, 240], [26, 355], [61, 486], [79, 612]]
+    .map(([events, n], i) => ({ name: `c${i}`, events, n }));
+  await withFigure(rows, 1000, async (page, show) => {
+    await show('Funnel');
+    const at = await page.evaluate(() => {
+      const rect = (e) => e.getBoundingClientRect();
+      const plot = document.querySelector('.funnel-limits svg.viz__plot');
+      const texts = [...plot.querySelectorAll('text')].map((t) => ({ name: t.textContent, left: rect(t).left, top: rect(t).top, bottom: rect(t).bottom }));
+      const figure = rect(document.querySelector('figure'));
+      return { texts: texts.sort((a, b) => a.top - b.top), line: rect(document.querySelector('.funnel-limits__benchmark')).top, edge: rect(plot).right, right: Math.max(...[...plot.querySelectorAll('text')].map((t) => rect(t).right)), figure: figure.right };
+    });
+    for (const t of at.texts) assert.ok(t.left >= at.edge, `${t.name} starts inside the plot`);
+    assert.ok(at.right <= at.figure, 'the gutter is inside the figure');
+    const mark = at.texts.at(-1);
+    assert.ok(Math.abs((mark.top + mark.bottom) / 2 - at.line) <= 8, `${mark.name} is ${(mark.top + mark.bottom) / 2 - at.line}px off its line`);
+    for (let i = 1; i < at.texts.length; i++) assert.ok(at.texts[i].top >= at.texts[i - 1].bottom - 1, `${at.texts[i - 1].name} over ${at.texts[i].name}`);
+  }, { height: 360 });
+});
+
+test('in the funnel the bars are opaque hairlines without end ticks; in the league table they are bars', () =>
+  withFigure(sites(), 700, async (page, show) => {
+    const look = () => page.locator('.funnel-limits__range').evaluateAll((bars) => bars.map((b) => {
+      const css = getComputedStyle(b);
+      return { inner: b.classList.contains('funnel-limits__range--inner'), width: b.getBoundingClientRect().width, tick: css.borderTopColor, fill: css.backgroundColor };
+    }));
+    const clear = /transparent|rgba\([^)]*, 0\)|\/ 0\)/;
+    const opaque = (colour) => !/transparent|rgba|\//.test(colour);
+    const tokens = ':root{--ink:#222;--ink-3:#777;--surface:#fff}';
+    await page.addStyleTag({ content: tokens });
+    for (const b of await look()) {
+      assert.ok(Math.abs(b.width - 9) < 0.1, `league width ${b.width}`);
+      assert.ok(opaque(b.fill), `league fill ${b.fill}`);
+    }
+    await show('Funnel');
+    for (const b of await look()) {
+      assert.ok(Math.abs(b.width - (b.inner ? 2 : 1)) < 0.1, `funnel width ${b.width}`);
+      assert.match(b.tick, clear);
+      assert.ok(opaque(b.fill), `funnel fill ${b.fill}`);
+    }
+  }));
+
+test('every dot is painted on top of the bars and lines, in both views', () =>
+  withFigure(sites(), 700, async (page, show) => {
+    const covered = () => page.locator('.funnel-limits__dot').evaluateAll((dots) => dots.filter((d) => {
+      const r = d.getBoundingClientRect();
+      return !d.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+    }).map((d) => d.getAttribute('aria-label').split(':')[0]));
+    const overlapped = (names) => names.filter((n) => !/^Site/.test(n)); // equal sites share a spot in the funnel
+    assert.deepEqual(await covered(), [], 'league');
+    await show('Funnel');
+    assert.deepEqual(overlapped(await covered()), [], 'funnel');
+  }));

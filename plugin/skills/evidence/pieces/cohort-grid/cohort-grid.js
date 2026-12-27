@@ -93,7 +93,7 @@
     const size = format || v.formatter({ digits: 0 });
     const pct = (s) => (s > 0 && s < 0.005 ? '<1%' : `${Math.round(s * 100)}%`);
     const shape = period === 'month' ? { month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' };
-    const date = (text) => new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', ...shape }).format(new Date(text)).replace(' ', period === 'month' ? ' ' : '\u00a0');
+    const date = (text) => new Intl.DateTimeFormat(period === 'month' ? 'en-US' : 'en-GB', { timeZone: 'UTC', ...shape }).format(new Date(text)).replace(' ', period === 'month' ? ' ' : '\u00a0');
     const name = (r) => r.label ?? date(r.start);
     const unitName = period[0].toUpperCase() + period.slice(1);
     const age = (k) => `${period === 'day' ? (measure === 'on' ? 'on' : 'on or after') : measure === 'on' ? 'in' : 'in or after'} ${period} ${k}`;
@@ -170,7 +170,7 @@
           td.classList.add('is-event', `cohort-grid__line--${i}`);
           // the name is meant to run past its own narrow column
           td.setAttribute('data-qa-overflow', '');
-          v.html('span', { class: `cohort-grid__label${top >= n / 2 ? ' cohort-grid__label--before' : ''}` }, td, e.text);
+          v.html('span', { class: `cohort-grid__label${top >= n - 2 ? ' cohort-grid__label--before' : ''}` }, td, e.text);
         }
       });
       const head = v.html('tr', {}, thead);
@@ -218,13 +218,39 @@
       ].filter(Boolean).join(' ');
       if (!calendar) v.html('span', { class: 'cohort-grid__start-note' }, note, ` 100% at ${period} 0.`);
       overflow();
-      // by date, start with the first line in view (does nothing until the figure is on the page)
-      const line = table.querySelector('.cohort-grid__labels .is-event');
-      scroll.scrollLeft = calendar && line ? line.offsetLeft - scroll.clientWidth / 2 : 0;
+      showLine();
     };
-    const overflow = () => { more.hidden = scroll.scrollWidth <= scroll.clientWidth + 1; };
+    /* columns rest whole: the box ends on a column edge and scrolling snaps to one, so that no number is
+       ever half hidden and read as another number */
+    let frozen = 0, shown = 0; // px held by the sticky columns; columns that fit beside them
+    const overflow = () => {
+      scroll.style.maxWidth = '';
+      more.hidden = scroll.scrollWidth <= scroll.clientWidth + 1;
+      if (more.hidden) return;
+      const moving = [...table.querySelectorAll('thead tr:last-child th')].filter((c) => getComputedStyle(c).position !== 'sticky');
+      frozen = moving[0].offsetLeft;
+      // the last column's edge, not the table's, which a border can push a few px past it
+      const end = moving.at(-1).offsetLeft + moving.at(-1).offsetWidth;
+      // the shortest scroll to a column edge after which the rest of the table fits
+      const rest = moving.findIndex((c) => end - (c.offsetLeft - frozen) <= scroll.clientWidth);
+      if (rest < 0) return;
+      shown = moving.length - rest;
+      scroll.style.maxWidth = `${end - (moving[rest].offsetLeft - frozen)}px`;
+      scroll.style.scrollPaddingLeft = `${frozen}px`;
+    };
+    // by date, start with the first line in view and columns on both sides of it
+    const showLine = () => {
+      const line = table.dataset.view === 'calendar' && table.querySelector('.cohort-grid__labels .is-event');
+      scroll.scrollLeft = line && !more.hidden ? line.offsetLeft - frozen - Math.floor(shown / 2) * line.offsetWidth : 0;
+    };
     // fires once the figure is laid out and whenever its width changes; it goes with the element
-    new ResizeObserver(overflow).observe(scroll);
+    let placed = false;
+    // it watches the figure, not the scroll box, whose width it sets
+    new ResizeObserver(() => {
+      overflow();
+      // the first layout is the first time there is anything to scroll; later resizes keep the reader's place
+      if (!placed && scroll.clientWidth) { placed = true; showLine(); }
+    }).observe(fig);
     draw(view);
 
     v.table(fig, ['Cohort', unitName, 'Date', revenue ? 'Revenue' : 'Retained', revenue ? 'Start revenue' : 'Size', 'Share', 'Status'],

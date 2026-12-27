@@ -4,7 +4,8 @@
 (function () {
   const SAMPLES_MAX = 3000, MARKS_MAX = 40;
   // without `expires`: silent after this many median intervals, never sooner than the floor (timer jitter, throttled tabs)
-  const INTERVALS_MISSED = 5, INTERVALS_SEEN = 20, SILENT_MIN_ms = 5000, TIMEOUT_MAX_ms = 2 ** 31 - 1;
+  const INTERVALS_MISSED = 5, INTERVALS_SEEN = 20, SILENT_MIN_ms = 5000, MID_ROOM_px = 48, TIMEOUT_MAX_ms = 2 ** 31 - 1;
+  const SYSTEM = { '--ink-2': 'CanvasText', '--ink-3': 'CanvasText', '--bg': 'Canvas', '--surface': 'Canvas', '--strip-chart-paper': 'Canvas', '--accent': 'Highlight', '--strip-chart-ink': 'Highlight' };
   const add = (tag, cls, parent) => { const n = document.createElement(tag); n.className = cls; parent.append(n); return n; };
 
   class StripChart extends HTMLElement {
@@ -133,7 +134,10 @@
       const c = this.canvas, w = c.clientWidth, h = c.clientHeight, dpr = Math.min(devicePixelRatio || 1, 2);
       if (!w || !h) return;
       if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
-      const g = c.getContext('2d'), css = getComputedStyle(this), token = (n) => css.getPropertyValue(n).trim();
+      const g = c.getContext('2d'), css = getComputedStyle(this);
+      // a canvas is not repainted by forced colours, so ask for the system colours by name
+      const forced = matchMedia('(forced-colors: active)').matches;
+      const token = (n) => (forced && SYSTEM[n]) || css.getPropertyValue(n).trim();
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.clearRect(0, 0, w, h);
       let now = this.held ?? performance.now();
@@ -159,20 +163,35 @@
       for (let t = Math.ceil((now - span) / step) * step; t <= now + step; t += step) {
         for (const cy of [margin / 2 - 1, h - margin / 2 + 1]) { g.beginPath(); g.arc(x(t), cy, 3, 0, 7); g.fill(); g.stroke(); }
       }
-      g.fillStyle = token('--ink-3');
       g.textAlign = 'left';
-      for (const v of [max, (min + max) / 2, min]) g.fillText(+v.toFixed(2), 4, y(v) - 3);
+      // the holes own the top and bottom margins: the top number hangs under its line, the others sit on theirs
+      const numbers = [[max, 'top', 3], [min, 'alphabetic', -3]];
+      if (h - margin * 2 >= MID_ROOM_px) numbers.push([(min + max) / 2, 'alphabetic', -3]);
+      // where a mark's text may start without running into a number
+      const clear_px = Math.max(30, ...numbers.map(([v]) => g.measureText(+v.toFixed(2)).width + 10));
+      // drawn over the trace, each on a slip of bare paper, so no line strikes a number through
+      const scale = () => {
+        for (const [v, baseline, dy] of numbers) {
+          g.textBaseline = baseline;
+          const m = g.measureText(+v.toFixed(2));
+          g.fillStyle = token('--strip-chart-paper') || token('--surface');
+          g.fillRect(0, y(v) + dy - m.actualBoundingBoxAscent - 1, m.width + 6, m.actualBoundingBoxAscent + m.actualBoundingBoxDescent + 2);
+          g.fillStyle = token('--ink-3');
+          g.fillText(+v.toFixed(2), 4, y(v) + dy);
+        }
+        g.textBaseline = 'alphabetic';
+      };
       g.strokeStyle = g.fillStyle = token('--ink-2');
       g.setLineDash([3, 3]);
       for (const [t, text] of this.marks) {
         if (t < now - span || t > now) continue;
         line(x(t), margin, x(t), h - margin);
         const tw = g.measureText(text).width;
-        g.fillText(text, Math.max(30, Math.min(x(t) + 4, nib - tw)), margin + 11);
+        g.fillText(text, Math.max(clear_px, Math.min(x(t) + 4, nib - tw)), margin + 11);
       }
       g.setLineDash([]);
       const seen = this.samples.filter(([t]) => t <= now);
-      if (!seen.length) return;
+      if (!seen.length) return scale();
       g.strokeStyle = g.fillStyle = token('--strip-chart-ink') || token('--accent');
       g.lineWidth = 1.8;
       g.lineJoin = 'round';
@@ -187,9 +206,10 @@
       const live = limit_ms < Infinity && now - last_ms <= limit_ms;
       if (live) g.lineTo(nib, last);
       g.stroke();
-      if (!live) return;
+      if (!live) return scale();
       // pen arm and nib
       g.beginPath(); g.moveTo(nib, last); g.lineTo(w, last - 5); g.lineTo(w, last + 5); g.fill();
+      scale();
     }
   }
   customElements.define('strip-chart', StripChart);

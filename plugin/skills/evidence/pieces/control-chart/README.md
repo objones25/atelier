@@ -1,6 +1,6 @@
 # Control chart
 
-Is a change a signal, or ordinary noise? Individuals (one reading at a time) and p-charts (a share of a varying total). Limits are worked out from a baseline, flagged readings get a square, and a bracket over the exact run that broke a rule names the rule and where the run began. For a limit you already know, use `threshold-curve` or a `chart-notes` line instead.
+Is a change a signal, or ordinary noise? Individuals (one reading at a time) and p-charts (a share of a varying total). Limits are worked out from a baseline, flagged readings get a square, and a bracket over the exact run that broke a rule marks where it began and the reading on which the rule was first met: a run rule cannot fire before its Nth reading, and the dashed part of the bracket is the time in which nobody could yet know. A point beyond a limit is known at once. Beside the plot, on the same scale, the readings under the current limits are piled by value, with the flagged readings in their own pile (squares; dots are unflagged baseline readings, rings unflagged later ones), so a shift shows as two piles at two heights; the piles are left out of p-charts, whose limits differ from point to point, above 150 readings, and when the figure is narrower than 40rem. For a limit you already know, use `threshold-curve` or a `chart-notes` line instead.
 
 ## Use
 

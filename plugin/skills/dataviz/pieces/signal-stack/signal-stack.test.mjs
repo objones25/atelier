@@ -134,6 +134,10 @@ test('drawn: pinning another event re-reads every row; gaps say "no signal"; the
     assert.match(await finding.textContent(), /Deploy 412.*quick \+1\u00a0min/);
     assert.match(await page.locator('figure').textContent(), /no signal/);
     assert.match(await page.locator('figure').textContent(), /UTC/);
+    // "no signal" is written inside the stretch it names, not under the row
+    const gap = await page.locator('.signal-stack__gap').boundingBox(), words = await page.locator('.signal-stack__gap-text').boundingBox();
+    assert.ok(words.y >= gap.y && words.y + words.height <= gap.y + gap.height, `label ${words.y} to ${words.y + words.height}, gap ${gap.y} to ${gap.y + gap.height}`);
+    assert.ok(words.x >= gap.x && words.x + words.width <= gap.x + gap.width);
     await page.getByRole('button', { name: /Failover/ }).click();
     assert.match(await finding.textContent(), /Failover.*quick \+1\u00a0min/);
     assert.equal(await page.evaluate(() => document.querySelector('figure').finding.state), 'look');

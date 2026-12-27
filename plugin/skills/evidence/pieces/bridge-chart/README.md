@@ -23,7 +23,7 @@ document.getElementById('slot').append(atelierViz.bridgeChart({
 
 Signature: `atelierViz.bridgeChart(data, options) -> HTMLElement`. The arithmetic alone: `atelierViz.bridge(data, options) -> { rows, residual, state, text, largestRise, largestFall }`.
 
-`data`: `{ start: {label, value}, steps, end: {label, value} }`. A step is `{ label, value, good? }` or `{ label, subtotal: true }`, 1 to 40 rows. A `null` value is a gap: the finding is "cannot tell", and later steps are listed but not placed.
+`data`: `{ start: {label, value}, steps, end: {label, value} }`. A step is `{ label, value, good? }` or `{ label, subtotal: true }`, 1 to 40 rows. Any row, and `start` and `end`, may carry a `note` (a ledger entry, a reference): it sits under the label, is in the table, and takes its own line when narrow. A `null` value is a gap: the finding is "cannot tell", and later steps are listed but not placed.
 
 Options:
 

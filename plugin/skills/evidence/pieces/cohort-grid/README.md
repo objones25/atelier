@@ -41,7 +41,7 @@ The finding reports the pooled or mean value for the first and the latest period
 
 It does not test whether one cohort differs from another, does not decide which periods are complete (the caller marks them), and does not compute retention from raw events.
 
-Columns have one width in both views. Under 30rem the age view shrinks period 0 to a sliver and says "100% at week 0" in the caption; a line above the table says when it scrolls sideways.
+Columns have one width in both views. Under 30rem the age view shrinks period 0 to a sliver and says "100% at week 0" in the caption; a line above the table says when it scrolls sideways. The scrolling box ends on a column edge and snaps to columns, so a number is never half hidden.
 
 ## Knobs
 

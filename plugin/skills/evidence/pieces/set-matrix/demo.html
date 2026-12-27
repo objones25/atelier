@@ -7,14 +7,43 @@
   <link rel="stylesheet" href="../../../dataviz/assets/viz-core.css">
   <link rel="stylesheet" href="../../../dataviz/assets/demo.css">
   <link rel="stylesheet" href="set-matrix.css">
+  <style>
+    .decide { max-width: 76rem; }
+    .decide h1 { margin-bottom: var(--space-3); }
+    /* room for two lines, so picking another set does not move the buttons under the pointer */
+    #lead .sets__shares { margin: 0 0 var(--space-5); min-height: 2.8em; max-width: 68ch; font-size: var(--text-l); line-height: 1.4; color: var(--ink); }
+    #clients { --sets-column: 1fr; --sets-height: 14rem; }
+    .decide__notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 0 var(--space-7); margin-top: var(--space-5); }
+    .decide__notes h2 { font-size: var(--text-m); margin: var(--space-4) 0 var(--space-2); }
+    .decide__notes p { margin: 0 0 var(--space-2); font-size: var(--text-s); }
+    .decide__notes table { width: 100%; border-collapse: collapse; font-size: var(--text-s); font-variant-numeric: tabular-nums; }
+    .decide__notes :is(th, td) { padding: var(--space-2) 0 var(--space-2) var(--space-3); border-bottom: var(--border-w) solid var(--line); text-align: right; vertical-align: baseline; font-weight: var(--weight-body); }
+    .decide__notes tr > :first-child { padding-left: 0; text-align: left; }
+    .decide__notes thead th { color: var(--ink-3); font-size: var(--text-xs); }
+  </style>
 </head>
 <body>
-<main class="demo">
-<h1>Set matrix</h1>
-<p>Which combinations occur, and how often. The first figure opens with iOS picked; press another set name to see its company. Both examples are sample data.</p>
-<div class="panel" id="clients" style="max-width: 52rem"></div>
+<main class="demo decide">
+<h1>Which client should we support next?</h1>
+<div id="lead"></div>
+<div id="clients"></div>
+<div class="decide__notes">
+  <section>
+    <h2>What is on the table</h2>
+    <table>
+      <thead><tr><th scope="col">Next piece of work</th><th scope="col">Accounts on that client</th><th scope="col">Also on the web</th><th scope="col">Engineer-weeks</th></tr></thead>
+      <tbody id="options"></tbody>
+    </table>
+  </section>
+  <section>
+    <h2>Reading the counts</h2>
+    <p>An account counts for a client if it signed in, or sent an API call, at least once in November. Sample data.</p>
+    <p>The counts do not show revenue per account, what non-users asked for, or why an account stays on one client.</p>
+  </section>
+</div>
 <h2>A week of failed builds, one log missing</h2>
-<div class="panel" id="builds" style="max-width: 34rem"></div>
+<p>Sample data.</p>
+<div id="builds" style="max-width: 34rem"></div>
 </main>
 <script src="../../../dataviz/assets/viz-core.js"></script>
 <script src="set-matrix.js"></script>
@@ -22,13 +51,27 @@
 // sample data only
 const $ = (id) => document.getElementById(id);
 const row = (count, ...sets) => ({ sets, count });
-$('clients').append(atelierViz.setMatrix([
+const clients = [
   row(412, 'Web'), row(268, 'Web', 'iOS'), row(171, 'iOS'), row(143, 'Android'),
   row(97, 'Web', 'Android'), row(64, 'Web', 'API'), row(58, 'API'),
   row(41, 'Web', 'iOS', 'API'), row(22, 'Web', 'iOS', 'Android'), row(12, 'iOS', 'Android'),
   row(9, 'Web', 'iOS', 'Android', 'API'), row(4, 'Android', 'API'), row(2, 'iOS', 'API'),
   row(87),
-], { sets: ['Web', 'iOS', 'Android', 'API'], top: 9, picked: 'iOS', noun: 'accounts', title: 'Which clients each account used this month' }));
+];
+const options = { sets: ['Web', 'iOS', 'Android', 'API'], top: 9, picked: 'iOS', noun: 'accounts' };
+$('clients').append(atelierViz.setMatrix(clients, options));
+// the page leads with the figure's own share sentence, which keeps updating from there
+$('lead').append($('clients').querySelector('.sets__shares'));
+
+const counts = atelierViz.setCounts(clients, options);
+for (const [work, set, weeks] of [['Offline mode on Android', 'Android', 9], ['Home screen widgets on iOS', 'iOS', 4], ['Bulk export in the API', 'API', 3]]) {
+  const total = counts.sets.find((s) => s.name === set).total;
+  const web = atelierViz.setShares(counts, set).Web.share;
+  const tr = atelierViz.html('tr', {}, $('options'));
+  atelierViz.html('th', { scope: 'row' }, tr, work);
+  for (const cell of [total, `${Math.round(100 * web)}%`, weeks]) atelierViz.html('td', {}, tr, String(cell));
+}
+
 $('builds').append(atelierViz.setMatrix([
   row(14, 'Linux'), row(9, 'Windows'), row(6, 'macOS', 'Windows'), row(3, 'Linux', 'macOS', 'Windows'),
   { sets: ['macOS'], count: null }, row(0),

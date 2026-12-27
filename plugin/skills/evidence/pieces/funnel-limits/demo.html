@@ -7,15 +7,54 @@
   <link rel="stylesheet" href="../../../dataviz/assets/viz-core.css">
   <link rel="stylesheet" href="../../../dataviz/assets/demo.css">
   <link rel="stylesheet" href="funnel-limits.css">
+  <style>
+    .spread { display: grid; grid-template-columns: 17rem minmax(0, 1fr); grid-template-areas: 'head head' 'side figure'; column-gap: var(--space-7); max-width: 80rem; margin: 0 auto; padding: var(--space-5) var(--space-5) var(--space-6); }
+    .spread header { grid-area: head; border-bottom: var(--border-w) solid var(--line-strong); margin-bottom: var(--space-4); padding-bottom: var(--space-3); }
+    .spread h1 { font-size: var(--text-2xl); margin: 0 0 var(--space-1); }
+    .spread header p { margin: 0; color: var(--ink-3); font-size: var(--text-s); }
+    .spread__figure { grid-area: figure; min-width: 0; }
+    .spread aside { grid-area: side; font-size: var(--text-s); color: var(--ink-2); line-height: 1.5; }
+    .spread aside h2 { font-size: var(--text-m); color: var(--ink); margin: 0 0 var(--space-2); text-wrap: balance; }
+    .spread aside p, .spread aside dd { margin: 0 0 var(--space-3); max-width: 62ch; }
+    .spread aside dt { color: var(--ink); font-weight: var(--weight-strong); }
+    .spread aside section + section { margin-top: var(--space-5); }
+    .second { max-width: 80rem; margin: 0 auto; padding: var(--space-5) var(--space-5) var(--space-8); }
+    .second h2 { font-size: var(--text-l); }
+    .second > div { max-width: 34rem; }
+    @media (max-width: 52rem) {
+      .spread { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'head' 'figure' 'side'; padding-inline: var(--space-4); }
+      .spread aside { margin-top: var(--space-5); }
+      .second { padding-inline: var(--space-4); }
+    }
+  </style>
 </head>
 <body>
-<main class="demo">
-<h1>Funnel limits</h1>
-<p>Small units swing more, so a league table puts them at both ends. These limits show which units differ by more than chance at their size.</p>
-<div class="panel" id="clinics" style="max-width: 46rem"></div>
-<h2>Too spread out to judge anyone</h2>
-<div class="panel" id="depots" style="max-width: 34rem"></div>
+<main class="spread">
+  <header>
+    <h1>Missed appointments, November 2026</h1>
+    <p>Twenty outpatient clinics. Quality report, sample data.</p>
+  </header>
+  <div class="spread__figure" id="clinics"></div>
+  <aside>
+    <section>
+      <h2>Which clinics differ by more than chance?</h2>
+      <p>A clinic with 14 appointments can reach a high rate on a few missed ones. A clinic with 600 is unlikely to drift far by luck. A ranking alone hides that difference.</p>
+    </section>
+    <section>
+      <h2>How to read it</h2>
+      <dl>
+        <dt>A dot</dt><dd>One clinic's share of appointments missed.</dd>
+        <dt>Its bar</dt><dd>Where that share could land by chance, for a clinic that size whose true rate is the pooled one.</dd>
+        <dt>A dot past the darker part</dt><dd>Further out than chance usually puts it. It is a reason to look, and says nothing about the cause.</dd>
+        <dt>Funnel</dt><dd>The same dots and bars, placed by size. The bar ends trace the limits.</dd>
+      </dl>
+    </section>
+  </aside>
 </main>
+<section class="second">
+  <h2>Too spread out to judge anyone</h2>
+  <div class="panel" id="depots"></div>
+</section>
 <script src="../../../dataviz/assets/viz-core.js"></script>
 <script src="funnel-limits.js"></script>
 <script>
@@ -26,7 +65,7 @@ document.getElementById('clinics').append(atelierViz.funnelLimits(rows([
   ['Garth', 8, 104], ['Holme', 22, 131], ['Ingram', 15, 148], ['Jarrow', 14, 170], ['Kelso', 49, 196], ['Lowick', 23, 214],
   ['Marden', 31, 240], ['Newby', 24, 262], ['Orford', 37, 301], ['Penrith', 26, 355], ['Quarry Bank', 54, 420],
   ['Rothley', 61, 486], ['Selby', 44, 540], ['Thorne', 79, 612],
-]), { noun: 'clinics', title: 'Missed appointments by clinic (sample)', asOf: '30 November 2026', height: 340 }));
+]), { noun: 'clinics', asOf: '30 November 2026', height: 360 }));
 document.getElementById('depots').append(atelierViz.funnelLimits(rows([
   ['Depot 1', 31, 400], ['Depot 2', 88, 410], ['Depot 3', 24, 380], ['Depot 4', 71, 350], ['Depot 5', 19, 290],
   ['Depot 6', 66, 520], ['Depot 7', 102, 480], ['Depot 8', 27, 450], ['Depot 9', 58, 300], ['Depot 10', 33, 330],

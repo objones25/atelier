@@ -87,9 +87,16 @@
     const means = points.map((p) => p.mean);
     const first = Math.min(...means), last = Math.max(...means), span = last - first || Math.abs(last) || 1;
     const low = Math.min(...ys), high = Math.max(...ys), edge = (high - low || 1) * 0.08;
+    // our own ticks, over the data only: the default rounds to two or three on a narrow range
+    const from = first - span * 0.05, to = last + span * 0.45;
+    const step = v.niceStep((to - from) / 14);
+    const ticks = Array.from({ length: Math.floor((last + span * 0.1) / step) - Math.ceil(from / step) + 1 }, (_, i) => {
+      const at = +((Math.ceil(from / step) + i) * step).toPrecision(12);
+      return { at, label: v.formatter()(at) };
+    });
     const f = v.frame(fig, {
       // room on the right for the limit labels and the bar that compares them with the corridor
-      x: { min: first - span * 0.05, max: last + span * 0.45, label: `Mean of the two${unit ? ` (${unit})` : ''}` },
+      x: { min: from, max: to, ticks, label: `Mean of the two${unit ? ` (${unit})` : ''}` },
       y: { min: ratio ? Math.max(low - edge, low / 2) : low - edge, max: high + edge, log: ratio, exact: true, label: `Difference: ${s.direction}${unit && !ratio ? ` (${unit})` : ''}` },
       height,
     });

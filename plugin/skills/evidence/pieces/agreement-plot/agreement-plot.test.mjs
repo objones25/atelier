@@ -120,3 +120,15 @@ test('the figure draws one point per pair and the parts of the limits outside th
     assert.deepEqual(await count('tbody tr'), [17, 17, 17]);
   } finally { await browser.close(); }
 });
+
+test('the mean axis has enough ticks to read a narrow range', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.setContent('<!doctype html><body style="width:700px"></body>');
+    for (const f of SCRIPTS) await page.addScriptTag({ path: fileURLToPath(new URL(f, import.meta.url)) });
+    await page.evaluate(() => document.body.append(atelierViz.agreementPlot(Array.from({ length: 30 }, (_, i) => [36.2 + i * 0.117 + 0.1, 36.2 + i * 0.117]))));
+    const ticks = (await page.locator('.viz-frame__x span').allTextContents()).map(Number);
+    assert.ok(ticks.length >= 6 && ticks.length <= 14, `${ticks}`);
+  } finally { await browser.close(); }
+});

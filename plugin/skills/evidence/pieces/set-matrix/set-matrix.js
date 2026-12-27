@@ -184,13 +184,6 @@
       fig.append(sink.querySelector('.viz__tip'));
       const keys = sink.querySelector('.viz__sr');
       if (keys) { fig.querySelectorAll(':scope > .viz__sr').forEach((n) => n.remove()); fig.append(keys); fig.setAttribute('aria-describedby', keys.id); }
-      // across when the combinations are columns, up and down when they are rows
-      for (const { node } of combos) {
-        node.addEventListener('keydown', (e) => {
-          const key = { ArrowUp: 'ArrowLeft', ArrowDown: 'ArrowRight' }[e.key];
-          if (key) { e.preventDefault(); node.dispatchEvent(new KeyboardEvent('keydown', { key })); }
-        });
-      }
       pick(lit);
     }
     draw();

@@ -7,14 +7,23 @@
   <link rel="stylesheet" href="../../assets/viz-core.css">
   <link rel="stylesheet" href="../../assets/demo.css">
   <link rel="stylesheet" href="limit-bank.css">
+  <style>
+    .handover { max-width: 88rem; padding-top: var(--space-4); }
+    .handover header { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-4); margin-bottom: var(--space-3); }
+    .handover header h1 { margin: 0; font-size: var(--text-xl); }
+    .handover header p { margin: 0; flex: 1 1 24rem; }
+    .handover header label { font-size: var(--text-s); margin-left: auto; }
+  </style>
 </head>
 <body>
-<main class="demo">
-<h1>Limit bank</h1>
-<p>Thirty readings from a fermentation line. Every row is stretched so its normal range lands on the same corridor, and anything outside sticks out of it. Sample data with a simulated clock that starts at 11:43 UTC.</p>
+<main class="demo handover">
+<header>
+  <h1>Shift handover</h1>
+  <p>Fermentation line 2, early shift to late shift, 27 December. Notes are the outgoing shift's. Sample data on a simulated clock from 11:43 UTC.</p>
+  <label><input type="checkbox" id="sort" style="accent-color: var(--accent)"> Rows that need attention first</label>
+</header>
 <div class="panel">
-  <p style="margin-top: 0"><label><input type="checkbox" id="sort" style="accent-color: var(--accent)"> Rows that need attention first</label></p>
-  <limit-bank id="line" zone="UTC" label="Fermentation line 2"></limit-bank>
+  <limit-bank id="line" zone="UTC"></limit-bank>
 </div>
 <h2>A cold store with one silent sensor</h2>
 <p>Everything that reports is in range, which is not enough to say that nothing needs you.</p>
@@ -60,6 +69,16 @@ const readings = [
   ['Room temperature', '°C', 21.3, 30, [18, 24], [15, 28]],
   ['Room differential pressure', 'Pa', 17, 30, [10, 25], [5, null]],
 ].map(row);
+// the outgoing shift's notes, each on the reading it is about
+const notes = {
+  'Feed tank level': 'Refill booked for 14:00.',
+  'Fermenter 2 temperature': 'Jacket valve sticking since 10:50. Instrumentation called, not here yet.',
+  'Fermenter 2 dissolved O2': 'Fell as the temperature rose. Air up one step at 11:20.',
+  'Chilled water return': 'Probe cable knocked during cleaning. Read the local gauge hourly.',
+  'Centrifuge vibration': 'Creeping up since the 09:00 bowl wash. Look again at 13:00.',
+  'CIP caustic concentration': 'Cell out for calibration, back Monday.',
+};
+for (const r of readings) r.note = notes[r.name];
 
 const started = Date.now();
 const clock = () => base + (Date.now() - started);

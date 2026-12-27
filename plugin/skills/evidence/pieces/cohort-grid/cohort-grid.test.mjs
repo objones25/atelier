@@ -160,3 +160,70 @@ test('event labels, start-of-period note, fixed column width, narrow period 0 an
     assert.match(narrow.caption, /100% at week 0/);
   } finally { await browser.close(); }
 });
+
+test('a figure that starts by calendar date opens with the event line in view once it is on the page', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 360, height: 800 } });
+    await page.setContent('<!doctype html><body></body>');
+    for (const f of ['../../../dataviz/assets/viz-core.css', './cohort-grid.css']) await page.addStyleTag({ path: fileURLToPath(new URL(f, import.meta.url)) });
+    for (const f of SRC) await page.addScriptTag({ path: fileURLToPath(new URL(f, import.meta.url)) });
+    await page.evaluate(() => {
+      const weeks = ['2026-03-02', '2026-03-09', '2026-03-16', '2026-03-23', '2026-03-30', '2026-04-06'];
+      document.body.append(atelierViz.cohortGrid(weeks.map((start, i) => ({ start, size: 10, retained: [10, 5, 4, 3, 2, 1].slice(0, 6 - i) })),
+        { period: 'week', measure: 'on', view: 'calendar', events: [{ at: '2026-03-31', text: 'outage' }] }));
+    });
+    await page.waitForFunction(() => !document.querySelector('.cohort-grid__more').hidden);
+    const at = await page.evaluate(() => {
+      const box = document.querySelector('.cohort-grid__scroll').getBoundingClientRect();
+      return (document.querySelector('tbody .is-event').getBoundingClientRect().left - box.left) / box.width;
+    });
+    assert.ok(at > 0.25 && at < 0.75, `the line sits at ${at.toFixed(2)} of the box`);
+  } finally { await browser.close(); }
+});
+
+test('at 390 no percentage cell sits partly under the sticky column, on opening or after scrolling', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.setContent('<!doctype html><body style="margin:0 33px"></body>');
+    for (const f of ['../../../dataviz/assets/viz-core.css', './cohort-grid.css']) await page.addStyleTag({ path: fileURLToPath(new URL(f, import.meta.url)) });
+    for (const f of SRC) await page.addScriptTag({ path: fileURLToPath(new URL(f, import.meta.url)) });
+    await page.evaluate(() => {
+      const weeks = ['2026-03-02', '2026-03-09', '2026-03-16', '2026-03-23', '2026-03-30', '2026-04-06', '2026-04-13', '2026-04-20'];
+      document.body.append(atelierViz.cohortGrid(weeks.map((start, i) => ({ start, size: 10, retained: [10, 5, 4, 3, 2, 2, 1, 1].slice(0, 8 - i) })),
+        { period: 'week', measure: 'on', view: 'calendar', events: [{ at: '2026-04-01', text: 'checkout outage' }] }));
+    });
+    await page.waitForFunction(() => !document.querySelector('.cohort-grid__more').hidden);
+    /* percentage cells that straddle the left or right edge of what can be seen, in px hidden */
+    const cut = () => page.evaluate(() => {
+      const box = document.querySelector('.cohort-grid__scroll').getBoundingClientRect();
+      return [...document.querySelectorAll('.cohort-grid__table tr')].flatMap((tr) => {
+        const frozen = Math.max(box.left, ...[...tr.cells].filter((c) => getComputedStyle(c).position === 'sticky').map((c) => c.getBoundingClientRect().right));
+        return [...tr.cells].filter((c) => getComputedStyle(c).position !== 'sticky' && c.textContent.includes('%'))
+          .map((c) => ({ text: c.textContent, r: c.getBoundingClientRect() }))
+          .filter(({ r }) => (r.left < frozen - 1.5 && r.right > frozen + 1.5) || (r.left < box.right - 1.5 && r.right > box.right + 1.5))
+          .map(({ text }) => text);
+      });
+    });
+    const scrollTo = (x) => page.evaluate(async (left) => {
+      document.querySelector('.cohort-grid__scroll').scrollLeft = left;
+      await new Promise((done) => setTimeout(done, 300));
+    }, x);
+    const line = () => page.evaluate(() => {
+      const box = document.querySelector('.cohort-grid__scroll').getBoundingClientRect();
+      const label = document.querySelector('.cohort-grid__label').getBoundingClientRect();
+      const x = document.querySelector('tbody .is-event').getBoundingClientRect().left;
+      return { line: x > box.left + 70 && x < box.right, label: label.left >= box.left + 60 && label.right <= box.right + 1 };
+    });
+    for (const view of ['calendar', 'age']) {
+      if (view === 'age') await page.getByRole('button', { name: 'Age' }).click();
+      assert.deepEqual(await cut(), [], `${view}, on opening`);
+      if (view === 'calendar') assert.deepEqual(await line(), { line: true, label: true });
+      for (const x of [0, 33, 101, 9999]) {
+        await scrollTo(x);
+        assert.deepEqual(await cut(), [], `${view}, scrolled to ${x}`);
+      }
+    }
+  } finally { await browser.close(); }
+});

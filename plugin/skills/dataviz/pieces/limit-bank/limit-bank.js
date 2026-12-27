@@ -1,6 +1,6 @@
 /* limit bank: many readings against their own limits, each rescaled so all normal ranges form one corridor.
    A status display, not an alarm system. Needs viz-core.js.
-   atelierViz.limitBank([{name, unit, value, at, expiresAfter_s, normal: [lo, hi], alarm?: [lo, hi], quality?}],
+   atelierViz.limitBank([{name, unit, value, at, expiresAfter_s, normal: [lo, hi], alarm?: [lo, hi], quality?, note?}],
      {now?, zone?, sort?, title?}) -> <figure>, redrawn by fig.update(now)
    <limit-bank zone="UTC" sort="attention"> ticks it: set .readings, and .clock for a clock other than Date.now. */
 (function (g) {
@@ -30,6 +30,7 @@
         && (alarm[1] === null || (Number.isFinite(alarm[1]) && alarm[1] >= normal[1]));
       if (!ok) fail(`${who}: alarm is [lo, hi] around the normal range; either end may be null`);
     }
+    if (r.note !== undefined && typeof r.note !== 'string') fail(`${who}: note is text`);
     if (quality !== undefined && quality !== 'good' && quality !== 'bad') fail(`${who}: quality is "good" or "bad"`);
   };
 
@@ -151,10 +152,12 @@
     const first = v.limitSummary(readings, now, { sort, zone });
     const fig = v.figure('limit-bank', title || `${readings.length} readings against their limits`, title);
     const top = v.html('div', {}, fig);
+    const noted = first.rows.some((r) => r.note);
+    if (noted) fig.classList.add('limit-bank--noted');
     v.html('p', { class: 'viz__sub limit-bank__note' }, fig, 'Shaded: normal range. Lines beside it: alarm limits. Distance is comparable within a zone, not across units.');
     const box = v.html('div', { class: 'limit-bank__rows' }, fig);
     const head = v.html('div', { class: 'limit-bank__row limit-bank__row--head', 'aria-hidden': 'true' }, box);
-    for (const [cls, text] of [['name', 'Reading and limits'], ['limits', ''], ['scale', 'normal'], ['value', 'Value'], ['status', 'State and age']]) {
+    for (const [cls, text] of [['name', 'Reading and limits'], ['limits', ''], ['scale', 'normal'], ['value', 'Value'], ['status', 'State and age'], ...(noted ? [['note-cell', 'Note']] : [])]) {
       v.html('span', { class: `limit-bank__${cls}` }, head, text);
     }
     const list = v.html('div', { class: 'limit-bank__list', role: 'list' }, box);
@@ -169,11 +172,12 @@
       const glyph = v.html('span', { class: 'limit-bank__glyph', 'aria-hidden': 'true' }, status);
       const word = v.html('b', {}, status);
       const age = v.html('span', { class: 'viz__sub' }, status);
+      if (noted) v.html('span', { class: 'limit-bank__note-cell' }, row, r.note ?? '');
       return { row, svg, value, glyph, word, age, state: null };
     });
-    v.table(fig, ['Reading', 'Value', 'State', 'Read at', 'Normal range', 'Alarm limits'], first.rows.map((r) => {
+    v.table(fig, ['Reading', 'Value', 'State', 'Read at', 'Normal range', 'Alarm limits', ...(noted ? ['Note'] : [])], first.rows.map((r) => {
       const [normal, alarm = 'none'] = limitsText(r);
-      return [r.name, '', '', '', normal, alarm];
+      return [r.name, '', '', '', normal, alarm, ...(noted ? [r.note ?? ''] : [])];
     }));
     const cells = [...fig.querySelectorAll('tbody tr')].map((tr) => [...tr.children]);
 

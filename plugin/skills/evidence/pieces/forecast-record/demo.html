@@ -7,13 +7,39 @@
   <link rel="stylesheet" href="../../../dataviz/assets/viz-core.css">
   <link rel="stylesheet" href="../../../dataviz/assets/demo.css">
   <link rel="stylesheet" href="forecast-record.css">
+  <style>
+    .review { display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: var(--space-6); align-items: start; }
+    .review h2, .demo h1 { margin-top: 0; }
+    .issued h2 { font-size: var(--text-m); }
+    .issued p { font-size: var(--text-s); }
+    /* at a picked date, what did not exist yet leaves an empty place of the same size */
+    .issued .is-hidden, .issued .is-unissued .issued__value { visibility: hidden; }
+    .issued table { width: 100%; border-collapse: collapse; font: var(--text-xs) var(--font-mono); font-variant-numeric: tabular-nums; }
+    .issued th, .issued td { padding: 3px 0; text-align: right; font-weight: var(--weight-body); border-bottom: var(--border-w) solid var(--line); white-space: nowrap; }
+    .issued th:first-child { text-align: left; }
+    .issued :is(th, td) + :is(th, td) { padding-left: var(--space-2); }
+    .issued thead th { white-space: normal; vertical-align: bottom; }
+    .issued thead th { color: var(--ink-3); border-bottom-color: var(--line-strong); }
+    .issued tr[aria-current] > * { background: var(--accent-soft); color: var(--ink); font-weight: var(--weight-strong); }
+    @media (max-width: 60rem) { .review { grid-template-columns: minmax(0, 1fr); } }
+  </style>
 </head>
 <body>
 <main class="demo">
-<h1>Forecast record</h1>
-<p>Parcel volume at one depot, forecast one and three months ahead. Step through the issue dates to see what was known when each forecast was made. All figures on this page are sample data.</p>
-<div class="panel" id="parcels" style="max-width: 46rem"></div>
-<h2>A new model, one month in</h2>
+<h1>Depot forecast review</h1>
+<p>Parcels handled, forecast at each month end for one and three months on. Sample data.</p>
+<div class="review">
+  <div class="panel" id="parcels"></div>
+  <aside class="issued" aria-labelledby="issued-title">
+    <h2 id="issued-title">Forecasts issued</h2>
+    <p class="issued__now">December staffing: the latest one-month forecast is 68 k. The three-month one, made in September, was 63 k.</p>
+    <table>
+      <thead><tr><th scope="col">Issued</th><th scope="col">1 month ahead</th><th scope="col">3 months ahead</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </aside>
+</div>
+<h2>A second model, one month in</h2>
 <p>Two forecasts issued and one outcome in: too little to judge it.</p>
 <div class="panel" id="young" style="max-width: 34rem"></div>
 </main>
@@ -30,6 +56,34 @@ const forecasts = made.flatMap(([at, one, three]) => [[1, one, 3], [3, three, 6]
   .filter(([ahead]) => at + ahead <= 12)
   .map(([ahead, value, half]) => ({ issued: month(at), target: month(at + ahead), value, lo: value - half, hi: value + half, horizon: ahead === 1 ? '1 month ahead' : '3 months ahead' })));
 $('parcels').append(atelierViz.forecastRecord({ actuals, forecasts }, { scored: 'the month-end count', unit: 'k', title: 'Parcels handled, thousands a month' }));
+for (const [at, one, three] of made) {
+  const row = document.createElement('tr');
+  row.dataset.issued = month(at);
+  // a dash: its month is past the end of this review
+  [month(at), `${one}\u00a0k`, at + 3 <= 12 ? `${three}\u00a0k` : '–'].forEach((text, i) => {
+    const cell = row.appendChild(document.createElement(i ? 'td' : 'th'));
+    if (!i) cell.scope = 'row';
+    cell.appendChild(document.createElement('span')).className = 'issued__value';
+    cell.firstChild.textContent = text;
+    if (!i) {
+      const unissued = cell.appendChild(document.createElement('span'));
+      unissued.className = 'viz__sr';
+      unissued.textContent = 'not issued yet';
+      unissued.hidden = true;
+    }
+  });
+  document.querySelector('.issued tbody').append(row);
+}
+// the list and the note follow the figure: at a picked date, later forecasts have not been made
+$('parcels').querySelector('figure').addEventListener('forecast-record:date', ({ detail: { issued } }) => {
+  document.querySelector('.issued__now').classList.toggle('is-hidden', issued !== null);
+  for (const row of document.querySelectorAll('.issued tbody tr')) {
+    const later = issued !== null && row.dataset.issued > issued;
+    row.classList.toggle('is-unissued', later);
+    row.querySelector('.viz__sr').hidden = !later;
+    row.toggleAttribute('aria-current', row.dataset.issued === issued);
+  }
+});
 $('young').append(atelierViz.forecastRecord({
   actuals: actuals.slice(-3),
   forecasts: [

@@ -69,3 +69,16 @@ test('a pooled row is never sorted into the rows, and the baseline still has to 
   assert.deepEqual(fig.rows.map((r) => r[0]), ['b', 'a', 'Pooled']);
   assert.match(await refused([first], { baseline: 5, domain: [0, 2] }), /baseline/);
 });
+
+test('the pooled note has its own space above the axis, at any width', async () => {
+  for (const f of ['../../../foundations/assets/tokens.css', '../../assets/viz-core.css', './interval-plot.css']) await page.addStyleTag({ path: fileURLToPath(new URL(f, import.meta.url)) });
+  for (const width of [700, 340]) {
+    const gap = await page.evaluate(([first, pooled, width]) => {
+      const fig = atelierViz.intervalPlot([first], { interval: '95% CI', scale: 'log', baseline: 1, pooled });
+      document.body.style.width = `${width}px`;
+      document.body.replaceChildren(fig);
+      return fig.querySelector('.interval__axis line').getBoundingClientRect().top - fig.querySelector('.interval__foot').getBoundingClientRect().bottom;
+    }, [first, pooled, width]);
+    assert.ok(gap >= 6, `${width}px wide: ${gap}px between the note and the axis`);
+  }
+});

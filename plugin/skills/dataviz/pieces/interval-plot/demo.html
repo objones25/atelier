@@ -47,7 +47,7 @@ $('bcg').append(V.intervalPlot([
 ].map(([label, value, lo, hi]) => ({ label, value, lo, hi })), {
   title: 'Risk of tuberculosis, vaccinated against control', interval: '95% CI', scale: 'log', domain: [0.05, 4],
   baseline: 1, baselineLabel: 'no effect', format: (x) => (x < 0.1 ? String(x) : x.toFixed(2)),
-  pooled: { label: 'Pooled (random effects)', value: 0.49, lo: 0.34, hi: 0.70, note: 'The trials disagree: I² = 92.2%, τ² = 0.31, Q = 152.23 on 12 df.' },
+  pooled: { label: 'Pooled (random effects)', value: 0.49, lo: 0.34, hi: 0.70, note: 'The trials disagree: I² = 92.2%, τ² = 0.31, Q = 152.23 on 12\u00a0df.' },
 }));
 </script>
 </body>

@@ -1,6 +1,6 @@
 # Forecast record
 
-Many past forecasts against what happened: mean error, mean absolute error and n for each horizon, beside a naive forecast (the last value known when the forecast was issued). One horizon is drawn at a time, the longest scored one first, with each miss hanging from the outcome line; the table compares horizons. A slider steps through issue dates; each step draws the outcome only as far as it was known on that date, then shows the miss. Use it in a report about forecasting quality. It is not a fan chart for one forecast looking forward.
+Many past forecasts against what happened: mean error, mean absolute error and n for each horizon, beside a naive forecast (the last value known when the forecast was issued, labelled "last value" in the table). One horizon is drawn at a time, the longest scored one first, with each miss hanging from the outcome line; the table compares horizons. A slider steps through issue dates; each step shows only the forecasts issued by that date and the outcome only as far as it was known then, then the miss, marked "known later". Use it in a report about forecasting quality. It is not a fan chart for one forecast looking forward.
 
 It does not split errors into causes, weigh horizons together, score probabilities (only whether an outcome fell inside a range), handle more than one revision of an actual, or test whether two forecasters differ.
 
@@ -35,6 +35,8 @@ Signature: `atelierViz.forecastRecord({actuals, forecasts}, options) -> HTMLElem
 Times are all numbers, or all `YYYY`, `YYYY-MM` or `YYYY-MM-DD` strings.
 
 Error is outcome minus forecast. The finding follows the picked horizon. It is `cannot-tell` when that horizon has fewer than 3 scored forecasts or when `expected` is newer than the newest outcome, and `info` otherwise.
+
+The figure fires `forecast-record:date` whenever the drawing changes, with `event.detail.issued` set to the picked issue date, or `null` for all dates, so a page can keep a list beside it in step.
 
 ## Knobs
 

@@ -2,23 +2,63 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Control chart · atelier</title>
+  <title>Build time review · control chart · atelier</title>
   <script src="../../../../gallery/demo-chrome.js"></script>
   <link rel="stylesheet" href="../../../dataviz/assets/viz-core.css">
   <link rel="stylesheet" href="../../../dataviz/assets/demo.css">
   <link rel="stylesheet" href="control-chart.css">
+  <style>
+    .review { max-width: 86rem; }
+    .review h1 { margin-bottom: var(--space-1); }
+    .review header p { margin-top: 0; }
+    .review__body { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: var(--space-7); align-items: start; margin-top: var(--space-5); border-top: var(--border-w) solid var(--line-strong); padding-top: var(--space-4); }
+    .review__log { font-size: var(--text-s); }
+    .review__log h2 { margin: 0 0 var(--space-3); border: 0; padding: 0; font-size: var(--text-m); }
+    .review__log dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); margin: 0; }
+    .review__log dt, .review__log dd { margin: 0; padding-block: var(--space-2); border-top: var(--border-w) solid var(--line); }
+    .review__log dt { padding-right: var(--space-3); font-family: var(--font-mono); font-size: var(--text-xs); line-height: 1.7; white-space: nowrap; color: var(--ink-3); }
+    /* the entries in the week the run began: a rule and weight, not colour alone */
+    .review__log .is-near { border-top: 2px solid var(--ink); color: var(--ink); font-weight: var(--weight-strong); }
+    .review__log p { font-size: var(--text-s); }
+    .review__more { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-7); margin-top: var(--space-8); }
+    .review__more h2 { margin-top: 0; font-size: var(--text-l); }
+    @media (max-width: 62rem) { .review__body, .review__more { grid-template-columns: minmax(0, 1fr); } }
+  </style>
 </head>
 <body>
-<main class="demo">
-<h1>Control chart</h1>
-<p>Is this week different, or is it the usual scatter? The limits come from a baseline of the data's own week-to-week movement. All figures on this page are sample data.</p>
-<div class="panel" id="build" style="max-width: 52rem"></div>
+<main class="demo review">
+<header>
+<h1>Build time review, week of 14 December</h1>
+<p>Sample data: an invented repository, its weekly median CI build time and its change log.</p>
+</header>
+<div class="review__body">
+<div id="build"></div>
+<aside class="review__log" aria-labelledby="log">
+<h2 id="log">Change log, sample entries</h2>
+<dl>
+<dt>2 Jun</dt><dd>Runner image moved to a newer OS release</dd>
+<dt>29 Jul</dt><dd>Test suite split into four shards</dd>
+<dt>28 Sep</dt><dd>Dependency cache key changed, so the first builds started cold</dd>
+<dt class="is-near">6 Oct</dt><dd class="is-near">Type check added as a step in the build job</dd>
+<dt class="is-near">9 Oct</dt><dd class="is-near">Container base image updated</dd>
+<dt>3 Nov</dt><dd>Lint rules updated</dd>
+<dt>1 Dec</dt><dd>Release job moved to its own workflow</dd>
+</dl>
+<p>The two entries in bold landed in the week before the run began. The log shows timing, not cause: undo one change on a branch and time a few builds to find out.</p>
+</aside>
+</div>
+<div class="review__more">
+<section>
 <h2>Share of parcels delivered late</h2>
-<p>A p-chart: each week has its own limits, wider when fewer parcels went out. Here nothing is flagged.</p>
-<div class="panel" id="late" style="max-width: 44rem"></div>
+<p>A p-chart, where each week has its own limits, wider when fewer parcels went out. Nothing is flagged.</p>
+<div id="late"></div>
+</section>
+<section>
 <h2>Filling line, with a specification</h2>
-<p>New limits from the day the nozzle was changed. The specification says what the customer requires, which is a separate question from what the line does.</p>
-<div class="panel" id="fill" style="max-width: 44rem"></div>
+<p>New limits start where the nozzle was changed. The specification is what the customer requires, a separate question from what the line does.</p>
+<div id="fill"></div>
+</section>
+</div>
 </main>
 <script src="../../../dataviz/assets/viz-core.js"></script>
 <script src="control-chart.js"></script>
@@ -26,10 +66,14 @@
 // sample data only, written by hand or from a seeded generator
 const $ = (id) => document.getElementById(id);
 const V = atelierViz;
-const day = (start, i) => new Date(Date.UTC(2026, start[0], start[1] + 7 * i)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const day = (start, i) => {
+  const d = new Date(Date.UTC(2026, start[0], start[1] + 7 * i));
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+};
 const build = [11.6, 12.1, 11.4, 11.9, 12.4, 11.7, 11.2, 12.0, 11.8, 12.3, 11.5, 11.9, 12.2, 11.6, 11.3, 12.1, 11.8, 12.0, 11.4, 11.9, 11.7, 14.6, 11.6, 11.9, 12.1, 12.4, 12.2, 12.6, 12.3, 12.5, 12.9, 12.4, 12.7];
 $('build').append(V.controlChart(build.map((value, i) => ({ at: day([4, 4], i), value })), {
-  title: 'Median CI build time, weekly', unit: 'min', digits: 1, baseline: [day([4, 4], 0), day([4, 4], 19)],
+  title: 'Median CI build time, weekly', unit: 'min', digits: 1, height: 260, baseline: [day([4, 4], 0), day([4, 4], 19)],
 }));
 const sent = [412, 398, 450, 371, 405, 433, 390, 610, 388, 402, 366, 421, 397, 240, 409, 415, 383, 428, 401, 394, 407, 372];
 const late = [33, 29, 41, 28, 36, 30, 34, 47, 27, 36, 31, 29, 35, 23, 30, 38, 26, 33, 37, 28, 32, 31];

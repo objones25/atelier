@@ -81,3 +81,74 @@ test('an expires that is not a number of seconds above 0 is refused', async () =
   assert.match(message, /expires/);
   await page.close();
 });
+
+test('the axis numbers stay clear of the punched holes, and of each other, at every height', async () => {
+  for (const [height, max] of [['5rem', 900], ['8rem', 900], ['11rem', 12], ['16rem', 12000]]) {
+    const page = await chart([3, 2, 1]);
+    const { numbers, holes } = await page.evaluate(([height, max]) => {
+      const el = document.querySelector('strip-chart'), proto = CanvasRenderingContext2D.prototype, { arc, fillText } = proto;
+      el.setAttribute('max', max);
+      el.style.setProperty('--strip-chart-height', height);
+      const numbers = [], holes = [];
+      proto.arc = function (x, y, r, ...rest) { holes.push({ left: x - r, right: x + r, top: y - r, bottom: y + r }); return arc.call(this, x, y, r, ...rest); };
+      proto.fillText = function (text, x, y) {
+        const m = this.measureText(text);
+        numbers.push({ text, left: x - m.actualBoundingBoxLeft, right: x + m.actualBoundingBoxRight, top: y - m.actualBoundingBoxAscent, bottom: y + m.actualBoundingBoxDescent });
+        return fillText.call(this, text, x, y);
+      };
+      el.draw();
+      Object.assign(proto, { arc, fillText });
+      return { numbers, holes };
+    }, [height, max]);
+    // the holes travel the whole width, so a number that enters their row is covered sooner or later
+    const inRow = (a, b) => a.top < b.bottom && b.top < a.bottom;
+    const meet = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    assert.ok(numbers.length >= 2 && holes.length > 2, `${height}: drew ${numbers.length} numbers, ${holes.length} holes`);
+    numbers.forEach((n, i) => {
+      assert.ok(!holes.some((h) => inRow(n, h)), `${height}: ${n.text} sits on a hole`);
+      assert.ok(!numbers.slice(i + 1).some((m) => meet(n, m)), `${height}: ${n.text} sits on another number`);
+    });
+    await page.close();
+  }
+});
+
+test('forced colours: the canvas is drawn in system colours', async () => {
+  const page = await chart([3, 2, 1]);
+  await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' });
+  assert.equal(await inked(page, 2), false, 'not the theme ink');
+  assert.equal(await page.evaluate(() => {
+    const el = document.querySelector('strip-chart'), c = el.canvas, dpr = c.width / c.clientWidth, nib = c.clientWidth - 14;
+    const probe = document.createElement('canvas').getContext('2d');
+    probe.fillStyle = 'Highlight';
+    probe.fillRect(0, 0, 1, 1);
+    const want = probe.getImageData(0, 0, 1, 1).data.slice(0, 3).join();
+    const d = c.getContext('2d').getImageData(Math.round((nib - 0.1 * nib) * dpr), 0, 1, c.height).data;
+    for (let i = 0; i < d.length; i += 4) if (d.slice(i, i + 3).join() === want) return true;
+    return false;
+  }), true, 'the trace is Highlight');
+  await page.close();
+});
+
+test('the trace does not strike through an axis number', async () => {
+  // a full paper of readings at the middle of the scale, so the trace runs where the middle number sits
+  const page = await chart(Array.from({ length: 41 }, (_, i) => 20 - i / 2), 'data-full');
+  const red = await page.evaluate(() => {
+    const el = document.querySelector('strip-chart'), proto = CanvasRenderingContext2D.prototype, { fillText } = proto;
+    el.setAttribute('max', '14');
+    let box;
+    proto.fillText = function (text, x, y) {
+      const m = this.measureText(text);
+      if (text === 7) box = [x, y - m.actualBoundingBoxAscent, m.width, m.actualBoundingBoxAscent + m.actualBoundingBoxDescent];
+      return fillText.call(this, text, x, y);
+    };
+    el.draw();
+    proto.fillText = fillText;
+    const c = el.canvas, dpr = c.width / c.clientWidth;
+    const d = c.getContext('2d').getImageData(...box.map((v) => Math.round(v * dpr))).data;
+    let red = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i] > 180 && d[i + 1] < 60 && d[i + 2] < 60) red++;
+    return red;
+  });
+  assert.equal(red, 0);
+  await page.close();
+});

@@ -2,20 +2,51 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Season envelope · atelier</title>
+  <title>Reservoir bulletin · season envelope · atelier</title>
   <script src="../../../../gallery/demo-chrome.js"></script>
   <link rel="stylesheet" href="../../../dataviz/assets/viz-core.css">
   <link rel="stylesheet" href="../../../dataviz/assets/demo.css">
   <link rel="stylesheet" href="season-envelope.css">
+  <style>
+    .bulletin { max-width: 82rem; }
+    .bulletin h1 { margin-bottom: var(--space-1); }
+    .bulletin header { border-bottom: var(--border-w) solid var(--line-strong); margin-bottom: var(--space-4); }
+    .bulletin header p { margin-top: 0; }
+    /* the figure sits on the page itself, so its gaps and halos take the page colour */
+    .bulletin .viz { --viz-surface: var(--bg); }
+    .bulletin__notes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6); margin-top: var(--space-6); border-top: var(--border-w) solid var(--line-strong); }
+    .bulletin__notes h2 { margin: var(--space-4) 0 var(--space-2); border: 0; padding: 0; font-size: var(--text-m); }
+    .bulletin__notes p { margin-top: 0; font-size: var(--text-s); }
+    .bulletin__more { max-width: 44rem; margin-top: var(--space-8); }
+    @media (max-width: 50rem) { .bulletin__notes { grid-template-columns: minmax(0, 1fr); gap: 0; } }
+  </style>
 </head>
 <body>
-<main class="demo">
-<h1>Season envelope</h1>
-<p>Where does this week sit among past years? The staff at the cursor carries one dot for each of them. Hover, or focus the chart and use the arrow keys. All figures on this page are sample data.</p>
-<div class="panel" id="water" style="max-width: 52rem"></div>
+<main class="demo bulletin">
+<header>
+<h1>Reservoir bulletin, week 40 of 2026</h1>
+<p>Sample data: an invented water supplier's upland reservoirs, week ending 4 October.</p>
+</header>
+<div id="water"></div>
+<div class="bulletin__notes">
+<section>
+<h2>What happens next</h2>
+<p>Customers are asked to stop using hosepipes from 12 October. Pumping from the river intake starts when its level allows.</p>
+</section>
+<section>
+<h2>What would change it</h2>
+<p>The request is reviewed each week and withdrawn once storage is back inside the middle 80% of past years for three weeks running.</p>
+</section>
+<section>
+<h2>Reading the figure</h2>
+<p>Each dot beside the upright line is one past year in the same week. Move along the chart, or use the arrow keys, to see any other week.</p>
+</section>
+</div>
+<section class="bulletin__more">
 <h2>Too short a history</h2>
-<p>Six past years are too few to say what is ordinary, so there are no bands. The dots still show what there is.</p>
-<div class="panel" id="shop" style="max-width: 40rem"></div>
+<p>A cafe with six past years of sales: too few to say what is ordinary, so there are no bands. The dots still show what there is.</p>
+<div id="shop"></div>
+</section>
 </main>
 <script src="../../../dataviz/assets/viz-core.js"></script>
 <script src="season-envelope.js"></script>
@@ -38,7 +69,7 @@ const weekly = (from, to, last, at) => {
   }
   return rows;
 };
-$('water').append(V.seasonEnvelope(weekly(2011, 2026, 40, (w, y, noise) => 64 + 17 * Math.cos(((w - 16) / 52) * 2 * Math.PI) + noise - (y === 2026 ? Math.max(0, w - 18) * 1.1 : 0)), { title: 'Reservoir storage, weekly', unit: '%', digits: 0 }));
+$('water').append(V.seasonEnvelope(weekly(2011, 2026, 40, (w, y, noise) => 64 + 17 * Math.cos(((w - 16) / 52) * 2 * Math.PI) + noise - (y === 2026 ? Math.max(0, w - 18) * 1.1 : 0)), { title: 'Combined storage, share of capacity', unit: '%', digits: 0, height: 320 }));
 $('shop').append(V.seasonEnvelope(weekly(2020, 2026, 46, (w, y, noise) => 310 + (y - 2020) * 9 + 60 * Math.cos(((w - 50) / 52) * 2 * Math.PI) + noise * 2), { title: 'Cups sold per day, weekly average', digits: 0, height: 220 }));
 </script>
 </body>

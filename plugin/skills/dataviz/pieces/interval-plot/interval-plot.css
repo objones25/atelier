@@ -11,7 +11,7 @@
 .interval__arrow { fill: var(--interval-ink, var(--ink)); }
 .interval__rule { grid-column: 1 / -1; border-top: var(--border-w) solid var(--line-strong); margin-top: var(--space-1); }
 .interval__label--pooled { font-weight: var(--weight-strong); }
-.interval__foot { grid-column: 1 / -1; }
+.interval__foot { grid-column: 1 / -1; margin-bottom: var(--space-2); } /* keeps it off the axis line below */
 .interval__read { display: flex; flex-direction: column; text-align: right; line-height: 1.3; padding-block: 2px; }
 .interval__axis { grid-column: 2; }
 .interval__axis line { stroke: var(--line-strong); stroke-width: 1px; }

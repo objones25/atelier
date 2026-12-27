@@ -153,3 +153,23 @@ test('drawn: `picked` shows a set at rest, and clearing it returns to the plain 
     await assert.rejects(page.evaluate(() => atelierViz.setMatrix([{ sets: ['x'] }], { picked: 'q' })), /q/);
   } finally { await browser.close(); }
 });
+
+test('drawn: in the paper theme no button corner reaches into its text, and both arrow pairs walk the combinations', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 900, height: 800 } });
+    await page.setContent('<!doctype html><div id="slot"></div>');
+    for (const f of FILES) await page.addScriptTag({ path: fileURLToPath(new URL(f, import.meta.url)) });
+    for (const f of ['../../../foundations/assets/tokens.css', '../../../dataviz/assets/viz-core.css', './set-matrix.css']) await page.addStyleTag({ path: fileURLToPath(new URL(f, import.meta.url)) });
+    await page.evaluate((d) => document.getElementById('slot').append(atelierViz.setMatrix(d, { picked: 'x' })), rows);
+    // the default shape cuts a 13px corner off the top right
+    for (const sel of ['.sets__name', '.sets__sort button']) {
+      const pads = await page.locator(sel).evaluateAll((n) => n.map((e) => parseFloat(getComputedStyle(e).paddingRight)));
+      assert.ok(pads.every((p) => p >= 13), `${sel}: ${pads}`);
+    }
+    await page.locator('.sets__combo').first().focus();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowDown');
+    assert.match(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), /^Only y:/);
+  } finally { await browser.close(); }
+});

@@ -2,6 +2,7 @@
 .target-path { container-type: inline-size; }
 /* the gutter the shortfall is dimensioned in: a mono character is about 0.62em */
 .target-path__plot { padding-right: calc(var(--target-path-chars, 0) * var(--text-m) * 0.62 + 1.5rem); }
+.target-path__n { white-space: nowrap; }
 .target-path__actual { fill: none; stroke: var(--target-path-actual, var(--ink)); stroke-width: 3px; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .target-path__required { fill: none; stroke: var(--target-path-required, var(--accent)); stroke-width: 2px; vector-effect: non-scaling-stroke; }
 .target-path__continued { fill: none; stroke: var(--ink-2); stroke-width: 2px; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }

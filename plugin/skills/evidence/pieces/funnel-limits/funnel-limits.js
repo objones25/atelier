@@ -96,13 +96,15 @@
     const expected = levels.map(() => 0), outside = levels.map(() => 0);
     let canFlag = false;
     units.forEach((u) => {
-      Object.assign(u, { value: u.k / u.size, zone: 0, side: null, zone_raw: 0, side_raw: null });
+      Object.assign(u, { value: u.k / u.size, zone: 0, side: null, zone_raw: 0, side_raw: null, limits: [] });
       if (degenerate) return;
       const d = distribution(kind, u.size, b), max = kind === 'ratio' ? Infinity : u.size;
       levels.forEach((level, i) => {
         const { high, low, highAt, lowAt } = cuts(d, tailOf(level), max);
         const side = u.k >= high ? 'above' : u.k <= low ? 'below' : null;
         if (side) { u.zone_raw = i + 1; u.side_raw = side; outside[i]++; }
+        // the same cuts the verdict used, as rates: what the unit's bar is drawn from
+        u.limits.push({ lo: lowAt === null ? null : lowAt / u.size, hi: highAt === null ? null : highAt / u.size });
         expected[i] += (highAt === null ? 0 : d.atLeast(high)) + (lowAt === null ? 0 : d.atMost(low));
         if (i === 0 && (highAt !== null || lowAt !== null)) canFlag = true;
       });
@@ -142,7 +144,7 @@
     } else if (overdispersed) {
       state = 'cannot-tell';
       text = `These limits are too narrow for this data, so no ${plural(1, noun)} is judged (dispersion factor ${dispersion.toFixed(1)}; chance alone gives about 1).`;
-      caption = `${outside[0]} of ${nounN} are outside ${levels[0]}%, where chance predicts ${some(expected[0])}. ${tally}`;
+      caption = `${outside[0]} of ${nounN} are outside ${levels[0]}%, where chance predicts ${some(expected[0])}. The bars are faint: they show what chance alone would allow and judge nothing. ${tally}`;
     } else {
       const inZone = (z) => units.filter((u) => u.zone === z).sort((x, y) => y.value - x.value);
       const names = (list) => list.slice(0, 4).map((u) => `${u.name} (${u.side})`).join(', ') + (list.length > 4 ? ` and ${list.length - 4} more` : '');
@@ -166,24 +168,31 @@
     { size: 17, d: 'M5 0L10 5L5 10L0 5z' },
   ];
 
-  /* Where a name fits beside its dot, worked out for the narrowest plot (W px): wider plots only spread things apart.
-     dots: [{x (0 to 1), y (px), numbered}]; returns {side, dy} or null. */
-  const W = 280, CHAR = 7.4, HALF = 7;
-  const place = (at, chars, boxes, height) => {
-    const side = at.x < 0.5 ? 'right' : 'left';
-    const x = at.x * W, wide = chars * CHAR;
-    for (const dy of [-16, 17, -31, 32]) {
-      const box = { x0: side === 'right' ? x : x - wide, x1: side === 'right' ? x + wide : x, y0: at.y + dy - HALF, y1: at.y + dy + HALF };
-      if (box.y0 < -10 || box.y1 > height + 4) continue;
-      if (boxes.some((o) => o.x0 < box.x1 && o.x1 > box.x0 && o.y0 < box.y1 && o.y1 > box.y0)) continue;
-      boxes.push(box);
-      return { side, dy };
+  /* Where a name fits near its dot: clear of every box (dots, line labels, names already placed) and line point.
+     Nearest spot first; bars are avoided if any spot allows it. null: no room, so the name is dropped. */
+  const LEADER = 60;
+  const SPOTS = [0, 22, 44, 56].flatMap((shift) => [-15, 16, -30, 31, -45, 46].flatMap((dy) => [1, -1].map((side) => ({ shift, dy, side }))))
+    // nearest first, and never so far that the tie back to the dot crosses the plot (LEADER px)
+    .filter((s) => Math.hypot(s.shift + 3, s.dy) <= LEADER)
+    .sort((a, b) => Math.hypot(a.shift, a.dy) - Math.hypot(b.shift, b.dy));
+  const place = (at, wide, tall, { boxes, points, bars, width, height }) => {
+    const hit = (b, o) => o.x0 < b.x1 && o.x1 > b.x0 && o.y0 < b.y1 && o.y1 > b.y0;
+    for (const avoid of [[...boxes, ...bars], boxes]) {
+      for (const { shift, dy, side } of SPOTS) {
+        const x0 = side > 0 ? at.x + 3 + shift : at.x - 3 - shift - wide;
+        const box = { x0, x1: x0 + wide, y0: at.y + dy - tall / 2, y1: at.y + dy + tall / 2 };
+        if (box.x0 < 0 || box.x1 > width || box.y0 < -8 || box.y1 > height) continue;
+        if (avoid.some((o) => hit(box, o))) continue;
+        if (points.some(([x, y]) => x > box.x0 - 1 && x < box.x1 + 1 && y > box.y0 - 1 && y < box.y1 + 1)) continue;
+        boxes.push(box);
+        return { ...box, shift, dy, side };
+      }
     }
     return null;
   };
 
   v.funnelLimits = (rows, options = {}) => {
-    const { view = 'funnel', log = false, title, asOf, height = 320 } = options;
+    const { view = 'league', log = false, title, asOf, height = 320 } = options;
     if (view !== 'funnel' && view !== 'league') throw new RangeError(`funnelLimits: view is 'funnel' or 'league', got ${view}`);
     const s = v.funnelStats(rows, options);
     const { kind, levels, units, benchmark: b } = s;
@@ -195,8 +204,7 @@
     const bar = v.html('div', { class: 'funnel-limits__views', role: 'group', 'aria-label': 'Order' }, fig);
 
     const sizes = units.map((u) => u.size), most = Math.max(...sizes), least = Math.min(...sizes);
-    // room right of the largest unit for the labels of the lines
-    const xMin = log ? least / 1.2 : 0, xMax = log ? most * 2 : most * 1.18;
+    const xMin = log ? least / 1.2 : 0, xMax = log ? most * 1.2 : most * 1.04;
     // the axis covers every unit and the limits from the median size up; limits for smaller units run off the top
     const mid = Math.max(1, Math.round(v.quantile(sizes, 0.5)));
     const near = s.pooled && (b === 0 || b === 1) ? [] : levels.flatMap((l) => {
@@ -204,7 +212,10 @@
       return [c.highAt, c.lowAt].filter((x) => x !== null).map((x) => x / mid);
     });
     const values = [...units.map((u) => u.value), ...near, b];
-    let lo = Math.min(...values), hi = Math.max(...values);
+    // the bars should fit too, but a tiny unit's range must not squash everyone else: it runs off the plot instead
+    const cap = 2 * Math.max(...values);
+    const ends = units.flatMap((u) => u.limits.flatMap((l) => [l.lo, l.hi])).filter((x) => x !== null && x <= cap);
+    let lo = Math.min(...values, ...ends), hi = Math.max(...values, ...ends);
     const pad = (hi - lo || 0.1) * 0.06;
     lo = Math.max(0, lo - pad);
     hi = kind === 'ratio' ? hi + pad : Math.min(1, hi + pad);
@@ -217,26 +228,42 @@
     f.lines.setAttribute('overflow', 'hidden');
     const limits = v.svg('g', { class: `funnel-limits__limits${s.overdispersed ? ' funnel-limits__limits--narrow' : ''}` }, f.lines);
     const labels = v.svg('g', { class: 'funnel-limits__labels', 'aria-hidden': 'true' }, f.svg);
+    const curves = []; // [x in %, y in px] runs, for keeping names off the lines
+    const tags = []; // the levels' labels, in the gutter right of the plot: {text, at: the y of its line}
     if (near.length) {
       const from = log ? xMin : Math.min(1, xMax);
       const grid = Array.from({ length: SAMPLES + 1 }, (_, i) => (log ? from * (xMax / from) ** (i / SAMPLES) : from + ((xMax - from) * i) / SAMPLES));
       // every unit's own size is a sample, so a dot is never on the wrong side of the line between samples
       const xs = [...new Set([...grid.map((x) => (kind === 'ratio' ? x : Math.max(1, Math.round(x)))), ...sizes])].sort((p, q) => p - q);
       const at = xs.map((x) => levels.map((l) => v.funnelCuts(kind, x, b, l)));
-      const ends = [];
       levels.forEach((level, i) => {
         for (const side of ['highAt', 'lowAt']) {
           const points = xs.map((x, j) => [f.x(x) * 10, at[j][i][side] === null ? null : py(at[j][i][side] / x)]);
-          v.svg('path', { class: `funnel-limits__limit funnel-limits__limit--${i && levels.length > 1 ? 'outer' : 'inner'}`, d: v.path(points) }, limits);
+          curves.push(xs.map((x, j) => [f.x(x), points[j][1]]));
+          v.svg('path', { class: `funnel-limits__limit funnel-limits__limit--${i && levels.length > 1 ? 'outer' : 'inner'}`, 'data-level': level, 'data-side': side, d: v.path(points) }, limits);
         }
         const end = at.at(-1)[i].highAt;
-        if (end !== null) ends.push({ text: `${level}%`, at: py(end / xs.at(-1)) - 3 });
+        if (end !== null) tags.push({ text: `${level}%`, at: py(end / xs.at(-1)) });
       });
-      v.spread(ends.map((e) => e.at), 17, 10, height).forEach((y, i) => v.svg('text', { x: '100%', y, 'text-anchor': 'end' }, labels, ends[i].text));
     }
     v.svg('line', { class: 'funnel-limits__benchmark', x1: 0, x2: '100%', y1: py(b), y2: py(b) }, f.svg);
-    v.svg('text', { class: 'funnel-limits__benchmark-label', x: '100%', y: py(b) + 14, 'text-anchor': 'end' }, f.svg, `${s.pooled ? 'pooled ' : ''}${show(b)}`);
+    // each level with its line, moved only as far as keeps them apart; the benchmark's also shows in the league view
+    tags.push({ text: show(b), at: py(b), mark: true });
+    v.spread(tags.map((t) => t.at + 4), 18.5, 8, height + 4).forEach((y, i) => v.svg('text', { class: tags[i].mark ? 'funnel-limits__benchmark-label' : undefined, x: '100%', dx: 5, y }, tags[i].mark ? f.svg : labels, tags[i].text));
 
+    fig.classList.toggle('funnel-limits--untold', s.state === 'cannot-tell');
+    // each unit's own chance range, under the lines; its top and height never change, only where it stands
+    const ranges = v.html('div', { class: 'funnel-limits__ranges', style: `height:${height}px`, 'aria-hidden': 'true' });
+    f.box.insertBefore(ranges, f.svg);
+    const top = kind === 'ratio' ? Infinity : 1;
+    for (const u of units) {
+      u.bars = [...u.limits.entries()].reverse().map(([i, l]) => {
+        const y0 = py(Math.min(l.hi ?? top, 1e9)), y1 = py(l.lo ?? 0);
+        const node = v.html('div', { class: `funnel-limits__range funnel-limits__range--${i && levels.length > 1 ? 'outer' : 'inner'}`, style: `top:${y0}px;height:${y1 - y0}px` }, ranges);
+        Object.assign(node.dataset, { unit: u.name, level: levels[i] });
+        return { node, y0, y1 };
+      });
+    }
     // dots are HTML over the plot, so `left` can move them between the two orders
     const layer = v.html('div', { class: 'funnel-limits__dots', style: `height:${height}px` }, f.box);
     const ranked = [...units].sort((p, q) => p.rank - q.rank);
@@ -257,50 +284,67 @@
       return { node: dot, text: `${u.name}: ${of}\nranked ${u.rank} of ${units.length}, highest first\n${u.verdict}` };
     });
 
+    const tagOf = (u) => `${u.name}, ${count(u.k)} ${kind === 'ratio' ? 'against' : 'of'} ${count(u.size)}`;
+    const ends2 = ranked.length > 1 ? [ranked[0], ranked.at(-1)] : [];
+    // in the league table the ends are named under their own columns; in the funnel, beside their dots where there is room
     const rankAxis = v.html('div', { class: 'funnel-limits__rank viz__sub', 'aria-hidden': 'true' }, f.box);
-    v.html('span', {}, rankAxis, '1st, highest');
-    v.html('span', {}, rankAxis, `ranked by ${kind === 'ratio' ? 'ratio' : 'rate'}`);
-    v.html('span', {}, rankAxis, 'lowest');
+    if (ends2.length) v.html('span', { class: 'funnel-limits__end' }, rankAxis, tagOf(ends2[0]));
+    v.html('span', { class: 'funnel-limits__order' }, rankAxis, `highest to lowest ${kind === 'ratio' ? 'ratio' : 'rate'}`);
+    if (ends2.length) v.html('span', { class: 'funnel-limits__end' }, rankAxis, tagOf(ends2[1]));
+    for (const u of ends2) u.name_tag = v.html('span', { class: 'funnel-limits__end funnel-limits__name', 'aria-hidden': 'true' }, layer, tagOf(u));
+    const leaders = v.svg('g', { class: 'funnel-limits__leaders', 'aria-hidden': 'true' }, f.svg);
 
-    const ends = ranked.length > 1 ? [ranked[0], ranked.at(-1)] : [];
-    for (const u of ends) {
-      u.dot.setAttribute('data-qa-overflow', ''); // the name sits beside its dot on purpose
-      u.end = v.html('span', { class: 'funnel-limits__end', 'aria-hidden': 'true' }, u.dot,
-        `${u.name}, ${count(u.k)} ${kind === 'ratio' ? 'against' : 'of'} ${count(u.size)}`);
-    }
+    const spot = (u, name) => ({ x: name === 'funnel' ? f.x(u.size) : ((u.rank - 0.5) / units.length) * 100, y: py(u.value) });
+    const nameDots = () => {
+      leaders.replaceChildren();
+      for (const u of ends2) u.name_tag.hidden = true;
+      const width = layer.clientWidth; // layout px, right under a scaled ancestor too
+      if (fig.dataset.view !== 'funnel' || !width) return;
+      const px = (percent) => (percent / 100) * width;
+      const boxes = units.map((u) => {
+        const x = px(f.x(u.size)), y = py(u.value);
+        return { x0: x - 9, x1: x + (u.key ? 18 : 9), y0: y - (u.key ? 13 : 9), y1: y + 9 };
+      });
+      const points = [[[0, py(b)], [100, py(b)]], ...curves].flatMap((run) => run.slice(1).flatMap(([x, y], j) => {
+        const [fromX, fromY] = run[j];
+        if (y === null || fromY === null) return [];
+        const [x0, x1] = [px(fromX), px(x)];
+        const steps = Math.min(400, Math.ceil(Math.hypot(x1 - x0, y - fromY) / 2)) || 1;
+        return Array.from({ length: steps + 1 }, (_, k) => [x0 + ((x1 - x0) * k) / steps, fromY + ((y - fromY) * k) / steps]);
+      }));
+      const bars = units.flatMap((u) => u.bars.map(({ y0, y1 }) => ({ x0: px(f.x(u.size)) - 5, x1: px(f.x(u.size)) + 5, y0, y1 })));
+      for (const u of ends2) {
+        u.name_tag.hidden = false;
+        const at = { x: px(f.x(u.size)), y: py(u.value) };
+        const fit = place(at, u.name_tag.offsetWidth, u.name_tag.offsetHeight, { boxes, points, bars, width, height });
+        u.name_tag.hidden = !fit;
+        if (!fit) continue;
+        u.name_tag.style.left = `${fit.x0}px`;
+        u.name_tag.style.top = `${fit.y0}px`;
+        // a name that had to move away is tied back to its dot
+        if (fit.shift || Math.abs(fit.dy) > 20) v.svg('line', { x1: at.x, y1: at.y, x2: fit.side > 0 ? fit.x0 : fit.x1, y2: (fit.y0 + fit.y1) / 2 }, leaders);
+      }
+    };
     const set = (name) => {
       fig.dataset.view = name;
-      const spot = (u) => ({ x: (name === 'funnel' ? f.x(u.size) : ((u.rank - 0.5) / units.length) * 100) / 100, y: py(u.value) });
       for (const u of units) {
-        u.dot.style.left = `${spot(u).x * 100}%`;
-        u.dot.style.top = `${spot(u).y}px`;
-      }
-      const boxes = units.map((u) => {
-        const { x, y } = spot(u);
-        return { x0: x * W - 5, x1: x * W + (u.key ? 18 : 5), y0: y - (u.key ? 10 : 5), y1: y + 5 };
-      });
-      // in the funnel the lines' own labels hold the right-hand end
-      if (name === 'funnel') boxes.push(...[...labels.children, f.svg.querySelector('.funnel-limits__benchmark-label')].map((t) => {
-        const y = Number(t.getAttribute('y'));
-        return { x0: W - t.textContent.length * CHAR, x1: W, y0: y - 10, y1: y + 2 };
-      }));
-      for (const u of ends) {
-        // the league table always names its ends; the funnel only where nothing is in the way
-        const fit = place(spot(u), u.end.textContent.length, boxes, height) ?? (name === 'league' ? { side: spot(u).x < 0.5 ? 'right' : 'left', dy: -16 } : null);
-        u.end.hidden = !fit;
-        if (!fit) continue;
-        u.end.style.left = fit.side === 'right' ? '0' : 'auto';
-        u.end.style.right = fit.side === 'left' ? '0' : 'auto';
-        u.end.style.top = `calc(50% + ${fit.dy}px)`;
+        u.dot.style.left = `${spot(u, name).x}%`;
+        u.dot.style.top = `${spot(u, name).y}px`;
+        for (const { node } of u.bars) node.style.left = `${spot(u, name).x}%`;
       }
       for (const button of bar.children) button.setAttribute('aria-pressed', String(button.value === name));
+      nameDots();
     };
+    new ResizeObserver(nameDots).observe(layer); // collected with the figure
     for (const [value, label] of [['league', 'League table'], ['funnel', 'Funnel']]) {
       v.html('button', { type: 'button', value }, bar, label).addEventListener('click', () => set(value));
     }
     set(view);
 
-    if (s.caption) v.html('p', { class: 'funnel-limits__caption viz__sub' }, fig, s.caption);
+    const reading = s.state === 'cannot-tell' || !units[0].limits.length ? ''
+      : `The bar behind each dot is what chance alone allows at its size: darker to ${levels[0]}%${levels[1] ? `, lighter on to ${levels[1]}%` : ''}.`;
+    const note = `${reading} ${s.caption}`.trim();
+    if (note) v.html('p', { class: 'funnel-limits__caption viz__sub' }, fig, note);
     if (flagged.length) {
       const key = v.html('ol', { class: 'funnel-limits__key' }, fig);
       for (const u of flagged) {

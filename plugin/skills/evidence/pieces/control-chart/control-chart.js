@@ -5,6 +5,8 @@
   const v = g.atelierViz;
   const MIN = 10, FIRM = 20, D2 = 1.128; // points for any limits, for firm ones; d2 for a moving range of two
   const LANES = 5; // named brackets; older signals share one unnamed row
+  const PILE_MAX = 150; // beyond this the margin piles stop being countable
+  const ordinal = (k) => `${k}${k % 100 > 10 && k % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][k % 10] || 'th'}`;
 
   const show = (options) => {
     const raw = plain(options);
@@ -102,7 +104,7 @@
     for (const seg of segments) {
       if (seg.centre === null) continue;
       let beyond = null, run = null;
-      const close = (s, rule, min) => { if (s && s.to - s.from + 1 >= min) signals.push({ rule, from: s.from, to: s.to, side: s.side, length: s.to - s.from + 1 }); };
+      const close = (s, rule, min) => { if (s && s.to - s.from + 1 >= min) signals.push({ rule, from: s.from, to: s.to, side: s.side, length: s.to - s.from + 1, fired: s.from + min - 1 }); };
       for (let i = seg.from; i <= seg.to; i++) {
         const x = points[i].value;
         const out = x === null ? null : x > seg.upper[i - seg.from] ? 'above' : x < seg.lower[i - seg.from] ? 'below' : null;
@@ -120,15 +122,19 @@
     const last = segments.at(-1), end = points.at(-1);
     const outside = spec ? points.filter((p) => p.value !== null && (p.value > spec.hi || p.value < spec.lo)) : [];
     const span = (s) => (s.from === s.to ? `at ${points[s.from].at}` : `from ${points[s.from].at} to ${points[s.to].at}`);
-    const say = (s) => (s.rule === 'run' ? `${s.length} in a row ${s.side} the centre line, since ${points[s.from].at}` : `${s.length === 1 ? '1 reading' : `${s.length} readings`} ${s.side} the ${s.side === 'above' ? 'upper' : 'lower'} limit ${span(s)}`);
+    const say = (s) => (s.rule === 'run' ? `${s.length} in a row ${s.side} the centre line since ${points[s.from].at}; ${ordinal(runLength)} in a row, so known, at ${points[s.fired].at}` : `${s.length === 1 ? '1 reading' : `${s.length} readings`} ${s.side} the ${s.side === 'above' ? 'upper' : 'lower'} limit ${span(s)}`);
     const count = points.filter((p) => p.value !== null).length;
 
     const parts = [];
     if (stale) parts.push('The source is stale.');
     else if (end.value === null) parts.push(`No reading at ${end.at}.`);
     if (last.why) parts.push(`No limits${segments.length > 1 ? ` since ${points[last.from].at}` : ''}: ${last.why}.`);
-    if (signals.length) parts.push(`${signals.length === 1 ? '1 signal' : `${signals.length} signals`}${signals.length > 1 ? ', latest' : ''}: ${say(signals.at(-1))}.`);
-    else if (!last.why) parts.push(`Neither rule (beyond the limits, ${runLength} in a row on one side) is broken in ${count} readings.`);
+    // a run leads: when it began and when it could be known are the two things a reader asks
+    const lead = signals.findLast((s) => s.rule === 'run') ?? signals.at(-1);
+    const others = signals.filter((s) => s !== lead);
+    if (lead) parts.push(`${say(lead)}.`);
+    if (others.length) parts.push(`Also ${others.length === 1 ? '' : `${others.length} other signals, latest: `}${say(others.at(-1))}.`);
+    if (!lead && !last.why) parts.push(`Neither rule (beyond the limits, ${runLength} in a row on one side) is broken in ${count} readings.`);
     if (outside.length) parts.push(`${outside.length === 1 ? '1 reading' : `${outside.length} readings`} outside specification.`);
     if (last.centre !== null) {
       const limits = chart === 'p' ? 'limits vary with n' : `limits ${fmt(last.lower[0])} to ${fmt(last.upper[0])}`;
@@ -152,14 +158,11 @@
     const all = [...points.map((p) => p.value), ...segments.flatMap((s) => [...s.upper, ...s.lower]), spec?.lo, spec?.hi].filter(Number.isFinite);
     if (!all.length) all.push(0, 1);
     const f = v.frame(body, {
-      x: { min: -0.5, max: n - 0.5, format: () => '' },
+      // first, middle and last only: labels are the caller's strings, of any length
+      x: { min: -0.5, max: n - 0.5, ticks: [...new Set([0, Math.floor((n - 1) / 2), n - 1])].map((i) => ({ at: i, label: points[i].at })) },
       y: { min: Math.min(...all), max: Math.max(...all), format: fmt },
       height,
     });
-    // first, middle and last only: labels are the caller's strings, of any length
-    const xs = v.html('div', { class: 'viz-frame__x control-chart__x', 'aria-hidden': 'true' }, f.box);
-    for (const i of new Set([0, Math.floor((n - 1) / 2), n - 1]))
-      v.html('span', { style: `--at:${f.x(i)}`, class: i === 0 ? 'is-first' : i === n - 1 ? 'is-last' : '' }, xs, points[i].at);
     const left = (i) => ((i + 0.5) / n) * 100; // left edge of point i's slot, percent
 
     const signalled = new Set();
@@ -169,24 +172,41 @@
     if (signals.length) {
       const band = v.html('div', { class: 'control-chart__band', 'aria-hidden': 'true' });
       f.box.prepend(band);
-      const span = (row, s) => v.html('div', { class: 'control-chart__bracket', style: `left:${left(s.from - 0.5)}%;width:${left(s.to + 0.5) - left(s.from - 0.5)}%` }, row);
+      const span = (row, a, b, cls = '') => v.html('div', { class: `control-chart__bracket${cls}`, style: `left:${a}%;width:${b - a}%` }, row);
+      // a name starts at its mark, or ends at `to` if it would run past the plot.
+      // The font is monospace, so ch gives its width without measuring.
+      const label = (row, name, at, to) => {
+        const from = `${at}%`, end = `${to}% - ${name.length}ch`;
+        v.html('div', { class: 'control-chart__rule', style: `margin-left:clamp(min(${from}, ${end}), (100% - ${name.length}ch - ${from}) * 999, ${from})` }, row, name);
+      };
       const older = signals.slice(0, -LANES);
       if (older.length) {
         const row = v.html('div', { class: 'control-chart__lane control-chart__lane--old' }, band);
-        for (const s of older) span(row, s);
+        for (const s of older) span(row, left(s.from - 0.5), left(s.to + 0.5));
       }
       for (const s of signals.slice(-LANES)) {
         const row = v.html('div', { class: 'control-chart__lane' }, band);
-        const name = s.rule === 'run' ? `${s.length} in a row ${s.side}, since ${points[s.from].at}` : `${s.length > 1 ? `${s.length} ` : ''}beyond ${s.side === 'above' ? 'upper' : 'lower'} limit`;
-        // the name starts where its bracket starts, or ends where it ends if it would run past the plot.
-        // The font is monospace, so ch gives its width without measuring.
-        const from = `${left(s.from - 0.5)}%`, end = `${left(s.to + 0.5)}% - ${name.length}ch`;
-        v.html('div', { class: 'control-chart__rule', style: `margin-left:clamp(min(${from}, ${end}), (100% - ${name.length}ch - ${from}) * 999, ${from})` }, row, name);
-        span(row, s);
+        const a = left(s.from - 0.5), b = left(s.to + 0.5);
+        if (s.rule !== 'run') {
+          label(row, `${s.length > 1 ? `${s.length} ` : ''}beyond ${s.side === 'above' ? 'upper' : 'lower'} limit`, a, b);
+          span(row, a, b);
+          continue;
+        }
+        // began, then the span in which nobody could yet know, then the reading that met the rule
+        const known = left(s.fired);
+        label(row, `began ${points[s.from].at}`, a, b);
+        const bar = v.html('div', { class: 'control-chart__spans' }, row);
+        span(bar, a, known, ' control-chart__bracket--unknown');
+        span(bar, known, b, ' control-chart__bracket--known');
+        label(row, `${ordinal(runLength)} in a row, ${points[s.fired].at}`, known, known);
       }
     }
-    for (const s of signals.filter((x) => x.rule === 'run'))
+    for (const s of signals.filter((x) => x.rule === 'run')) {
       v.svg('line', { class: 'control-chart__since', x1: `${f.x(s.from - 0.5)}%`, x2: `${f.x(s.from - 0.5)}%`, y1: 0, y2: f.height }, f.svg);
+      const y = f.y(points[s.fired].value);
+      v.svg('line', { class: 'control-chart__known', x1: `${f.x(s.fired)}%`, x2: `${f.x(s.fired)}%`, y1: -4, y2: y - 8 }, f.svg); // towards its name, with a gap
+      v.svg('circle', { class: 'control-chart__ring', cx: `${f.x(s.fired)}%`, cy: y, r: 8 }, f.svg);
+    }
 
     const path = (cls, pts) => v.svg('path', { class: cls, d: v.path(pts.map(([x, y]) => [x * 10, y === null ? null : f.y(y)])) }, f.lines);
     for (const seg of segments) {
@@ -219,20 +239,51 @@
       if (p.value === null) return;
       const on = signalled.has(i) || r.outside.includes(p.at);
       // square for a flagged reading, so it is not told by colour alone
-      if (!on) return v.svg('circle', { class: 'control-chart__dot', cx: `${f.x(i)}%`, cy: f.y(p.value), r: 2.75 * size }, f.svg);
+      const tag = { 'data-reading': i, 'data-y': f.y(p.value) };
+      if (!on) return v.svg('circle', { ...tag, class: 'control-chart__dot', cx: `${f.x(i)}%`, cy: f.y(p.value), r: 2.75 * size }, f.svg);
       const side = (signalled.has(i) ? 8 : 6) * size;
-      v.svg('rect', { class: signalled.has(i) ? 'control-chart__flag' : 'control-chart__out', x: `${f.x(i)}%`, y: f.y(p.value), width: side, height: side, transform: `translate(${-side / 2} ${-side / 2})` }, f.svg);
+      v.svg('rect', { ...tag, class: signalled.has(i) ? 'control-chart__flag' : 'control-chart__out', x: `${f.x(i)}%`, y: f.y(p.value), width: side, height: side, transform: `translate(${-side / 2} ${-side / 2})` }, f.svg);
     });
 
-    /* names at the right-hand end, where the lines arrive */
     const last = segments.at(-1);
+    /* the current limits' readings piled by value on the same scale: a shift shows as a second pile.
+       Not for p-charts, whose limits differ from point to point. */
+    const piled = chart !== 'p' && last.centre !== null && n <= PILE_MAX;
+    if (piled) {
+      const pile = v.svg('svg', { class: 'control-chart__pile', height: f.height, 'aria-hidden': 'true' }, body);
+      const rules = [[last.upper[0], 'limit'], [last.centre, 'centre'], [last.lower[0], 'limit']];
+      for (const [y, cls] of rules)
+        v.svg('line', { class: `control-chart__${cls}${last.baseline[1] < last.to ? ' control-chart__carried' : ''}`, x1: 0, x2: '100%', y1: f.y(y), y2: f.y(y) }, pile);
+      // two piles side by side on one scale: what the limits were made from, then what broke a rule
+      const dots = [], quiet = [], flagged = [];
+      for (let i = last.from; i <= last.to; i++) {
+        if (points[i].value === null) continue;
+        const kind = signalled.has(i) ? 'flag' : i >= last.baseline[0] && i <= last.baseline[1] ? 'base' : 'other';
+        (kind === 'flag' ? flagged : quiet).push({ i, kind, y: f.y(points[i].value) });
+      }
+      let from = 5;
+      for (const group of [quiet, flagged]) {
+        for (const d of group) {
+          let x = from;
+          for (let k = 0; k < PILE_MAX && dots.some((o) => Math.hypot(o.x - x, o.y - d.y) < 6); k++) x += 6;
+          dots.push({ x, y: d.y });
+          const tag = { class: `control-chart__pile-${d.kind}`, 'data-i': d.i, 'data-x': x, 'data-y': d.y };
+          if (d.kind === 'flag') v.svg('rect', { ...tag, x: x - 2.75, y: d.y - 2.75, width: 5.5, height: 5.5 }, pile);
+          else v.svg('circle', { ...tag, cx: x, cy: d.y, r: 2.6 }, pile);
+        }
+        if (dots.length) from = Math.max(...dots.map((o) => o.x)) + 12;
+      }
+      pile.setAttribute('width', Math.max(...dots.map((o) => o.x)) + 5);
+    }
+
+    /* names at the right-hand end, where the lines arrive */
     const ends = [];
     if (last.centre !== null) ends.push(['limit', last.upper.at(-1)], ['mean', last.centre], ['limit', last.lower.at(-1)]);
     if (spec?.hi !== undefined) ends.push(['spec max', spec.hi]);
     if (spec?.lo !== undefined) ends.push(['spec min', spec.lo]);
     const shown = ends.filter(([, y]) => y !== null);
     const names = v.html('div', { class: 'control-chart__names', 'aria-hidden': 'true', style: `height:${f.height}px` }, body);
-    const at = v.spread(shown.map(([, y]) => f.y(y)), 26, 13, f.height - 13);
+    const at = v.spread(shown.map(([, y]) => f.y(y)), 29, 14, f.height - 14);
     shown.forEach(([name, y], i) => {
       const item = v.html('div', { class: `control-chart__name${name.startsWith('spec') ? ' control-chart__name--spec' : ''}`, style: `top:${at[i]}px` }, names);
       v.html('span', {}, item, name);
@@ -241,11 +292,12 @@
 
     const notes = v.html('p', { class: 'control-chart__note viz__sub' }, fig,
       `Limits are 3 sigma, solid over the baseline readings and dashed where carried forward. Square: a flagged reading.${spec ? ` Long dashes: specification (${[spec.lo === undefined ? '' : `min ${fmt(spec.lo)}`, spec.hi === undefined ? '' : `max ${fmt(spec.hi)}`].filter(Boolean).join(', ')}), what is required, not what the process does.` : ''}`);
+    if (piled) v.html('span', { class: 'control-chart__pile-note' }, notes, ` Right of the plot, the same readings piled by value${signals.length ? ', the flagged ones in their own pile' : ''}.`);
     for (const seg of segments.slice(1)) v.html('span', { class: 'control-chart__reason' }, notes, `New limits from ${points[seg.from].at}: ${seg.reason}.`);
 
     const segOf = (i) => segments.find((s) => i >= s.from && i <= s.to);
     const ruleAt = (i) => [
-      ...signals.filter((s) => i >= s.from && i <= s.to).map((s) => (s.rule === 'run' ? `${s.length} in a row ${s.side}${i === s.from ? ', run starts' : ''}` : `beyond ${s.side === 'above' ? 'upper' : 'lower'} limit`)),
+      ...signals.filter((s) => i >= s.from && i <= s.to).map((s) => (s.rule === 'run' ? `${s.length} in a row ${s.side}${i === s.from ? ', run starts' : ''}${i === s.fired ? ', rule first met' : ''}` : `beyond ${s.side === 'above' ? 'upper' : 'lower'} limit`)),
       ...(r.outside.includes(points[i].at) ? ['outside specification'] : []),
     ].join('; ');
     const cells = (i) => {

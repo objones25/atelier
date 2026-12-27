@@ -29,7 +29,7 @@ Options: `sets` (declared names, in order), `sort` (`'size'` or `'degree'`, the 
 
 ## Knobs
 
-CSS: `--sets-bar`, `--sets-pick`, `--sets-height` (bar row height when combinations are columns).
+CSS: `--sets-bar`, `--sets-pick`, `--sets-height` (bar row height when combinations are columns), `--sets-column` (widest a combination column grows, default `4rem`; `1fr` fills the width).
 
 ## Accessibility and motion
 

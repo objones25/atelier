@@ -1,6 +1,6 @@
 /* bridge chart: from a start total through signed steps to an end total. What the steps do not
    account for is drawn as a measured gap, never folded into a step. Needs viz-core.js.
-   atelierViz.bridgeChart({start: {label, value}, steps: [{label, value, good?} | {label, subtotal: true}], end: {label, value}},
+   atelierViz.bridgeChart({start: {label, value}, steps: [{label, value, good?} | {label, subtotal: true}], end: {label, value}} (any row may carry a `note`),
      {tolerance?, good?, layout?, broken?, title?, unit?, digits?, format?, asOf?}) -> <figure> */
 (function (g) {
   const v = g.atelierViz;
@@ -29,21 +29,21 @@
     }
     if (!steps?.length || steps.length > STEPS_MAX) throw new RangeError(`bridge: 1 to ${STEPS_MAX} step rows`);
 
-    const total = (kind, label, value) => ({ kind, label, value, from: value === null ? null : 0, to: value });
-    const rows = [total('start', start.label, start.value)];
+    const total = (kind, label, value, note) => ({ kind, label, value, note, from: value === null ? null : 0, to: value });
+    const rows = [total('start', start.label, start.value, start.note)];
     const gaps = [];
     let running = start.value, size = Math.abs(start.value) + Math.abs(end.value);
     steps.forEach((s, i) => {
       const name = `step ${i + 1} (${s?.label})`;
       if (!s?.label) throw new TypeError(`step ${i + 1}: needs a label`);
-      if (s.subtotal) return rows.push(total('subtotal', s.label, running));
+      if (s.subtotal) return rows.push(total('subtotal', s.label, running, s.note));
       if (s.value !== null && !Number.isFinite(s.value)) throw new TypeError(`${name}: value is a finite number or null (no data), got ${s.value}`);
       const up = direction(s.good ?? good, name) === 'up';
       if (s.value === null) gaps.push(s.label);
       const from = running;
       running = from === null || s.value === null ? null : from + s.value;
       size += Math.abs(s.value ?? 0);
-      rows.push({ kind: 'step', label: s.label, value: s.value, from: running === null ? null : from, to: running, better: !s.value ? null : (s.value > 0) === up });
+      rows.push({ kind: 'step', note: s.note, label: s.label, value: s.value, from: running === null ? null : from, to: running, better: !s.value ? null : (s.value > 0) === up });
     });
 
     // floating point error grows with the number of additions; anything inside it is zero
@@ -52,7 +52,7 @@
     if (residual !== null && Math.abs(residual) <= eps) residual = 0;
     const over = residual !== null && Math.abs(residual) > tolerance + eps;
     if (over) rows.push({ kind: 'residual', label: 'Unexplained', value: residual, from: running, to: end.value });
-    rows.push(total('end', end.label, end.value));
+    rows.push(total('end', end.label, end.value, end.note));
 
     const { fmt, signed } = formats(opts);
     const known = rows.filter((r) => r.kind === 'step' && r.value !== null);
@@ -101,6 +101,8 @@
     const { breakAt } = v.bridgeAxis(b.rows);
     let cut = broken && breakAt !== null;
     const toggle = breakAt === null ? null : v.html('button', { class: 'bridge__toggle', type: 'button' }, fig);
+    const noted = b.rows.some((r) => r.note);
+    if (noted) fig.dataset.noted = '';
     const chart = v.html('div', { class: 'bridge__chart', 'data-layout': layout }, fig);
     const axis = v.html('div', { class: 'bridge__axis', 'aria-hidden': 'true' }, chart);
     const ticks = v.html('div', { class: 'bridge__track' }, axis);
@@ -108,7 +110,9 @@
     const items = b.rows.map((r, i) => {
       const total = r.kind !== 'step' && r.kind !== 'residual';
       const item = v.html('div', { class: 'bridge__item', 'data-kind': r.kind, 'data-better': r.better === undefined ? undefined : String(r.better) }, chart);
-      v.html('div', { class: 'bridge__label' }, item, r.label);
+      const label = v.html('div', { class: 'bridge__label' }, item, r.label);
+      const note = r.kind === 'residual' && noted ? 'No step accounts for this' : r.note;
+      if (note) v.html('span', { class: 'bridge__entry viz__sub' }, label, note);
       const track = v.html('div', { class: 'bridge__track' }, item);
       const value = r.value === null ? 'no data'
         : total ? fmt(r.value)
@@ -118,7 +122,7 @@
         : r.kind === 'step' ? `${r.label}: ${signed(r.value) || fmt(0)}, ${way(r.better)}${r.to === null ? ', not placed' : `\nrunning total ${fmt(r.to)}`}`
         : r.kind === 'residual' ? `Unexplained: ${signed(r.value)}\nsteps reach ${fmt(r.from)}, end total is ${fmt(r.to)}`
         : `${r.label}: ${fmt(r.value)}`;
-      return { r, i, item, track, total, said };
+      return { r, i, item, track, total, said: r.note ? `${said}\n${r.note}` : said };
     });
 
     const gap = b.rows.find((r) => r.kind === 'residual');
@@ -154,20 +158,15 @@
     toggle?.addEventListener('click', () => { cut = !cut; place(); });
 
     v.marks(fig, items.map(({ item, said }) => [{ node: item, text: said }]));
-    // v.marks moves up and down between one-item rows; columns need left and right too
-    for (const { item } of items) {
-      item.addEventListener('keydown', (e) => {
-        const key = { ArrowLeft: 'ArrowUp', ArrowRight: 'ArrowDown' }[e.key];
-        if (key) { e.preventDefault(); item.dispatchEvent(new KeyboardEvent('keydown', { key })); }
-      });
-    }
-    v.table(fig, ['Row', 'Change', 'Total', 'Direction'], [
+    const twin = [
       ...b.rows.filter((r) => r.kind !== 'residual' && r.kind !== 'end').map((r) => (r.kind === 'step'
         ? [r.label, r.value === null ? 'no data' : signed(r.value) || fmt(0), r.to === null ? '' : fmt(r.to), r.value === null ? '' : way(r.better)]
         : [r.label, '', r.value === null ? 'no data' : fmt(r.value), ''])),
       ['Unexplained', b.residual === null ? 'cannot tell' : signed(b.residual) || fmt(0), '', b.residual === null ? '' : `tolerance ${fmt(b.tolerance)}`],
       [data.end.label, '', fmt(data.end.value), ''],
-    ]);
+    ];
+    const notes = [...b.rows.filter((r) => r.kind !== 'residual' && r.kind !== 'end').map((r) => r.note), '', data.end.note];
+    v.table(fig, ['Row', 'Change', 'Total', 'Direction', ...(noted ? ['Note'] : [])], noted ? twin.map((row, i) => [...row, notes[i] || '']) : twin);
     return fig;
   };
 })(globalThis);

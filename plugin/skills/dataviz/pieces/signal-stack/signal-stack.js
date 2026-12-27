@@ -244,13 +244,15 @@
         v.svg('rect', { x: -10, y: y(r.normal[0]), width: 1020, height: 110 - y(r.normal[0]) }, clip);
         v.svg('path', { class: 'signal-stack__line signal-stack__line--out', d, 'clip-path': `url(#${id})` }, paint);
       }
-      // the words sit in a strip of their own under the hatching; one that would run into the last is left to the hatching
+      // the words go inside the stretch they name, on two lines so they fit a short one; one that would run into the last is left to the hatching
       let clear = -100;
       for (const [a, b] of r.gaps) {
-        const mid = Math.max(8, Math.min(92, (x(a) + x(b)) / 2));
-        if (mid - clear < 22) continue;
+        const mid = Math.max(4, Math.min(96, (x(a) + x(b)) / 2));
+        if (mid - clear < 12) continue;
         clear = mid;
-        v.svg('text', { class: 'signal-stack__gap-text', x: pct(mid), y: '100%', dy: -1, 'text-anchor': 'middle' }, svg, 'no signal');
+        const words = v.svg('text', { class: 'signal-stack__gap-text', x: pct(mid), y: '63.5%', 'text-anchor': 'middle' }, svg);
+        v.svg('tspan', { x: pct(mid), dy: '-0.15em' }, words, 'no ');
+        v.svg('tspan', { x: pct(mid), dy: '1.1em' }, words, 'signal');
       }
       for (const [i, e] of m.events.entries()) v.svg('line', { class: 'signal-stack__rule', 'data-event': i, x1: pct(x(e.at)), x2: pct(x(e.at)), y1: 0, y2: '100%' }, svg);
       if (m.now !== null && m.now <= m.to) v.svg('line', { class: 'signal-stack__now', x1: pct(x(m.now)), x2: pct(x(m.now)), y1: 0, y2: '100%' }, svg);

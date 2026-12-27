@@ -3,16 +3,18 @@
 .cohort-grid__view[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 .cohort-grid__view:focus-visible, .cohort-grid__scroll:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .cohort-grid { container-type: inline-size; }
-.cohort-grid__scroll { overflow-x: auto; max-width: 100%; }
+.cohort-grid__scroll { overflow-x: auto; max-width: 100%; scroll-snap-type: x mandatory; }
+.cohort-grid__table thead tr:last-child th { scroll-snap-align: start; }
 .cohort-grid__more { margin: 0 0 var(--space-1); text-align: right; }
-/* fixed layout: a column is the same width by age and by date */
-.cohort-grid__table { --_first: 16ch; --_col: 11ch; --_zero: var(--_col); border-collapse: collapse; table-layout: fixed; width: calc(var(--_first) + var(--_zero) + (var(--_n) - 1) * var(--_col)); font: var(--text-xs) var(--font-mono); }
+/* fixed layout: a column is the same width by age and by date. Separate borders stay inside their cells;
+   collapsed ones widen the table past its last column and scrolling then misses the column edge */
+.cohort-grid__table { --_first: 16ch; --_col: 11ch; --_zero: var(--_col); border-collapse: separate; border-spacing: 0; table-layout: fixed; width: calc(var(--_first) + var(--_zero) + (var(--_n) - 1) * var(--_col)); font: var(--text-xs) var(--font-mono); }
 .cohort-grid__first { width: var(--_first); }
 .cohort-grid__table col:not([class]) { width: var(--_col); }
 .cohort-grid__table col.cohort-grid__zero { width: var(--_zero); }
 .cohort-grid__partial { display: block; }
 .cohort-grid__start-note { display: none; }
-.cohort-grid__labels td { position: relative; }
+.cohort-grid__table .cohort-grid__labels td { position: relative; text-align: left; }
 .cohort-grid__table .cohort-grid__labels td { height: 1.8em; border-bottom: 0; }
 .cohort-grid__label { position: absolute; left: var(--space-1); bottom: var(--space-1); color: var(--ink); font-weight: var(--weight-strong); }
 .cohort-grid__label--before { left: auto; right: calc(100% + var(--space-2)); }
@@ -31,6 +33,8 @@
 .cohort-grid__table tfoot td.is-weak { color: var(--ink-3); font-weight: var(--weight-body); }
 /* the event: one heavy edge down a column, a staircase when columns are ages */
 .cohort-grid__table .is-event { border-left-width: 3px; border-left-color: var(--ink); }
+/* the row rule would cut a notch into the line where the two borders meet */
+.cohort-grid__table td.is-event { border-bottom-width: 0; }
 .cohort-grid__table .cohort-grid__line--0 { border-left-style: solid; }
 .cohort-grid__table .cohort-grid__line--1 { border-left-style: dashed; }
 .cohort-grid__table .cohort-grid__line--2 { border-left-style: dotted; }
@@ -45,8 +49,11 @@
   .cohort-grid__table { --_first: 10ch; --_col: 10ch; }
   .cohort-grid__table th, .cohort-grid__table td { padding-inline: var(--space-1); }
   .cohort-grid__table[data-view='age'] { --_zero: 1.5ch; }
-  .cohort-grid__table :is(th, td).cohort-grid__zero { padding-inline: 0; font-size: 0; }
-  .cohort-grid__table .cohort-grid__zero .viz__sub { font-size: 0; }
+  /* frozen with the cohort column; only the text inside is shrunk, so the cell's ch keeps its size */
+  .cohort-grid__table :is(th, td).cohort-grid__zero { padding-inline: 0; position: sticky; left: var(--_first); z-index: 1; }
+  .cohort-grid__table th.cohort-grid__zero,
+  .cohort-grid__table td.cohort-grid__zero:not(.cohort-grid__cell) { background: var(--viz-surface, var(--surface)); }
+  .cohort-grid__table .cohort-grid__zero :is(span, .viz__sub) { font-size: 0; }
   .cohort-grid__table th { white-space: normal; }
   .cohort-grid__start-note { display: inline; }
 }

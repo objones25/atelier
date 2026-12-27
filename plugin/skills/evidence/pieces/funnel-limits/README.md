@@ -1,6 +1,6 @@
 # Funnel limits
 
-Which clinics, stores, sites or teams differ by more than chance, given their size. Each unit is a dot; the funnel is the range chance alone allows at that number of cases, so it is wide for small units and narrow for large ones. The same dots move sideways between league-table order and the funnel, so the reader can see where the top and bottom of the table land.
+Which clinics, stores, sites or teams differ by more than chance, given their size. Each unit is a dot; the funnel is the range chance alone allows at that number of cases, so it is wide for small units and narrow for large ones. It opens as a league table with that range drawn as a bar behind each dot (darker to the first level, lighter on to the second); switching to the funnel slides each dot and bar to the unit's size, the bars narrowing to hairlines whose ends trace the limit curves. The verdicts are the same in both views.
 
 Use it in place of a ranked bar chart of rates. It does not adjust for case mix (give expected counts from your own model for that), does not correct the limits for overdispersion (it withholds verdicts instead), does not track change over time, and says nothing about why a unit is outside. A unit not outside a limit has not been shown to match the others.
 
@@ -38,11 +38,11 @@ Signature: `atelierViz.funnelLimits(rows, options) -> HTMLElement`. `atelierViz.
 
 ## Knobs
 
-CSS: `--funnel-limits-line` (limit lines), `--funnel-limits-mark` (units outside). JS: `levels` (one or two percentages, ascending, default `[95, 99.8]`), `benchmark`, `noun` (plural, default `units`), `view` (`'funnel'` or `'league'`), `log` (log x axis, for sizes that span orders of magnitude), `height` (px, default 320), `title`, `asOf`. The piece does not judge how old the data is.
+CSS: `--funnel-limits-line` (limit lines), `--funnel-limits-mark` (units outside). JS: `levels` (one or two percentages, ascending, default `[95, 99.8]`), `benchmark`, `noun` (plural, default `units`), `view` (`'league'`, the default, or `'funnel'`), `log` (log x axis, for sizes that span orders of magnitude), `height` (px, default 320), `title`, `asOf`. The piece does not judge how old the data is.
 
 ## Accessibility and motion
 
-The finding is printed first and names the units outside, the benchmark and how many are expected outside by chance; a caption under the chart has the pooled count. The first and last of the ranking are named in the league table, and in the funnel where there is room. Outside units differ by shape and size (triangle past the first level, diamond past the second), are numbered, and are listed in a key. Two buttons switch the order. One tab stop for the dots; arrows step through them from highest to lowest rate, and each reads its counts, rank and result. A "Data" table holds every unit. Under reduced motion the dots change place without moving.
+The finding is printed first and names the units outside, the benchmark and how many are expected outside by chance; a caption under the chart has the pooled count. The first and last of the ranking are named under their columns in the league table, and in the funnel beside their dots only where a name is clear of curves, dots and the other name. When the spread is too wide for verdicts the bars are faint and the caption says so. Outside units differ by shape and size (triangle past the first level, diamond past the second), are numbered, and are listed in a key. Two buttons switch the order. One tab stop for the dots; arrows step through them from highest to lowest rate, and each reads its counts, rank and result. A "Data" table holds every unit. Under reduced motion the dots and bars change place without moving.
 
 ## Versions
 

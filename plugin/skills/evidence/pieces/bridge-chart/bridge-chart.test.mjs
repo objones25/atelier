@@ -127,3 +127,26 @@ test('over tolerance the unexplained amount leads the finding, and the two sums 
     assert.match(await page.locator('.bridge__note').textContent(), /Start plus steps is 151; the end total is 152\./);
   } finally { await browser.close(); }
 });
+
+test('a row can carry a note (a ledger entry) that sits with its own bar, is in the table, and stacks when narrow', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 900, height: 800 } });
+    await page.setContent('<!doctype html><div id="slot"></div>');
+    for (const f of FILES) await page.addScriptTag({ path: fileURLToPath(new URL(f, import.meta.url)) });
+    for (const f of ['../../../dataviz/assets/viz-core.css', './bridge-chart.css']) await page.addStyleTag({ path: fileURLToPath(new URL(f, import.meta.url)) });
+    await page.evaluate((d) => document.getElementById('slot').append(atelierViz.bridgeChart(d)), { ...obr, steps: [{ ...obr.steps[0], note: 'VO-1, ward grants' }, obr.steps[1]] });
+    assert.equal(await page.locator('.bridge__item[data-kind=step]').first().locator('.bridge__entry').textContent(), 'VO-1, ward grants');
+    assert.match(await page.locator('.bridge__item[data-kind=residual] .bridge__entry').textContent(), /no step/i);
+    assert.match(await page.locator('table').textContent(), /VO-1, ward grants/);
+    // keyboard: either arrow pair walks the rows
+    await page.locator('.bridge__item').first().focus();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowRight');
+    assert.match(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), /^Receipts/);
+    await page.setViewportSize({ width: 390, height: 800 });
+    const row = page.locator('.bridge__item[data-kind=step]').first();
+    const [label, track] = await Promise.all(['.bridge__label', '.bridge__track'].map((s) => row.locator(s).boundingBox()));
+    assert.ok(label.width > 300 && track.y >= label.y + label.height - 1, `label ${label.width}px, track at ${track.y}`);
+  } finally { await browser.close(); }
+});

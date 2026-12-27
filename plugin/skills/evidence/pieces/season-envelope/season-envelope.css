@@ -1,7 +1,5 @@
 /* room for the staff's dots and year names when the latest point is late in the season */
 .season-envelope .viz-frame { padding-right: var(--season-envelope-gutter, 2.75rem); }
-/* the month row replaces the frame's numeric one */
-.season-envelope .viz-frame__x:not(.season-envelope__months) { display: none; }
 .season-envelope__outer { fill: var(--season-envelope-band, color-mix(in oklch, var(--ink) 11%, transparent)); }
 .season-envelope__inner { fill: var(--season-envelope-core, color-mix(in oklch, var(--ink) 16%, transparent)); }
 .season-envelope__median, .season-envelope__current { fill: none; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }

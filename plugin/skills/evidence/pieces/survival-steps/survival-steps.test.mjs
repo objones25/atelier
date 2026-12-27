@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
+import { readdirSync } from 'node:fs';
 import { chromium } from 'playwright';
 const SRC = ['../../../dataviz/assets/viz-core.js', './survival-steps.js'];
 for (const f of SRC) await import(f);
@@ -106,5 +107,59 @@ test('the figure: finding, refusals, direction and intervals', async () => {
     assert.match(got.five, /1 to 4/);
     assert.match(got.method, /method/);
     assert.match(got.band, /All interval row 1/);
+  } finally { await browser.close(); }
+});
+
+test('the thin tail is the same line, thinner and lighter, with its curve\'s hue and dash in every theme', async () => {
+  const assets = new URL('../../../foundations/assets/', import.meta.url);
+  const themes = readdirSync(new URL('themes/', assets)).map((f) => f.replace('.css', ''));
+  assert.equal(themes.length, 16);
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.setContent('<!doctype html><body></body>');
+    const css = ['tokens.css', ...themes.map((t) => `themes/${t}.css`)].map((f) => new URL(f, assets));
+    for (const f of [...css, new URL('../../../dataviz/assets/viz-core.css', import.meta.url), new URL('./survival-steps.css', import.meta.url)])
+      await page.addStyleTag({ path: fileURLToPath(f) });
+    for (const f of SRC) await page.addScriptTag({ path: fileURLToPath(new URL(f, import.meta.url)) });
+    const got = await page.evaluate((names) => {
+      const rows = Array.from({ length: 30 }, (_, i) => [i + 1, true]);
+      document.body.append(atelierViz.survivalSteps(['a', 'b', 'c', 'd'].map((name) => ({ name, rows })), {}));
+      const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+      /* any CSS colour to OKLab, through the sRGB pixel the screen gets */
+      const lab = (colour) => {
+        ctx.clearRect(0, 0, 1, 1);
+        ctx.fillStyle = colour;
+        ctx.fillRect(0, 0, 1, 1);
+        const [r, g, b] = [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3).map((x) => (x / 255 <= 0.04045 ? x / 255 / 12.92 : ((x / 255 + 0.055) / 1.055) ** 2.4));
+        const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+        const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+        const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+        const L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
+        const A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
+        const B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+        return { L, C: Math.hypot(A, B), H: (Math.atan2(B, A) * 180) / Math.PI };
+      };
+      const probe = document.body.appendChild(document.createElement('i'));
+      probe.style.color = 'var(--surface)';
+      return names.flatMap((theme) => {
+        document.documentElement.dataset.theme = theme;
+        const surface = lab(getComputedStyle(probe).color);
+        return [0, 1, 2, 3].map((g) => {
+          const read = (sel) => { const s = getComputedStyle(document.querySelector(sel)); return { ...lab(s.stroke), width: parseFloat(s.strokeWidth), dash: s.strokeDasharray }; };
+          return { theme, g, surface, main: read(`.survival-steps__line.survival-steps__g${g}:not(.survival-steps__line--thin)`), tail: read(`.survival-steps__line.survival-steps__g${g}.survival-steps__line--thin`) };
+        });
+      });
+    }, themes);
+    const bad = got.flatMap(({ theme, g, surface, main, tail }) => {
+      const turn = Math.abs(((tail.H - main.H + 540) % 360) - 180);
+      return [
+        main.C > 0.04 && tail.C > 0.02 && turn > 4 ? `${theme} group ${g}: hue turns ${turn.toFixed(1)} degrees` : '',
+        tail.width < main.width ? '' : `${theme} group ${g}: not thinner`,
+        tail.dash === main.dash ? '' : `${theme} group ${g}: dash ${tail.dash} against ${main.dash}`,
+        Math.abs(tail.L - surface.L) < Math.abs(main.L - surface.L) ? '' : `${theme} group ${g}: not lighter`,
+      ].filter(Boolean);
+    });
+    assert.deepEqual(bad, []);
   } finally { await browser.close(); }
 });

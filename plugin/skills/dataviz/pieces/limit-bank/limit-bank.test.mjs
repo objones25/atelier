@@ -118,6 +118,7 @@ test('bad input is refused, naming the row and the reason', () => {
   bad([r({ expiresAfter_s: undefined })], /Discharge temp.*expiresAfter_s/);
   bad([r({ quality: 'meh' })], /Discharge temp.*quality/);
   bad([r({ unit: undefined })], /Discharge temp.*unit/);
+  bad([r({ note: 7 })], /Discharge temp.*note/);
 });
 
 const open = async (browser) => {
@@ -178,5 +179,32 @@ test('element: the timer stops offscreen and starts again in view', async () => 
     await page.waitForFunction(() => timers.size === 0);
     await page.evaluate(() => scrollTo(0, 6000));
     await page.waitForFunction(() => timers.size === 1);
+  } finally { await browser.close(); }
+});
+
+test('drawn: a note sits on the row it concerns and in the table; without notes there is no column; the heads share a baseline', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await open(browser);
+    await page.addStyleTag({ path: fileURLToPath(new URL('../../assets/viz-core.css', import.meta.url)) });
+    await page.addStyleTag({ path: fileURLToPath(new URL('./limit-bank.css', import.meta.url)) });
+    await page.evaluate(([rows, T0]) => {
+      document.body.style.width = '1100px';
+      document.body.append(atelierViz.limitBank(rows, { now: T0 }), atelierViz.limitBank([{ ...rows[0] }], { now: T0 }));
+    }, [[r({ name: 'a' }), r({ name: 'b', note: 'Valve sticking since 10:50.' })], T0]);
+    const [noted, plain] = await page.locator('figure').all();
+    assert.equal(await noted.locator('.limit-bank__row[role=listitem]').nth(1).locator('.limit-bank__note-cell').textContent(), 'Valve sticking since 10:50.');
+    assert.match(await noted.locator('table').textContent(), /Note.*Valve sticking since 10:50\./s);
+    assert.equal(await plain.locator('.limit-bank__note-cell').count(), 0);
+    assert.doesNotMatch(await plain.locator('table').textContent(), /Note/);
+    const bottoms = await plain.locator('.limit-bank__row--head > span').evaluateAll((spans) => spans.map((span) => {
+      const text = [...span.childNodes].find((n) => n.nodeType === 3);
+      if (!text || span.offsetParent === null) return null;
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      return range.getBoundingClientRect().bottom;
+    }).filter((y) => y !== null));
+    assert.equal(bottoms.length, 4);
+    assert.ok(Math.max(...bottoms) - Math.min(...bottoms) <= 2, `heads end at ${bottoms.join(', ')}`);
   } finally { await browser.close(); }
 });

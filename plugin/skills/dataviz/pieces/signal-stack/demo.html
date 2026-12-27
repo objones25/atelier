@@ -7,12 +7,41 @@
   <link rel="stylesheet" href="../../assets/viz-core.css">
   <link rel="stylesheet" href="../../assets/demo.css">
   <link rel="stylesheet" href="signal-stack.css">
+  <style>
+    .incident { max-width: 86rem; padding-top: var(--space-4); }
+    .incident header h1 { margin: 0; font-size: var(--text-xl); }
+    .incident header p { margin: var(--space-1) 0 var(--space-3); }
+    .incident__body { display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: var(--space-5); align-items: start; }
+    .incident__notes h2 { margin: 0 0 var(--space-2); font-size: var(--text-m); }
+    .incident__notes ol { margin: 0; padding: 0; list-style: none; font-size: var(--text-s); line-height: 1.4; }
+    .incident__notes li { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); column-gap: var(--space-2); padding-block: var(--space-2); border-top: var(--border-w) solid var(--line); }
+    .incident__notes time { grid-row: 1 / 3; font: var(--text-xs)/1.7 var(--font-mono); }
+    .incident__notes small { color: var(--ink-3); font-size: var(--text-xs); }
+    @media (max-width: 68rem) { .incident__body { grid-template-columns: minmax(0, 1fr); } }
+  </style>
 </head>
 <body>
-<main class="demo">
-<h1>Signal stack</h1>
-<p>A checkout service on one morning. Pick an event and each row marks when it first left its normal range. All figures on this page are sample data.</p>
-<div class="panel" id="checkout"></div>
+<main class="demo incident">
+<header>
+  <h1>Checkout incident, 27 December</h1>
+  <p>What each signal did, beside what people wrote at the time. Sample data.</p>
+</header>
+<div class="incident__body">
+  <div class="panel" id="checkout"></div>
+  <aside class="incident__notes" aria-labelledby="notes">
+    <h2 id="notes">Timeline notes, UTC</h2>
+    <ol>
+      <li><time>09:14</time> Deploy 412 rolled out to all checkout pods. <small>release bot</small></li>
+      <li><time>09:19</time> Paged on error rate. Looking at the checkout dashboard. <small>on-call</small></li>
+      <li><time>09:23</time> Support has reports of payments timing out. <small>support</small></li>
+      <li><time>09:27</time> Queue depth has stopped updating. Restarting the metrics agent. <small>on-call</small></li>
+      <li><time>09:34</time> Queue metrics back: 171 jobs waiting. <small>on-call</small></li>
+      <li><time>09:38</time> Rolling back 412. <small>on-call</small></li>
+      <li><time>09:51</time> Error rate and latency look ordinary again. Queue still draining. <small>on-call</small></li>
+      <li><time>10:00</time> Holding the next deploy until the connection pool settings have been read through. <small>team lead</small></li>
+    </ol>
+  </aside>
+</div>
 <h2>A freezer whose logger dropped out</h2>
 <p>Two rows stayed in range. The third went silent after the door opened, so the figure cannot tell.</p>
 <div class="panel" id="freezer" style="max-width: 48rem"></div>

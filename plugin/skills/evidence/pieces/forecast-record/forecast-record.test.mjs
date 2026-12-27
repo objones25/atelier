@@ -153,3 +153,51 @@ test('one horizon is drawn at a time; a date steps the outcome only as far as it
     }
   } finally { await browser.close(); }
 });
+
+test('at a picked date no later forecast exists, the miss is marked as known later, ticks are bare and units stay with numbers', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce' });
+    await page.setContent('<!doctype html><body></body>');
+    await page.addStyleTag({ path: fileURLToPath(new URL('./forecast-record.css', import.meta.url)) });
+    for (const file of ['../../../dataviz/assets/viz-core.js', './forecast-record.js']) await page.addScriptTag({ path: fileURLToPath(new URL(file, import.meta.url)) });
+    await page.evaluate(([actuals, forecasts]) => document.body.append(atelierViz.forecastRecord({ actuals, forecasts }, { scored: 'x', unit: 'k' })), [actuals, forecasts]);
+    const dots = page.locator('.forecast-record__dot');
+    assert.equal(await dots.count(), 4);
+    assert.equal(await page.locator('.forecast-record__date').textContent(), '');
+    const slider = page.locator('input[type=range]');
+    await slider.focus();
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await dots.count(), 1, 'only the forecast made on the first date');
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await dots.count(), 2);
+    assert.equal(await page.locator('.forecast-record__date').textContent(), '2');
+    assert.equal(await page.locator('.forecast-record__range.is-faded, .forecast-record__miss').count(), 1);
+    assert.equal(await page.locator('.forecast-record__known').textContent(), 'known later');
+    assert.match(await page.locator('output').innerText(), /known later/);
+    const ticks = await page.locator('.viz-frame__y > span').allTextContents();
+    assert.ok(ticks.length > 1 && ticks.every((t) => /^\d+ k$/.test(t)), ticks.join());
+    assert.equal(await page.locator('.viz__finding .forecast-record__n').first().evaluate((e) => getComputedStyle(e).whiteSpace), 'nowrap');
+  } finally { await browser.close(); }
+});
+
+test('the figure announces the picked issue date, and null for all dates', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.setContent('<!doctype html><body></body>');
+    for (const file of ['../../../dataviz/assets/viz-core.js', './forecast-record.js']) await page.addScriptTag({ path: fileURLToPath(new URL(file, import.meta.url)) });
+    await page.evaluate(([actuals, forecasts]) => {
+      const fig = atelierViz.forecastRecord({ actuals, forecasts }, { scored: 'x' });
+      window.seen = [];
+      fig.addEventListener('forecast-record:date', (e) => window.seen.push(e.detail.issued));
+      document.body.append(fig);
+    }, [actuals, forecasts]);
+    await page.locator('input[type=range]').focus();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await page.getByRole('button', { name: 'All dates' }).click();
+    await page.getByRole('radio', { name: 'one ahead' }).check();
+    assert.deepEqual(await page.evaluate(() => window.seen), [1, 2, null, null]);
+  } finally { await browser.close(); }
+});

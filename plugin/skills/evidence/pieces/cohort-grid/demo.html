@@ -7,12 +7,37 @@
   <link rel="stylesheet" href="../../../dataviz/assets/viz-core.css">
   <link rel="stylesheet" href="../../../dataviz/assets/demo.css">
   <link rel="stylesheet" href="cohort-grid.css">
+  <style>
+    .review-head { border-bottom: 2px solid var(--ink); margin-bottom: var(--space-4); }
+    .review-head h1 { margin: 0; }
+    .review-head p { margin: var(--space-1) 0 var(--space-3); }
+    .shipped { list-style: none; margin: var(--space-2) 0; padding: 0; font: var(--text-xs)/1.4 var(--font-mono); color: var(--ink-2); }
+    .shipped li { padding: var(--space-1) 0; border-bottom: var(--border-w) solid var(--line); }
+    .shipped time { display: block; color: var(--ink); font-weight: var(--weight-strong); }
+    .shipped .broke { border-left: 3px solid var(--ink); padding-left: var(--space-2); }
+    /* by calendar date on a wide screen: the grid fills the page and each note sits under its week */
+    @media (min-width: 72rem) {
+      #weekly .cohort-grid__table { --_first: 16ch; --_col: 14.5ch; }
+      #weekly .cohort-grid:has([data-view='calendar'][aria-pressed='true']) .shipped { display: grid; grid-template-columns: 16ch repeat(8, 14.5ch); }
+      #weekly .cohort-grid:has([data-view='calendar'][aria-pressed='true']) .shipped li { grid-column: calc(var(--week) + 2); grid-row: 1; padding-inline: var(--space-2); border-bottom: 0; border-top: var(--border-w) solid var(--line-strong); }
+      #weekly .cohort-grid:has([data-view='calendar'][aria-pressed='true']) .shipped .broke { border-left: 3px solid var(--ink); }
+    }
+    #weekly :is(.cohort-grid__more, .cohort-grid__events) { font-family: var(--font-body); }
+  </style>
 </head>
 <body>
 <main class="demo">
-<h1>Cohort grid</h1>
-<p>Weekly signup cohorts of a meal-planning app. By age the checkout outage is a staircase; switch to calendar date and it stands as one line through every cohort. All figures on this page are sample data.</p>
-<div class="panel" id="weekly" style="max-width: 56rem"></div>
+<header class="review-head">
+  <h1>Weekly product review</h1>
+  <p>Meal-planning app, week of 23 November 2026. Weekly signup cohorts, with what shipped or broke under its week. By age, the checkout outage is a staircase; by calendar date it is one line. All figures on this page are sample data.</p>
+</header>
+<div class="panel" id="weekly"></div>
+<ul class="shipped" aria-label="What shipped or broke">
+  <li style="--week: 1"><time datetime="2026-10-14">14 Oct</time> Grocery list export shipped</li>
+  <li style="--week: 4" class="broke"><time datetime="2026-11-04">4 Nov</time> Checkout failed for six hours</li>
+  <li style="--week: 5"><time datetime="2026-11-10">10 Nov</time> Card retry shipped</li>
+  <li style="--week: 7"><time datetime="2026-11-24">24 Nov</time> Shared plans in beta</li>
+</ul>
 <h2>Revenue retention</h2>
 <p>Monthly recurring revenue from each month's new accounts. Upgrades can carry a cohort above where it started.</p>
 <div class="panel" id="revenue" style="max-width: 40rem"></div>
@@ -40,7 +65,9 @@ const weekly = starts.map((start, i) => {
   });
   return { start, size, retained };
 });
-$('weekly').append(atelierViz.cohortGrid(weekly, { period: 'week', measure: 'on', title: 'Active in week N after signup', events: [{ at: '2026-11-04', text: 'checkout outage' }], asOf: '26 Nov 2026' }));
+$('weekly').append(atelierViz.cohortGrid(weekly, { period: 'week', measure: 'on', title: 'Active in week N after signup', view: 'calendar', events: [{ at: '2026-11-04', text: 'checkout outage' }], asOf: '26 Nov 2026' }));
+// the dated notes belong under the grid's columns, so they move inside the figure, next to the table
+$('weekly').querySelector('.cohort-grid__scroll').after(document.querySelector('.shipped'));
 $('revenue').append(atelierViz.cohortGrid([
   { start: '2026-07-01', size: 12400, retained: [12400, 12900, 13300, 13100, 14050, { value: 13800, incomplete: true }] },
   { start: '2026-08-01', size: 9800, retained: [9800, 9300, 9650, 10100, { value: 9900, incomplete: true }] },

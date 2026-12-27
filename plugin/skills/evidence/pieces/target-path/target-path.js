@@ -123,23 +123,34 @@
     return { points, first, latest, target: deadline, dir, window: ends, required, observed, continued, shortfall, met, stale, milestones: judged, state, text: parts.join(' '), asOf: latest.t, curve: at };
   };
 
+  /* a number and its unit never split across lines; the text itself is unchanged */
+  const unbroken = (node, unit) => {
+    if (!unit || unit === '%') return node;
+    const found = new RegExp(`([+−]?\\d[\\d,.]* ${unit.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w]))`);
+    for (const text of [...node.childNodes].filter((n) => n.nodeType === 3)) {
+      text.replaceWith(...text.textContent.split(found).map((part, i) => (i % 2 ? v.html('span', { class: 'target-path__n' }, null, part) : part)));
+    }
+    return node;
+  };
+
   v.targetPath = (data, { title, height = 260, ...options } = {}) => {
     const r = v.targetPace(data, options);
     const fmt = v.formatter(options);
     const { points, latest, target, continued, shortfall, window: ends } = r;
     const fig = v.figure('target-path', `${title || 'Progress to target'}: target ${fmt(target.value)} by ${target.t}`, title);
-    v.finding(fig, { state: r.state, text: r.text, asOf: r.asOf });
+    unbroken(v.finding(fig, { state: r.state, text: r.text, asOf: r.asOf }), options.unit);
 
     const all = [...points.map((p) => p.value).filter((x) => x !== null), target.value, ...r.milestones.map((m) => m.value), ...(continued ? [continued.value] : [])];
     const wrap = v.html('div', { class: 'target-path__plot' }, fig);
-    const frame = v.frame(wrap, { x: { min: points[0].at, max: target.at }, y: { min: Math.min(...all), max: Math.max(...all), format: fmt }, height });
-
     /* the axis names the dates that matter */
     const names = [[target.at, target.t], [latest.at, latest.t], [points[0].at, points[0].t], ...(ends ? [[ends[0].at, ends[0].t]] : [])];
     const ticks = [];
-    for (const [at, t] of names) if (ticks.every(([other]) => Math.abs(frame.x(other) - frame.x(at)) >= 14)) ticks.push([at, t]);
-    frame.box.querySelector('.viz-frame__x').replaceChildren(...ticks.sort((a, b) => a[0] - b[0]).map(([at, t]) =>
-      v.html('span', { style: `--at:${frame.x(at)}`, class: frame.x(at) < 3 ? 'is-first' : frame.x(at) > 97 ? 'is-last' : '' }, null, String(t))));
+    const span = target.at - points[0].at || 1;
+    for (const [at, t] of names) if (ticks.every(([other]) => Math.abs(other - at) / span >= 0.14)) ticks.push([at, t]);
+    const frame = v.frame(wrap, {
+      x: { min: points[0].at, max: target.at, ticks: ticks.sort((a, b) => a[0] - b[0]).map(([at, t]) => ({ at, label: String(t) })) },
+      y: { min: Math.min(...all), max: Math.max(...all), format: fmt }, height,
+    });
 
     const line = (cls, list) => v.svg('path', { class: cls, d: v.path(list.map(([at, val]) => [frame.x(at) * 10, val === null ? null : frame.y(val)])) }, frame.lines);
     const sampled = (from, to, value) => Array.from({ length: STEPS + 1 }, (_, i) => { const at = from + ((to - from) * i) / STEPS; return [at, value(at)]; });

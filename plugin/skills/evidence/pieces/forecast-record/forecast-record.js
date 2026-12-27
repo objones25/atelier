@@ -124,6 +124,16 @@
   };
 
   /* at most `max` forecasts to draw: whole issue dates are dropped, counting back from the latest */
+  /* a number and its unit never split across lines; the text itself is unchanged */
+  const unbroken = (node, unit) => {
+    if (!unit || unit === '%') return node;
+    const found = new RegExp(`([+−]?\\d[\\d,.]* ${unit.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w]))`);
+    for (const text of [...node.childNodes].filter((n) => n.nodeType === 3)) {
+      text.replaceWith(...text.textContent.split(found).map((part, i) => (i % 2 ? v.html('span', { class: 'forecast-record__n' }, null, part) : part)));
+    }
+    return node;
+  };
+
   v.forecastThin = (rows, max) => {
     const issues = [...new Set(rows.map((r) => r.issuedAt))].sort((a, b) => a - b);
     let drawn = rows;
@@ -141,7 +151,8 @@
     const { rows, horizons, actuals, picked, note, format: fmt, asOf } = v.forecastScores(data, options);
     const fig = v.figure('forecast-record', `${title || 'Forecast record'}: forecasts against outcomes`, title);
     let horizon = horizons.find((h) => h.horizon === picked);
-    let said = v.finding(fig, { state: horizon.state, text: horizon.text, asOf });
+    const find = (h) => unbroken(v.finding(fig, { state: h.state, text: h.text, asOf }), options.unit);
+    let said = find(horizon);
     const ranged = horizons.some((h) => h.ranged);
 
     /* ---- which horizon, which issue date ---- */
@@ -166,19 +177,19 @@
 
     const times = [...actuals.map((a) => a.at), ...rows.flatMap((r) => [r.issuedAt, r.targetAt])];
     const values = [...actuals.map((a) => a.value), ...rows.flatMap((r) => [r.forecast, r.lo, r.hi].filter((x) => x !== null))];
-    const frame = v.frame(fig, {
-      x: { min: Math.min(...times), max: Math.max(...times) },
-      y: { min: Math.min(...values), max: Math.max(...values), format: fmt }, height,
-    });
+    const first = Math.min(...times), span = Math.max(...times) - first || 1;
     /* the axis names the periods given, not arithmetic on them */
     const names = new Map();
     for (const r of rows) { names.set(r.issuedAt, r.issued); names.set(r.targetAt, r.target); }
     for (const a of actuals) names.set(a.at, a.t);
     const ordered = [...names.keys()].sort((a, b) => a - b);
     const ticks = [ordered.at(-1)];
-    for (const at of ordered) if (ticks.every((t) => Math.abs(frame.x(t) - frame.x(at)) >= 22)) ticks.push(at);
-    frame.box.querySelector('.viz-frame__x').replaceChildren(...ticks.sort((a, b) => a - b).map((at) =>
-      v.html('span', { style: `--at:${frame.x(at)}`, class: frame.x(at) < 3 ? 'is-first' : frame.x(at) > 97 ? 'is-last' : '' }, null, String(names.get(at)))));
+    for (const at of ordered) if (ticks.every((t) => Math.abs(t - at) / span >= 0.3)) ticks.push(at);
+    const frame = v.frame(fig, {
+      x: { min: first, max: Math.max(...times), ticks: ticks.sort((a, b) => a - b).map((at) => ({ at, label: String(names.get(at)) })) },
+      // ticks take only the decimals they need; values in the text keep one precision
+      y: { min: Math.min(...values), max: Math.max(...values), format: v.formatter(options) }, height,
+    });
 
     const thinned = v.html('p', { class: 'viz__sub forecast-record__note' }, fig);
     const key = v.html('ul', { class: 'viz__key' }, fig);
@@ -219,13 +230,13 @@
         for (const r of thin.drawn) forecastMark(r, '');
         path(layer, 'forecast-record__actual', gapped(actuals));
         for (const r of thin.drawn) if (r.error !== null) miss(r, '');
-        date.textContent = 'none picked';
+        date.textContent = '';
         out.textContent = 'Every forecast at this horizon. Step through the dates to see what was known at each.';
         slider.setAttribute('aria-valuetext', 'All dates');
       } else {
         const [at, issued] = issues[k];
         const now = mine.filter((r) => r.issuedAt === at);
-        for (const r of thin.drawn) if (r.issuedAt !== at) forecastMark(r, ' is-faded');
+        for (const r of thin.drawn) if (r.issuedAt < at) forecastMark(r, ' is-faded'); // later ones did not exist yet
         v.svg('line', { class: 'forecast-record__issued', x1: `${frame.x(at)}%`, x2: `${frame.x(at)}%`, y1: 0, y2: height }, layer);
         /* the outcome stops at what was known on this date */
         const known = actuals.filter((a) => a.known <= at);
@@ -233,12 +244,20 @@
         const from = known.length ? [[known.at(-1).at, known.at(-1).value]] : [];
         for (const r of now) path(layer, 'forecast-record__spine', [...from, [r.targetAt, r.forecast]]);
         for (const r of now) forecastMark(r, ' is-current');
-        for (const r of now) if (r.error !== null) miss(r, ' forecast-record__later');
-        const told = now.slice(0, SAID_MAX).map((r) => `for ${r.target}: forecast ${fmt(r.forecast)}, ${r.error === null ? 'outcome not yet known' : `outcome ${fmt(r.outcome)}, ${sided(fmt, r.error)}`}`).join('; ');
-        date.textContent = `Issued ${issued}`;
+        for (const r of now) {
+          if (r.error === null) continue;
+          miss(r, ' forecast-record__later');
+          const end = frame.x(r.targetAt) > 75;
+          v.svg('text', { class: 'forecast-record__known forecast-record__later', x: end ? -8 : 8, y: -6, 'text-anchor': end ? 'end' : 'start' },
+            v.svg('svg', { x: `${frame.x(r.targetAt)}%`, y: frame.y(r.outcome), overflow: 'visible' }, layer), 'known later');
+        }
+        const told = now.slice(0, SAID_MAX).map((r) => `for ${r.target}: forecast ${fmt(r.forecast)}, ${r.error === null ? 'outcome not yet known' : `outcome ${fmt(r.outcome)}, ${sided(fmt, r.error)}, known later`}`).join('; ');
+        date.textContent = issued;
         out.textContent = `Issued ${issued}, ${told}${now.length > SAID_MAX ? `; ${now.length - SAID_MAX} more in the data table` : ''}.`;
         slider.setAttribute('aria-valuetext', `Issued ${issued}`);
+        unbroken(out, options.unit);
       }
+      fig.dispatchEvent(new CustomEvent('forecast-record:date', { detail: { issued: all ? null : issues[k][1] } }));
       if (horizon.n < N_MIN) v.svg('text', { class: 'forecast-record__unsure', x: 4, y: 12 }, layer, `? too little to judge: ${horizon.n} scored`);
     };
     const bodies = new Map();
@@ -254,7 +273,7 @@
     };
     const pick = (h) => {
       horizon = h;
-      const next = v.finding(fig, { state: h.state, text: h.text, asOf });
+      const next = find(h);
       said.replaceWith(next);
       said = next;
       for (const [name, body] of bodies) body.classList.toggle('is-picked', name === h.horizon);
@@ -286,7 +305,7 @@
       if (ranged) v.html('td', {}, own, h.ranged ? `${h.inside} of ${h.ranged}` : '');
       if (!h.naiveN) continue;
       const naive = v.html('tr', { class: 'forecast-record__naive' }, body);
-      v.html('th', { scope: 'row' }, naive, 'naive');
+      v.html('th', { scope: 'row' }, naive, 'last value');
       v.html('td', {}, naive, String(h.naiveN));
       v.html('td', {}, naive, signed(fmt, h.naiveMeanError));
       v.html('td', {}, naive, fmt(h.naiveMeanAbsError));

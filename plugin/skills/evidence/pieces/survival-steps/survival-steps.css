@@ -4,8 +4,9 @@
 .survival-steps__g3 { --_c: var(--survival-steps-4, var(--ink-3)); --_dash: 10 3 2 3; --_edge: double; }
 .survival-steps__line { fill: none; stroke: var(--_c); stroke-width: 2.5px; stroke-dasharray: var(--_dash); vector-effect: non-scaling-stroke; }
 .survival-steps__censor { stroke: var(--_c); stroke-width: 1.5px; }
+/* mixed towards a grey of the surface's lightness: mixing with the tinted surface itself turns red to orange */
 .survival-steps__line.survival-steps__line--thin,
-.survival-steps__censor.survival-steps__line--thin { stroke: color-mix(in oklch, var(--_c) 45%, var(--viz-surface, var(--surface))); stroke-width: 1.5px; }
+.survival-steps__censor.survival-steps__line--thin { stroke: color-mix(in oklab, var(--_c) 60%, oklch(from var(--viz-surface, var(--surface)) l 0 0)); stroke-width: 1.25px; }
 .survival-steps__band { fill: color-mix(in oklch, var(--_c) 14%, transparent); stroke: none; }
 /* the rule and its drops answer the question, so they are the darkest marks */
 .survival-steps__rule { stroke: var(--ink); stroke-width: 1px; }
@@ -20,7 +21,7 @@
 .survival-steps__cells span { top: 0; }
 .survival-steps__key i { display: inline-block; flex: none; }
 .survival-steps__mark-censor { width: 0; height: 0.8em; border-left: 2px solid var(--ink-2); }
-.survival-steps__mark-thin { width: 1.5rem; border-top: 2px solid color-mix(in oklch, var(--ink) 45%, var(--viz-surface, var(--surface))); }
+.survival-steps__mark-thin { width: 1.5rem; border-top: 1.5px solid color-mix(in oklab, var(--ink) 60%, oklch(from var(--viz-surface, var(--surface)) l 0 0)); }
 .survival-steps__mark-band { width: 1rem; height: 0.8em; background: color-mix(in oklch, var(--ink) 14%, transparent); }
 .survival-steps__note { margin: var(--space-2) 0 0; max-width: 65ch; }
 @media (forced-colors: active) {

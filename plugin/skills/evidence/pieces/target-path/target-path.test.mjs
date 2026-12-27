@@ -102,6 +102,8 @@ test('the shortfall is dimensioned in the drawing, the finding leads, and nothin
     assert.equal(await page.locator('.target-path__dim-text').textContent(), '5.71 Mt short');
     assert.equal((await page.locator('.target-path__actual').getAttribute('d')).match(/M/g).length, 2);
     assert.equal(await page.locator('.target-path__continued').count(), 1);
+    assert.deepEqual((await page.locator('.viz__finding .target-path__n').allTextContents()).slice(0, 2), ['3.7 Mt', '40 Mt']);
+    assert.deepEqual(await page.locator('.viz-frame__x > span').allTextContents(), ['2010', '2024', '2030']);
   } finally { await browser.close(); }
 });
 

@@ -101,13 +101,9 @@
 
     const all = slots.flatMap((s) => [...s.past.map((p) => p.value), s.value]).filter((x) => x !== null);
     if (!all.length) all.push(0, 1);
-    // without x labels of its own: month names sit better than week numbers
-    const f = v.frame(fig, { x: { min: -0.5, max: n - 0.5, format: () => '' }, y: { min: Math.min(...all), max: Math.max(...all), format: fmt }, height });
-    const months = v.html('div', { class: 'viz-frame__x season-envelope__months', 'aria-hidden': 'true' }, f.box);
-    MONTHS.forEach((m, i) => {
-      const at = period === 'day' ? slots.findIndex((s) => s.label === `1 ${m}`) : (Date.UTC(2001, i, 1) - Date.UTC(2001, 0, 1)) / (7 * DAY);
-      v.html('span', { style: `--at:${f.x(at - 0.5)}`, class: i ? (i % 3 ? 'is-minor' : '') : 'is-first' }, months, m);
-    });
+    // month names sit better than week numbers
+    const ticks = MONTHS.map((m, i) => ({ at: (period === 'day' ? slots.findIndex((s) => s.label === `1 ${m}`) : (Date.UTC(2001, i, 1) - Date.UTC(2001, 0, 1)) / (7 * DAY)) - 0.5, label: m }));
+    const f = v.frame(fig, { x: { min: -0.5, max: n - 0.5, ticks }, y: { min: Math.min(...all), max: Math.max(...all), format: fmt }, height });
 
     const X = (i) => f.x(i) * 10;
     const band = (lo, hi, cls) => {
@@ -183,15 +179,7 @@
     };
     fig.append(note); // last, so showing it moves nothing but the data toggle
     // idle, the finding already says what the staff shows, so the line appears only with the cursor
-    v.scrub(fig, [{ node: f.svg, label: `${title || 'Season'} by ${period}`, text }], n, f.x, (i) => { note.hidden = i === null; draw(i ?? latest); });
-    // shortcut: v.scrub always starts at the last index; walk it back to the latest point until it takes a start option
-    f.svg.setAttribute('aria-valuenow', latest);
-    f.svg.setAttribute('aria-valuetext', text(latest));
-    f.svg.addEventListener('focus', () => {
-      if (f.svg.getAttribute('data-started')) return;
-      f.svg.setAttribute('data-started', '');
-      for (let i = n - 1; i > latest; i--) f.svg.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
-    });
+    v.scrub(fig, [{ node: f.svg, label: `${title || 'Season'} by ${period}`, text }], n, f.x, (i) => { note.hidden = i === null; draw(i ?? latest); }, { start: latest });
     draw(latest);
     note.hidden = true;
 

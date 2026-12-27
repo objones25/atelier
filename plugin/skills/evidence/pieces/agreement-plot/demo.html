@@ -7,15 +7,50 @@
   <link rel="stylesheet" href="../../../dataviz/assets/viz-core.css">
   <link rel="stylesheet" href="../../../dataviz/assets/demo.css">
   <link rel="stylesheet" href="agreement-plot.css">
+  <style>
+    .memo { max-width: 76rem; margin: 0 auto; padding: var(--space-5) var(--space-5) var(--space-6); display: grid; grid-template-columns: 19rem minmax(0, 1fr); grid-template-areas: 'head head' 'text figure'; column-gap: var(--space-7); }
+    .memo header { grid-area: head; border-bottom: var(--border-w) solid var(--line-strong); margin-bottom: var(--space-4); padding-bottom: var(--space-3); }
+    .memo h1 { font-size: var(--text-2xl); margin: 0 0 var(--space-1); }
+    .memo header p { margin: 0; color: var(--ink-3); font-size: var(--text-s); }
+    .memo__figure { grid-area: figure; min-width: 0; }
+    .memo__text { grid-area: text; font-size: var(--text-s); line-height: 1.55; color: var(--ink-2); }
+    .memo h2 { font-size: var(--text-m); color: var(--ink); margin: 0 0 var(--space-1); }
+    .memo__text p, .memo__text ul { margin: 0 0 var(--space-4); max-width: 62ch; }
+    .memo__text ul { padding-left: var(--space-4); }
+    .second { max-width: 76rem; margin: 0 auto; padding: var(--space-5) var(--space-5) var(--space-8); }
+    .second h2 { font-size: var(--text-l); }
+    .second > div { max-width: 34rem; }
+    @media (max-width: 52rem) {
+      .memo { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'head' 'figure' 'text'; padding-inline: var(--space-4); }
+      .memo__text { margin-top: var(--space-5); }
+      .second { padding-inline: var(--space-4); }
+    }
+  </style>
 </head>
 <body>
-<main class="demo">
-<h1>Agreement plot</h1>
-<p>Can the new way of measuring stand in for the old one? Decide how far apart two readings may be, then see whether the limits of agreement stay inside that.</p>
-<div class="panel" id="flow" style="max-width: 46rem"></div>
-<h2>Too few pairs to say</h2>
-<div class="panel" id="scale" style="max-width: 34rem"></div>
+<main class="memo">
+  <header>
+    <h1>Can ear readings replace oral ones?</h1>
+    <p>Decision memo for the ward nursing lead. 46 patients, both readings taken on each. Sample data.</p>
+  </header>
+  <div class="memo__figure" id="flow"></div>
+  <div class="memo__text">
+    <h2>The question</h2>
+    <p>Ear readings are quicker to take. We would switch if a single ear reading can stand in for an oral one.</p>
+    <h2>Agreed before measuring</h2>
+    <p>The two may differ by up to 0.3&nbsp;°C either way. The ward agreed that a larger gap could move a patient across the line at which we repeat observations.</p>
+    <h2>What follows</h2>
+    <ul>
+      <li>Do not replace oral readings with these ear thermometers on this evidence.</li>
+      <li>The ear tends to read higher here. Subtracting the bias would be a new method, and needs its own test.</li>
+      <li>This covers one model, one ward and one reading per patient.</li>
+    </ul>
+  </div>
 </main>
+<section class="second">
+  <h2>Too few pairs to say</h2>
+  <div class="panel" id="scale"></div>
+</section>
 <script src="../../../dataviz/assets/viz-core.js"></script>
 <script src="agreement-plot.js"></script>
 <script>
@@ -28,8 +63,7 @@ const pairs = Array.from({ length: 46 }, () => {
   return [+(truth + 0.12 + noise() * 0.32).toFixed(2), +(truth + noise() * 0.1).toFixed(2)];
 });
 document.getElementById('flow').append(atelierViz.agreementPlot(pairs, {
-  names: ['ear', 'oral'], unit: '°C', acceptable: [-0.3, 0.3], digits: 2, height: 340,
-  title: 'Ear thermometer against oral (sample)',
+  names: ['ear', 'oral'], unit: '°C', acceptable: [-0.3, 0.3], digits: 2, height: 380,
 }));
 document.getElementById('scale').append(atelierViz.agreementPlot(
   [[12.1, 12.4], [18.6, 18.2], [25.3, 25.9], [31.0, 30.6], [44.8, 45.9], [52.2, 51.4]],

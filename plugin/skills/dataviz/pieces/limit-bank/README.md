@@ -26,7 +26,7 @@ Element: `<limit-bank>` with the `readings` property (or a JSON attribute), `zon
 
 Function, for a snapshot: `atelierViz.limitBank(readings, { now?, zone?, sort?, title? }) -> HTMLElement`, redrawn by `figure.update(now_ms)`. Calculation: `atelierViz.limitSummary(readings, now_ms, { sort, zone })` and `atelierViz.limitState(reading, now_ms)`.
 
-`readings`: `{ name, unit, value, at, expiresAfter_s, normal, alarm?, quality? }`. `at` is an ISO time with a zone. `normal` is `[lo, hi]` with `lo < hi`; for a quantity with one limit, give its physical floor as the other. `alarm` is `[lo, hi]` around the normal range, either end `null`.
+`readings`: `{ name, unit, value, at, expiresAfter_s, normal, alarm?, quality?, note? }`. `at` is an ISO time with a zone. `normal` is `[lo, hi]` with `lo < hi`; for a quantity with one limit, give its physical floor as the other. `alarm` is `[lo, hi]` around the normal range, either end `null`. `note` is text printed on the row and in the table, for a handover or a known fault; it is read when `.readings` is set.
 
 | State | When |
 |---|---|
