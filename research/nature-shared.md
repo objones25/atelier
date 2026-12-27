@@ -10,7 +10,7 @@ A new kit, `plugin/skills/nature/`, with `pieces/` and `assets/`. Runtime pieces
 
 Start from `main` once the `vehicles` and `craft` kits have merged into it, because they bring materials 25 to 29 and `machine-geom.js`. If they have not merged, stop and ask; do not copy those files across.
 
-Runtime work is its own task, finished by one builder before any piece starts: materials 30, 32 (bark), 36 and 37 (massive and far peak), the `water` inputs and the `outlineMin` option, all described below. A piece builder never edits `creature-base.js`; if one of these is missing, stop and say so. Piece builders add files only under `nature/`, and the first of them adds a minimal `SKILL.md` so the checker accepts the kit.
+Runtime work is its own task, finished by one builder before any piece starts: materials 30, 32 (bark), 36 and 37 (massive and far peak), the `water` inputs and the `outlineMin` option, all described below. Material 38 is a second runtime task, just before `mountain-stream`. A piece builder never edits `creature-base.js`; if one of these is missing, stop and say so. Piece builders add files only under `nature/`, and the first of them adds a minimal `SKILL.md` so the checker accepts the kit.
 
 ## Which subject needs what
 
@@ -20,7 +20,7 @@ Runtime work is its own task, finished by one builder before any piece starts: m
 | `stand-profile` | SVG | tree skeleton, gust, tapered SVG path | none |
 | `ring-section` | SVG | seeded random | none |
 | `lake-view` | runtime | tree skeleton, gust | 11, 30, 32, 36, 37 far peak |
-| `mountain-stream` | runtime | faceted boulder | 28, 30 (flowing, not proved), 37 |
+| `mountain-stream` | runtime | faceted boulder, needles | 11, 32, 37, 38; 28 for spray, not drawn |
 | `river-gauge` | SVG | seeded random, hachure band, label column | none |
 | `peak-plate` | 2D canvas | elevation grid decoder, sun position | none |
 | `strata-column` | SVG | seeded random, uneven split | none |
@@ -59,12 +59,12 @@ Numbers 30 to 35 were assigned in `subjects-shared.md`; 36 to 39 were free on 20
 | No. | Name | State | First user |
 |---|---|---|---|
 | 30 | water, still, with a reflection | proved as the whole lake view at four wind speeds, paper and nocturne | `lake-view` |
-| 30, flowing | stream, white water | **not drawn yet**. If it cannot share 30's inputs, give it 38 | `mountain-stream` |
 | 32 | timber; bark and spruce needles are `w < 0` | proved on an oak and a spruce | `engraved-tree` |
 | 36 | leaves, broadleaf only | proved on a 14 m oak; weak in the dark theme at 1440 | `engraved-tree` |
 | 37 | rock | massive mode and the far peak proved. The bedded modes failed (they read as masonry) and are not to be built | `lake-view`, `basalt-columns` |
+| 38 | flowing and white water | proved as stills; over the frame budget | `mountain-stream` |
 
-38 and 39 stay free. No textured snow is proved; `peak-plate` leaves snow as bare paper with sparse strokes. Material 10 is not used for rock or sand.
+39 stays free. No textured snow is proved; `peak-plate` leaves snow as bare paper with sparse strokes. Material 10 is not used for rock or sand.
 
 What each edit to the runtime touches:
 
@@ -161,3 +161,52 @@ Common to all four:
 - Strokes: `qp = v lines`, `cut = floor(u lines / 14 + 5 hash(floor(qp), 4))`, `on = step(0.12, hash(floor(qp), cut))`, `shade = smoothstep(0.62, 0.45, lit)`. `ink = stroke(qp, flip ? 0.22 (1 - shade) : 0.34 shade) * on`, then `max` with `nick = stroke(qp/3, 0.07) * step(0.82, hash(floor(qp/3), cut))` times `flip ? shade : 1 - shade`. Then the distance rule.
 - Outline: ruled along the ridge.
 - Proved: in paper a nearly bare peak with one shaded gully and sparse fall-line nicks; in nocturne lit faces carry fine lines and the gap shows as a dark halo. Not proved: any other polyline.
+
+### 38 flowing water
+
+For `mountain-stream`. It cannot share 30, which reflects a skyline and has no clock.
+
+Geometry: a grid of 321 x 131 vertices, `x` along the reach (-7 to 21.5 m), `z0` across. Streamlines are deflected round rocks as `z = flowZ(x, z0)` (potential flow round a disc; ledge rocks use 0.45 of their radius, or the falling strokes wiggle like cloth). Surface height is the section's depth profile plus waves, pillows and a foam mound.
+
+| Input | Meaning |
+|---|---|
+| `u` | travel time to this point, s: the sum of `dx / V(x)`, `V = q/h`, `q` = 1 m2/s |
+| `v` | `z0 / sqrt(half_width(x) / 4)`, so strokes converge upstream without becoming too fine |
+| `w` | darkness 0 to 1, computed per vertex: banks, under each rock, wake, tongue, drop |
+| `nrm.x` | foam field `f`; foam where `F > 0.5` |
+| `nrm.y`, `nrm.z` | standing-wave phase in cycles, and its envelope 0 to 1 |
+| uniform `clock` | seconds |
+
+Dashes along the streamlines, `a = (u - clock) / 0.35`:
+
+    q   = 0.55 v lines + 0.35 noise(3 v, 1.5 u);  row = floor(q)
+    on  = smoothstep(-0.03, 0.03, min(0.95 w, 0.74) - noise(1.2 a + 19 hash(row, 1), 7.13 row))
+    ink = stroke(q, clamp(w * (flip ? 0.42 : 0.8), 0, 0.9)) * on * step(0.06, w)
+    ink = max(ink, stroke(q, 0.2) * step(0.9, hash(row, 3)) * smoothstep(0.62, 0.7, noise(0.9 a, 3.7 row)))
+
+Standing waves (no clock, so they hold still):
+
+    lee = env * smoothstep(0.35, 0.95, sin(2 pi ph + 0.25))
+    qw  = ph * 2.35 * lines * 0.42
+    cut = smoothstep(0.38, 0.5, noise(2.8 v + 7.3 floor(qw), 3.1 floor(qw)))
+    ink *= 1 - 0.7 step(0.2, lee)
+    ink = max(ink, stroke(qw, clamp(lee * (flip ? 0.45 : 0.85), 0, 0.85)) * cut * step(0.08, lee))
+
+White water, `p = (x, 1.6 z)` in world units, `boil = 0.3 (sin(5 clock + 1.7 x), cos(3.7 clock + 2.1 z))`:
+
+    F = f + 0.34 (noise(2.6 p + boil) - 0.5) + 0.2 (noise(6.5 p - boil) - 0.5)
+    rim    = smoothstep(0.30, 0.34, F + 0.2 (noise(9 xz) - 0.5))      // dark water round the white
+    inside = smoothstep(0.5 - aa, 0.5 + aa, F)
+    curls  = leafMarks(3.2 p + boil, 0.22) * step(0.5, noise(1.7 p + 3)) * smoothstep(0.95, 0.6, F)
+    light themes: rim -> ink 1, inside -> curls (paper)
+    dark themes:  rim -> ink 0, inside -> 1 - max(curls, leafMarks(2 p + 7, 0.5) * step(0.45, noise(2.3 p)))
+    where F > 0.3: ink = mix(mix(ink, edge, rim), white, inside)
+
+Output is `vec4(ink, 0, 0, 1)` (no outline, ink on the page). The lip is a broken ribbon in material 11 bowed across the gap at x = 6.75 - 0.22 (z/1.6)^2.
+
+- Boulders: A polytope cut from 11 side planes (normals never pointing down), a top plane and a floor 0.55 radius below centre, centred 0.12 radius above the water. It is widest under the surface, so it cannot make the mushroom shape. Material 37 massive, unchanged. In dark themes the boulders get distance 0.6 more, or they compete with the foam. Banks are 37 soft mode with a fixed shading normal and strokes level on screen.
+- Rejected: short arcs across the flow, which read as fish scales.
+- Proved: stills of the whole plate at 1440, 390 and 200 in paper and nocturne. Six viewers with no context, in two rounds, all named a boulder stream with a small waterfall and pool.
+- Strobing: a mark moves about 1/17 of its spacing a frame (computed).
+- **Over budget:** 11 ms a frame at the median for script plus canvas flush, against the 4 ms limit, on a busy Apple M4 Pro. Every one of 324,697 vertices is uploaded each frame. Not profiled.
+- Not proved: motion seen live, forced colours, spray, a turning camera.

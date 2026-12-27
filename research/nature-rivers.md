@@ -7,7 +7,7 @@ Two subjects are chosen: `river-gauge`, the only one a live number moves, and `m
 ## Before building either
 
 - `mountain-stream` needs the WebGL engraving runtime with materials 25 to 29 and `machine-geom.js`. Both are unmerged work and are absent from the branch this was researched on. Start from a branch that has them. `river-gauge` is SVG and needs neither.
-- Water is material 30, which does not exist yet. Its contract: strokes lie at constant `v` and the geometry chooses `u,v`; `w` is darkness from 0 to 1, and `w < 0` is foam. Spacing is set in screen space. Prove the stroke on one plate before building the stream.
+- Flowing water is material 38, defined in [nature-shared.md](nature-shared.md). It was found in a scratch trial that drew the whole plate as stills. Material 30 is only for the still lake.
 - Distance fades ink by `1 − 0.6d`, `d` from 0 near to 1 far. Outlines are at least 0.3% of the drawn width. Pick detail by the size shown and test inside `transform: scale(0.15)`.
 
 ## Chosen
@@ -86,7 +86,7 @@ Two subjects are chosen: `river-gauge`, the only one a live number moves, and `m
 - Button or focus: one leaf rides the middle streamline from the far end to the near end at `V`, about 13 s (computed from the table), dipping at the drop.
 
 **Build.** WebGL2 runtime (`skills/creatures/assets/creature-base.js`).
-- Water: a grid whose `v` is the streamline coordinate. **The settled material 30 covers only a flat lake with a straight shore; flowing and white water have not been rendered.** Prove a flowing stroke in a scratch copy of the runtime before building this piece. Dashes only where something darkens the water: banks, rocks, the tongue. The stream is seen end on, so `v` runs across the screen and spacing needs no foreshortening factor.
+- Water: a grid whose `v` is the streamline coordinate. Its inputs, the foam and the boulders' shape are under material 38 in [nature-shared.md](nature-shared.md). The trial used a camera pitch of 30 degrees, a view 19 x 12.67 m, and spruces at the far end; where it differs from this section, follow the trial. Dashes only where something darkens the water: banks, rocks, the tongue. The stream is seen end on, so `v` runs across the screen and spacing needs no foreshortening factor.
 - Rock: material 37, faces made by the geometry. Material 10 is not for rock.
 - Spray at the foam: material 28.
 - Banks and boulders are static and frozen with `append`; only the water is rebuilt, about 100 × 50 vertices (design value).
@@ -114,7 +114,7 @@ Two subjects are chosen: `river-gauge`, the only one a live number moves, and `m
 
 ## Shared parts wanted
 
-- Material 30, shared with the lake subjects, which want level unmoving strokes where the stream wants flowing ones.
+- Material 38, for this piece only so far.
 - Seeded random: `random` in `facade.js` for SVG.
 
 ## Refinements to existing pieces

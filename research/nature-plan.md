@@ -30,7 +30,7 @@ Five of the first six are scenery, because a kit of cut sections would read as d
 2. One builder adds materials 30, 32 (bark), 36 and 37 (massive and far peak), the water inputs and the `outlineMin` option to `creature-base.js`, and re-renders every creature to show none changed.
 3. `engraved-tree`, with `tree-geom.js`. Checkpoint: the bare oak's twigs, the trunk's flare and ground, the spruce's front, the dark theme.
 4. `lake-view`. Checkpoint: the water in motion, and the peak, which now reads nearly bare.
-5. **Draw flowing water in a scratch copy before starting `mountain-stream`.** No stroke for it exists. If it doesn't work, the stream is cut and the kit has no moving water.
+5. `mountain-stream`, after the runtime builder adds material 38. The stroke was found in a scratch trial (below). Checkpoint: first bring the frame time under 4 ms, then watch the water move.
 6. The other runtime piece and the SVG pieces. The SVG pieces depend only on `nature-plate.js`, except `stand-profile`, which needs `tree-geom.js`, so several builders can work at once.
 7. `cave-mouth` is conditional: it is cut if its first checkpoint fails.
 
@@ -156,10 +156,18 @@ The second tree agent also coded the skeletons from the text alone: its oaks cam
 
 `git diff --stat origin/main` is empty and `git status` lists only new `research/nature-*.md` files.
 
+### 7. Flowing water
+
+The kit depended on a stroke nobody had drawn, so it was tried in a scratch copy before any building. Dashes along the current, timed by how long the water takes to get there, read as flow; arcs across it read as fish scales. The mushroom-shaped boulders of the flat silhouette were replaced by rocks that are widest under the water. Six viewers with no context all named a boulder stream with a small waterfall and pool. `mountain-stream` stays.
+
+What is still wrong with it:
+
+- It takes 11 ms a frame, script plus canvas flush at the median, against a limit of 4 ms. Likely cuts are a coarser water grid, fewer needles, and not uploading the banks again each frame.
+- The pool and tail hardly move, and water away from the fall can read as a path.
+- The foam has a hard edge, and the bank boulders look like a string of beads.
+
 ## Not proved
 
-- Flowing and white water: no stroke exists.
 - Anything in motion, in forced colours, or timed on a graphics card. Script time is 0.1 ms a frame for the oak and 0.5 ms for the lake (95th percentile, headless).
 - The leafed oak in the dark theme: its clumps merge at 1440 px.
-- `mountain-stream` has the weakest silhouette: its boulders look like mushrooms.
 - `cave-mouth`, `basalt-columns` and `peak-plate` with their final strokes in the library's themes.
