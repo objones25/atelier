@@ -36,7 +36,7 @@ test('the pace, the shortfall and the missed interim target are the ones the raw
   const { target } = run(fresh());
   const latest = region.at(-1), from = region[data.quarters.indexOf('2024-09')];
   const paceSoFar = (latest - from) / 2, needed = (75 - latest) / 2, end = latest + paceSoFar * 2;
-  for (const piece of [`rise of ${one(needed)} pts a year from 2026-09`, `reach 75% by 2028-09`, `averaged ${one(paceSoFar)} pts over 2024-09 to 2026-09`, `end at ${+end.toPrecision(3)}%, ${+(75 - end).toPrecision(2)} pts short`])
+  for (const piece of [`rise of ${one(needed)} pts a year from Sep\u00a02026`, `reach 75% by Sep\u00a02028`, `averaged ${one(paceSoFar)} pts over Sep\u00a02024 to Sep\u00a02026`, `end at ${+end.toPrecision(3)}%, ${+(75 - end).toPrecision(2)} pts short`])
     assert.ok(target.text.includes(piece), `${piece} | ${target.text}`);
   assert.equal(target.milestones[0].status, `missed by ${one(70 - region[data.quarters.indexOf('2026-03')])} pts`);
 });
@@ -80,7 +80,8 @@ test('the panels share the quarters, the totals and the as-of time', () => {
   assert.deepEqual(paced.map((p) => p.value), region);
   assert.deepEqual(i.record[0].actuals, paced);
   assert.equal(sum(districts.units.map((u) => u.k)), allK);
-  assert.deepEqual([target.asOf, record.asOf, i.districts[1].asOf, i.target[1].expected, i.record[1].expected], Array(5).fill(data.through));
+  assert.deepEqual([target.asOf, record.asOf, i.target[1].expected, i.record[1].expected], Array(4).fill(data.through));
+  assert.equal(i.districts[1].asOf, 'Sep\u00a02026', 'the funnel prints its as-of as given');
   assert.deepEqual(i.districts[0].map((r) => r.name), data.districts.map((d) => d.name));
 });
 
@@ -113,8 +114,12 @@ test('a district with no return, or a stale quarter, blocks the all-clear', () =
   assert.ok(all.text.includes('Ketterdale'));
 });
 
-test('the top line is printed in plain months that cannot split across lines', () => {
-  assert.equal(P.plain('rise of 3 pts a year from 2026-09 to 2028-03; 6,106 of 9,287'), 'rise of 3 points a year from September\u00a02026 to March\u00a02028; 6,106 of 9,287');
+test('every figure prints short months that cannot split across lines; the top line says points and long months', () => {
+  const { target, record, districts } = run(fresh());
+  for (const text of [target.text, record.text, districts.asOf]) assert.doesNotMatch(text ?? '', /\d{4}-\d\d/);
+  assert.ok(target.text.includes('from Sep\u00a02026'), target.text);
+  assert.equal(P.month('2026-09'), 'September\u00a02026');
+  assert.equal(P.plain('rise of 3 pts a year; 6,106 of 9,287'), 'rise of 3 points a year; 6,106 of 9,287');
 });
 
 /* the plain sentences a resident reads */
@@ -151,7 +156,7 @@ test('when the figure cannot tell, the top line says so', () => {
 
 test('a worse finding elsewhere takes the top line', () => {
   const r = run(fresh());
-  assert.equal(P.lead({ state: 'act', text: 'Outside in 2026-09', panel: 'places' }, r.target, data), 'Outside in September\u00a02026');
+  assert.equal(P.lead({ state: 'act', text: 'Outside by 3 pts', panel: 'places' }, r.target, data), 'Outside by 3 points');
 });
 
 test('the first promise is reported as missed, with the figure for that period', () => {

@@ -40,7 +40,13 @@
   const snap = (x, scale) => (Math.abs(x) <= 1e-9 * scale ? 0 : x);
   const mean = (list) => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : null);
 
-  v.forecastScores = ({ actuals, forecasts } = {}, { asOf, expected, scored, unit, digits, format } = {}) => {
+  /* how a date is printed: the caller's t, or their words for it joined so they never split */
+  const printed = (formatDate) => (formatDate ? (t) => String(formatDate(t)).replace(/ /g, '\u00a0') : (t) => t);
+  /* axis labels stay as far apart as their words are long; 0.028 is a character's share of the narrowest plot */
+  const room = (a, b, edge) => ((edge(a) ? 1 : 0.5) * a.label.length + (edge(b) ? 1 : 0.5) * b.label.length + 1) * 0.028;
+
+  v.forecastScores = ({ actuals, forecasts } = {}, { asOf, expected, scored, unit, digits, format, formatDate } = {}) => {
+    const day = printed(formatDate);
     if (!actuals?.length || !forecasts?.length) throw new RangeError('forecastRecord: at least one actual and one forecast');
     if (actuals.length > INPUT_MAX || forecasts.length > INPUT_MAX) throw new RangeError(`forecastRecord: at most ${INPUT_MAX} rows`);
     const kinds = new Set();
@@ -116,7 +122,7 @@
     const newest = known.at(-1);
     const stale = expected !== undefined && (!newest || newest.at < time(expected, 'forecastRecord: expected'));
     /* what one horizon's numbers say, in a sentence */
-    const late = stale ? (newest ? `Newest outcome is ${newest.t}; ${expected} was expected. ` : `No outcome yet; ${expected} was expected. `) : '';
+    const late = stale ? (newest ? `Newest outcome is ${day(newest.t)}; ${day(expected)} was expected. ` : `No outcome yet; ${day(expected)} was expected. `) : '';
     const sentence = (h) => {
       const name = h.horizon[0].toUpperCase() + h.horizon.slice(1);
       if (!h.n) return `${name}: not yet known, no forecast has an outcome.`;
@@ -136,7 +142,7 @@
       scored ? `Scored against ${scored}.` : '',
     ].filter(Boolean).join(' ');
     const last = known.length ? known.reduce((a, b) => (b.known > a.known ? b : a)).published : undefined;
-    return { rows, horizons, actuals: known, picked: lead.horizon, state: lead.state, text: lead.text, note, format: fmt, asOf: asOf ?? last };
+    return { rows, horizons, actuals: known, picked: lead.horizon, state: lead.state, text: lead.text, note, format: fmt, day, asOf: asOf ?? last };
   };
 
   /* at most `max` forecasts to draw: whole issue dates are dropped, counting back from the latest */
@@ -165,10 +171,10 @@
   v.forecastRecord = (data, { title, max = 60, height = 260, ...options } = {}) => {
     if (!options.scored) throw new TypeError("forecastRecord: say which actual is scored, e.g. {scored: 'first estimate'}");
     if (!(max >= 1)) throw new RangeError('forecastRecord: max is 1 or more');
-    const { rows, horizons, actuals, picked, note, format: fmt, asOf } = v.forecastScores(data, options);
+    const { rows, horizons, actuals, picked, note, format: fmt, day, asOf } = v.forecastScores(data, options);
     const fig = v.figure('forecast-record', `${title || 'Forecast record'}: forecasts against outcomes`, title);
     let horizon = horizons.find((h) => h.horizon === picked);
-    const find = (h) => unbroken(v.finding(fig, { state: h.state, text: h.text, asOf }), options.unit);
+    const find = (h) => unbroken(v.finding(fig, { state: h.state, text: h.text, asOf: asOf === undefined ? asOf : day(asOf) }), options.unit);
     let said = find(horizon);
     const ranged = horizons.some((h) => h.ranged);
 
@@ -200,10 +206,12 @@
     for (const r of rows) { names.set(r.issuedAt, r.issued); names.set(r.targetAt, r.target); }
     for (const a of actuals) names.set(a.at, a.t);
     const ordered = [...names.keys()].sort((a, b) => a - b);
-    const ticks = [ordered.at(-1)];
-    for (const at of ordered) if (ticks.every((t) => Math.abs(t - at) / span >= 0.3)) ticks.push(at);
+    const tick = (at) => ({ at, label: String(day(names.get(at))) });
+    const edge = (t) => t.at === first || t.at === ordered.at(-1);
+    const ticks = [tick(ordered.at(-1))];
+    for (const next of ordered.map(tick)) if (ticks.every((t) => Math.abs(t.at - next.at) / span >= Math.max(0.3, options.formatDate ? room(next, t, edge) : 0))) ticks.push(next);
     const frame = v.frame(fig, {
-      x: { min: first, max: Math.max(...times), ticks: ticks.sort((a, b) => a - b).map((at) => ({ at, label: String(names.get(at)) })) },
+      x: { min: first, max: Math.max(...times), ticks: ticks.sort((a, b) => a.at - b.at) },
       // ticks take only the decimals they need; values in the text keep one precision
       y: { min: Math.min(...values), max: Math.max(...values), format: v.formatter({ unit: options.unit, format: options.format, digits: 10 }) }, height,
     });
@@ -268,10 +276,10 @@
           v.svg('text', { class: 'forecast-record__known forecast-record__later', x: end ? -8 : 8, y: -6, 'text-anchor': end ? 'end' : 'start' },
             v.svg('svg', { x: `${frame.x(r.targetAt)}%`, y: frame.y(r.outcome), overflow: 'visible' }, layer), 'known later');
         }
-        const told = now.slice(0, SAID_MAX).map((r) => `for ${r.target}: forecast ${fmt(r.forecast)}, ${r.error === null ? 'outcome not yet known' : `outcome ${fmt(r.outcome)}, ${sided(fmt, r.error)}, known later`}`).join('; ');
-        date.textContent = issued;
-        out.textContent = `Issued ${issued}, ${told}${now.length > SAID_MAX ? `; ${now.length - SAID_MAX} more in the data table` : ''}.`;
-        slider.setAttribute('aria-valuetext', `Issued ${issued}`);
+        const told = now.slice(0, SAID_MAX).map((r) => `for ${day(r.target)}: forecast ${fmt(r.forecast)}, ${r.error === null ? 'outcome not yet known' : `outcome ${fmt(r.outcome)}, ${sided(fmt, r.error)}, known later`}`).join('; ');
+        date.textContent = day(issued);
+        out.textContent = `Issued ${day(issued)}, ${told}${now.length > SAID_MAX ? `; ${now.length - SAID_MAX} more in the data table` : ''}.`;
+        slider.setAttribute('aria-valuetext', `Issued ${day(issued)}`);
         unbroken(out, options.unit);
       }
       fig.dispatchEvent(new CustomEvent('forecast-record:date', { detail: { issued: all ? null : issues[k][1] } }));
@@ -332,7 +340,7 @@
     show();
 
     v.table(fig, ['Issued', 'Horizon', 'For', 'Forecast', 'Range', 'Outcome', 'Outcome against forecast', 'Naive', 'Outcome against naive'],
-      rows.map((r) => [r.issued, r.horizon, r.target, fmt(r.forecast), r.lo === null ? '' : `${fmt(r.lo)} to ${fmt(r.hi)}`,
+      rows.map((r) => [day(r.issued), r.horizon, day(r.target), fmt(r.forecast), r.lo === null ? '' : `${fmt(r.lo)} to ${fmt(r.hi)}`,
         r.outcome === null ? 'not yet known' : fmt(r.outcome), sided(fmt, r.error), r.naive === null ? 'none known' : fmt(r.naive), r.naive === null ? '' : sided(fmt, r.naiveError)]));
     return fig;
   };

@@ -258,3 +258,27 @@ test('a difference between percentages is in points, in the finding, the dimensi
     assert.equal((await page.locator('.viz__finding .target-path__n').allTextContents()).includes('8 pts'), true);
   } finally { await browser.close(); }
 });
+
+test('formatDate prints every date, from the t the caller passed, and never splits its words', async () => {
+  const d = data([['2024-09', 66], ['2025-09', 67]], ['2030-09', 80], [{ t: '2025-03', value: 66 }]);
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.setContent('<!doctype html><body></body>');
+    for (const file of ['../../../dataviz/assets/viz-core.js', './target-path.js']) await page.addScriptTag({ path: fileURLToPath(new URL(file, import.meta.url)) });
+    const [markup, plain, same] = await page.evaluate((d) => {
+      const month = (t) => `${'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[t.slice(5, 7) - 1]} ${t.slice(0, 4)}`;
+      const options = { unit: '%', expected: '2026-09' };
+      document.body.append(atelierViz.targetPath(d, { ...options, formatDate: month }));
+      document.querySelector('.target-path__dot').dispatchEvent(new Event('pointerenter'));
+      const same = (formatDate) => atelierViz.targetPath(d, { ...options, formatDate }).outerHTML.replace(/viz-[a-z]+-\d+/g, 'id').replace(/<div class="viz-frame__x".*?<\/div>/, '') // a formatter may thin the axis, and is given a date for where a short line stops
+        .replace(/>(2026\.67|2026-09)<\/th>/, '>stop</th>');
+      return [document.body.innerHTML, same(), same((t) => t)];
+    }, d);
+    assert.equal(same, plain, 'a formatter that returns t changes no words');
+    assert.doesNotMatch(markup, /\d{4}-\d\d/, 'finding, as of, label, axis, key, tooltip, note and table');
+    for (const piece of ['as of Sep\u00a02025', 'Sep\u00a02026 was expected', 'from Sep\u00a02025', 'by Sep\u00a02030', 'over Sep\u00a02024 to Sep\u00a02025', 'no actual at Mar\u00a02025', 'for Sep\u00a02030', 'Sep\u00a02026</']) {
+      assert.ok(markup.replace(/&nbsp;/g, '\u00a0').includes(piece), piece);
+    }
+  } finally { await browser.close(); }
+});

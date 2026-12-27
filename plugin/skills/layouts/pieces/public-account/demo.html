@@ -53,7 +53,7 @@
     </div>
     <div class="public-account__figure" id="pace"></div>
     <div class="public-account__notes">
-      <p>Each point is a three-month period, named by its last month: 2026-09 is July to September 2026. The line breaks because the count changed in April 2024. The 8-minute clock now starts when a call is answered, not when a crew is assigned, so earlier figures can't be compared with later ones. The pace is measured from September 2024, the same season as the latest figure.</p>
+      <p>Each point is a three-month period, named by its last month. The line breaks because the count changed in April 2024. The 8-minute clock now starts when a call is answered, not when a crew is assigned, so earlier figures can't be compared with later ones. The pace is measured from September 2024, the same season as the latest figure.</p>
       <p><strong>What this can't show:</strong> how late the late calls were, why the share moves, or what will happen. The dashed line only carries the recent average forward.</p>
     </div>
   </section>
@@ -92,6 +92,7 @@
 /* The page's own arithmetic: raw calls in, each figure's input out. No DOM, so the test runs it. */
 globalThis.publicAccount = {
   inputs(d) {
+    const formatDate = (t) => this.month(t, 'short'); // "Sep 2026" in the figures
     const share = (pairs) => {
       if (pairs.some((p) => !p)) return null; // no region figure without every district
       const n = pairs.reduce((s, p) => s + p[0], 0), k = pairs.reduce((s, p) => s + p[1], 0);
@@ -115,16 +116,16 @@ globalThis.publicAccount = {
     return {
       target: [
         { values: [...old, { t: '2024-04', value: null }, ...actuals], target: d.promise.target, milestones: [d.promise.interim] },
-        { window: ['2024-09'], good: 'up', unit: '%', expected: d.through },
+        { window: ['2024-09'], good: 'up', unit: '%', expected: d.through, formatDate },
       ],
-      districts: [rows, { noun: 'districts', asOf: d.through }],
-      record: [{ actuals, forecasts }, { scored: 'the published share for each period', unit: '%', expected: d.through }],
+      districts: [rows, { noun: 'districts', asOf: formatDate(d.through) }],
+      record: [{ actuals, forecasts }, { scored: 'the published share for each period', unit: '%', expected: d.through, formatDate }],
     };
   },
-  /* for the top line: months in words, joined so a date never splits */
-  plain: (text) => text
-    .replace(/\b(\d{4})-(0[1-9]|1[0-2])\b/g, (_, y, m) => `${new Date(Date.UTC(y, m - 1)).toLocaleString('en-GB', { month: 'long', timeZone: 'UTC' })}\u00a0${y}`)
-    .replace(/\bpts\b/g, 'points'),
+  /* '2026-09' in words, joined so a date never splits. en-US: en-GB shortens September to "Sept" */
+  month: (t, length = 'long') => new Date(`${t}-01T00:00Z`).toLocaleString('en-US', { month: length, year: 'numeric', timeZone: 'UTC' }).replace(' ', '\u00a0'),
+  /* for the top line */
+  plain: (text) => text.replace(/\bpts\b/g, 'points'),
   /* the top district, when its rate is highest and still inside what chance allows */
   island(v, rows) {
     const full = rows.filter((r) => r.n !== null);
@@ -147,7 +148,7 @@ globalThis.publicAccount = {
     const { latest, target, continued, shortfall, met } = pace;
     const points = (x) => `${Math.round(x * 10) / 10} points`;
     const now = `${pace.format(latest.value)} of the most urgent calls were reached within 8 minutes in ${this.quarter(latest.t)}`;
-    const goal = `${pace.format(target.value)} by ${this.plain(String(target.t))}`;
+    const goal = `${pace.format(target.value)} by ${this.month(target.t)}`;
     if (answer.state === 'cannot-tell') return `We can't tell whether the service is on course: ${now}, and there is no county figure for ${this.quarter(d.through)}.`;
     if (met) return `The promise of ${goal} is met so far: ${now}.`;
     if (pace.required === null) return `The promise of ${goal} was missed: ${now}.`;
@@ -155,7 +156,7 @@ globalThis.publicAccount = {
       const slow = answer.state === 'look';
       return `${slow ? 'Not improving fast enough' : 'Improving fast enough so far'}: ${now}. The promise of ${goal} needs ${points(pace.required)} a year, and the recent average is ${points(pace.observed)}.`;
     }
-    const end = `At the recent pace that becomes ${Math.round(continued.value * 10) / 10}% by ${this.plain(String(target.t))}`;
+    const end = `At the recent pace that becomes ${Math.round(continued.value * 10) / 10}% by ${this.month(target.t)}`;
     return shortfall > 0
       ? `Not on course: ${now}. ${end}, short of the promised ${pace.format(target.value)}.`
       : `On course at the recent pace: ${now}. ${end}, against ${pace.format(target.value)} promised.`;
@@ -179,7 +180,7 @@ globalThis.publicAccount = {
   answer(v, figures, d) {
     const gone = d.districts.filter((x) => x.quarters.slice(-4).some((p) => !p)).map((x) => x.name);
     const all = gone.length
-      ? [...figures, { panel: 'places', finding: { state: 'cannot-tell', text: `No complete figures for ${gone.join(', ')} in the year to ${d.through}.` } }]
+      ? [...figures, { panel: 'places', finding: { state: 'cannot-tell', text: `No complete figures for ${gone.join(', ')} in the year to ${this.month(d.through)}.` } }]
       : figures;
     /* "can't tell if it's on course" answers the page's question better than a lesser finding elsewhere */
     const blind = all.find((f) => f.panel === 'promise' && f.finding.state === 'cannot-tell');

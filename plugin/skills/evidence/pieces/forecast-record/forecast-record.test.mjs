@@ -258,3 +258,28 @@ test('errors between percentages are in points; forecasts and outcomes stay in p
     assert.match(await page.locator('output').innerText(), /forecast 38\.0%, outcome 42\.0%, 4\.0 pts above/);
   } finally { await browser.close(); }
 });
+
+test('formatDate prints every date, from the t the caller passed, and never splits its words', async () => {
+  const actuals = months([40, 42, 44, 46]), forecasts = monthly([38, 40, 42]);
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.setContent('<!doctype html><body></body>');
+    for (const file of ['../../../dataviz/assets/viz-core.js', './forecast-record.js']) await page.addScriptTag({ path: fileURLToPath(new URL(file, import.meta.url)) });
+    const [plain, same] = await page.evaluate(([actuals, forecasts]) => [undefined, (t) => t].map((formatDate) => {
+      const host = document.createElement('div');
+      host.append(atelierViz.forecastRecord({ actuals, forecasts }, { scored: 'x', formatDate }));
+      return host.innerHTML.replace(/(viz|forecast)[-a-z]*-\d+/g, '$1');
+    }), [actuals, forecasts]);
+    assert.equal(same, plain, 'a formatter that returns t changes nothing');
+    await page.evaluate(([actuals, forecasts]) => {
+      const month = (t) => `M ${t.slice(5, 7)}/${t.slice(0, 4)}`;
+      document.body.append(atelierViz.forecastRecord({ actuals, forecasts }, { scored: 'x', expected: '2031-01', formatDate: month }));
+    }, [actuals, forecasts]);
+    await page.locator('input[type=range]').focus();
+    await page.keyboard.press('ArrowRight');
+    const markup = await page.evaluate(() => document.body.innerHTML);
+    assert.doesNotMatch(markup, /\d{4}-\d\d/, 'finding, as of, axis, live readout, slider and table');
+    for (const piece of ['as of M&nbsp;', 'M&nbsp;01/2031 was expected', 'Issued M&nbsp;', 'aria-valuetext="Issued M&nbsp;', 'for M&nbsp;']) assert.ok(markup.includes(piece), piece);
+  } finally { await browser.close(); }
+});

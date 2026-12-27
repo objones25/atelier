@@ -40,6 +40,8 @@ The figure fires `forecast-record:date` whenever the drawing changes, with `even
 
 With `unit: '%'`, every error (mean, typical miss, per forecast) is in points (`pts`); forecasts, outcomes and ranges stay in `%`.
 
+`formatDate` `(t) => text` prints every date shown (finding, "as of", axis, readout, tooltip, table) from the `t` you passed; its spaces become no-break spaces, and longer words get fewer axis labels. Without it, `t` is printed as it is.
+
 ## Knobs
 
 Options: `scored` (required), `asOf` (read the record as of this date), `expected` (the newest period that should have an outcome), `max` (forecasts drawn, default 60; beyond it whole issue dates are thinned and the count is printed, scores still use all), `unit`, `digits` (one number of decimals is used throughout; by default it is enough to show the smallest typical miss to two figures, and a smaller non-zero difference reads "less than"), `format`, `title`, `height`.

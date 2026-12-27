@@ -19,8 +19,13 @@
     const later = ([y, m, d], n) => ms(y, m + n, d === lastDay(y, m) ? lastDay(y, m + n) : Math.min(d, lastDay(y, m + n)));
     let months = (b[0] - a[0]) * 12 + b[1] - a[1];
     if (later(a, months) > ms(...b)) months--;
-    return yearsAt(later(c, months) + (ms(...b) - later(a, months)));
+    return later(c, months) + (ms(...b) - later(a, months));
   };
+
+  /* how a date is printed: the caller's t, or their words for it joined so they never split */
+  const printed = (formatDate) => (formatDate ? (t) => String(formatDate(t)).replace(/ /g, '\u00a0') : (t) => t);
+  /* axis labels stay as far apart as their words are long; 0.028 is a character's share of the narrowest plot */
+  const room = (a, b, edge) => ((edge(a) ? 1 : 0.5) * a.label.length + (edge(b) ? 1 : 0.5) * b.label.length + 1) * 0.028;
 
   /* a time is a number, or 'YYYY', 'YYYY-MM' or 'YYYY-MM-DD' read as years: the year plus the fraction of it gone by,
      leap years included. A missing month or day means the first one, so a whole year is exactly its number. */
@@ -34,7 +39,8 @@
     return yearsAt(date);
   };
 
-  v.targetPace = ({ values, target, milestones = [] } = {}, { window: span, path = 'linear', good, expected, per = 'year', unit, digits, format } = {}) => {
+  v.targetPace = ({ values, target, milestones = [] } = {}, { window: span, path = 'linear', good, expected, per = 'year', unit, digits, format, formatDate } = {}) => {
+    const day = printed(formatDate);
     if (path !== 'linear' && path !== 'compound') throw new RangeError(`targetPath: path is linear or compound, got ${path}`);
     if (good !== undefined && good !== 'up' && good !== 'down') throw new RangeError(`targetPath: good is up or down, got ${good}`);
     if (!values?.length || values.length > INPUT_MAX || milestones.length > INPUT_MAX) throw new RangeError(`targetPath: at least one actual, at most ${INPUT_MAX}`);
@@ -90,10 +96,13 @@
     if (observed !== null && left > 0) {
       // dates compare by calendar span, so a 29 February never decides whether two years carry two years
       const calendar = [ends[0].t, ends[1].t, latest.t, target.t].every((t) => typeof t === 'string');
-      const reach = calendar ? carry(ends[0].t, ends[1].t, latest.t) : latest.at + (ends[1].at - ends[0].at);
+      const carried = calendar ? carry(ends[0].t, ends[1].t, latest.t) : null;
+      const reach = calendar ? yearsAt(carried) : latest.at + (ends[1].at - ends[0].at);
       const whole = reach >= deadline.at - 1e-9;
       const years = whole ? left : reach - latest.at;
       continued = { at: latest.at + years, t: whole ? deadline.t : +(latest.at + years).toFixed(2), value: at(observed, years), years, whole };
+      // where a short line stops is not a t the caller passed: give their formatter one shaped like theirs
+      continued.label = day(formatDate && !whole && calendar ? new Date(carried).toISOString().slice(0, latest.t.length) : continued.t);
     }
 
     const met = snap((latest.value - deadline.value) * dir) >= 0;
@@ -125,20 +134,20 @@
     const tail = compound ? `a ${per}, compounding,` : `a ${per}`;
     const way = (x) => (x > 0 ? 'rise' : 'fall');
     const parts = [];
-    if (stale) parts.push(`Newest actual is ${latest.t}; ${expected} was expected.`);
+    if (stale) parts.push(`Newest actual is ${day(latest.t)}; ${day(expected)} was expected.`);
     if (left <= 0) {
-      parts.push(shortfall > 0 ? `At ${latest.t} the actual is ${fmt(latest.value)}, ${gap(shortfall)} short of the target ${fmt(deadline.value)}.`
-        : `At ${latest.t} the actual is ${fmt(latest.value)}: the target ${fmt(deadline.value)} was reached.`);
+      parts.push(shortfall > 0 ? `At ${day(latest.t)} the actual is ${fmt(latest.value)}, ${gap(shortfall)} short of the target ${fmt(deadline.value)}.`
+        : `At ${day(latest.t)} the actual is ${fmt(latest.value)}: the target ${fmt(deadline.value)} was reached.`);
     } else if (met) {
-      parts.push(`Target ${fmt(deadline.value)} by ${deadline.t} is reached: ${fmt(latest.value)} in ${latest.t}.`);
+      parts.push(`Target ${fmt(deadline.value)} by ${day(deadline.t)} is reached: ${fmt(latest.value)} in ${day(latest.t)}.`);
     } else {
-      const needs = `Needs a ${way(required)} of ${rate(required)} ${tail} from ${latest.t} to reach ${fmt(deadline.value)} by ${deadline.t}`;
+      const needs = `Needs a ${way(required)} of ${rate(required)} ${tail} from ${day(latest.t)} to reach ${fmt(deadline.value)} by ${day(deadline.t)}`;
       if (observed === null) parts.push(`${needs}. One actual value gives no observed pace.`);
       else {
         const did = Math.abs(observed) < 1e-12 ? 'no change' : `${rate(observed)}${Math.sign(observed) === dir ? '' : ` a ${per} the other way`}`;
-        parts.push(`${needs}; averaged ${did} over ${ends[0].t} to ${ends[1].t}.`);
-        if (!continued.whole) parts.push(`That window is too short to carry to ${deadline.t}, so no shortfall is given.`);
-        else parts.push(`If that average continued, ${deadline.t} would end at ${ended(continued.value)}, ${shortfall > 0 ? `${gap(shortfall)} short` : `${gap(shortfall)} to spare`}.`);
+        parts.push(`${needs}; averaged ${did} over ${day(ends[0].t)} to ${day(ends[1].t)}.`);
+        if (!continued.whole) parts.push(`That window is too short to carry to ${day(deadline.t)}, so no shortfall is given.`);
+        else parts.push(`If that average continued, ${day(deadline.t)} would end at ${ended(continued.value)}, ${shortfall > 0 ? `${gap(shortfall)} short` : `${gap(shortfall)} to spare`}.`);
       }
     }
 
@@ -148,11 +157,11 @@
       check(m.value, `${row}: value`);
       const actual = known.find((p) => p.at === mAt);
       const miss = actual && snap((m.value - actual.value) * dir);
-      const status = mAt > latest.at ? 'not yet due' : !actual ? `no actual at ${m.t}` : miss > 0 ? `missed by ${gap(miss)}` : 'met';
+      const status = mAt > latest.at ? 'not yet due' : !actual ? `no actual at ${day(m.t)}` : miss > 0 ? `missed by ${gap(miss)}` : 'met';
       return { ...m, at: mAt, status };
     });
 
-    return { points, first, latest, target: deadline, dir, window: ends, required, observed, continued, shortfall, met, stale, milestones: judged, state, text: parts.join(' '), asOf: latest.t, curve: at, format: fmt, ended, gap };
+    return { points, first, latest, target: deadline, dir, window: ends, required, observed, continued, shortfall, met, stale, milestones: judged, state, text: parts.join(' '), asOf: latest.t, day, curve: at, format: fmt, ended, gap };
   };
 
   /* a number and its unit never split across lines; the text itself is unchanged */
@@ -168,21 +177,33 @@
 
   v.targetPath = (data, { title, height = 260, ...options } = {}) => {
     const r = v.targetPace(data, options);
-    const { points, latest, target, continued, shortfall, window: ends, format: fmt, gap } = r;
-    const fig = v.figure('target-path', `${title || 'Progress to target'}: target ${fmt(target.value)} by ${target.t}`, title);
-    unbroken(v.finding(fig, { state: r.state, text: r.text, asOf: r.asOf }), options.unit);
+    const { points, latest, target, continued, shortfall, window: ends, format: fmt, gap, day } = r;
+    const fig = v.figure('target-path', `${title || 'Progress to target'}: target ${fmt(target.value)} by ${day(target.t)}`, title);
+    unbroken(v.finding(fig, { state: r.state, text: r.text, asOf: day(r.asOf) }), options.unit);
 
     const all = [...points.map((p) => p.value).filter((x) => x !== null), target.value, ...r.milestones.map((m) => m.value), ...(continued ? [continued.value] : [])];
     const wrap = v.html('div', { class: 'target-path__plot' }, fig);
     /* the axis names the dates that matter */
     const names = [[target.at, target.t], [latest.at, latest.t], [points[0].at, points[0].t], ...(ends ? [[ends[0].at, ends[0].t]] : [])];
-    const ticks = [];
+    const ticks = [], narrow = []; // narrow: those that still fit when the figure is small
     const span = target.at - points[0].at || 1;
-    for (const [at, t] of names) if (ticks.every(([other]) => Math.abs(other - at) / span >= 0.14)) ticks.push([at, t]);
+    const edge = (tick) => tick.at === points[0].at || tick.at === target.at;
+    for (const [at, t] of names) {
+      const tick = { at, label: String(day(t)) };
+      const need = (other) => (options.formatDate ? room(tick, other, edge) : 0);
+      const clear = (list, share) => list.every((other) => Math.abs(other.at - at) / span >= Math.max(share * need(other), list === ticks ? 0.14 : 0));
+      // a wide plot is more than twice the narrowest, so words take under half the share there
+      if (!clear(ticks, 0.45)) continue;
+      if (clear(narrow, 1)) narrow.push(tick);
+      ticks.push(tick);
+    }
     const frame = v.frame(wrap, {
-      x: { min: points[0].at, max: target.at, ticks: ticks.sort((a, b) => a[0] - b[0]).map(([at, t]) => ({ at, label: String(t) })) },
+      x: { min: points[0].at, max: target.at, ticks: ticks.sort((a, b) => a.at - b.at) },
       y: { min: Math.min(...all), max: Math.max(...all), format: v.formatter({ unit: options.unit, format: options.format, digits: 10 }) }, height,
     });
+
+    // ticks were sorted in place above, so they match the labels drawn
+    [...frame.box.querySelector('.viz-frame__x').children].forEach((label, i) => { if (!narrow.includes(ticks[i])) label.classList.add('target-path__tight'); });
 
     const line = (cls, list) => v.svg('path', { class: cls, d: v.path(list.map(([at, val]) => [frame.x(at) * 10, val === null ? null : frame.y(val)])) }, frame.lines);
     const sampled = (from, to, value) => Array.from({ length: STEPS + 1 }, (_, i) => { const at = from + ((to - from) * i) / STEPS; return [at, value(at)]; });
@@ -199,11 +220,11 @@
 
     const marks = points.filter((p) => p.value !== null).map((p) => {
       const node = v.svg('circle', { class: `target-path__dot${p === latest ? ' is-latest' : ''}`, cx: `${frame.x(p.at)}%`, cy: frame.y(p.value), r: p === latest ? 4.5 : 3 }, frame.svg);
-      return { node, text: `${p.t}: ${fmt(p.value)}` };
+      return { node, text: `${day(p.t)}: ${fmt(p.value)}` };
     });
     v.marks(fig, [marks]);
     if (r.stale || (r.observed === null && !r.met && r.required !== null)) {
-      v.svg('text', { class: 'target-path__unsure', x: 8, y: up ? -8 : 16 }, pin(latest.at, latest.value), r.stale ? `? nothing since ${latest.t}` : '? one value: no pace');
+      v.svg('text', { class: 'target-path__unsure', x: 8, y: up ? -8 : 16 }, pin(latest.at, latest.value), r.stale ? `? nothing since ${day(latest.t)}` : '? one value: no pace');
     }
 
     /* the shortfall (or margin) at the deadline, dimensioned in the right-hand gutter */
@@ -228,7 +249,7 @@
 
     /* no shortfall because the window is too short: say so where the dimension would be */
     if (continued && !continued.whole && !r.met) {
-      const lines = ['window ', 'too short ', `for ${target.t}`];
+      const lines = ['window ', 'too short ', `for ${day(target.t)}`];
       const y = Math.max(16, Math.min(height - 40, (frame.y(target.value) + frame.y(continued.value)) / 2));
       const why = v.svg('text', { class: 'target-path__why', x: 8, y }, v.svg('svg', { x: '100%', y: 0, overflow: 'visible' }, frame.svg));
       lines.forEach((words, i) => v.svg('tspan', { x: 8, dy: i ? '1.25em' : 0 }, why, words));
@@ -243,15 +264,15 @@
       li.append(word);
     };
     entry('actual', 'Actual');
-    entry('target', `Target ${fmt(target.value)} by ${target.t}`);
+    entry('target', `Target ${fmt(target.value)} by ${day(target.t)}`);
     if (r.required !== null && !r.met) entry('required', `Needed (${options.path === 'compound' ? 'compound' : 'straight line'})`);
-    if (continued && !r.met) entry('continued', `If the ${ends[0].t} to ${ends[1].t} average continued`);
+    if (continued && !r.met) entry('continued', `If the ${day(ends[0].t)} to ${day(ends[1].t)} average continued`);
     if (r.milestones.length) entry('milestone', 'Interim milestone');
 
-    const rows = points.map((p) => [String(p.t), p.value === null ? 'no data' : fmt(p.value), 'actual']);
-    for (const m of r.milestones) rows.push([String(m.t), fmt(m.value), `milestone${m.label ? ` ${m.label}` : ''}: ${m.status}`]);
-    if (continued && !r.met) rows.push([String(continued.t), r.ended(continued.value), 'if the average continued']);
-    rows.push([String(target.t), fmt(target.value), 'target']);
+    const rows = points.map((p) => [String(day(p.t)), p.value === null ? 'no data' : fmt(p.value), 'actual']);
+    for (const m of r.milestones) rows.push([String(day(m.t)), fmt(m.value), `milestone${m.label ? ` ${m.label}` : ''}: ${m.status}`]);
+    if (continued && !r.met) rows.push([String(continued.label), r.ended(continued.value), 'if the average continued']);
+    rows.push([String(day(target.t)), fmt(target.value), 'target']);
     v.table(fig, ['Time', 'Value', 'What it is'], rows);
     return fig;
   };
