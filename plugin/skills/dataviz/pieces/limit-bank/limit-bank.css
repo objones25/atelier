@@ -1,7 +1,7 @@
 /* limit bank. Load after viz-core.css. Knobs: --limit-bank-corridor, --limit-bank-row. */
 limit-bank { display: block; }
 .limit-bank { container-type: inline-size; }
-.limit-bank__rows { display: grid; grid-template-columns: fit-content(19rem) minmax(16rem, 1fr) max-content max-content; column-gap: var(--space-4); }
+.limit-bank__rows { display: grid; grid-template-columns: fit-content(19rem) minmax(10rem, 1fr) max-content max-content; column-gap: var(--space-4); }
 .limit-bank__list, .limit-bank__row { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; }
 .limit-bank__row { align-items: center; min-height: var(--limit-bank-row, 2.5rem); line-height: 1.25; }
 /* no rules between rows: the corridor runs unbroken from top to bottom */
@@ -11,6 +11,9 @@ limit-bank { display: block; }
 /* name over limits, so the plot gets the width */
 .limit-bank__row .limit-bank__name { grid-area: 1 / 1; align-self: end; }
 .limit-bank__row .limit-bank__limits { grid-area: 2 / 1; align-self: start; }
+/* on the text, not the row, so the corridor stays unbroken; keeps wrapped rows apart */
+.limit-bank__list .limit-bank__name { margin-top: 0.25rem; }
+.limit-bank__list .limit-bank__limits { margin-bottom: 0.25rem; }
 .limit-bank__row .limit-bank__scale { grid-area: 1 / 2 / 3 / 3; }
 .limit-bank__row .limit-bank__value { grid-area: 1 / 3 / 3 / 4; }
 .limit-bank__row .limit-bank__status { grid-area: 1 / 4 / 3 / 5; }
@@ -24,7 +27,7 @@ limit-bank { display: block; }
 .limit-bank .viz__finding { max-width: 90ch; margin-bottom: var(--space-1); line-height: 1.35; }
 .limit-bank .limit-bank__note { max-width: none; margin: 0 0 var(--space-1); }
 /* a note from whoever last looked, on the row it concerns */
-.limit-bank--noted .limit-bank__rows { grid-template-columns: fit-content(19rem) minmax(14rem, 1fr) max-content max-content fit-content(20rem); }
+.limit-bank--noted .limit-bank__rows { grid-template-columns: fit-content(19rem) minmax(10rem, 1fr) max-content max-content fit-content(20rem); }
 .limit-bank__row .limit-bank__note-cell { grid-area: 1 / 5 / 3 / 6; font-size: var(--text-xs); line-height: 1.3; }
 .limit-bank__name { font-size: var(--text-s); font-weight: var(--weight-body); }
 .limit-bank .limit-bank__limits { color: var(--ink-3); white-space: normal; } /* viz__num forbids wrapping; the two parts may */
@@ -45,6 +48,9 @@ limit-bank { display: block; }
 .limit-bank__row[data-state='bad'] .limit-bank__value { text-decoration: line-through; }
 .limit-bank__row:is([data-state='stale'], [data-state='bad'], [data-state='no-data']) .limit-bank__status .viz__sub { color: var(--ink); }
 .limit-bank__corridor { fill: var(--limit-bank-corridor, var(--surface-2)); }
+/* stopped: the marks are history, so they fade and the words say so */
+.limit-bank--stopped .limit-bank__scale { opacity: 0.35; }
+.limit-bank--stopped .limit-bank__value { color: var(--ink-3); }
 .limit-bank__track { stroke: var(--line); stroke-width: 1px; }
 .limit-bank__track--gone { stroke: var(--line-strong); stroke-dasharray: 2 4; }
 .limit-bank__limit { stroke: var(--line-strong); stroke-width: 1px; }

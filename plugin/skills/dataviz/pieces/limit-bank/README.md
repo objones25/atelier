@@ -24,6 +24,8 @@ document.getElementById('bank').readings = [
 
 Element: `<limit-bank>` with the `readings` property (or a JSON attribute), `zone`, `sort="attention"` and `label`. It runs one timer to age and expire readings, stopped offscreen, in a hidden tab and on removal. Set `.clock` to a function returning milliseconds to use a server's clock or a test's. To report a new value, change `value`, `at` or `quality` on the objects you passed and the next tick reads them; set `.readings` again to replace the set.
 
+Setting `.readings` refuses bad input by throwing. A change made in place cannot be refused, so a reading that no longer checks shows "cannot tell" with the reason, the finding names it and is not quiet, the other rows stay live, and the error is reported once (`window.onerror`). If the whole update fails (the clock returns nonsense, readings were added or removed), every row reads "not current", the finding says since when, and `figure.update` throws; the element carries on trying.
+
 Function, for a snapshot: `atelierViz.limitBank(readings, { now?, zone?, sort?, title? }) -> HTMLElement`, redrawn by `figure.update(now_ms)`. Calculation: `atelierViz.limitSummary(readings, now_ms, { sort, zone })` and `atelierViz.limitState(reading, now_ms)`.
 
 `readings`: `{ name, unit, value, at, expiresAfter_s, normal, alarm?, quality?, note? }`. `at` is an ISO time with a zone. `normal` is `[lo, hi]` with `lo < hi`; for a quantity with one limit, give its physical floor as the other. `alarm` is `[lo, hi]` around the normal range, either end `null`. `note` is text printed on the row and in the table, for a handover or a known fault; it is read when `.readings` is set.
@@ -36,6 +38,7 @@ Function, for a snapshot: `atelierViz.limitBank(readings, { now?, zone?, sort?, 
 | stale | older than `expiresAfter_s`, whatever the value |
 | no data | `value` is `null` |
 | bad quality | `quality: 'bad'`, or `at` is further ahead of the clock than `expiresAfter_s` |
+| cannot tell | changed in place to something that does not check |
 
 The finding gives the counts and names up to four readings, those in alarm first, then those outside. The finding reads "act" with any alarm, else "look" with anything outside, else "cannot tell" with anything not reporting, else "quiet".
 

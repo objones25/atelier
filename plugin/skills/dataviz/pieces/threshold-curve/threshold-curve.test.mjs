@@ -313,3 +313,48 @@ test('in a browser: stacked under lane-timeline the now lines agree on both side
     assert.ok(Math.abs(lane - curve) <= 2, `${width}px at ${root}px: lane ${lane}, curve ${curve}`);
   }
 }, { width: 1200 }));
+
+const RISE = { points: [['01:00', 1], ['02:00', 2], ['03:00', 3]], threshold: 2.5, side: 'below' };
+
+test('hand case: an end past projectedFrom is worded as projected, one before it is not', () => {
+  assert.equal(T.sentence(T.model({ ...RISE, projectedFrom: '02:00' })), 'At or below 2.5 until a projected 02:30.');
+  assert.equal(T.sentence(T.model({ ...RISE, projectedFrom: '02:45' })), 'At or below 2.5 until 02:30.');
+  assert.equal(T.sentence(T.model(RISE)), 'At or below 2.5 until 02:30.');
+  assert.throws(() => T.model({ ...RISE, projectedFrom: 'soon' }), /threshold-curve/);
+});
+
+test('drawn: from projected-from the line is dashed, and the strip and table say projected', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.setContent('<!doctype html><meta charset="utf-8"><body></body>');
+    for (const f of ['../../../foundations/assets/tokens.css', '../../assets/viz-core.css', './threshold-curve.css']) await page.addStyleTag({ path: fileURLToPath(new URL(f, import.meta.url)) });
+    for (const f of ['../../assets/viz-core.js', './threshold-curve.js']) await page.addScriptTag({ path: fileURLToPath(new URL(f, import.meta.url)) });
+    const read = (from) => page.evaluate(([o, from]) => {
+      const el = document.createElement('threshold-curve');
+      el.setAttribute('threshold', o.threshold);
+      el.setAttribute('side', o.side);
+      el.setAttribute('now', '02:00');
+      el.setAttribute('points', JSON.stringify(o.points));
+      if (from) el.setAttribute('projected-from', from);
+      document.body.replaceChildren(el);
+      const xs = (sel) => (el.querySelector(sel)?.getAttribute('d').match(/-?[\d.]+ -?[\d.]+/g) ?? []).map((p) => +p.split(' ')[0]);
+      const dashed = el.querySelector('.threshold-curve__curve--projected');
+      return {
+        solid: xs('.threshold-curve__curve:not(.threshold-curve__curve--projected)'), ahead: xs('.threshold-curve__curve--projected'),
+        dash: dashed && getComputedStyle(dashed).strokeDasharray, strip: el.querySelector('.threshold-curve__strip').textContent,
+        rows: [...el.querySelectorAll('tbody tr')].map((tr) => tr.firstChild.textContent), all: el.textContent,
+      };
+    }, [RISE, from]);
+    const got = await read('02:00');
+    assert.equal(Math.max(...got.solid), 500);
+    assert.equal(Math.min(...got.ahead), 500);
+    assert.notEqual(got.dash, 'none');
+    assert.match(got.strip, /projected 02:30/);
+    assert.deepEqual(got.rows, ['01:00', '02:00', '03:00, projected']);
+    const plain = await read(null);
+    assert.equal(plain.ahead.length, 0);
+    assert.equal(Math.max(...plain.solid), 1000);
+    assert.doesNotMatch(plain.all, /projected/);
+  } finally { await browser.close(); }
+});

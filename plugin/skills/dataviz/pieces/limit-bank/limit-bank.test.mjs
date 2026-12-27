@@ -208,3 +208,111 @@ test('drawn: a note sits on the row it concerns and in the table; without notes 
     assert.ok(Math.max(...bottoms) - Math.min(...bottoms) <= 2, `heads end at ${bottoms.join(', ')}`);
   } finally { await browser.close(); }
 });
+
+test('element: a reading that turns unreadable is marked, the rest stay live, the error is raised once', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await open(browser);
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await mount(page, [r({ name: 'Pump A', expiresAfter_s: 30 }), r({ name: 'Pump B', expiresAfter_s: 7200 })]);
+    await page.evaluate((t) => { document.querySelector('limit-bank').readings[1].value = NaN; now = t + 3600e3; }, T0);
+    await page.waitForTimeout(200);
+    const rows = page.locator('.limit-bank__row[role=listitem]');
+    assert.equal(await rows.nth(0).getAttribute('data-state'), 'stale', 'the good row kept ageing');
+    assert.equal(await rows.nth(1).getAttribute('data-state'), 'invalid');
+    assert.match(await rows.nth(1).textContent(), /cannot tell.*value is a finite number or null/);
+    const finding = page.locator('.viz__finding');
+    assert.equal(await finding.getAttribute('data-state'), 'cannot-tell');
+    assert.match(await finding.textContent(), /2 not reporting.*Cannot be read: Pump B.*as of 12:39/);
+    assert.equal(errors.length, 1, errors.join(' | '));
+    assert.match(errors[0], /Pump B: value/);
+    // rebuilding the figure must not blank it: sorting, moving it, a new label
+    for (const rebuild of ["el.setAttribute('sort', 'attention')", "el.setAttribute('label', 'Pumps')", "el.remove(); document.body.append(el)"]) {
+      await page.evaluate((js) => new Function('el', js)(document.querySelector('limit-bank')), rebuild);
+      assert.equal(await rows.count(), 2, rebuild);
+    }
+    await page.evaluate(() => document.querySelector('limit-bank').removeAttribute('sort'));
+    // mended in place, it is read again
+    await page.evaluate(() => { const b = document.querySelector('limit-bank').readings[1]; b.value = 50; });
+    await page.waitForTimeout(100);
+    assert.equal(await rows.nth(1).getAttribute('data-state'), 'in');
+  } finally { await browser.close(); }
+});
+
+test('element: when the whole update fails, the figure stops claiming to be current', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await open(browser);
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await mount(page, [r({ name: 'Pump A' }), r({ name: 'Pump B' })]);
+    await page.evaluate(() => { document.querySelector('limit-bank').clock = () => NaN; });
+    await page.waitForTimeout(200);
+    const finding = page.locator('.viz__finding');
+    assert.equal(await finding.getAttribute('data-state'), 'cannot-tell');
+    assert.match(await finding.textContent(), /Not current/);
+    for (const text of await page.locator('.limit-bank__row[role=listitem]').allTextContents()) {
+      assert.match(text, /not current/);
+      assert.doesNotMatch(text, /in range|ago/);
+    }
+    assert.match(await page.locator('[aria-live]').textContent(), /not current/i);
+    assert.equal(errors.length, 1, errors.join(' | '));
+    await page.evaluate((t) => { document.querySelector('limit-bank').clock = () => t; }, T0);
+    await page.waitForTimeout(100);
+    assert.match(await finding.textContent(), /2 in range/);
+  } finally { await browser.close(); }
+});
+
+test('drawn: each pointer sits where its value belongs between the drawn limit marks', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await open(browser);
+    await page.addStyleTag({ path: fileURLToPath(new URL('./limit-bank.css', import.meta.url)) });
+    // normal 40 to 65, alarm 20 to 85
+    const values = [40, 52.5, 65, 75, 30, 95];
+    const seen = await page.evaluate(([rows, T0]) => {
+      document.body.style.width = '1000px';
+      document.body.append(atelierViz.limitBank(rows, { now: T0 }));
+      const mid = (node) => { const b = node.getBoundingClientRect(); return b.x + b.width / 2; };
+      return [...document.querySelectorAll('.limit-bank__row[role=listitem]')].map((row) => {
+        const c = row.querySelector('.limit-bank__corridor').getBoundingClientRect();
+        const [lo, hi] = [...row.querySelectorAll('.limit-bank__limit')].map(mid);
+        return { at: mid(row.querySelector('.limit-bank__pointer')), marks: [lo, c.left, c.right, hi] };
+      });
+    }, [values.map((value, i) => r({ name: `s${i}`, value })), T0]);
+    const knots = [20, 40, 65, 85];
+    values.forEach((value, i) => {
+      const k = value < 40 ? 0 : value > 85 ? 2 : value > 65 ? 2 : 1;
+      const { at, marks } = seen[i];
+      const want = marks[k] + ((value - knots[k]) / (knots[k + 1] - knots[k])) * (marks[k + 1] - marks[k]);
+      assert.ok(Math.abs(at - want) < 1.5, `${value}: drawn at ${at}, belongs at ${want}`);
+    });
+  } finally { await browser.close(); }
+});
+
+test('drawn: rows whose text wraps keep clear of each other, and the name column takes width from the track', async () => {
+  const browser = await chromium.launch();
+  try {
+    for (const width of [390, 800]) {
+      const page = await browser.newPage({ viewport: { width, height: 900 } });
+      await page.setContent('<!doctype html><meta charset="utf-8"><body style="margin:0"></body>');
+      for (const f of ['../../../foundations/assets/tokens.css', '../../assets/viz-core.css', './limit-bank.css']) await page.addStyleTag({ path: fileURLToPath(new URL(f, import.meta.url)) });
+      for (const f of ['../../assets/viz-core.js', './limit-bank.js']) await page.addScriptTag({ path: fileURLToPath(new URL(f, import.meta.url)) });
+      const got = await page.evaluate(() => {
+        const row = (name, more) => ({ name, unit: '°C', value: 37, at: new Date().toISOString(), expiresAfter_s: 60, normal: [36.5, 37.5], alarm: [36, 38.5], ...more });
+        const long = 'Second floor incubator bay, left hand shelf, temperature probe';
+        document.body.append(atelierViz.limitBank([row(long + ' one'), row(long + ' two'), row('Short')]));
+        const rows = [...document.querySelectorAll('.limit-bank__list > .limit-bank__row')].map((r) => {
+          const boxes = [...r.querySelectorAll('.limit-bank__name, .limit-bank__limits, .limit-bank__value, .limit-bank__status')].map((n) => n.getBoundingClientRect());
+          return [Math.min(...boxes.map((b) => b.top)), Math.max(...boxes.map((b) => b.bottom))];
+        });
+        const short = document.querySelectorAll('.limit-bank__list .limit-bank__limits')[2];
+        return { gaps: rows.slice(1).map((r, i) => r[0] - rows[i][1]), lines: short.getBoundingClientRect().height / parseFloat(getComputedStyle(short).lineHeight) };
+      });
+      assert.ok(got.gaps.every((g) => g >= 4), `${width}: gaps ${got.gaps}`);
+      if (width === 800) assert.ok(got.lines < 1.5, `limits wrap over ${got.lines} lines`);
+      await page.close();
+    }
+  } finally { await browser.close(); }
+});

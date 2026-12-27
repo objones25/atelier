@@ -27,6 +27,7 @@ Attributes:
 | `scale` | `clock` (default, `18:30`; past midnight `25:00`), `elapsed` (`m:ss`) or `year` (`03` or `03-09`; may run past December once) |
 | `from`, `to` | ends of the axis; default to the first and last point. The points must cover them. In the year scale `to` includes its month or day |
 | `now` | a time on the same scale, or `off`. Without it the line follows the wall clock once a minute (`clock` and `year`; `elapsed` draws none) |
+| `projected-from` | a time on the same scale (option `projectedFrom`): points after it are a projection. The curve is dashed from there, ends after it are worded "projected", and their table rows are marked |
 | `extremes` | points are highs and lows; interpolate a half cosine. They must alternate |
 | `unit`, `label`, `digits` | unit after each number; chart title; decimals |
 
