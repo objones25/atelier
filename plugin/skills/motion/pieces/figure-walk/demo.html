@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Figure walk · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="figure-walk.css">
+  <style>
+    main { max-width: 60rem; margin: 0 auto; padding: var(--space-6) var(--space-5) var(--space-8); }
+    section { margin-bottom: var(--space-8); }
+    .choice { display: flex; gap: var(--space-2); margin-bottom: var(--space-4); }
+    .choice button { min-height: 36px; padding: 0 var(--space-4); border: var(--border-w) solid var(--line-strong); background: var(--surface); color: var(--ink); cursor: pointer; }
+    .choice [aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+    @media (forced-colors: active) { .choice [aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; } }
+  </style>
+</head>
+<body><main>
+  <section data-specimen>
+    <h1>Reservoir levels</h1>
+    <div class="choice" role="group" aria-label="Show reservoirs as"><button data-form="table">Table</button><button data-form="chart">Chart</button></div>
+    <div class="figure-walk"><table>
+      <caption>Share of capacity on 1 December. Sample data.</caption>
+      <thead><tr><th scope="col">Reservoir</th><th scope="col">2025</th><th scope="col">2026</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Ashmere</th><td>38%</td><td>71%</td></tr>
+        <tr><th scope="row">Blackwater</th><td>82%</td><td>64%</td></tr>
+        <tr><th scope="row">Coldbrook</th><td>55%</td><td>59%</td></tr>
+        <tr><th scope="row">Dunlow</th><td>47%</td><td>90%</td></tr>
+        <tr><th scope="row">Eller Dam</th><td>74%</td><td>41%</td></tr>
+        <tr><th scope="row">Fenwick</th><td>–</td><td>77%</td></tr>
+        <tr><th scope="row">Grayling</th><td>29%</td><td>52%</td></tr>
+        <tr><th scope="row">Kelder</th><td>66%</td><td>33%</td></tr>
+      </tbody></table></div>
+  </section>
+  <section>
+    <h2>What the page downloads</h2>
+    <div class="choice" role="group" aria-label="Show downloads as"><button data-form="table">Table</button><button data-form="chart">Chart</button></div>
+    <div class="figure-walk"><table>
+      <caption>Compressed size by file. Sample data.</caption>
+      <thead><tr><th scope="col">File</th><th scope="col">Size</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">photos</th><td>412&nbsp;kB</td></tr>
+        <tr><th scope="row">map.js</th><td>268&nbsp;kB</td></tr>
+        <tr><th scope="row">fonts</th><td>96&nbsp;kB</td></tr>
+        <tr><th scope="row">app.js</th><td>74&nbsp;kB</td></tr>
+        <tr><th scope="row">styles.css</th><td>18&nbsp;kB</td></tr>
+      </tbody></table></div>
+  </section>
+</main>
+<script src="figure-walk.js"></script>
+<script>
+for (const box of document.querySelectorAll('.figure-walk')) {
+  const walk = figureWalk(box), buttons = [...box.previousElementSibling.children];
+  const show = (form) => { walk.show(form); buttons.forEach((b) => b.setAttribute('aria-pressed', b.dataset.form === form)); };
+  buttons.forEach((b) => { b.onclick = () => show(b.dataset.form); });
+  show('table');
+}
+</script>
+</body></html>

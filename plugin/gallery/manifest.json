@@ -26,7 +26,7 @@
       "kit": "motion",
       "letter": "B",
       "title": "motion",
-      "description": "Motion for dashboards, apps and reports that follows the theme's own easing and durations: spring easings, staggered entrances, scroll reveals, view-transition reorder and card-to-detail morphs, live table re-sorting, a circular theme switch, print-registration entrances, rolling KPI digits, skeleton-to-content handoffs, inline saved confirmations, button and card hover and press states, movement along an SVG path, and fading highlights on live data that changed. Use when a user asks to add animation or transitions, make an interface feel less static, or show what changed in live data. No build step, no dependencies.",
+      "description": "Motion for dashboards, apps and reports that follows the theme's own easing and durations: spring easings, staggered entrances, scroll reveals, view-transition reorder and card-to-detail morphs, a list that becomes a ruler beside the open item, a table that turns into a chart, a site map that closes into a breadcrumb, live table re-sorting, a circular theme switch, print-registration entrances, rolling KPI digits, skeleton-to-content handoffs, inline saved confirmations, button and card hover and press states, movement along an SVG path, and fading highlights on live data that changed. Use when a user asks to add animation or transitions, make an interface feel less static, or show what changed in live data. No build step, no dependencies.",
       "pieces": [
         {
           "id": "B-01",
@@ -69,6 +69,32 @@
         },
         {
           "id": "B-04",
+          "name": "figure-walk",
+          "title": "Figure walk",
+          "summary": "A small table that turns into a chart: each figure slides along its own row to its place on a scale and stays there as the label, then the marks are drawn. Use it for one or two figures per row and up to about 20 rows, when people want both the exact…",
+          "demo": "skills/motion/pieces/figure-walk/demo.html",
+          "readme": "skills/motion/pieces/figure-walk/README.md",
+          "files": [
+            "figure-walk.css",
+            "figure-walk.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "B-05",
+          "name": "index-ruler",
+          "title": "Index ruler",
+          "summary": "Opens one item of a list and keeps the list beside it: each row closes to a tick on a ruler, and the chosen name grows into the page's title. The mark shows which item is open, and the ticks are still the links. Use it for an ordered set of about 5 to 30…",
+          "demo": "skills/motion/pieces/index-ruler/demo.html",
+          "readme": "skills/motion/pieces/index-ruler/README.md",
+          "files": [
+            "index-ruler.css",
+            "index-ruler.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "B-06",
           "name": "label-morph",
           "title": "Label morph",
           "summary": "When a label the reader just acted on changes (\"Continue\" to \"Confirm\", \"Follow\" to \"Following\"), the shared start and end stay put and the middle cross-fades. An instant swap under the pointer is easy to miss right before a committing click. Only for…",
@@ -81,7 +107,7 @@
           "versions": 0
         },
         {
-          "id": "B-05",
+          "id": "B-07",
           "name": "load-handoff",
           "title": "Load handoff",
           "summary": "The moment a skeleton turns into content: each placeholder bar travels to where its value landed and dissolves, and the box eases to its new height, so nothing jumps. For tiles and cards fed by a request. Not for long lists or tables, where an instant swap…",
@@ -94,7 +120,20 @@
           "versions": 0
         },
         {
-          "id": "B-06",
+          "id": "B-08",
+          "name": "map-trail",
+          "title": "Map trail",
+          "summary": "An open site map that closes into the breadcrumb of the page you chose: the section and the page name leave their columns and line up after the site's name. Opening the map sends them back. Use it on a small site, about 8 to 25 pages in two to six…",
+          "demo": "skills/motion/pieces/map-trail/demo.html",
+          "readme": "skills/motion/pieces/map-trail/README.md",
+          "files": [
+            "map-trail.css",
+            "map-trail.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "B-09",
           "name": "page-morph",
           "title": "Page morph",
           "summary": "A title in a list becomes the heading of the detail page, across two real page loads, so the reader sees which row they opened and where Back returns to. For a change inside one document use view-morph.",
@@ -107,7 +146,7 @@
           "versions": 0
         },
         {
-          "id": "B-07",
+          "id": "B-10",
           "name": "press-feel",
           "title": "Press feel",
           "summary": "Hover and press for buttons and clickable cards. The same class takes on each theme's character through its shadows and motion: soft lift, offset-print press, inversion, stepped frames. Use it on things that do something when clicked, and nothing else.",
@@ -119,7 +158,7 @@
           "versions": 0
         },
         {
-          "id": "B-08",
+          "id": "B-11",
           "name": "press-registration",
           "title": "Press registration",
           "summary": "Two ink plates arrive out of register and snap together on a spring. An entrance for a headline, a cover number or a few cards, in any theme. Not for body text or tables: the letters are unreadable until the plates meet.",
@@ -131,7 +170,7 @@
           "versions": 0
         },
         {
-          "id": "B-09",
+          "id": "B-12",
           "name": "rank-shift",
           "title": "Rank shift",
           "summary": "Re-sorts a table body, list or grid and slides each row from where it was, then shows how many places it moved. For leaderboards, \"slowest first\" tables and queues that reorder while people watch. The page stays clickable, unlike view-morph. Not for…",
@@ -144,7 +183,7 @@
           "versions": 0
         },
         {
-          "id": "B-10",
+          "id": "B-13",
           "name": "route-follow",
           "title": "Route follow",
           "summary": "Puts something on an SVG path at a given fraction of its length, or moves it along at constant speed, turned to the direction of travel. Use it for a delivery or a job with a known share done, or a slow ambient loop around a diagram. Do not use it to…",
@@ -157,7 +196,7 @@
           "versions": 0
         },
         {
-          "id": "B-11",
+          "id": "B-14",
           "name": "saved-confirm",
           "title": "Saved confirm",
           "summary": "A tick and the word \"Saved\" appear on the control that was just saved, settle, and leave. For autosaving settings, toggles and editable table rows, where a toast in a corner is too far from the eye. Not for failures (those need to stay, with a way to…",
@@ -170,7 +209,7 @@
           "versions": 0
         },
         {
-          "id": "B-12",
+          "id": "B-15",
           "name": "spring-lab",
           "title": "Spring lab",
           "summary": "Three damped springs (gentle, snappy, bouncy) compiled to CSS linear() easings, with a curve explorer. Use it for things that move in space: drawers, toggles, panels, pills. Not for color or opacity, where overshoot does nothing or clips. Under a steps()…",
@@ -183,7 +222,7 @@
           "versions": 1
         },
         {
-          "id": "B-13",
+          "id": "B-16",
           "name": "stagger-in",
           "title": "Stagger in",
           "summary": "Entrances in two forms. On load, the children of a container arrive one after another. On a long report, blocks rise as they are scrolled into view, rules draw themselves and a bar shows reading progress. Use it once per view, on first load or when a list…",
@@ -195,7 +234,7 @@
           "versions": 0
         },
         {
-          "id": "B-14",
+          "id": "B-17",
           "name": "theme-wipe",
           "title": "Theme wipe",
           "summary": "Switches data-theme and reveals the new theme as a circle spreading from the button that was pressed. For a theme or light/dark control. Not for automatic theme changes (system preference, time of day), which should not draw attention.",
@@ -208,7 +247,7 @@
           "versions": 0
         },
         {
-          "id": "B-15",
+          "id": "B-18",
           "name": "view-morph",
           "title": "View morph",
           "summary": "One function that animates any DOM change between keyed elements with the View Transitions API: list reorder, promote to top, card to detail. Use it when the user should be able to follow where a thing went. Not for high-frequency live updates, because the…",
