@@ -32,18 +32,24 @@
       const min = Number(this.getAttribute('min') || 24);
       this.removeAttribute('data-wrapped');
       this.removeAttribute('data-capped');
-      let size = 100, fits = 0;
+      const widthAt = (px) => { this.style.fontSize = `${px}px`; return this.span.getBoundingClientRect().width; };
+      let size = 100, fits = 0, over = Infinity;
       for (let i = 0; i < PASSES_MAX; i++) {
-        this.style.fontSize = `${size}px`;
-        const width = this.span.getBoundingClientRect().width;
-        if (width <= box) {
+        const width = widthAt(size);
+        if (width > box) over = Math.min(over, size);
+        else {
           fits = Math.max(fits, size);
           if (box - width < 1 || size === max) break;
         }
         // aim half a pixel short so rounding never overflows
         size = Math.min(max, size * (box - 0.5) / width);
       }
-      if (this.span.getBoundingClientRect().width > box && fits) this.style.fontSize = `${size = fits}px`;
+      // where width grows in steps (Linux), the estimate can settle below a size that fits: bisect the gap
+      for (let i = 0; i < PASSES_MAX && fits && over - fits > 0.02; i++) {
+        const mid = (fits + over) / 2;
+        if (widthAt(mid) > box) over = mid; else fits = mid;
+      }
+      if (fits) widthAt(size = fits);
       if (size >= max) this.setAttribute('data-capped', '');
       if (size < min) { this.setAttribute('data-wrapped', ''); this.style.fontSize = `${min}px`; }
       this.seen = this.key();

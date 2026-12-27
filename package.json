@@ -7,7 +7,7 @@
     "serve": "node plugin/scripts/serve.mjs",
     "manifest": "node scripts/build-manifest.mjs",
     "goldens": "node --test scripts/creature-goldens.test.mjs",
-    "test": "node --test --test-skip-pattern=\"creature stills\" scripts/*.test.mjs plugin/scripts/*.test.mjs && node scripts/test-forge.mjs"
+    "test": "node --test --test-skip-pattern=\"creature stills\" scripts/*.test.mjs plugin/scripts/*.test.mjs \"plugin/skills/*/pieces/*/*.test.mjs\" \"plugin/skills/*/assets/*.test.mjs\" \"plugin/skills/*/test/*.test.mjs\" && node scripts/test-forge.mjs"
   },
   "devDependencies": {
     "axe-core": "4.14.1",

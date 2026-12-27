@@ -1,0 +1,30 @@
+/* string timetable. Load with tokens.css and viz-core.css. */
+.string-timetable__next { margin: 0 0 var(--space-2); font-size: var(--text-s); }
+.string-timetable__body { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: var(--space-3); margin-top: var(--space-3); }
+.string-timetable__stops { display: grid; align-content: start; justify-items: end; }
+.string-timetable__stop { grid-area: 1 / 1; align-self: start; height: 18px; line-height: 18px; white-space: nowrap; font: var(--text-xs)/18px var(--font-mono); color: var(--ink-2); }
+/* names stay put; only the hours scroll */
+.string-timetable__scroll { overflow-x: auto; overflow-y: hidden; }
+.string-timetable__sheet { min-width: var(--string-timetable-width, var(--_width)); }
+.string-timetable__grid { stroke: var(--line); stroke-width: 1px; }
+.string-timetable__stopline { stroke: var(--line-strong); stroke-width: 1px; }
+.string-timetable__trip path { fill: none; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.string-timetable__hit { stroke: transparent; stroke-width: 10px; }
+.string-timetable__line, .string-timetable__key--out, .string-timetable__key--back { stroke-width: 2px; }
+.string-timetable__trip--out .string-timetable__line, .string-timetable__key--out { stroke: var(--string-timetable-out, var(--viz-1)); }
+/* the way back is dashed, so direction never rests on colour */
+.string-timetable__trip--back .string-timetable__line, .string-timetable__key--back { stroke: var(--string-timetable-back, var(--viz-2)); stroke-dasharray: 7 4; }
+.string-timetable__now { stroke: var(--ink); stroke-width: 2px; pointer-events: none; }
+.string-timetable .string-timetable__nowtext { fill: var(--ink); font-weight: var(--weight-strong); paint-order: stroke; stroke: var(--viz-surface, var(--surface)); stroke-width: 4px; }
+.string-timetable .viz__key { margin: 0; }
+/* the pointed or focused trip lifts; the rest recede */
+.string-timetable .viz__plot:has(.viz__mark:is(:hover, :focus-visible)) .string-timetable__trip:not(:hover, :focus-visible) { opacity: 0.25; }
+.string-timetable .string-timetable__trip:focus-visible { outline: none; }
+.string-timetable .string-timetable__trip:is(:hover, :focus-visible) .string-timetable__line { stroke-width: 4px; }
+@media (forced-colors: active) {
+  .string-timetable :is(.string-timetable__line, .string-timetable__key--out, .string-timetable__key--back, .string-timetable__now) { stroke: CanvasText; }
+  .string-timetable :is(.string-timetable__grid, .string-timetable__stopline) { stroke: GrayText; }
+  .string-timetable__hit { stroke: transparent; }
+  .string-timetable svg text { fill: CanvasText; }
+  .string-timetable .string-timetable__nowtext { fill: CanvasText; stroke: Canvas; }
+}

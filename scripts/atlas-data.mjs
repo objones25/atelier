@@ -21,7 +21,8 @@ const TOPICS = {
   dataviz: {
     'single values': 'kpi-tile bullet-chart quota-meter waffle-chart inline-spark scale-bar',
     'time series': 'line-chart fan-chart horizon-chart small-multiples sparkline-table chart-notes',
-    'time and state': 'calendar-heatmap uptime-strip marey-chart date-span',
+    'time and state': 'calendar-heatmap uptime-strip marey-chart string-timetable date-span',
+    'schedules': 'lane-timeline threshold-curve',
     'distributions and change': 'ridgeline quantile-dots interval-plot slope-chart',
   },
   instruments: {

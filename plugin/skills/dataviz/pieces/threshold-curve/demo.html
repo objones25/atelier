@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Threshold curve · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="../../assets/viz-core.css">
+  <link rel="stylesheet" href="../../assets/demo.css">
+  <link rel="stylesheet" href="threshold-curve.css">
+</head>
+<body>
+<main class="demo">
+<h1>Threshold curve</h1>
+<p>When can the ferry cross? It needs 1.5&nbsp;m of water over the bar, and the shading marks the hours that have it. Tides, river readings and times on this page are sample data.</p>
+<div class="panel" data-specimen>
+  <threshold-curve label="Depth over Gull Bar, Saturday (sample)" unit="m" threshold="1.5" extremes from="06:00" to="22:00" now="11:20"
+    points='[["03:05", 3.2], ["09:20", 0.6], ["15:35", 3.4], ["21:50", 0.4], ["28:05", 3.1]]'></threshold-curve>
+</div>
+<h2>A winter on the river</h2>
+<div class="panel" style="max-width: 46rem">
+  <threshold-curve label="River level at Alder Weir (sample)" unit="m" scale="year" threshold="3.2" from="11-01" to="02-28" now="01-12"
+    points='[["11-01", 1.4], ["11-09", 1.9], ["11-18", 3.5], ["11-24", 2.6], ["12-05", 2.2], ["12-13", 2.9], ["12-21", 4.1], ["12-29", 3.4], ["01-04", 2.7], ["01-12", 2.4], ["01-26", 1.8], ["02-08", 3.6], ["02-13", 3.0], ["02-28", 2.0]]'></threshold-curve>
+</div>
+</main>
+<script src="../../assets/viz-core.js"></script>
+<script src="threshold-curve.js"></script>
+</body>
+</html>

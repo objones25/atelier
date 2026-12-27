@@ -627,6 +627,19 @@
         },
         {
           "id": "E-10",
+          "name": "lane-timeline",
+          "title": "Lane timeline",
+          "summary": "Named lanes of blocks on one time axis, to scale, with gaps left blank and an optional \"now\" line. Use it for an oven or room board, a programme grid, set lengths, on and off sequences, or sowing and picking seasons inside table rows. It is not a project…",
+          "demo": "skills/dataviz/pieces/lane-timeline/demo.html",
+          "readme": "skills/dataviz/pieces/lane-timeline/README.md",
+          "files": [
+            "lane-timeline.css",
+            "lane-timeline.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "E-11",
           "name": "line-chart",
           "title": "Line chart",
           "summary": "Several series over the same times, each named at the end of its line, with no legend to look up. Highlight the one or two that matter; the rest are neutral, told apart by shade and dash. Up to 12 series. Use slope-chart for two time points and…",
@@ -639,7 +652,7 @@
           "versions": 0
         },
         {
-          "id": "E-11",
+          "id": "E-12",
           "name": "marey-chart",
           "title": "Marey chart",
           "summary": "A train timetable for runs that pass through the same stages in order: CI jobs, batches, orders. x is time, y is the stage, one line per run. Slope is speed and a flat stretch is waiting, so queueing shows as a shape you can see across runs. It does not…",
@@ -652,7 +665,7 @@
           "versions": 0
         },
         {
-          "id": "E-12",
+          "id": "E-13",
           "name": "quantile-dots",
           "title": "Quantile dots",
           "summary": "A distribution drawn as a fixed number of equally likely dots, with a threshold you can move: \"4 in 20 above 300 ms\". Readers count instead of judging area under a curve. For the chance of missing a latency target, an arrival time or a finish date. Not for…",
@@ -665,7 +678,7 @@
           "versions": 0
         },
         {
-          "id": "E-13",
+          "id": "E-14",
           "name": "quota-meter",
           "title": "Quota meter",
           "summary": "Usage against an allowance, with the date it runs out if the pace holds. It answers \"when do we get cut off or start paying\". bullet-chart answers \"are we at target\", and level-meter shows a live level that jitters.",
@@ -678,7 +691,7 @@
           "versions": 0
         },
         {
-          "id": "E-14",
+          "id": "E-15",
           "name": "ridgeline",
           "title": "Ridgeline",
           "summary": "Stacked, slightly overlapping histograms that compare how a measure is distributed across groups: latency by endpoint or by hour. Overlap hides some of the row above, so read numbers from the p50 / p95 column. No smoothing is applied.",
@@ -691,7 +704,7 @@
           "versions": 0
         },
         {
-          "id": "E-15",
+          "id": "E-16",
           "name": "scale-bar",
           "title": "Scale bar",
           "summary": "A bar with a round length (1, 2 or 5 × 10ⁿ) that stays true while the drawing it measures is resized. Use it under plans, sections, maps, micrographs and screenshots. A written ratio such as \"1:100\" is wrong as soon as the figure changes size. Do not add…",
@@ -704,7 +717,7 @@
           "versions": 0
         },
         {
-          "id": "E-16",
+          "id": "E-17",
           "name": "slope-chart",
           "title": "Slope chart",
           "summary": "Many items at two points in time: before and after a change, last year and this year. The angle shows who moved and which way, and crossings show changes of rank. Every item keeps its label; crowded labels are spread and led back to their value. Use a…",
@@ -717,7 +730,7 @@
           "versions": 0
         },
         {
-          "id": "E-17",
+          "id": "E-18",
           "name": "small-multiples",
           "title": "Small multiples",
           "summary": "One small line panel per entity on one shared y scale, with the average of all panels dashed behind each. Use it where overlaid lines would tangle. For more than about thirty rows, use the horizon chart.",
@@ -730,7 +743,7 @@
           "versions": 0
         },
         {
-          "id": "E-18",
+          "id": "E-19",
           "name": "sparkline-table",
           "title": "Sparkline table",
           "summary": "A plain sortable table with a trend column: one sparkline per row with low, high and last marked, plus those numbers and the change. Use it to scan many measures or entities where exact values matter as much as shape. It is for reading; for selecting and…",
@@ -743,7 +756,33 @@
           "versions": 0
         },
         {
-          "id": "E-19",
+          "id": "E-20",
+          "name": "string-timetable",
+          "title": "String timetable",
+          "summary": "The graphical railway timetable: stops spaced by distance, time across, one line per trip in both directions. Slope is speed, a flat run is a wait, and two vehicles pass where their lines cross, none of which a column timetable shows. Use it for a ferry, a…",
+          "demo": "skills/dataviz/pieces/string-timetable/demo.html",
+          "readme": "skills/dataviz/pieces/string-timetable/README.md",
+          "files": [
+            "string-timetable.css",
+            "string-timetable.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "E-21",
+          "name": "threshold-curve",
+          "title": "Threshold curve",
+          "summary": "One quantity over time against a limit, with the windows where it is met shaded and written out as times. For tide over a bar, a river against its flood mark, temperature against a frost line: the question is \"when can I\", and the answer is a set of…",
+          "demo": "skills/dataviz/pieces/threshold-curve/demo.html",
+          "readme": "skills/dataviz/pieces/threshold-curve/README.md",
+          "files": [
+            "threshold-curve.css",
+            "threshold-curve.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "E-22",
           "name": "uptime-strip",
           "title": "Uptime strip",
           "summary": "One tick per day per service with the uptime percentage. A healthy day is a short tick, so trouble is what stands out. Also fits cron runs and test history. With 90 days, each day is about 3px wide on a phone, so there the incidents are read from the table.",
@@ -756,7 +795,7 @@
           "versions": 0
         },
         {
-          "id": "E-20",
+          "id": "E-23",
           "name": "waffle-chart",
           "title": "Waffle chart",
           "summary": "A share of a whole as 100 squares a reader can count. Good for test results or quota use. Four parts at most; do not use it to compare several wholes (use bullet rows).",

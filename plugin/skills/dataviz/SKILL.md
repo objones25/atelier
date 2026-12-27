@@ -5,7 +5,7 @@ description: Small, dense, accessible SVG charts as dependency-free vanilla JS (
 
 # atelier dataviz
 
-Most pieces are functions on `window.atelierViz` that take plain data and return a `<figure>` holding SVG, HTML labels, tooltips and a data table (chart-notes annotates one; inline-spark and scale-bar are custom elements). They size themselves with percentages and take every color from tokens, so resizing and theme changes need no redraw and there is nothing to destroy. To update data, build a new element and `replaceWith` the old one.
+Most pieces are functions on `window.atelierViz` that take plain data and return a `<figure>` holding SVG, HTML labels, tooltips and a data table (chart-notes annotates one; inline-spark, scale-bar, lane-timeline and threshold-curve are custom elements). They size themselves with percentages and take every color from tokens, so resizing and theme changes need no redraw and there is nothing to destroy. To update data, build a new element and `replaceWith` the old one.
 
 This kit's folder is `${CLAUDE_SKILL_DIR}/`. Piece READMEs write it as CLAUDE_SKILL_DIR, and the plugin's folder as CLAUDE_PLUGIN_ROOT (here `${CLAUDE_PLUGIN_ROOT}/`); neither is substituted in files you open, so put these paths in their place.
 
@@ -22,6 +22,9 @@ This kit's folder is `${CLAUDE_SKILL_DIR}/`. Piece READMEs write it as CLAUDE_SK
 | small-multiples | how do entities differ over time | `smallMultiples(series)` |
 | ridgeline | how are values spread in each group | `ridgeline(rows)` |
 | marey-chart | where do runs wait or slow down | `mareyChart(runs, {stages})` |
+| string-timetable | when and where do services in both directions pass | `stringTimetable(trips, {stops})` |
+| lane-timeline | what is on when, across lanes, and what is on now | `<lane-timeline from to scale>` around nested lists |
+| threshold-curve | when is a quantity above or below a limit | `<threshold-curve points threshold>` |
 | interval-plot | is the difference real | `intervalPlot(rows, {interval, baseline})` |
 | slope-chart | who moved between two dates | `slopeChart(items, {labels})` |
 | sparkline-table | many trends beside their numbers | `sparklineTable(rows, {times})` |
@@ -38,7 +41,7 @@ Each piece is `${CLAUDE_SKILL_DIR}/pieces/<name>/<name>.js` and `.css`. Signatur
 
 ## Install
 
-1. Copy `${CLAUDE_SKILL_DIR}/assets/viz-core.js`, `${CLAUDE_SKILL_DIR}/assets/viz-core.css`, and the `.js` and `.css` of the pieces you use. fan-chart also needs `line-chart.{js,css}`. scale-bar needs no core.
+1. Copy `${CLAUDE_SKILL_DIR}/assets/viz-core.js`, `${CLAUDE_SKILL_DIR}/assets/viz-core.css`, and the `.js` and `.css` of the pieces you use. fan-chart also needs `line-chart.{js,css}`. scale-bar and lane-timeline need no core. lane-timeline and threshold-curve take the same `from`, `to`, `now` and `scale`, so one stacks over the other on a shared time axis.
 2. Load the `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/tokens.css` (and a theme), or map the project's own variables onto the ones used here:
 
 ```css
