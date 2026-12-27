@@ -352,3 +352,8 @@ test('a hold label beside a cropped edge stays inside what a sliced svg shows', 
     return [...r.querySelectorAll('text')].filter((t) => { const b = t.getBoundingClientRect(); return b.width && (b.top < svg.top - 1 || b.bottom > svg.bottom + 1); }).map((t) => t.textContent);
   }), []);
 });
+
+test('a mark for a place in another drawing inside the element is not looked for on the route', async () => {
+  await load(piece({ inner: `<path data-route d="${ROUTE}" fill="none"/>` }).replace('</route-follow>', '<svg width="20" height="20"><circle data-at="0.5" r="4"/></svg></route-follow>'));
+  assert.equal(await page.locator('#r .route-follow__marker').count(), 2);
+});

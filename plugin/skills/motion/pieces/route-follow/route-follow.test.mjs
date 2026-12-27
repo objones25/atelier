@@ -255,12 +255,22 @@ test('past the share where the plan ends, lateness is not known', () => {
   close(lateness([[0, 0], [60, 0.6]], short, 60), 30); // short of it, the plan's moment is still known
 });
 
-test('a run resting at the share where a short plan ends is unknown once that plan is over', () => {
-  const resting = [[0, 0], [30, 0.8], [90, 0.8]];
-  close(lateness(resting, short, 35), -5);
-  assert.equal(lateness(resting, short, 40), 0);
-  assert.equal(lateness(resting, short, 40.001), null);
-  assert.match(nb(describeRun(timeline({ run: resting, plan: short, interval: 10 }), [], 'h')), /The plan ends at 80% of the way, so lateness isn't known here\./);
+test('reaching the share where a short plan ends is arriving: lateness stays what it was there', () => {
+  const late = [[0, 0], [60, 0.8], [70, 0.9]];
+  for (const now of [59.999999, 60]) close(lateness(late, short, now), 20, 1e-5);
+  close(lateness([[0, 0], [60, 0.8], [90, 0.8]], short, 85), 20); // waiting there adds nothing
+  assert.equal(lateness(late, short, 65), null); // past it
+  const early = [[0, 0], [30, 0.8], [90, 0.8]];
+  for (const now of [30, 35, 40, 89]) close(lateness(early, short, now), -10);
+  assert.match(nb(describeRun(timeline({ run: early, plan: short, interval: 10 }), [], 'h')), /10 h ahead of plan/);
+});
+
+test('a share between checkpoints is read like the others, so float error does not carry it past a plan', () => {
+  close(lateness([[0, 0], [4, 0.2]], [[0, 0], [2, 0.15]], 3), 1); // 0.2 * 3/4 is 0.15000000000000002
+});
+
+test('a plan that goes nowhere says nothing about lateness', () => {
+  assert.equal(lateness([[0, 0], [5, 0], [10, 1]], [[0, 0], [3, 0]], 5), null);
 });
 
 test('a share within float error of 0 counts as 0, and draws', () => {
@@ -299,7 +309,8 @@ const sum = (list) => list.reduce((a, b) => a + b, 0);
 
 test('finished hold bars cover no more of the lane than the time held, unless their minimum forces it', () => {
   const often = bars(halting(12, 4, 1)); // 12 of 64 min
-  assert.ok(sum(often.sides[0]) <= 12 * 12 + 1e-6, `${sum(often.sides[0])}`);
+  assert.equal(often.sides[0].length, 12);
+  for (const length of often.sides[0]) close(length, 12); // its share would be 9 px: the minimum
   const once = bars([[0, 0], [50, 0.5], [55, 0.5], [105, 1]]); // 5 of 105 min
   close(once.sides[0][0], (once.length * 5) / 105, 0.01);
 });
@@ -310,7 +321,7 @@ test('a finished 30 h hold and a 6 h one are far apart, and neither reads as an 
 });
 
 test('the hold a marker is sitting on has the long bar', () => {
-  assert.ok(bars([[0, 0], [10, 0.5], [14, 0.5]]).sides[0][0] >= 34);
+  close(bars([[0, 0], [10, 0.5], [14, 0.5]]).sides[0][0], 34 + 4 * 4); // 34 px and 4 for each interval held
 });
 
 test('lateness still refuses input that is not a series or a time', () => {
@@ -422,4 +433,27 @@ test('the words name the plan\'s longest stops too before counting the rest, and
   assert.match(words, /Longest stops: (\d+ h at \d+% of the way, ){4}and 2 more stops\./);
   assert.match(words, /Plan stops: (\d+ h at \d+% of the way, ){4}and \d+ more stops\./);
   assert.doesNotMatch(words, /shorter|label/);
+});
+
+test('jitter in a parked share is still one stop, and a hair short of the end is the end', () => {
+  const parked = timeline({ run: [[0, 0], [10, 0.5], [14, 0.5 + 1e-12], [18, 0.5 + 2e-12], [28, 1]], interval: 5 });
+  assert.deepEqual(parked.actual.stops.map((s) => [s.from, s.to]), [[10, 18]]);
+  const there = timeline({ run: [[0, 0], [10, 1 - 1e-12], [50, 1]], interval: 5 });
+  assert.deepEqual(there.actual.stops, []);
+  assert.match(nb(describeRun(there, [], 'h')), /Arrived\. No stops\./);
+});
+
+test('float error in the shares changes no stop, mark, arrival or word', () => {
+  const rnd = random(4);
+  const rough = (k) => { let last = 0; return k.map(([t, share], i) => [t, (last = i ? Math.min(1, Math.max(last, share + [0, 1e-16, -1e-16, 1e-12, -1e-12][Math.floor(rnd() * 5)])) : 0)]); };
+  const seen = (run, plan, now) => {
+    const m = timeline({ run, plan, interval: 5, now });
+    return JSON.stringify([m.late, ...[m.actual, m.plan].map((s) => [s.share, s.stops, s.dots]), describeRun(m, [], 'h')]);
+  };
+  for (let n = 0; n < 1000; n++) {
+    const run = anySeries(rnd), due = anySeries(rnd);
+    const now = rnd() < 0.5 ? run.at(-1)[0] : run[1][0] + rnd() * (run.at(-1)[0] - run[1][0]);
+    const noisy = [rough(run), rough(due)];
+    assert.equal(seen(...noisy, now), seen(run, due, now), JSON.stringify([...noisy, now]));
+  }
 });

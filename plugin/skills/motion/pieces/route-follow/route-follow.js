@@ -79,6 +79,9 @@
   const HOLD_LABELS_MAX = 4;
   const NBSP = '\u00a0';
 
+  /* shares are read to 1e-9, so float error can't split a stop, miss the end or need a tolerance anywhere else */
+  const round = (share) => Math.round(share * 1e9) / 1e9;
+
   function series(k, name) {
     const bad = (why) => { throw new RangeError(`route-follow: ${name} ${why}`); };
     if (!Array.isArray(k) || k.length < 2 || k.length > CHECKPOINTS_MAX) bad(`needs 2 to ${CHECKPOINTS_MAX} checkpoints [[time, share], ...]`);
@@ -88,14 +91,15 @@
       if (i && !(c[0] > k[i - 1][0])) bad(`times must strictly increase at checkpoint ${i}`);
       if (i && c[1] < k[i - 1][1]) bad(`shares must not go backwards at checkpoint ${i}`);
     });
-    if (k[0][1] !== 0) bad('must begin at share 0');
-    return k;
+    const read = k.map(([time, share]) => [time, round(share)]);
+    if (read[0][1] !== 0) bad('must begin at share 0');
+    return read;
   }
 
   function shareAt(k, time) {
     if (time <= k[0][0]) return k[0][1];
     for (let i = 1; i < k.length; i++) {
-      if (time < k[i][0]) return k[i - 1][1] + ((k[i][1] - k[i - 1][1]) * (time - k[i - 1][0])) / (k[i][0] - k[i - 1][0]);
+      if (time < k[i][0]) return round(k[i - 1][1] + ((k[i][1] - k[i - 1][1]) * (time - k[i - 1][0])) / (k[i][0] - k[i - 1][0]));
     }
     return k[k.length - 1][1];
   }
@@ -103,34 +107,32 @@
   /* when the series first got to a share; everyone is at 0 to begin with, so there it is when it left */
   function reachedAt(k, share) {
     if (share <= 0) return k.findLast((c) => c[1] <= 0)[0];
-    const i = k.findIndex((c) => c[1] >= share - EPS);
+    const i = k.findIndex((c) => c[1] >= share);
     const [t0, s0] = k[i - 1], [t1, s1] = k[i];
     return t0 + (t1 - t0) * clamp((share - s0) / (s1 - s0 || 1), 0, 1);
   }
 
-  const finishes = (k) => k[k.length - 1][1] >= 1 - EPS;
+  const finishes = (k) => k[k.length - 1][1] >= 1;
 
-  /* the last moment the series is at a share short of 1 */
+  /* the last moment the series is at a share */
   function leftAt(k, share) {
-    const i = k.findLastIndex((c) => c[1] < 1 - EPS && c[1] <= share + EPS);
+    const i = k.findLastIndex((c) => c[1] <= share);
     const [t0, s0] = k[i], [t1, s1] = k[i + 1] ?? k[i];
     return t0 + (t1 - t0) * clamp((share - s0) / (s1 - s0 || 1), 0, 1);
   }
 
   /* time units behind plan at `now`; negative is ahead. The plan is where the run is for a span of time, one moment
      while it moves and longer across a planned wait: past the span is behind, short of it ahead, inside it on plan.
-     A run that has arrived is judged at its arrival, and everyone is at 0 until they leave */
+     Reaching the plan's end share is arriving: the run is judged when it got there. Everyone is at 0 until they leave */
   function lateness(run, plan, now) {
-    series(run, 'run');
-    series(plan, 'plan');
+    run = series(run, 'run');
+    plan = series(plan, 'plan');
     if (!Number.isFinite(now)) throw new RangeError(`route-follow: now ${now} is not a time`);
-    const share = shareAt(run, now), arrived = share >= 1 - EPS;
-    const end = plan[plan.length - 1][1];
-    // the plan says nothing about getting past its end, nor, once it is over, about how long it rests there
-    const over = now > plan[plan.length - 1][0] && !finishes(plan);
-    if (share > end + EPS || (over && share >= end - EPS)) return null;
-    const at = arrived ? reachedAt(run, 1) : now;
-    const first = share > EPS ? reachedAt(plan, share) : -Infinity;
+    const share = shareAt(run, now), end = plan[plan.length - 1][1];
+    if (share > end || !end) return null; // the plan says nothing about getting past its end, or a plan that never leaves
+    const arrived = share >= end;
+    const at = arrived ? reachedAt(run, end) : now;
+    const first = share > 0 ? reachedAt(plan, share) : -Infinity;
     const last = arrived ? first : leftAt(plan, share);
     return at > last ? at - last : at < first ? at - first : 0;
   }
@@ -156,8 +158,8 @@
   }
 
   function timeline({ run, plan, interval: asked, now }) {
-    series(run, 'run');
-    if (plan) series(plan, 'plan');
+    run = series(run, 'run');
+    plan &&= series(plan, 'plan');
     if (!(Number.isFinite(asked) && asked > 0)) throw new RangeError(`route-follow: interval ${asked} must be a positive number`);
     const t0 = Math.min(run[0][0], plan ? plan[0][0] : Infinity);
     const at = now ?? run[run.length - 1][0];
