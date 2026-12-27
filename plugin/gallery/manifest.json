@@ -2608,7 +2608,7 @@
           "id": "M-05",
           "name": "forecast-record",
           "title": "Forecast record",
-          "summary": "Many past forecasts against what happened: mean error, mean absolute error and n for each horizon, beside a naive forecast (the last value known when the forecast was issued, labelled \"last value\" in the table). One horizon is drawn at a time, the longest…",
+          "summary": "Many past forecasts against what happened: mean error, mean absolute error and n for each horizon, beside a naive forecast (the last value known when the forecast was issued, labelled \"last value\" in the table). One horizon is drawn at a time, at first the…",
           "demo": "skills/evidence/pieces/forecast-record/demo.html",
           "readme": "skills/evidence/pieces/forecast-record/README.md",
           "files": [

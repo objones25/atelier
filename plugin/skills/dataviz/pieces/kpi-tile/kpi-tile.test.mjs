@@ -88,7 +88,8 @@ test('outside its range a tile is one to look at, inside it quiet, and without a
   assert.match(high.text, /Build time.*12 min.*above normal/);
   assert.equal((await top({ values: [9, 3] })).after.state, 'look');
   assert.equal((await top({})).after.state, 'quiet');
-  assert.equal((await top({ range: undefined })).before.state, 'quiet', 'info never outranks quiet');
+  assert.equal((await top({ range: undefined })).before.state, 'info', 'a tile with no range has judged nothing, so it gives no all-clear');
+  assert.equal(await page.evaluate((opts) => atelierViz.headline([atelierViz.kpiTile({ ...opts, range: undefined }), atelierViz.kpiTile(opts)]).state, base), 'quiet', 'info never outranks quiet');
   assert.equal(await page.evaluate((opts) => atelierViz.kpiTile(opts).finding.state, { ...base, range: undefined }), 'info');
 });
 

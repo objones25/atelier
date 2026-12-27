@@ -24,12 +24,13 @@ Ten figures that take raw data, do the arithmetic and print what it supports in 
 - `signal-stack`: up to eight unlike signals on one clock, showing which left its normal range first and how long after an event.
 - `limit-bank`: many readings against their own limits, showing which need you and whether each is current.
 - Three layouts: `shift-desk` for one person watching a night shift, `month-close` for a period-end review, `public-account` for a report on whether a public body keeps a promise.
-- `interval-plot` draws ratios on a log axis, with arrows for intervals that leave it and a pooled row. `line-chart` marks breaks in a series and provisional values. `kpi-tile` says when its value is stale. `threshold-curve` dashes a projection.
+- `interval-plot` draws ratios on a log axis, with arrows for intervals that leave it and a pooled row. `line-chart` marks breaks in a series and provisional values. `kpi-tile` says when its value is stale. `threshold-curve` dashes a projection after `projected-from`, with times that carry on past midnight.
 - The chart core has numeric axes, a shared cursor and a printed finding, and `atelierViz.headline` picks the one line a page should lead with.
 
 ### Fixed
 
 - `strip-chart` no longer draws a live line when its source has stopped sending. It says since when there has been no signal, and `expires` sets how long that takes.
+- `threshold-curve` hides a tick label that would touch the limit's own label.
 
 ## 1.2.0, 2026-12-27
 
