@@ -26,10 +26,15 @@ test('every kit has a row in the router', () => {
   assert.deepEqual(kits.filter((k) => !router.includes(`| ${k} |`)), []);
 });
 
-test('creatures drift in helmets and structures are settlements, each varied by its seed', () => {
-  for (const [kit, kind] of [['creatures', 'helmet'], ['structures', 'settlement']]) {
+test('creatures, structures, vehicles and craft each have their own object, varied by its seed', () => {
+  for (const [kit, kind] of [['creatures', 'helmet'], ['structures', 'settlement'], ['vehicles', 'wheel'], ['craft', 'airship']]) {
     const things = [0, 1, 2].map((i) => thingFor(`${kit}-${i}`, kit, i, i === 0));
     assert.deepEqual(things.map((t) => t.kind), [kind, kind, kind]);
     assert.equal(new Set(things.map((t) => t.seed)).size, 3);
   }
+});
+
+test('the wide dashboard lays the kit tiles in full rows', () => {
+  const columns = Number(read('plugin/gallery/gallery.css').match(/\.kits \{ grid-template-columns: repeat\((\d+), minmax/)[1]);
+  assert.equal(kits.length % columns, 0, `${kits.length} kits in rows of ${columns}`);
 });

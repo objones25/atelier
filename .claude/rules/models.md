@@ -4,9 +4,9 @@ Rules for 3D subjects drawn live as engraved plates, like the `creatures` kit. T
 
 ## Where they live
 
-- Living things go in `plugin/skills/creatures/`. Robots, vehicles, machines and buildings go in a new kit (`machines`, `structures`) that loads the same runtime from `skills/creatures/assets/`. Don't fork the renderer: there is one engraving style across every model.
+- Living things go in `plugin/skills/creatures/`. Road and rail vehicles go in `vehicles`, ships, aircraft and spacecraft in `craft`, buildings and bridges in `structures`, robots in a future `machines` kit; all load the same runtime from `skills/creatures/assets/`, with hard-surface geometry in `machine-geom.js`. Don't fork the renderer: there is one engraving style across every model.
 - `creature-geom.js` holds pure geometry, tested in node. `creature-base.js` holds the element and the WebGL2 renderer. A new material is a new number, listed in the header comment of `creature-base.js`.
-- A material number never changes meaning once a piece uses it. The header comment of `creature-base.js` lists every number in use (22, 23 and 24 are the turtle's); a new material takes the next free number below 40, and 40 and up is plain countershaded skin. A runtime change re-renders every creature's still before and after and reports the difference.
+- A material number never changes meaning once a piece uses it. The header comment of `creature-base.js` lists every number in use (22, 23 and 24 are the turtle's; 25 to 29 are the hard surfaces in `machine-geom.js`: metal, glass, rubber, vapour, foil); a new material takes the next free number below 40, and 40 and up is plain countershaded skin. A runtime change re-renders every creature's still before and after and reports the difference.
 - One builder at a time edits those two files. Builders working in parallel add new files under `assets/` or keep shared code inside their own piece, and report any runtime change they need.
 
 ## Research before geometry
