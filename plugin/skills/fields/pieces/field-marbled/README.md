@@ -29,8 +29,8 @@ Copy `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/atelier.js`, `${CLAUDE_SKI
 - `drops` (property or JSON attribute, 1 to 2,000 entries, oldest first): `label` (text), `value` (number above 0), and optionally `group` and `date` (text, shown as written). Bad input, including JSON that does not parse, throws a `TypeError`. Setting `drops` again plays the entrance again, and a focused key row stays on the same entry.
 - At most 24 drops are drawn. With more, the oldest are summed into one "Earlier" drop (in `--line-strong`), and each of them is still listed for screen readers.
 - `prefix` and `unit` go before and after every amount. `label` names the drawing for screen readers. `seed` (default 7) moves the small jitter around each group's source point. `speed="0"`, or `paused` before the entrance starts, shows the last frame. The entrance always ends within 4.5 s, so a low `speed` slows it only that far.
-- `pause-button` adds one button: it pauses and plays the entrance, and afterwards replays it.
-- `--field-marbled-height` (default `min(32rem, 92vw + 4.5rem)`), `--field-marbled-edge` (the outline between drops, `--bg`; set it to the panel's colour on a panel), `--field-intensity` 1.
+- `pause-button` adds one button under the drawing: it pauses and plays the entrance, and afterwards replays it. A band marked while it is paused is outlined as it stands.
+- `--field-marbled-height` (default `min(32rem, 92vw + 4.5rem)`, never under 10rem), `--field-marbled-edge` (the outline between drops, `--bg`; set it to the panel's colour on a panel), `--field-intensity` 1.
 
 Drops take `--viz-1` to `--viz-6` by group, lighter for every second and third drop of a group. Past six groups the hues repeat, and the key still names the group.
 
@@ -39,7 +39,7 @@ The drawing is scaled to fit its box whole, above a strip kept free for the labe
 ## Accessibility and motion
 
 - The canvas, the label and its leader are `aria-hidden`. The key is real text and buttons: Tab moves through it and marks each band. A hidden sentence gives the count, the total and the newest entry.
-- A marked band has a heavy outline and the others fade, so it does not rest on colour. Parts of a band thinner than about 1px get no outline. In forced colours all drops are `Canvas` with `CanvasText` outlines, and the marked one is filled `Highlight`.
+- A marked band has a heavy outline and the others fade, so it does not rest on colour. Parts of a band thinner than about 2px get no outline. In forced colours all drops are `Canvas` with `CanvasText` outlines, and the marked one is filled `Highlight`.
 - Entrance, once: older drops land 120 ms apart (closer when there are many, so they finish by 2.4 s), everything holds for 400 ms, then the newest spreads over 900 ms and its label appears. Then nothing moves. These timings are our own. While drops move the canvas is drawn at 1.25 pixels per CSS pixel to save GPU time; the resting frame is drawn at full resolution.
 - Reduced motion, also when turned on part way, brutalist, and `paused` from the start show the last frame.
 - The shape needs WebGL. Without it the element reports an error, the drawing's box is removed and the key still shows.

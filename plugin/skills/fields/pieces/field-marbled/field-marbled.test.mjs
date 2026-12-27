@@ -1,5 +1,5 @@
 // Run: node --test plugin/skills/fields/pieces/field-marbled/field-marbled.test.mjs
-import { test, describe, before, after } from 'node:test';
+import { test, describe, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
@@ -11,6 +11,18 @@ function load() {
   return cls;
 }
 const M = load();
+
+// one browser for the file, and the page cases run side by side, each on its own page (as field-contour's tests do)
+const cases = [];
+const inPage = (name, body) => cases.push([name, body]);
+let shared;
+after(async () => (await shared)?.close());
+const launch = () => (shared ??= chromium.launch());
+/* two rendering steps and a task: enough for observers and resize handlers to have run */
+/* jump to the last frame, where the entrance itself is not what is checked */
+const skip = (page) => page.evaluate(() => { for (const el of document.querySelectorAll('field-marbled')) el.started_ms -= 60000; });
+const tick = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r)))));
+const LOADED_MS = 30000; // a loaded machine can take a while to play an entrance
 
 let state = 1;
 const rand = () => (state = (state * 48271) % 2147483647) / 2147483647;
@@ -174,9 +186,8 @@ const DATA = [
   { label: 'Your street', value: 34, group: 'People', date: 'today' },
 ];
 
-test('in the page: fit, key link, scaled ancestor, text twin, stillness, reduced motion, forced colours', async () => {
-  const browser = await chromium.launch();
-  try {
+inPage('in the page: fit, key link, scaled ancestor, text twin, stillness, reduced motion, forced colours', async () => {
+  const browser = await launch();
     const url = new URL('demo.html?theme=paper&bare', import.meta.url).href;
     const open = async (options) => {
       const page = await browser.newPage(options);
@@ -199,9 +210,10 @@ test('in the page: fit, key link, scaled ancestor, text twin, stillness, reduced
 
     const page = await open({ viewport: { width: 700, height: 900 }, reducedMotion: 'no-preference' });
     // wait for the first frame: a loaded machine can take a while to report the element as on screen
-    await page.waitForFunction(() => document.getElementById('t').raf && document.getElementById('t').started_ms, null, { timeout: 10000 });
+    await page.waitForFunction(() => document.getElementById('t').raf && document.getElementById('t').started_ms, null, { timeout: LOADED_MS });
     assert.equal(await page.locator('#t .field-marbled__tag[data-on]').count(), 0, 'no label before the newest stops');
-    await page.waitForTimeout(3800);
+    await skip(page);
+    await page.waitForFunction(() => document.getElementById('t').done, null, { timeout: LOADED_MS });
     const rest = await page.evaluate(() => {
       const el = document.getElementById('t');
       const stage = el.querySelector('.field-marbled__stage'), tag = el.querySelector('.field-marbled__tag');
@@ -250,7 +262,7 @@ test('in the page: fit, key link, scaled ancestor, text twin, stillness, reduced
 
     for (const options of [{ reducedMotion: 'reduce' }, { reducedMotion: 'reduce', forcedColors: 'active' }]) {
       const calm = await open(options);
-      await calm.waitForTimeout(300);
+      await calm.waitForFunction(() => document.getElementById('t').done, null, { timeout: LOADED_MS });
       const out = await calm.evaluate(() => {
         const el = document.getElementById('t'), d = el.discs.at(-1), s = el.querySelector('.field-marbled__stage');
         el.draw(el.time_s);
@@ -266,16 +278,14 @@ test('in the page: fit, key link, scaled ancestor, text twin, stillness, reduced
       assert.equal(out.centre[3], 255, 'the newest drop is drawn');
       assert.deepEqual(calm.errors, []);
     }
-  } finally { await browser.close(); }
 });
 
-test('in the demo: the label follows the marked entry and covers no other drop, the key runs down then across', async () => {
-  const browser = await chromium.launch();
-  try {
+inPage('in the demo: the label follows the marked entry and covers no other drop, the key runs down then across', async () => {
+  const browser = await launch();
     for (const width of [1440, 390]) {
       const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
       await page.goto(new URL('demo.html?theme=paper&bare', import.meta.url).href, { waitUntil: 'load' });
-      await page.waitForTimeout(500);
+      await page.waitForFunction(() => [...document.querySelectorAll('field-marbled')].every((el) => el.done), null, { timeout: LOADED_MS });
       for (const nth of [0, 1]) {
         const out = await page.evaluate((nth) => {
           const el = document.querySelectorAll('field-marbled')[nth];
@@ -313,26 +323,31 @@ test('in the demo: the label follows the marked entry and covers no other drop, 
       }
       await page.close();
     }
-  } finally { await browser.close(); }
 });
 
-test('in the demo: moving frames are drawn smaller, the resting one at full quality', async () => {
-  const browser = await chromium.launch();
-  try {
+inPage('in the demo: moving frames are drawn smaller, the resting one at full quality', async () => {
+  const browser = await launch();
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, reducedMotion: 'no-preference' });
     // recorded from inside draw(): on a loaded machine a test cannot count on reading the page mid-entrance
     await page.addInitScript(() => {
       window.moving = [];
-      addEventListener('DOMContentLoaded', () => customElements.whenDefined('field-marbled').then(() => {
-        const C = customElements.get('field-marbled'), draw = C.prototype.draw;
-        C.prototype.draw = function (t) {
-          draw.call(this, t);
-          if (this === document.querySelector('field-marbled') && this.raf && !this.done) window.moving.push(this.canvas.width / this.clientWidth);
-        };
-      }));
+      // hooked as the element is defined: later, the entrance may already be over
+      const define = customElements.define;
+      customElements.define = (name, C) => {
+        const draw = C.prototype.draw;
+        if (name === 'field-marbled') {
+          C.prototype.draw = function (t) {
+            draw.call(this, t);
+            if (this === document.querySelector('field-marbled') && this.entries && this.raf && !this.done) window.moving.push(this.canvas.width / this.clientWidth);
+          };
+        }
+        define.call(customElements, name, C);
+      };
     });
     await page.goto(new URL('demo.html?theme=paper&bare', import.meta.url).href, { waitUntil: 'load' });
-    await page.waitForFunction(() => document.querySelector('field-marbled').done, null, { timeout: 20000 });
+    await page.waitForFunction(() => window.moving.length, null, { timeout: LOADED_MS });
+    await skip(page);
+    await page.waitForFunction(() => document.querySelector('field-marbled').done, null, { timeout: LOADED_MS });
     const out = await page.evaluate(() => {
       const el = document.querySelector('field-marbled');
       return { moving: window.moving, raf: !!el.raf, ratio: el.canvas.width / el.clientWidth, full: Math.min(2, Math.sqrt(2e6 / (el.clientWidth * el.clientHeight))) };
@@ -340,7 +355,28 @@ test('in the demo: moving frames are drawn smaller, the resting one at full qual
     assert.ok(out.moving.length > 0 && out.moving.every((r) => r < 1.6), `moving at ${out.moving.slice(0, 4)}`);
     // full quality is the screen's ratio, or less where field-base caps a canvas at 2 million pixels
     assert.ok(!out.raf && Math.abs(out.ratio - out.full) < 0.01, `at rest ${out.ratio} of ${out.full}`);
-  } finally { await browser.close(); }
+});
+
+test('outline: the line lies on the true edge, not on the sampled px', () => {
+  const discs = [{ x: 101.3, y: 99.6, r: 80.4 }];
+  const off = [...M.outline(discs, 0, { w: 200, h: 200 }).matchAll(/M([\d.-]+) ([\d.-]+)L/g)]
+    .map((m) => Math.abs(Math.hypot(m[1] - discs[0].x, m[2] - discs[0].y) - discs[0].r)).sort((a, b) => a - b);
+  assert.ok(off.length > 300);
+  assert.ok(off[Math.floor(off.length * 0.95)] < 0.05, `95th percentile ${off[Math.floor(off.length * 0.95)].toFixed(3)}px off the circle`);
+});
+
+test('mask: map cells clear of a drop\'s edge are filled as blocks, not asked px by px', () => {
+  const data = Array.from({ length: 17 }, (_, i) => ({ label: `d${i}`, value: 10 + i, group: `k${i % 3}` }));
+  const stage = { w: 640, h: 512 }, world = M.layout(data, 7);
+  const discs = M.fit(world, M.bounds(world), stage, 68), map = M.map(discs, stage);
+  const real = M.owner;
+  let asked = 0;
+  M.owner = (...args) => { asked++; return real(...args); };
+  try {
+    discs.forEach((_, i) => M.mask(discs, i, map));
+  } finally { M.owner = real; }
+  const share = asked / (stage.w * stage.h);
+  assert.ok(share < 0.5, `all 17 drops together ask about ${(share * 100).toFixed(0)}% of the stage's px`);
 });
 
 /* ---- review findings ---- */
@@ -395,261 +431,440 @@ test('outline: closed loops along the drop\'s edge, none small enough to be a sp
   assert.ok(drawn >= 14, `${drawn} outlines`);
 });
 
-describe('in a page, review findings', () => {
-  let browser;
-  before(async () => { browser = await chromium.launch(); });
-  after(async () => { await browser.close(); });
+const many = Array.from({ length: 17 }, (_, i) => ({ label: `g${i}`, value: 10 + i, group: `k${i % 3}` }));
+const demo = new URL('demo.html?theme=paper&bare', import.meta.url).href;
+async function open(data, { attrs = {}, css = 'width:640px', dir, ...options } = {}) {
+  const page = await (await launch()).newPage({ viewport: { width: 1000, height: 800 }, reducedMotion: 'reduce', ...options });
+  page.errors = [];
+  page.on('pageerror', (e) => page.errors.push(e));
+  await page.goto(demo, { waitUntil: 'load' });
+  await page.evaluate(([data, attrs, css, dir]) => {
+    if (dir) document.documentElement.dir = dir;
+    document.body.textContent = '';
+    const host = document.createElement('div');
+    host.style.cssText = css;
+    const el = document.createElement('field-marbled');
+    el.id = 't';
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    if (data) el.drops = data;
+    host.append(el);
+    document.body.append(host);
+  }, [data, attrs, css, dir]);
+  await page.waitForFunction(() => document.getElementById('t').w);
+  return page;
+}
+const finished = (page) => page.waitForFunction(() => document.getElementById('t').done, null, { timeout: LOADED_MS });
+/* put the entrance `ms` in, in the same task as what follows it, so a slow machine cannot finish it first */
+const PART_WAY = `const el = document.getElementById('t'); el.started_ms = performance.now() - MS; el.ran_s = 0; el.draw(el.time_s);`;
+const partWay = (page, ms, then = '') => page.evaluate(`(() => { ${PART_WAY.replace('MS', ms)} ${then} })()`);
+const started = (page) => page.waitForFunction(() => document.getElementById('t').started_ms, null, { timeout: LOADED_MS });
+const whole = (page) => page.evaluate(() => {
+  const el = document.getElementById('t');
+  return { done: el.done, ran_s: el.ran_s, short: el.shown.filter((d, i) => Math.abs(d.r - el.discs[i].r) > 1e-9).length, label: el.querySelector('.field-marbled__tag').hasAttribute('data-on') };
+});
 
-  const many = Array.from({ length: 17 }, (_, i) => ({ label: `g${i}`, value: 10 + i, group: `k${i % 3}` }));
-  const demo = new URL('demo.html?theme=paper&bare', import.meta.url).href;
-  async function open(data, { attrs = {}, css = 'width:640px', dir, ...options } = {}) {
-    const page = await browser.newPage({ viewport: { width: 1000, height: 800 }, reducedMotion: 'reduce', ...options });
-    page.errors = [];
-    page.on('pageerror', (e) => page.errors.push(e));
-    await page.goto(demo, { waitUntil: 'load' });
-    await page.evaluate(([data, attrs, css, dir]) => {
-      if (dir) document.documentElement.dir = dir;
-      document.body.textContent = '';
-      const host = document.createElement('div');
-      host.style.cssText = css;
-      const el = document.createElement('field-marbled');
-      el.id = 't';
-      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
-      if (data) el.drops = data;
-      host.append(el);
-      document.body.append(host);
-    }, [data, attrs, css, dir]);
-    await page.waitForFunction(() => document.getElementById('t').w);
-    return page;
-  }
-  const finished = (page) => page.waitForFunction(() => document.getElementById('t').done, null, { timeout: 12000 });
-  const started = (page) => page.waitForFunction(() => document.getElementById('t').started_ms, null, { timeout: 10000 });
-  const whole = (page) => page.evaluate(() => {
-    const el = document.getElementById('t');
-    return { done: el.done, ran_s: el.ran_s, short: el.shown.filter((d, i) => Math.abs(d.r - el.discs[i].r) > 1e-9).length, label: el.querySelector('.field-marbled__tag').hasAttribute('data-on') };
-  });
-
-  test('an update after the entrance, and a slow speed, still end on the whole drawing inside 5 s of running', async () => {
+inPage('an update after the entrance, and a slow speed, still end on the whole drawing inside 5 s of running', async () => {
+  const update = async () => {
     const page = await open(many, { reducedMotion: 'no-preference' });
+    await started(page);
+    await skip(page); // the first entrance only has to be over
     await finished(page);
     await page.evaluate((data) => { document.getElementById('t').drops = [...data, { label: 'New', value: 40, group: 'k1' }]; }, many);
+    return page;
+  };
+  for (const page of await Promise.all([update(), open(many, { reducedMotion: 'no-preference', attrs: { speed: '0.25' } })])) {
     await finished(page);
-    let out = await whole(page);
-    assert.deepEqual([out.short, out.label], [0, true]);
-    assert.ok(out.ran_s <= 5.3, `ran ${out.ran_s}`);
-    const slow = await open(many, { reducedMotion: 'no-preference', attrs: { speed: '0.25' } });
-    await finished(slow);
-    out = await whole(slow);
-    assert.deepEqual([out.short, out.label], [0, true]);
-    assert.ok(out.ran_s <= 5.3, `ran ${out.ran_s}`);
-  });
-
-  test('a frame drawn near the end of the 5 s is the finished one', async () => {
-    const page = await open(many, { reducedMotion: 'no-preference' });
-    await started(page);
-    const out = await page.evaluate(() => { const el = document.getElementById('t'); el.done = false; el.ran_s = 4.8; el.draw(0); return el.done; });
-    assert.equal(out, true);
-  });
-
-  test('reduced motion turned on during the entrance shows the finished drawing at once', async () => {
-    const page = await open(many, { reducedMotion: 'no-preference' });
-    await started(page);
-    // the loop skips frames to hold its rate, so the change can reach the base before any further draw: force that order
-    assert.equal(await page.evaluate(() => { const el = document.getElementById('t'); Object.defineProperty(el, 'fps', { get: () => 0.01 }); return el.done; }), false, 'already over: nothing tested');
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.waitForTimeout(300);
     const out = await whole(page);
-    assert.deepEqual([out.done, out.short, out.label], [true, 0, true]);
-  });
-
-  test('a change of data or attributes keeps focus on the same entry, without scrolling', async () => {
-    const page = await open(many, { css: 'width:640px;margin-bottom:2000px' });
-    await page.locator('#t button').nth(3).focus();
-    const focus = () => page.evaluate(() => [document.activeElement.querySelector?.('.field-marbled__name')?.textContent, scrollY, document.getElementById('t').marked]);
-    const scroll = (await focus())[1];
-    await page.evaluate((data) => { document.getElementById('t').drops = [{ label: 'Older', value: 5 }, ...data]; }, many);
-    assert.deepEqual(await focus(), ['g3', scroll, 4]);
-    await page.evaluate(() => scrollTo(0, 900));
-    await page.evaluate(() => document.getElementById('t').setAttribute('unit', 'kg'));
-    assert.deepEqual(await focus(), ['g3', 900, 4]);
-  });
-
-  test('right to left: amounts stay in order and names sit beside their swatch', async () => {
-    const page = await open(many, { dir: 'rtl', attrs: { prefix: '£', unit: 'kg' } });
-    const out = await page.evaluate(() => {
-      const el = document.getElementById('t');
-      const x = (node, i) => { const r = document.createRange(); r.setStart(node, i); r.setEnd(node, i + 1); return r.getBoundingClientRect().left; };
-      const ordered = [el.querySelector('.field-marbled__row .field-marbled__amount'), el.querySelector('.field-marbled__tag .field-marbled__amount')]
-        .map((s) => x(s.firstChild, 0) < x(s.firstChild, 1) && x(s.firstChild, 1) < x(s.firstChild, s.textContent.length - 1));
-      const row = el.querySelector('.field-marbled__row');
-      const range = document.createRange();
-      range.selectNodeContents(row.querySelector('.field-marbled__name'));
-      return { ordered, gap: row.querySelector('.field-marbled__swatch').getBoundingClientRect().left - range.getBoundingClientRect().right };
-    });
-    assert.deepEqual(out.ordered, [true, true], 'the £ must stay left of the digits and the unit right of them');
-    assert.ok(out.gap < 16, `name ${out.gap}px from its swatch`);
-  });
-
-  test('the drawn pixels: each entry has its swatch\'s colour and its amount\'s share of the ink', async () => {
-    const data = [60, 25, 45, 30, 50, 20].map((value, i) => ({ label: `n${i}`, value, group: `g${i}` }));
-    const page = await open(data, { deviceScaleFactor: 2 });
-    const out = await page.evaluate(() => {
-      const el = document.getElementById('t'), stage = el.querySelector('.field-marbled__stage');
-      el.draw(0);
-      const copy = document.createElement('canvas');
-      copy.width = el.canvas.width;
-      copy.height = el.canvas.height;
-      const g = copy.getContext('2d', { willReadFrequently: true });
-      g.drawImage(el.canvas, 0, 0);
-      const pixels = g.getImageData(Math.floor(stage.offsetLeft * el.px), Math.floor(stage.offsetTop * el.px), Math.floor(stage.clientWidth * el.px), Math.floor(stage.clientHeight * el.px)).data;
-      const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
-      const swatches = [...el.querySelectorAll('.field-marbled__swatch')].map((s) => {
-        probe.fillStyle = getComputedStyle(s).backgroundColor;
-        probe.fillRect(0, 0, 1, 1);
-        return probe.getImageData(0, 0, 1, 1).data.slice(0, 3);
-      });
-      const count = swatches.map(() => 0);
-      for (let k = 0; k < pixels.length; k += 4) {
-        if (pixels[k + 3] < 255) continue;
-        const i = swatches.findIndex((c) => Math.abs(c[0] - pixels[k]) <= 2 && Math.abs(c[1] - pixels[k + 1]) <= 2 && Math.abs(c[2] - pixels[k + 2]) <= 2);
-        if (i >= 0) count[i]++;
-      }
-      return { count, summary: el.querySelector('.field-marbled__summary').textContent };
-    });
-    const ink = out.count.reduce((a, b) => a + b, 0);
-    data.forEach((d, i) => assert.ok(Math.abs(out.count[i] / ink / (d.value / 230) - 1) < 0.06, `entry ${i}: ${(out.count[i] / ink).toFixed(3)} of the ink for ${(d.value / 230).toFixed(3)} of the total`));
-    assert.match(out.summary, /6 entries, 230 in all/);
-  });
-
-  test('forced colours: the drops are painted Canvas and the marked one Highlight', async () => {
-    const page = await open(many, { forcedColors: 'active', colorScheme: 'dark' });
-    await page.locator('#t button').nth(16).focus();
-    const out = await page.evaluate(() => {
-      const el = document.getElementById('t'), stage = el.querySelector('.field-marbled__stage');
-      el.draw(0);
-      const copy = document.createElement('canvas');
-      copy.width = el.canvas.width;
-      copy.height = el.canvas.height;
-      const g = copy.getContext('2d', { willReadFrequently: true });
-      g.drawImage(el.canvas, 0, 0);
-      const at = (i) => { const d = el.discs[i]; const a = el.map.anchors[i]; return [...g.getImageData(Math.round((stage.offsetLeft + a.x) * el.px), Math.round((stage.offsetTop + a.y) * el.px), 1, 1).data]; };
-      const system = (name) => { const c = document.createElement('canvas').getContext('2d'); c.fillStyle = name; c.fillRect(0, 0, 1, 1); return [...c.getImageData(0, 0, 1, 1).data]; };
-      return { rest: [at(0), at(8)], marked: at(16), canvas: system('Canvas'), highlight: system('Highlight') };
-    });
-    assert.deepEqual(out.rest, [out.canvas, out.canvas]);
-    assert.deepEqual(out.marked, out.highlight);
-  });
-
-  test('long names wrap inside the element, and a very long one does not squeeze the drawing away', async () => {
-    const name = 'The Margaret and Harold Whitcombe Memorial Charitable Trust '.repeat(8);
-    const data = (label) => [{ label: 'A', value: 90 }, { label, value: 34 }, { label: 'x'.repeat(90), value: 34 }, { label: 'C', value: 34 }];
-    const read = async (label) => {
-      const page = await open(data(label), { css: 'width:320px' });
-      return page.evaluate(() => {
-        const el = document.getElementById('t');
-        const out = { over: el.scrollWidth - el.clientWidth, biggest: Math.max(...el.discs.map((d) => d.r)), labels: [] };
-        for (const i of [1, 2]) {
-          el.querySelectorAll('button')[i].focus({ preventScroll: true });
-          const tag = el.querySelector('.field-marbled__tag');
-          out.labels.push({ over: tag.scrollWidth - tag.clientWidth, h: tag.offsetHeight });
-        }
-        return out;
-      });
-    };
-    const short = await read('B'), long = await read(name);
-    assert.equal(long.over, 0);
-    assert.deepEqual(long.labels.map((l) => l.over), [0, 0]);
-    assert.ok(long.labels.every((l) => l.h < 160), `label ${long.labels.map((l) => l.h)}px tall`);
-    assert.ok(long.biggest > 0.75 * short.biggest, `drops shrank from ${short.biggest} to ${long.biggest}`);
-  });
-
-  test('with pause-button: pause and play hold the entrance, then the same button replays it', async () => {
-    const page = await open(many, { reducedMotion: 'no-preference', attrs: { 'pause-button': '' } });
-    await started(page);
-    const button = page.locator('#t .field__pause');
-    const state = () => page.evaluate(() => { const el = document.getElementById('t'), b = el.querySelector('.field__pause'); return { text: b.textContent, done: el.done, raf: !!el.raf, focused: document.activeElement === b, same: !window.kept || window.kept === b }; });
-    await page.evaluate(() => { window.kept = document.querySelector('#t .field__pause'); });
-    await button.click();
-    assert.deepEqual(await state(), { text: 'Play motion', done: false, raf: false, focused: true, same: true });
-    await button.click();
-    await finished(page);
-    assert.deepEqual(await state(), { text: 'Replay', done: true, raf: false, focused: true, same: true });
-    await button.click();
-    const again = await state();
-    assert.deepEqual([again.text, again.done, again.focused, again.same], ['Pause motion', false, true, true]);
-    assert.equal(await page.locator('#t .field-marbled__tag[data-on]').count(), 0);
-    await finished(page);
-  });
-
-  test('small amounts are not shown as zero, and one entry is "1 entry"', async () => {
-    const page = await open([{ label: 'a', value: 0.004 }]);
-    const text = await page.evaluate(() => document.getElementById('t').textContent);
-    assert.match(text, /1 entry, 0\.004 in all/);
-  });
-
-  test('a drop too small to see is still labelled, with the leader ending on it', async () => {
-    const page = await open([{ label: 'Small', value: 1, group: 'a' }, { label: 'Mid', value: 50, group: 'b' }, { label: 'Huge', value: 100000, group: 'c' }], { css: 'width:360px' });
-    await page.locator('#t button').first().focus();
-    const out = await page.evaluate(() => {
-      const el = document.getElementById('t'), dot = el.querySelector('.field-marbled__lead-dot');
-      return { text: el.querySelector('.field-marbled__tag').textContent, shown: el.querySelector('.field-marbled__lead').hasAttribute('data-on'),
-        owner: customElements.get('field-marbled').owner(+dot.getAttribute('cx'), +dot.getAttribute('cy'), el.discs) };
-    });
-    assert.match(out.text, /Small/);
-    assert.deepEqual([out.shown, out.owner], [true, 0]);
-  });
-
-  test('a marked drop gets one vector outline, cleared when the mark goes', async () => {
-    const page = await open(many);
-    const path = () => page.evaluate(() => document.querySelector('#t .field-marbled__outline path').getAttribute('d'));
-    assert.equal(await path(), '');
-    await page.locator('#t button').nth(2).focus();
-    assert.ok((await path()).length > 100);
-    await page.locator('#t button').nth(2).blur();
-    assert.equal(await path(), '');
-  });
-
-  test('invalid JSON in the attribute is a TypeError', async () => {
-    const page = await open(many);
-    await page.evaluate(() => document.getElementById('t').setAttribute('drops', '[{'));
-    await page.waitForTimeout(100);
-    // an error thrown in an element callback is reported as "Uncaught <name>"
-    assert.deepEqual(page.errors.map((e) => e.name.replace('Uncaught ', '')), ['TypeError']);
-  });
-
-  test('without WebGL the drawing\'s box is gone and the key stays', async () => {
-    const page = await browser.newPage({ viewport: { width: 390, height: 800 } });
-    await page.addInitScript(() => {
-      const get = HTMLCanvasElement.prototype.getContext;
-      HTMLCanvasElement.prototype.getContext = function (type, ...rest) { return type === 'webgl' ? null : get.call(this, type, ...rest); };
-    });
-    await page.goto(demo, { waitUntil: 'load' });
-    const out = await page.evaluate(() => { const el = document.querySelector('field-marbled'); return { box: el.querySelector('.field-marbled__stage').offsetHeight, rows: el.querySelectorAll('button').length }; });
-    assert.deepEqual(out, { box: 0, rows: 17 });
-  });
-
-  test('a clone, and an element removed and put back, have one drawing and one key', async () => {
-    const page = await open(many, { attrs: { 'pause-button': '' } });
-    const count = () => page.evaluate(() => [...document.querySelectorAll('field-marbled')].map((el) => ['canvas', '.field-marbled__stage', '.field-marbled__key', '.field-marbled__summary'].map((s) => el.querySelectorAll(`:scope > ${s}`).length).join()));
-    await page.evaluate(() => { const el = document.getElementById('t'); el.after(el.cloneNode(true)); el.setAttribute('data-first', ''); });
-    assert.deepEqual(await count(), ['1,1,1,1', '1,1,1,1']);
-    await page.evaluate(() => { const el = document.querySelector('[data-first]'), host = el.parentElement; el.remove(); host.prepend(el); });
-    await page.waitForTimeout(200);
-    assert.deepEqual(await count(), ['1,1,1,1', '1,1,1,1']);
-    assert.equal(await page.evaluate(() => document.querySelector('[data-first]').done), true);
-    assert.deepEqual(page.errors, []);
-  });
-
-  test('touch: a swipe that starts on the drawing scrolls the page and marks nothing; a tap marks', async () => {
-    const page = await open(many, { css: 'width:360px;margin-bottom:2000px', viewport: { width: 390, height: 700 }, hasTouch: true, isMobile: true });
-    const at = await page.evaluate(() => { const el = document.getElementById('t'), r = el.querySelector('.field-marbled__stage').getBoundingClientRect(), a = el.map.anchors[16]; return { x: r.left + a.x, y: r.top + a.y }; });
-    const cdp = await page.context().newCDPSession(page);
-    await cdp.send('Input.synthesizeScrollGesture', { x: Math.round(at.x), y: Math.round(at.y), yDistance: -250, gestureSourceType: 'touch' });
-    await page.waitForTimeout(300);
-    const after = await page.evaluate(() => [scrollY > 100, document.getElementById('t').marked]);
-    assert.deepEqual(after, [true, -1]);
-    await page.evaluate(() => scrollTo(0, 0));
-    await page.touchscreen.tap(at.x, at.y);
-    assert.equal(await page.evaluate(() => document.getElementById('t').marked), 16);
-  });
+    assert.deepEqual([out.short, out.label], [0, true]);
+    assert.ok(out.ran_s <= 5.3, `ran ${out.ran_s}`);
+  }
 });
+
+inPage('a frame drawn near the end of the 5 s is the finished one', async () => {
+  const page = await open(many, { reducedMotion: 'no-preference' });
+  await started(page);
+  const out = await page.evaluate(() => { const el = document.getElementById('t'); el.done = false; el.ran_s = 4.8; el.draw(0); return el.done; });
+  assert.equal(out, true);
+});
+
+inPage('reduced motion turned on during the entrance shows the finished drawing at once', async () => {
+  const page = await open(many, { reducedMotion: 'no-preference' });
+  await started(page);
+  // the loop skips frames to hold its rate, so the change can reach the base before any further draw: force that order
+  await partWay(page, 500, "Object.defineProperty(el, 'fps', { get: () => 0.01 });");
+  assert.equal(await page.evaluate(() => document.getElementById('t').done), false, 'already over: nothing tested');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await finished(page);
+  const out = await whole(page);
+  assert.deepEqual([out.done, out.short, out.label], [true, 0, true]);
+});
+
+inPage('a change of data or attributes keeps focus on the same entry, without scrolling', async () => {
+  const page = await open(many, { css: 'width:640px;margin-bottom:2000px' });
+  await page.locator('#t button').nth(3).focus();
+  const focus = () => page.evaluate(() => [document.activeElement.querySelector?.('.field-marbled__name')?.textContent, scrollY, document.getElementById('t').marked]);
+  const scroll = (await focus())[1];
+  await page.evaluate((data) => { document.getElementById('t').drops = [{ label: 'Older', value: 5 }, ...data]; }, many);
+  assert.deepEqual(await focus(), ['g3', scroll, 4]);
+  await page.evaluate(() => scrollTo(0, 900));
+  await page.evaluate(() => document.getElementById('t').setAttribute('unit', 'kg'));
+  assert.deepEqual(await focus(), ['g3', 900, 4]);
+});
+
+inPage('right to left: amounts stay in order and names sit beside their swatch', async () => {
+  const page = await open(many, { dir: 'rtl', attrs: { prefix: '£', unit: 'kg' } });
+  const out = await page.evaluate(() => {
+    const el = document.getElementById('t');
+    const x = (node, i) => { const r = document.createRange(); r.setStart(node, i); r.setEnd(node, i + 1); return r.getBoundingClientRect().left; };
+    const ordered = [el.querySelector('.field-marbled__row .field-marbled__amount'), el.querySelector('.field-marbled__tag .field-marbled__amount')]
+      .map((s) => x(s.firstChild, 0) < x(s.firstChild, 1) && x(s.firstChild, 1) < x(s.firstChild, s.textContent.length - 1));
+    const row = el.querySelector('.field-marbled__row');
+    const range = document.createRange();
+    range.selectNodeContents(row.querySelector('.field-marbled__name'));
+    return { ordered, gap: row.querySelector('.field-marbled__swatch').getBoundingClientRect().left - range.getBoundingClientRect().right };
+  });
+  assert.deepEqual(out.ordered, [true, true], 'the £ must stay left of the digits and the unit right of them');
+  assert.ok(out.gap < 16, `name ${out.gap}px from its swatch`);
+});
+
+inPage('the drawn pixels: each entry has its swatch\'s colour and its amount\'s share of the ink', async () => {
+  const data = [60, 25, 45, 30, 50, 20].map((value, i) => ({ label: `n${i}`, value, group: `g${i}` }));
+  const page = await open(data, { deviceScaleFactor: 2 });
+  const out = await page.evaluate(() => {
+    const el = document.getElementById('t'), stage = el.querySelector('.field-marbled__stage');
+    el.draw(0);
+    const copy = document.createElement('canvas');
+    copy.width = el.canvas.width;
+    copy.height = el.canvas.height;
+    const g = copy.getContext('2d', { willReadFrequently: true });
+    g.drawImage(el.canvas, 0, 0);
+    const pixels = g.getImageData(Math.floor(stage.offsetLeft * el.px), Math.floor(stage.offsetTop * el.px), Math.floor(stage.clientWidth * el.px), Math.floor(stage.clientHeight * el.px)).data;
+    const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    const swatches = [...el.querySelectorAll('.field-marbled__swatch')].map((s) => {
+      probe.fillStyle = getComputedStyle(s).backgroundColor;
+      probe.fillRect(0, 0, 1, 1);
+      return probe.getImageData(0, 0, 1, 1).data.slice(0, 3);
+    });
+    const count = swatches.map(() => 0);
+    for (let k = 0; k < pixels.length; k += 4) {
+      if (pixels[k + 3] < 255) continue;
+      const i = swatches.findIndex((c) => Math.abs(c[0] - pixels[k]) <= 2 && Math.abs(c[1] - pixels[k + 1]) <= 2 && Math.abs(c[2] - pixels[k + 2]) <= 2);
+      if (i >= 0) count[i]++;
+    }
+    return { count, summary: el.querySelector('.field-marbled__summary').textContent };
+  });
+  const ink = out.count.reduce((a, b) => a + b, 0);
+  data.forEach((d, i) => assert.ok(Math.abs(out.count[i] / ink / (d.value / 230) - 1) < 0.06, `entry ${i}: ${(out.count[i] / ink).toFixed(3)} of the ink for ${(d.value / 230).toFixed(3)} of the total`));
+  assert.match(out.summary, /6 entries, 230 in all/);
+});
+
+inPage('forced colours: the drops are painted Canvas and the marked one Highlight', async () => {
+  const page = await open(many, { forcedColors: 'active', colorScheme: 'dark' });
+  await page.locator('#t button').nth(16).focus();
+  const out = await page.evaluate(() => {
+    const el = document.getElementById('t'), stage = el.querySelector('.field-marbled__stage');
+    el.draw(0);
+    const copy = document.createElement('canvas');
+    copy.width = el.canvas.width;
+    copy.height = el.canvas.height;
+    const g = copy.getContext('2d', { willReadFrequently: true });
+    g.drawImage(el.canvas, 0, 0);
+    const at = (i) => { const d = el.discs[i]; const a = el.map.anchors[i]; return [...g.getImageData(Math.round((stage.offsetLeft + a.x) * el.px), Math.round((stage.offsetTop + a.y) * el.px), 1, 1).data]; };
+    const system = (name) => { const c = document.createElement('canvas').getContext('2d'); c.fillStyle = name; c.fillRect(0, 0, 1, 1); return [...c.getImageData(0, 0, 1, 1).data]; };
+    return { rest: [at(0), at(8)], marked: at(16), canvas: system('Canvas'), highlight: system('Highlight') };
+  });
+  assert.deepEqual(out.rest, [out.canvas, out.canvas]);
+  assert.deepEqual(out.marked, out.highlight);
+});
+
+inPage('long names wrap inside the element, and a very long one does not squeeze the drawing away', async () => {
+  const name = 'The Margaret and Harold Whitcombe Memorial Charitable Trust '.repeat(8);
+  const data = (label) => [{ label: 'A', value: 90 }, { label, value: 34 }, { label: 'x'.repeat(90), value: 34 }, { label: 'C', value: 34 }];
+  const read = async (label) => {
+    const page = await open(data(label), { css: 'width:320px' });
+    return page.evaluate(() => {
+      const el = document.getElementById('t');
+      const out = { over: el.scrollWidth - el.clientWidth, biggest: Math.max(...el.discs.map((d) => d.r)), labels: [] };
+      for (const i of [1, 2]) {
+        el.querySelectorAll('button')[i].focus({ preventScroll: true });
+        const tag = el.querySelector('.field-marbled__tag');
+        out.labels.push({ over: tag.scrollWidth - tag.clientWidth, h: tag.offsetHeight });
+      }
+      return out;
+    });
+  };
+  const short = await read('B'), long = await read(name);
+  assert.equal(long.over, 0);
+  assert.deepEqual(long.labels.map((l) => l.over), [0, 0]);
+  assert.ok(long.labels.every((l) => l.h < 160), `label ${long.labels.map((l) => l.h)}px tall`);
+  assert.ok(long.biggest > 0.75 * short.biggest, `drops shrank from ${short.biggest} to ${long.biggest}`);
+});
+
+inPage('with pause-button: pause and play hold the entrance, then the same button replays it', async () => {
+  const page = await open(many, { reducedMotion: 'no-preference', attrs: { 'pause-button': '' } });
+  await started(page);
+  const button = page.locator('#t .field__pause');
+  const state = () => page.evaluate(() => { const el = document.getElementById('t'), b = el.querySelector('.field__pause'); return { text: b.textContent, done: el.done, raf: !!el.raf, focused: document.activeElement === b, same: !window.kept || window.kept === b }; });
+  await partWay(page, 500, "window.kept = el.button; el.button.focus(); el.button.click();");
+  assert.deepEqual(await state(), { text: 'Play motion', done: false, raf: false, focused: true, same: true });
+  await button.click();
+  await started(page);
+  await skip(page);
+  await finished(page);
+  assert.deepEqual(await state(), { text: 'Replay', done: true, raf: false, focused: true, same: true });
+  await button.click();
+  const again = await state();
+  assert.deepEqual([again.text, again.done, again.focused, again.same], ['Pause motion', false, true, true]);
+  assert.equal(await page.locator('#t .field-marbled__tag[data-on]').count(), 0);
+  await started(page);
+  await skip(page);
+  await finished(page);
+});
+
+inPage('small amounts are not shown as zero, and one entry is "1 entry"', async () => {
+  const page = await open([{ label: 'a', value: 0.004 }]);
+  const text = await page.evaluate(() => document.getElementById('t').textContent);
+  assert.match(text, /1 entry, 0\.004 in all/);
+});
+
+inPage('a drop too small to see is still labelled, with the leader ending on it', async () => {
+  const page = await open([{ label: 'Small', value: 1, group: 'a' }, { label: 'Mid', value: 50, group: 'b' }, { label: 'Huge', value: 100000, group: 'c' }], { css: 'width:360px' });
+  await page.locator('#t button').first().focus();
+  const out = await page.evaluate(() => {
+    const el = document.getElementById('t'), dot = el.querySelector('.field-marbled__lead-dot');
+    return { text: el.querySelector('.field-marbled__tag').textContent, shown: el.querySelector('.field-marbled__lead').hasAttribute('data-on'),
+      owner: customElements.get('field-marbled').owner(+dot.getAttribute('cx'), +dot.getAttribute('cy'), el.discs) };
+  });
+  assert.match(out.text, /Small/);
+  assert.deepEqual([out.shown, out.owner], [true, 0]);
+});
+
+inPage('a marked drop gets one vector outline, cleared when the mark goes', async () => {
+  const page = await open(many);
+  const path = () => page.evaluate(() => document.querySelector('#t .field-marbled__outline path').getAttribute('d'));
+  assert.equal(await path(), '');
+  await page.locator('#t button').nth(2).focus();
+  assert.ok((await path()).length > 100);
+  await page.locator('#t button').nth(2).blur();
+  assert.equal(await path(), '');
+});
+
+inPage('invalid JSON in the attribute is a TypeError', async () => {
+  const page = await open(many);
+  await page.evaluate(() => document.getElementById('t').setAttribute('drops', '[{'));
+  await tick(page);
+  // an error thrown in an element callback is reported as "Uncaught <name>"
+  assert.deepEqual(page.errors.map((e) => e.name.replace('Uncaught ', '')), ['TypeError']);
+});
+
+inPage('without WebGL the drawing\'s box is gone and the key stays', async () => {
+  const page = await (await launch()).newPage({ viewport: { width: 390, height: 800 } });
+  await page.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, ...rest) { return type === 'webgl' ? null : get.call(this, type, ...rest); };
+  });
+  await page.goto(demo, { waitUntil: 'load' });
+  const out = await page.evaluate(() => { const el = document.querySelector('field-marbled'); return { box: el.querySelector('.field-marbled__stage').offsetHeight, rows: el.querySelectorAll('button').length }; });
+  assert.deepEqual(out, { box: 0, rows: 17 });
+});
+
+inPage('a clone, and an element removed and put back, have one drawing and one key', async () => {
+  const page = await open(many, { attrs: { 'pause-button': '' } });
+  const count = () => page.evaluate(() => [...document.querySelectorAll('field-marbled')].map((el) => ['canvas', '.field-marbled__stage', '.field-marbled__key', '.field-marbled__summary'].map((s) => el.querySelectorAll(`:scope ${s}`).length).join()));
+  await page.evaluate(() => { const el = document.getElementById('t'); el.after(el.cloneNode(true)); el.setAttribute('data-first', ''); });
+  assert.deepEqual(await count(), ['1,1,1,1', '1,1,1,1']);
+  await page.evaluate(() => { const el = document.querySelector('[data-first]'), host = el.parentElement; el.remove(); host.prepend(el); });
+  await tick(page);
+  assert.deepEqual(await count(), ['1,1,1,1', '1,1,1,1']);
+  assert.equal(await page.evaluate(() => document.querySelector('[data-first]').done), true);
+  assert.deepEqual(page.errors, []);
+});
+
+inPage('touch: a swipe that starts on the drawing scrolls the page and marks nothing; a tap marks', async () => {
+  const page = await open(many, { css: 'width:360px;margin-bottom:2000px', viewport: { width: 390, height: 700 }, hasTouch: true, isMobile: true });
+  const at = await page.evaluate(() => { const el = document.getElementById('t'), r = el.querySelector('.field-marbled__stage').getBoundingClientRect(), a = el.map.anchors[16]; return { x: r.left + a.x, y: r.top + a.y }; });
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.synthesizeScrollGesture', { x: Math.round(at.x), y: Math.round(at.y), yDistance: -250, gestureSourceType: 'touch' });
+  await page.waitForFunction(() => scrollY > 100);
+  await tick(page);
+  const after = await page.evaluate(() => [scrollY > 100, document.getElementById('t').marked]);
+  assert.deepEqual(after, [true, -1]);
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.touchscreen.tap(at.x, at.y);
+  assert.equal(await page.evaluate(() => document.getElementById('t').marked), 16);
+});
+
+/* ---- second review ---- */
+
+inPage('marked while paused part way: the outline and label are drawn from the drops as shown', async () => {
+  const page = await open(many, { reducedMotion: 'no-preference', attrs: { 'pause-button': '' } });
+  await started(page);
+  await partWay(page, 1500, 'el.button.click();');
+  const read = () => page.evaluate(() => {
+    const el = document.getElementById('t'), C = customElements.get('field-marbled');
+    const d = el.querySelector('.field-marbled__outline path').getAttribute('d') ?? '', tag = el.querySelector('.field-marbled__tag');
+    return { done: el.done, label: tag.hasAttribute('data-on') && tag.textContent, length: d.length,
+      asShown: d === C.outline(el.shown, 0, { w: el.stage.clientWidth, h: el.stage.clientHeight }) };
+  });
+  await page.locator('#t button[data-i]').first().focus();
+  let out = await read();
+  assert.equal(out.done, false, 'paused too late: nothing tested');
+  assert.match(String(out.label), /g0/);
+  assert.ok(out.length > 100 && out.asShown, JSON.stringify(out));
+  // a drop that has not landed has nothing to label
+  await page.locator('#t button[data-i]').last().focus();
+  out = await read();
+  assert.deepEqual([out.label, out.length], [false, 0]);
+  await page.locator('#t button[data-i]').first().focus();
+  await page.locator('#t button[data-i]').first().blur();
+  out = await read();
+  assert.deepEqual([out.label, out.length], [false, 0], 'mark gone');
+  // and nothing stays on the drawing once it moves again
+  await page.locator('#t button[data-i]').first().focus();
+  const moving = await page.evaluate(() => {
+    const el = document.getElementById('t');
+    el.paused = false;
+    el.draw(el.time_s);
+    return [el.done, el.querySelector('.field-marbled__tag').hasAttribute('data-on'), el.querySelector('.field-marbled__outline path').getAttribute('d') ?? ''];
+  });
+  assert.deepEqual(moving, [false, false, '']);
+});
+
+inPage('new data late in the 5 s: the new drop is still short, the count having restarted', async () => {
+  const page = await open(many, { reducedMotion: 'no-preference' });
+  await started(page);
+  const out = await page.evaluate((data) => {
+    const el = document.getElementById('t');
+    el.ran_s = 4.8;
+    el.drops = [...data, { label: 'New', value: 40, group: 'k1' }];
+    return [el.done, el.shown.at(-1).r < el.discs.at(-1).r];
+  }, many);
+  assert.deepEqual(out, [false, true]);
+});
+
+inPage('Play goes on from the held moment, however long the pause', async () => {
+  const page = await open(many, { reducedMotion: 'no-preference', attrs: { 'pause-button': '' } });
+  await started(page);
+  const [held, resumed, done] = await page.evaluate(() => {
+    const el = document.getElementById('t');
+    el.started_ms = performance.now() - 800;
+    el.ran_s = 0;
+    el.draw(el.time_s);
+    el.button.click();
+    const held = el.at_s;
+    el.started_ms -= 60000; // as if a minute had passed on hold
+    el.button.click();
+    el.draw(el.time_s);
+    return [held, el.at_s, el.done];
+  });
+  assert.equal(done, false);
+  assert.ok(resumed >= held && resumed - held < 0.5, `held at ${held}, went on at ${resumed}`);
+});
+
+inPage('a very low speed is raised so the entrance ends by itself before the 5 s cutoff', async () => {
+  const page = await open(many, { reducedMotion: 'no-preference', attrs: { speed: '0.1' } });
+  await started(page);
+  assert.equal(await page.evaluate(() => { const el = document.getElementById('t'); el.started_ms -= 4600; el.draw(el.time_s); return el.done; }), true);
+});
+
+/* in a 7rem box: the stage's height, the label strip's share of it, and the drops each row's label covers besides its own */
+async function shortBox(data) {
+  const page = await open(data, { css: 'width:360px;--field-marbled-height:7rem' });
+  return page.evaluate(() => {
+    const el = document.getElementById('t'), C = customElements.get('field-marbled'), tag = el.querySelector('.field-marbled__tag');
+    const covered = [...el.querySelectorAll('button')].flatMap((b, i) => {
+      b.focus({ preventScroll: true });
+      const owners = new Set();
+      for (let y = tag.offsetTop; y <= tag.offsetTop + tag.offsetHeight; y += 2) {
+        for (let x = tag.offsetLeft; x <= tag.offsetLeft + tag.offsetWidth; x += 2) owners.add(C.owner(x, y, el.discs));
+      }
+      return [...owners].filter((o) => o !== -1 && o !== i);
+    });
+    return { h: el.stage.clientHeight, share: el.reserve / el.stage.clientHeight, covered };
+  });
+}
+
+inPage('a box set to 7rem is held at 10rem, where each label covers no neighbour', async () => {
+  const out = await shortBox(many.map((d) => ({ ...d, date: 'Mar 2024' })));
+  assert.equal(out.h, 160);
+  assert.deepEqual(out.covered, []);
+});
+
+inPage('a label of long names in a short box leaves at least 60% of it to the drawing', async () => {
+  const long = 'The Margaret and Harold Whitcombe Memorial Charitable Trust '.repeat(4);
+  const out = await shortBox([{ label: long, value: 90, date: long }, ...many.slice(0, 6)]);
+  assert.ok(out.share <= 0.4, `the label strip takes ${out.share}`);
+});
+
+inPage('the first mark of a drop samples only near its edge, not the whole stage', async () => {
+  const page = await open(many);
+  const worst = await page.evaluate(() => {
+    const el = document.getElementById('t'), C = customElements.get('field-marbled'), real = C.owner;
+    let n = 0, worst = 0;
+    C.owner = (...args) => { n++; return real(...args); };
+    for (const b of el.querySelectorAll('button')) {
+      el.map = null;
+      el.draw(el.time_s); // the resting map, as before any mark
+      n = 0;
+      b.focus({ preventScroll: true });
+      worst = Math.max(worst, n);
+    }
+    C.owner = real;
+    return worst / (el.stage.clientWidth * el.stage.clientHeight);
+  });
+  assert.ok(worst < 0.3, `${(worst * 100).toFixed(0)}% of the stage's px`);
+});
+
+inPage('the pause button sits directly under the drawing and before the key, at any width', async () => {
+  for (const width of [1440, 390]) {
+    const page = await open(many, { viewport: { width, height: 800 }, reducedMotion: 'no-preference', css: `width:${width - 40}px`, attrs: { 'pause-button': '' } });
+    const out = await page.evaluate(() => {
+      const el = document.getElementById('t'), stage = el.stage.getBoundingClientRect(), key = el.key.getBoundingClientRect(), b = el.button.getBoundingClientRect();
+      return { gap: b.top - stage.bottom, within: b.left >= stage.left && b.right <= stage.right,
+        beforeKey: !!(el.button.compareDocumentPosition(el.key) & Node.DOCUMENT_POSITION_FOLLOWING), aboveKey: b.bottom <= key.top, beside: key.left >= stage.right,
+        hidden: !!el.button.closest('[aria-hidden]') };
+    });
+    assert.ok(out.gap >= 0 && out.gap <= 24 && out.within && out.beforeKey && !out.hidden && (out.beside || out.aboveKey), `${width}: ${JSON.stringify(out)}`);
+  }
+});
+
+inPage('Replay clears a mark left by a tap, so the entrance does not play faded', async () => {
+  const page = await open(many, { reducedMotion: 'no-preference', attrs: { 'pause-button': '' } });
+  await started(page);
+  await skip(page);
+  await finished(page);
+  const out = await page.evaluate(() => {
+    const el = document.getElementById('t'), r = el.stage.getBoundingClientRect(), a = el.map.anchors[16];
+    el.stage.dispatchEvent(new MouseEvent('click', { clientX: r.left + a.x, clientY: r.top + a.y }));
+    const before = el.marked;
+    el.button.click();
+    return [before, el.marked, el.querySelectorAll('li[data-mark]').length];
+  });
+  assert.deepEqual(out, [16, -1, 0]);
+});
+
+inPage('right to left: "7 earlier entries" keeps its number first, in the key and on the drawing', async () => {
+  const page = await open(Array.from({ length: 30 }, (_, i) => ({ label: `g${i}`, value: 10 })), { dir: 'rtl' });
+  await page.locator('#t button').first().focus();
+  const out = await page.evaluate(() => [...document.querySelectorAll('#t .field-marbled__more, #t .field-marbled__tag .field-marbled__date')]
+    .filter((s) => s.textContent.includes('earlier')).map((s) => {
+      const text = document.createTreeWalker(s, NodeFilter.SHOW_TEXT).nextNode();
+      const x = (i) => { const r = document.createRange(); r.setStart(text, i); r.setEnd(text, i + 1); return r.getBoundingClientRect().left; };
+      return x(0) < x(text.data.indexOf('e'));
+    }));
+  assert.deepEqual(out, [true, true]);
+});
+
+inPage('once the entrance is over no loop runs, however it is woken', async () => {
+  for (const attrs of [{}, { 'pause-button': '' }]) {
+    const page = await open(many, { reducedMotion: 'no-preference', attrs });
+    await started(page);
+    await skip(page);
+    await finished(page);
+    // a resize, a theme change or the pointer all end in sync()
+    await page.locator('#t .field-marbled__stage').hover();
+    assert.equal(await page.evaluate(() => { const el = document.getElementById('t'); el.sync(); return el.raf; }), 0, JSON.stringify(attrs));
+  }
+});
+
+describe('field-marbled in a page', { concurrency: 4 }, () => { for (const [name, body] of cases) test(name, body); });

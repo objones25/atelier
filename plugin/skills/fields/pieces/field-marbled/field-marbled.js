@@ -203,35 +203,65 @@
       return { ...best, leader: { x1: clamp(a.x, best.x, best.x + tag.w), y1: clamp(a.y, best.y, best.y + tag.h), x2: a.x, y2: a.y } };
     }
 
-    /* who covers each px of the stage, with two empty px all round */
-    static sample(discs, stage) {
-      const cols = Math.ceil(stage.w) + 4, rows = Math.ceil(stage.h) + 4;
-      const owner = new Int8Array(cols * rows).fill(-1);
-      for (let y = 2; y < rows - 2; y++) {
-        for (let x = 2; x < cols - 2; x++) owner[y * cols + x] = FieldMarbled.owner(x - 1.5, y - 1.5, discs);
+    /* which px drop i covers, over its own box with three empty px all round. Only the px of map cells near
+       its edge are asked: a cell wholly inside or outside is filled as a block. The edge is where the map's
+       cells change hands, and along its own circle carried through the later drops (parts thinner than a cell). */
+    static mask(discs, i, map) {
+      const { cols: across, rows: down, owner } = map;
+      const near = new Uint8Array(across * down);
+      const spread = (x, y, bit) => {
+        for (let v = Math.max(0, y - 1); v <= Math.min(down - 1, y + 1); v++) {
+          for (let u = Math.max(0, x - 1); u <= Math.min(across - 1, x + 1); u++) near[v * across + u] |= bit;
+        }
+      };
+      for (let y = 0; y < down; y++) for (let x = 0; x < across; x++) spread(x, y, owner[y * across + x] === i ? 1 : 2);
+      for (let n = 0; n < SAMPLES; n++) {
+        const a = n / SAMPLES * 2 * Math.PI, d = discs[i];
+        let p = [d.x + d.r * Math.cos(a), d.y + d.r * Math.sin(a)];
+        for (let k = i + 1; k < discs.length; k++) p = FieldMarbled.spread(p, discs[k]);
+        const x = Math.floor(p[0] / CELL_PX), y = Math.floor(p[1] / CELL_PX);
+        if (x >= 0 && y >= 0 && x < across && y < down) spread(x, y, 3);
       }
-      return { cols, rows, owner };
+      let x0 = across, y0 = down, x1 = -1, y1 = -1;
+      near.forEach((bits, at) => {
+        if (!(bits & 1)) return;
+        const x = at % across, y = (at - x) / across;
+        x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+      });
+      if (x1 < 0) return { cols: 0 };
+      const left = x0 * CELL_PX - 3, top = y0 * CELL_PX - 3;
+      const cols = (x1 - x0 + 1) * CELL_PX + 6, rows = (y1 - y0 + 1) * CELL_PX + 6;
+      // `edge` marks the px worth smoothing and tracing: the rest of the box is flat
+      const inside = new Uint8Array(cols * rows), edge = new Uint8Array(cols * rows);
+      for (let cy = y0; cy <= y1; cy++) {
+        for (let cx = x0; cx <= x1; cx++) {
+          const bits = near[cy * across + cx];
+          if (!(bits & 1)) continue;
+          if (bits === 3) {
+            for (let y = cy * CELL_PX - 1; y <= (cy + 1) * CELL_PX; y++) edge.fill(1, (y - top) * cols + cx * CELL_PX - 1 - left, (y - top) * cols + (cx + 1) * CELL_PX + 1 - left);
+          }
+          for (let y = cy * CELL_PX; y < (cy + 1) * CELL_PX; y++) {
+            for (let x = cx * CELL_PX; x < (cx + 1) * CELL_PX; x++) {
+              inside[(y - top) * cols + x - left] = bits === 1 || FieldMarbled.owner(x + 0.5, y + 0.5, discs) === i;
+            }
+          }
+        }
+      }
+      return { left, top, cols, rows, inside, edge };
     }
 
     /* the edge of drop i as SVG path data: its px smoothed, then traced (marching squares).
        Parts thinner than the smoothing drop out, so a sliver gets no dashes or doubled lines. */
-    static outline(discs, i, stage, { cols, rows, owner } = FieldMarbled.sample(discs, stage)) {
-      // only the drop's own box is worth smoothing and tracing
-      let x0 = cols, y0 = rows, x1 = 0, y1 = 0;
-      for (let at = 0; at < owner.length; at++) {
-        if (owner[at] !== i) continue;
-        const x = at % cols, y = (at - x) / cols;
-        if (x < x0) x0 = x;
-        if (x > x1) x1 = x;
-        if (y < y0) y0 = y;
-        if (y > y1) y1 = y;
-      }
+    static outline(discs, i, stage, map = FieldMarbled.map(discs, stage)) {
+      const { left, top, cols, rows, inside, edge } = FieldMarbled.mask(discs, i, map);
+      if (!cols) return '';
       // two passes of a 3x3 mean: one alone leaves so few levels that the traced line steps
-      let smooth = Float32Array.from(owner, (o) => o === i);
+      let smooth = new Float32Array(inside);
       for (let pass = 0; pass < 2; pass++) {
-        const next = new Float32Array(cols * rows);
-        for (let y = Math.max(1, y0 - 2); y <= Math.min(rows - 2, y1 + 2); y++) {
-          for (let x = Math.max(1, x0 - 2); x <= Math.min(cols - 2, x1 + 2); x++) {
+        const next = smooth.slice();
+        for (let y = 1; y < rows - 1; y++) {
+          for (let x = 1; x < cols - 1; x++) {
+            if (!edge[y * cols + x]) continue;
             let sum = 0;
             for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) sum += smooth[(y + v) * cols + x + u];
             next[y * cols + x] = sum / 9;
@@ -250,25 +280,26 @@
         if (!points.has(key)) {
           let t = (0.5 - smooth[a]) / (smooth[b] - smooth[a]);
           // where the unsmoothed px differ too, halve down to the drop's true edge, or the line steps
-          const starts = owner[a] === i;
-          if (starts !== (owner[b] === i)) {
+          const starts = inside[a] === 1;
+          if (starts !== (inside[b] === 1)) {
             let lo = 0, hi = 1;
             for (let n = 0; n < 6; n++) {
               const mid = (lo + hi) / 2;
-              const here = FieldMarbled.owner(a % cols - 1.5 + (b - a === 1 ? mid : 0), Math.floor(a / cols) - 1.5 + (b - a === 1 ? 0 : mid), discs) === i;
+              const here = FieldMarbled.owner(left + a % cols + 0.5 + (b - a === 1 ? mid : 0), top + Math.floor(a / cols) + 0.5 + (b - a === 1 ? 0 : mid), discs) === i;
               if (here === starts) lo = mid; else hi = mid;
             }
             t = (lo + hi) / 2;
           }
-          const x = a % cols - 1.5, y = Math.floor(a / cols) - 1.5;
+          const x = left + a % cols + 0.5, y = top + Math.floor(a / cols) + 0.5;
           points.set(key, b - a === 1 ? [x + t, y] : [x, y + t]);
           parent.set(key, key);
         }
         return key;
       };
-      for (let y = Math.max(0, y0 - 3); y <= Math.min(rows - 2, y1 + 2); y++) {
-        for (let x = Math.max(0, x0 - 3); x <= Math.min(cols - 2, x1 + 2); x++) {
+      for (let y = 0; y < rows - 1; y++) {
+        for (let x = 0; x < cols - 1; x++) {
           const at = y * cols + x;
+          if (!edge[at]) continue;
           const up = smooth[at] > 0.5;
           if (up === smooth[at + 1] > 0.5 && up === smooth[at + cols] > 0.5 && up === smooth[at + cols + 1] > 0.5) continue;
           const sides = [[at, at + 1], [at + 1, at + cols + 1], [at + cols, at + cols + 1], [at, at + cols]]
@@ -316,13 +347,15 @@
 
     setup() {
       // a clone arrives with its original's children; the base has just given it a canvas of its own
-      for (const old of this.querySelectorAll(':scope > .field__canvas, :scope > .field__pause, :scope > .field-marbled__stage, :scope > .field-marbled__key, :scope > .field-marbled__summary')) {
+      for (const old of this.querySelectorAll(':scope > .field__canvas, :scope > .field-marbled__figure, :scope > .field-marbled__key, :scope > .field-marbled__summary')) {
         if (old !== this.canvas) old.remove();
       }
       this.marked = -1;
       this.hover = this.focused = null;
       // the key comes first: it still says everything when WebGL is missing
       const make = (tag, cls) => Object.assign(document.createElement(tag), { className: cls });
+      // the drawing and, directly under it, its button
+      this.figure = make('div', 'field-marbled__figure');
       this.stage = make('div', 'field-marbled__stage');
       this.stage.setAttribute('aria-hidden', 'true');
       this.tag = make('div', 'field-marbled__tag');
@@ -338,7 +371,8 @@
       this.stage.append(this.outline, this.lead, this.tag);
       this.key = make('ol', 'field-marbled__key');
       this.summary = make('p', 'field__sr field-marbled__summary');
-      this.append(this.stage, this.key, this.summary);
+      this.figure.append(this.stage);
+      this.append(this.figure, this.key, this.summary);
 
       const point = (e) => {
         if (!this.shown) return;
@@ -395,6 +429,8 @@
     }
 
     replay() {
+      this.hover = null; // a tap leaves its mark, which would fade the whole entrance
+      this.mark();
       this.restart();
       this.paused = false;
       this.refresh();
@@ -440,11 +476,14 @@
         this.button.type = 'button';
         this.button.className = 'field__pause';
         this.button.addEventListener('click', () => { if (this.done) this.replay(); else this.paused = !this.paused; });
-        this.append(this.button);
+        this.figure.append(this.button);
       }
       const label = this.done ? 'Replay' : this.paused ? 'Play motion' : 'Pause motion';
       if (this.button.textContent !== label) this.button.textContent = label;
     }
+
+    /* a finished drawing needs no loop, whatever wakes the element */
+    get still() { return super.still || this.done; }
 
     say(value) {
       const unit = this.getAttribute('unit');
@@ -484,6 +523,8 @@
       // on a right-to-left page "£90 kg" keeps its own order
       const amount = (value) => Object.assign(span('field-marbled__amount', this.say(value)), { dir: 'auto' });
       const more = (d) => [d.date, d.group].filter(Boolean).join(' · ');
+      // isolated, so that on a right-to-left page "7 earlier entries" keeps its number first
+      const isolated = (cls, text) => { const s = span(cls, ''); s.append(Object.assign(document.createElement('bdi'), { textContent: text })); return s; };
       this.entries.forEach((d, i) => {
         const li = document.createElement('li');
         const button = document.createElement('button');
@@ -494,7 +535,7 @@
         swatch.style.setProperty('--_c', `var(${this.hues[i].token})`);
         swatch.style.setProperty('--_k', `${this.hues[i].share * 100}%`);
         button.append(swatch, span('field-marbled__name', d.label), ' ', amount(d.value), ' ',
-          span('field-marbled__more', d.merged ? `${d.merged} earlier entries` : more(d)));
+          isolated('field-marbled__more', d.merged ? `${d.merged} earlier entries` : more(d)));
         li.append(button);
         if (d.merged) {
           const all = document.createElement('ol');
@@ -520,7 +561,7 @@
       // one part to a line: a narrow label fits in a small space
       this.tag.textContent = '';
       for (const [cls, text] of [['name', d.label], ['amount', this.say(d.value)], ['date', more]]) {
-        if (text) this.tag.append(Object.assign(document.createElement('span'), { className: `field-marbled__${cls}`, textContent: text, dir: cls === 'amount' ? 'auto' : '' }));
+        if (text) this.tag.append(Object.assign(document.createElement('span'), { className: `field-marbled__${cls}`, textContent: text, dir: cls === 'amount' || d.merged && cls === 'date' ? 'auto' : '' }));
       }
     }
 
@@ -575,15 +616,15 @@
     resize() { this.fullPx = this.px; }
 
     /* move the label to the marked entry, or back to the newest */
-    point(stage) {
+    point(stage, discs, at_s) {
       const i = this.marked < 0 ? this.entries.length - 1 : this.marked;
       this.label(i);
-      if (this.map?.stage.w !== stage.w || this.map.stage.h !== stage.h) this.map = FieldMarbled.map(this.discs, stage);
+      if (this.map?.stage.w !== stage.w || this.map.stage.h !== stage.h || this.map.at_s !== at_s) this.map = { ...FieldMarbled.map(discs, stage), at_s };
       const at = FieldMarbled.place(this.map, i, { w: this.tag.offsetWidth, h: this.tag.offsetHeight });
       this.tag.style.left = `${at.x}px`;
       this.tag.style.top = `${at.y}px`;
       this.tag.setAttribute('data-on', '');
-      if (this.marked >= 0) this.map.lines[i] ??= FieldMarbled.outline(this.discs, i, stage, this.map.pixels ??= FieldMarbled.sample(this.discs, stage));
+      if (this.marked >= 0) this.map.lines[i] ??= FieldMarbled.outline(discs, i, stage, this.map);
       this.outline.firstChild.setAttribute('d', this.marked >= 0 ? this.map.lines[i] : '');
       this.lead.toggleAttribute('data-on', !!at.leader);
       if (!at.leader) return;
@@ -631,9 +672,10 @@
         const ended = !this.done;
         this.done = true;
         this.stop();
-        this.point(stage);
+        this.point(stage, this.discs, Infinity);
         if (ended) this.control();
-      } else this.clear();
+      } else if (this.paused && this.shown[this.marked]?.r) this.point(stage, this.shown, t); // held: label what is there
+      else this.clear();
 
       if (!this.program) return;
       const ratio = this.done ? this.fullPx : Math.min(this.fullPx, MOVING_PX);
@@ -667,7 +709,9 @@
     &:where([data-forced]) { --_field-marbled-edge: CanvasText; --_field-marbled-fill: Canvas; --_field-marbled-mark: Highlight; }
     & > :where(:not([class^='field'])) { flex: 0 0 100%; }
     /* order: the element can upgrade before its own children are parsed, so they may follow these two in the source */
-    & > .field-marbled__stage { order: 1; position: relative; flex: 1 1 20rem; min-width: 0; height: var(--field-marbled-height, min(32rem, calc(92vw + 4.5rem))); touch-action: manipulation; }
+    & > .field-marbled__figure { order: 1; flex: 1 1 20rem; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: var(--space-2); }
+    /* at least 10rem: in less, no label fits without covering its neighbours */
+    & .field-marbled__stage { position: relative; align-self: stretch; height: max(10rem, var(--field-marbled-height, min(32rem, calc(92vw + 4.5rem)))); touch-action: manipulation; }
     & > .field-marbled__key { order: 2; flex: 1 1 24rem; min-width: 0; margin: 0; padding: 0; list-style: none; font-size: var(--text-s); line-height: var(--leading-tight);
       columns: 2 12rem; column-gap: var(--space-3); }
     & .field-marbled__key > li { break-inside: avoid; }
@@ -689,7 +733,7 @@
     & .field-marbled__tag > span { max-width: 100%; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
     & .field-marbled__outline { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
     & .field-marbled__outline-path { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
-    & > .field__pause { position: static; order: 3; }
+    & .field__pause { position: static; }
     & .field-marbled__lead { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none;
       opacity: 0; transition: opacity var(--dur-2) var(--ease-out); }
     & .field-marbled__lead-under { stroke: var(--surface); stroke-width: 3; }
