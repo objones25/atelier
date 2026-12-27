@@ -18,7 +18,7 @@ afterEach(() => assert.deepEqual(errors.splice(0), [], 'no page errors'));
 
 const ROUTE = 'M30 190C110 250 190 240 270 180S430 70 570 130';
 const attrs = 'time-unit="h" interval="6" run="[[0,0],[18,0.24],[30,0.36],[60,0.36],[84,0.7]]" plan="[[0,0],[18,0.24],[30,0.36],[36,0.36],[84,0.96]]"';
-const piece = ({ a = attrs, inner = `<path data-route d="${ROUTE}" fill="none"/>`, id = 'r' } = {}) => `<route-follow id="${id}" ${a}><svg viewBox="0 0 600 300">${inner}</svg></route-follow>`;
+const piece = ({ a = attrs, inner = `<path data-route d="${ROUTE}" fill="none"/>`, id = 'r', vb = '0 0 600 300', svg = '' } = {}) => `<route-follow id="${id}" ${a}><svg viewBox="${vb}" ${svg}>${inner}</svg></route-follow>`;
 const load = async (body) => {
   await page.goto('http://piece.test/');
   await page.addStyleTag({ path: file('../../../foundations/assets/tokens.css') });
@@ -168,4 +168,137 @@ test('at no moment of the play does one label cross another or a place name', as
     }, width));
   }
   assert.deepEqual(crossings.slice(0, 5), [], `${crossings.length} crossings`);
+});
+
+test('first drawn under scale(0), it is all there once shown', async () => {
+  await load(piece());
+  const plain = await seen();
+  await load(`<div id="pop" style="transform:scale(0);transform-origin:top left">${piece()}</div>`);
+  await $(() => { document.getElementById('pop').style.transform = 'none'; });
+  await page.waitForTimeout(150);
+  assert.deepEqual(await seen(), plain);
+});
+
+const SMALL = 'M.3 1.9C1.1 2.5 1.9 2.4 2.7 1.8S4.3 .7 5.7 1.3';
+for (const [name, shape] of [
+  ['scaled up by 100', { inner: `<path data-route transform="scale(100)" d="${SMALL}" fill="none"/>` }],
+  ['in a viewBox of 6 by 3', { vb: '0 0 6 3', inner: `<path data-route d="${SMALL}" fill="none"/>` }],
+]) test(`a route a few units long, ${name}, is drawn as smoothly as any other`, async () => {
+  await load(piece());
+  const plain = await seen();
+  await load(piece(shape));
+  const small = await seen();
+  const near = (a, b) => a.forEach((n, i) => assert.ok(Math.abs(n - b[i]) <= 3, `${a} is not ${b}`));
+  near(small.marker, plain.marker);
+  assert.equal(small.labels.length, plain.labels.length);
+  small.labels.forEach((l, i) => near(l, plain.labels[i]));
+  const off = await $(() => {
+    const lane = document.querySelector('#r path.route-follow__lane'), route = document.querySelector('#r [data-route]');
+    const on = (el, i, n) => el.getPointAtLength((el.getTotalLength() * i) / n).matrixTransform(el.getScreenCTM());
+    const truth = Array.from({ length: 2000 }, (_, i) => on(route, i, 1999));
+    let worst = 0;
+    for (let i = 0; i <= 200; i++) { const p = on(lane, i, 200); worst = Math.max(worst, Math.min(...truth.map((q) => Math.hypot(p.x - q.x, p.y - q.y)))); }
+    return worst;
+  });
+  assert.ok(off < 12, `the lane strays ${off.toFixed(1)} px from the route, which it runs 10 px beside`);
+});
+
+const LOOP = 'M300 40C460 40 520 100 520 150S460 260 300 260S80 200 80 150S140 40 300 40Z';
+for (const [name, d] of [['an open route', ROUTE], ['a closed one', LOOP]]) test(`from its first moment a hold shows well past the marker's ring, on ${name}`, async () => {
+  await load(piece({ a: 'interval="6" run="[[0,0],[10,0.5],[40,0.5]]" plan="[[0,0],[40,1]]"', inner: `<path data-route d="${d}" fill="none"/>` }));
+  const at = await $(() => {
+    const r = document.getElementById('r');
+    r.paused = true;
+    r.frame((10.05 / 40) * 3.5);
+    const ring = [...r.querySelectorAll('.route-follow__halo')].at(-1).getBoundingClientRect(), hold = r.querySelector('rect.route-follow__actual');
+    const angle = hold.transform.baseVal[0].angle * (Math.PI / 180), far = ring.width / 2 + 4;
+    return [1, -1].map((way) => document.elementFromPoint(ring.x + ring.width / 2 + way * Math.cos(angle) * far, ring.y + ring.height / 2 + way * Math.sin(angle) * far).getAttribute('class'));
+  });
+  assert.deepEqual(at, Array(2).fill('route-follow__stop route-follow__actual'));
+});
+
+test('a live update that is refused leaves no button behind', async () => {
+  await load(piece());
+  await $(() => document.getElementById('r').setAttribute('run', '[[0,0]]'));
+  assert.match(errors.splice(0).join(), /run needs 2/);
+  assert.equal(await page.locator('#r button, #r .route-follow__row, #r .route-follow__runs').count(), 0);
+});
+
+test('lifting aria-hidden gives the button and the words back', async () => {
+  await load(`<div id="w" aria-hidden="true">${piece()}</div>`);
+  await $(() => document.getElementById('w').removeAttribute('aria-hidden'));
+  await page.waitForTimeout(150);
+  assert.equal(await page.locator('#r button').count(), 1);
+  assert.match(await page.locator('#r .route-follow__sr').textContent(), /behind plan/);
+});
+
+test('a copy of a timed route has one button and one trail', async () => {
+  await load(piece({ a: 'duration="4" pause-button trail' }));
+  assert.deepEqual(await $(() => {
+    const n = document.getElementById('r').cloneNode(true);
+    n.id = 'c';
+    document.body.append(n);
+    return [n.querySelectorAll('button').length, n.querySelectorAll('.route-follow__trail').length];
+  }), [1, 1]);
+});
+
+test('a sliced svg draws labels at their size, inside what is shown', async () => {
+  const sizes = () => $(() => [...document.querySelectorAll('#r text')].map((t) => Math.round(t.getBoundingClientRect().height)));
+  await load(piece());
+  const plain = await sizes();
+  await load(piece({ svg: 'preserveAspectRatio="xMidYMid slice" style="height:200px"' }));
+  assert.deepEqual([...new Set(await sizes())], [...new Set(plain)]);
+  assert.deepEqual(await $(() => {
+    const svg = document.querySelector('#r svg').getBoundingClientRect();
+    return [...document.querySelectorAll('#r text')].filter((t) => { const b = t.getBoundingClientRect(); return b.left < svg.left - 1 || b.right > svg.right + 1 || b.top < svg.top - 1 || b.bottom > svg.bottom + 1; }).map((t) => t.textContent);
+  }), []);
+});
+
+test('at a stop too short to be labelled, the name stays with its marker', async () => {
+  const run = [[0, 0], [5, 0.1], [15, 0.1], [20, 0.2], [30, 0.2], [35, 0.3], [45, 0.3], [50, 0.4], [60, 0.4], [70, 0.7], [72, 0.7], [80, 1]];
+  await load(piece({ a: `interval="6" run="${JSON.stringify(run)}" plan="[[0,0],[80,1]]"`, inner: '<path data-route d="M30 150H570" fill="none"/>' }));
+  assert.equal(await $(() => {
+    const r = document.getElementById('r');
+    r.paused = true;
+    r.frame((71 / 80) * 3.5);
+    return [...r.querySelectorAll('text')].some((t) => t.textContent === 'actual' && getComputedStyle(t).visibility === 'visible');
+  }), true);
+});
+
+test('the clock counts in steps that fit a short run', async () => {
+  await load(piece({ a: 'time-unit="d" interval="0.05" run="[[0,0],[0.5,1]]"' }));
+  await $(() => { const r = document.getElementById('r'); r.paused = true; r.frame(1.75); });
+  assert.match(await page.locator('#r .route-follow__key').textContent(), /at 0\.2\d?\sd/);
+});
+
+for (const [name, body, reference = piece()] of [
+  ['inside a nested svg', piece({ inner: `<svg x="0" y="0" width="300" height="150" viewBox="0 0 600 300"><g transform="translate(300 150) scale(2) translate(-300 -150)"><svg x="150" y="75" width="300" height="150" viewBox="0 0 600 300" overflow="visible"><path data-route transform="translate(-300 -150) scale(2)" d="${ROUTE}" fill="none"/></svg></g></svg>` })],
+  ['under CSS zoom', `<div style="zoom:2;width:300px">${piece()}</div>`, `<div style="transform:scale(2);transform-origin:top left;width:300px">${piece()}</div>`],
+]) test(`a route ${name} draws at the same size and place`, async () => {
+  await load(reference);
+  const plain = await seen();
+  await load(body);
+  const other = await seen();
+  const near = (a, b) => a.forEach((n, i) => assert.ok(Math.abs(n - b[i]) <= 3, `${a} is not ${b}`));
+  near(other.marker, plain.marker);
+  assert.equal(other.labels.length, plain.labels.length);
+  other.labels.forEach((l, i) => near(l, plain.labels[i]));
+});
+
+test('a live update past the share where the plan ends keeps the drawing and drops the lateness', async () => {
+  await load(piece({ a: 'time-unit="h" interval="10" run="[[0,0],[50,0.75]]" plan="[[0,0],[40,0.8]]"' }));
+  const read = () => $(() => {
+    const r = document.getElementById('r');
+    return { markers: r.querySelectorAll('.route-follow__marker').length, bracket: r.querySelectorAll('.route-follow__bracket').length,
+      drawn: [...r.querySelectorAll('text')].map((t) => t.textContent).join(' '), words: r.querySelector('.route-follow__sr').textContent };
+  });
+  const before = await read();
+  assert.equal(before.bracket, 1);
+  assert.match(before.drawn, /behind/);
+  await $(() => document.getElementById('r').setAttribute('run', '[[0,0],[50,0.75],[60,0.9]]'));
+  const after = await read();
+  assert.equal(after.markers, 2);
+  assert.equal(after.bracket, 0);
+  assert.doesNotMatch(after.drawn, /behind|ahead/);
+  assert.match(after.words, /The plan ends at 80% of the way, so lateness isn't known here\./);
 });

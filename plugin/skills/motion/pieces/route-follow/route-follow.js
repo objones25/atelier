@@ -5,7 +5,7 @@
    duration (seconds for the whole route) is time: constant speed, settling after 5 s unless endless or pause-button.
    run, plan (JSON [[time, share], ...]), interval, time-unit, now: replays timed runs, a mark every interval.
    routeFollow.timeline({ run, plan, interval, now }) -> { now, interval, actual, plan, late }
-   routeFollow.lateness(run, plan, now) -> time behind plan, negative ahead
+   routeFollow.lateness(run, plan, now) -> time behind plan, negative ahead, null past where the plan ends
    routeFollow.describeRun(timeline, places, unit) -> the text twin
    routeFollow.table(points) -> { points, along, length }
    routeFollow.locate(table, distance) -> { x, y, heading_deg }
@@ -110,15 +110,27 @@
 
   const finishes = (k) => k[k.length - 1][1] >= 1;
 
-  /* time units behind plan at `now`; negative is ahead. Ahead is the lesser of the time until the plan gets here and the
-     time since the run passed where the plan is, so a planned wait isn't counted as a lead */
+  /* the last moment the series is at a share short of 1 */
+  function leftAt(k, share) {
+    const i = k.findLastIndex((c) => c[1] < 1 && c[1] <= share + EPS);
+    const [t0, s0] = k[i], [t1, s1] = k[i + 1] ?? k[i];
+    return t0 + (t1 - t0) * clamp((share - s0) / (s1 - s0 || 1), 0, 1);
+  }
+
+  /* time units behind plan at `now`; negative is ahead. The plan is where the run is for a span of time, one moment
+     while it moves and longer across a planned wait: past the span is behind, short of it ahead, inside it on plan.
+     A run that has arrived is judged at its arrival, and everyone is at 0 until they leave */
   function lateness(run, plan, now) {
-    const actual = shareAt(run, now), due = shareAt(plan, now);
-    if (actual >= 1 && finishes(plan)) return reachedAt(run, 1) - reachedAt(plan, 1);
-    if (Math.abs(actual - due) < EPS) return 0;
-    if (actual < due) return now - reachedAt(plan, actual);
-    const arrives = plan[plan.length - 1][1] >= actual - EPS ? reachedAt(plan, actual) - now : Infinity;
-    return -Math.min(now - reachedAt(run, due), arrives);
+    series(run, 'run');
+    series(plan, 'plan');
+    if (!Number.isFinite(now)) throw new RangeError(`route-follow: now ${now} is not a time`);
+    const share = shareAt(run, now), arrived = share >= 1;
+    const end = plan[plan.length - 1][1];
+    if (share > end + EPS) return null; // the plan says nothing about getting here
+    const at = arrived ? reachedAt(run, 1) : now;
+    const first = share > 0 ? reachedAt(plan, share) : -Infinity;
+    const last = arrived ? first : leftAt(plan, share);
+    return at > last ? at - last : at < first ? at - first : 0;
   }
 
   function side(k, { t0, now, interval }) {
@@ -129,7 +141,7 @@
       const last = stops[stops.length - 1];
       if (last && last.share === share) last.to = to; else stops.push({ share, from, to });
     }
-    const end = Math.min(now, finishes(k) ? reachedAt(k, 1) : now);
+    const end = Math.min(now, finishes(k) ? reachedAt(k, 1) : k[k.length - 1][0]); // no marks after a plan that stops short
     const dots = [];
     for (let i = 0; i < MARKS_MAX; i++) {
       const time = t0 + i * interval;
@@ -148,10 +160,8 @@
     const t0 = Math.min(run[0][0], plan ? plan[0][0] : Infinity);
     const at = now ?? run[run.length - 1][0];
     if (!(Number.isFinite(at) && at >= t0)) throw new RangeError(`route-follow: now ${at} is not a time at or after ${t0}`);
-    for (const k of plan ? [run, plan] : [run]) {
-      // past its last checkpoint a series is only known if it has arrived
-      if (at > k[k.length - 1][0] && !finishes(k)) throw new RangeError(`route-follow: ${k === run ? 'run' : 'plan'} stops at ${k[k.length - 1][0]}, before now (${at}) and before the end`);
-    }
+    // past its last checkpoint a run is only known if it has arrived; a plan may simply end short of the route
+    if (at > run[run.length - 1][0] && !finishes(run)) throw new RangeError(`route-follow: run stops at ${run[run.length - 1][0]}, before now (${at}) and before the end`);
     const marks = Math.floor((at - t0) / asked + EPS) + 1;
     const interval = marks > MARKS_MAX ? asked * Math.ceil((at - t0) / ((MARKS_MAX - 1) * asked)) : asked;
     const when = { t0, now: at, interval };
@@ -169,21 +179,27 @@
   const sentence = (s) => s[0].toUpperCase() + s.slice(1);
   const notArrived = (share) => (share < 1 ? Math.min(share, 0.99) : share);
   const longestFirst = (stops) => [...stops].sort((a, b) => b.to - b.from - (a.to - a.from));
-  const shorter = (n) => `${n} shorter ${n === 1 ? 'stop' : 'stops'}`;
+  const more = (n) => `${n} more ${n === 1 ? 'stop' : 'stops'}`;
 
   function describeRun(m, places, unit) {
     const where = (share) => places.find((p) => Math.abs(p.at - share) < 0.005)?.name ?? `${Math.round(notArrived(share) * 100)}% of the way`;
-    const ranked = longestFirst(m.actual.stops);
     const long = (stop) => amount(stop.to - stop.from, unit);
+    const list = (ranked) => {
+      const named = ranked.slice(0, HOLD_LABELS_MAX).map((s) => `${long(s)} at ${where(s.share)}`);
+      return (ranked.length > HOLD_LABELS_MAX ? [...named, `and ${more(ranked.length - HOLD_LABELS_MAX)}`] : named).join(', ');
+    };
+    const ranked = longestFirst(m.actual.stops);
     let stops = 'No stops';
     if (ranked.length === 1) stops = `Longest stop ${long(ranked[0])}, at ${where(ranked[0].share)}`;
-    if (ranked.length > 1) {
-      const rest = ranked.length - HOLD_LABELS_MAX;
-      stops = `Longest stops: ${ranked.slice(0, HOLD_LABELS_MAX).map((s) => `${long(s)} at ${where(s.share)}`).join(', ')}${rest > 0 ? `, and ${shorter(rest)}` : ''}`;
-    }
-    const planRest = (m.plan?.stops.length ?? 0) - HOLD_LABELS_MAX;
+    if (ranked.length > 1) stops = `Longest stops: ${list(ranked)}`;
+    // where the drawing counts some of the plan's stops, the words name the others it has
+    const planned = m.plan?.stops ?? [];
+    const planStops = planned.length > HOLD_LABELS_MAX ? `Plan stops: ${list(longestFirst(planned))}` : '';
     const every = `Marks every ${amount(m.interval, unit)}${m.interval === m.asked ? '' : `, not ${amount(m.asked, unit)}, to keep to ${MARKS_MAX} a run`}`;
-    return [`At ${amount(m.now, unit)}: ${describe(notArrived(m.actual.share), places)}`, m.late === null ? '' : sentence(lateWords(m.late, unit, m.interval)), stops, planRest > 0 ? `Plan: ${shorter(planRest)} not labelled` : '', every]
+    let late = '';
+    if (m.late !== null) late = sentence(lateWords(m.late, unit, m.interval));
+    else if (m.plan) late = `The plan ends at ${where(m.plan.k.at(-1)[1])}, so lateness isn't known here`;
+    return [`At ${amount(m.now, unit)}: ${describe(notArrived(m.actual.share), places)}`, late, stops, planStops, every]
       .filter(Boolean).join('. ') + '.';
   }
 
@@ -191,7 +207,7 @@
   const LANE_PX = 10;
   const DOT_PX = 3;
   const HOLD_PX = 8;
-  const HOLD_LENGTH_PX = 20; // longer than a waiting marker and its ring
+  const HOLD_LENGTH_PX = 34; // well past a waiting marker and its ring from the first moment
   const HOLD_GROW_PX = 4;
   const HOLD_GROW_MAX = 5;
   const MARKER_PX = 7;
@@ -249,7 +265,7 @@
       return { x: p.x - Math.sin(r) * off, y: p.y + Math.cos(r) * off, nx: -Math.sin(r), ny: Math.cos(r), heading_deg: p.heading_deg };
     };
     const line = (from, to, off) => {
-      const n = clamp(Math.ceil((Math.abs(to - from) * t.length) / 4), 1, LANE_POINTS_MAX);
+      const n = clamp(Math.ceil((Math.abs(to - from) * t.length) / (4 * u)), 1, LANE_POINTS_MAX);
       return Array.from({ length: n + 1 }, (_, i) => at(from + ((to - from) * i) / n, off));
     };
     const taken = [];
@@ -302,7 +318,7 @@
         stop.label = place(words, { mark: stop.mark, ...beside(s, stop.p) });
         if (!stop.label) notes.push(m.plan ? `${s.name} ${words}` : words);
       }
-      if (ranked.length > HOLD_LABELS_MAX) notes.push(`${m.plan ? `${s.name}: ` : ''}and ${shorter(ranked.length - HOLD_LABELS_MAX)}`);
+      if (ranked.length > HOLD_LABELS_MAX) notes.push(`${m.plan ? `${s.name}: ` : ''}and ${more(ranked.length - HOLD_LABELS_MAX)}`);
     }
     let late = null;
     if (m.late !== null) {
@@ -328,6 +344,9 @@
   const BRACKET_S = 0.3;
   const PLAY_S = MOVE_S + BRACKET_S;
   const RIDE_PX = 17; // a name this far from its marker while it moves
+
+  // seven significant figures: a viewBox may be a few units wide
+  const exact = (n) => Number(n.toPrecision(7));
 
   const svgEl = (parent, tag, cls, attrs = {}) => {
     const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -362,7 +381,8 @@
       if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', () => this.isConnected && this.connectedCallback(), { once: true }); return; }
       this.release();
       // a copy of a drawn element arrives with the original's drawing in it
-      for (const el of this.querySelectorAll('.route-follow__runs, .route-follow__row, .route-follow__sr')) if (el !== this.words) el.remove();
+      const own = [this.words, this.button, this.trail];
+      for (const el of this.querySelectorAll('.route-follow__runs, .route-follow__row, .route-follow__sr, .route-follow__pause, .route-follow__trail')) if (!own.includes(el)) el.remove();
       this.route = this.querySelector('svg [data-route]');
       if (!this.route) throw new TypeError('<route-follow> needs an <svg> with a [data-route] shape');
       this.subject = this.querySelector('[data-subject]');
@@ -376,11 +396,8 @@
         this.trail.setAttribute('class', 'route-follow__trail');
         this.route.after(this.trail);
       }
-      // inside a hidden drawing the page already says where things are
-      if (!this.words && !this.closest('[aria-hidden="true"]')) {
-        this.words = Object.assign(document.createElement('span'), { className: 'route-follow__sr' });
-        this.append(this.words);
-      }
+      this.fine = null;
+      this.addWords();
       this.abort = new AbortController();
       const signal = this.abort.signal;
       const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -394,6 +411,13 @@
       this.reset();
     }
 
+    /* inside a hidden drawing the page already says where things are */
+    addWords() {
+      if (this.words || this.closest('[aria-hidden="true"]')) return;
+      this.words = Object.assign(document.createElement('span'), { className: 'route-follow__sr' });
+      this.append(this.words);
+    }
+
     disconnectedCallback() { this.release(); }
 
     release() {
@@ -403,6 +427,7 @@
       this.offTheme?.();
       this.ro?.disconnect();
       this.ro = null;
+      this.hidden_watch?.disconnect();
       this.clearRuns();
       this.abort = null;
       this.visible = false;
@@ -483,6 +508,9 @@
       let width;
       this.ro = new ResizeObserver(() => { if (this.clientWidth !== width) { width = this.clientWidth; this.reset(); } });
       this.ro.observe(this);
+      // the button and the words come and go with aria-hidden on the element or around it
+      this.hidden_watch = new MutationObserver(() => { this.addWords(); this.reset(); });
+      for (let n = this; n; n = n.parentElement) this.hidden_watch.observe(n, { attributeFilter: ['aria-hidden'] });
       // labels are measured, so measure again once the theme's font has arrived
       document.fonts.addEventListener('loadingdone', () => this.reset(), { signal });
       // paper gets the finished picture, also if printing's own resize redraws it
@@ -518,21 +546,32 @@
     drawRuns() {
       this.eraseRuns();
       if (this.words) this.words.textContent = '';
-      const m = this.model();
+      let m;
+      try { m = this.model(); } catch (e) { this.clearRuns(); throw e; } // no button over nothing
       if (this.words) this.words.textContent = describeRun(m, this.places(), this.unit);
-      const svg = this.rootSvg(), box = svg.viewBox.baseVal;
+      const svg = this.rootSvg(), view = svg.viewBox.baseVal;
       const css = getComputedStyle(svg), width_px = parseFloat(css.width), height_px = parseFloat(css.height);
-      if (!(this.clientWidth > 0 && width_px > 0 && height_px > 0 && svg.getScreenCTM())) return; // not shown yet; the ResizeObserver calls again
-      const u = Math.max(box.width / width_px, box.height / height_px);
+      if (!(this.clientWidth > 0 && width_px > 0 && height_px > 0)) return; // not shown yet; the ResizeObserver calls again
+      const layer = this.layer = svgEl(svg, 'g', 'runs', { 'aria-hidden': 'true' });
+      // getCTM holds the drawing's own transforms and viewBox, never the page's, so a scale(0) ancestor changes nothing
+      const here = layer.getCTM();
+      const size = here && Math.sqrt(Math.abs(here.a * here.d - here.b * here.c)); // px per unit
+      if (!size) return this.eraseRuns();
+      const u = 1 / size;
       // everything is drawn in the outer svg's units, so a transform on or around the route changes no size
-      const toRoot = (el) => svg.getScreenCTM().inverse().multiply(el.getScreenCTM());
+      const toRoot = (el) => here.inverse().multiply(el.getCTM());
       const moved = (matrix, x, y) => new DOMPoint(x, y).matrixTransform(matrix);
+      // labels stay in what is shown: under preserveAspectRatio slice that is less than the viewBox
+      const low = moved(here.inverse(), 0, 0), high = moved(here.inverse(), width_px, height_px);
+      const x = Math.max(view.x, low.x), y = Math.max(view.y, low.y);
+      const box = { x, y, width: Math.min(view.x + view.width, high.x) - x, height: Math.min(view.y + view.height, high.y) - y };
+      // as many samples as a route may have: its own units say nothing about how long it is drawn
+      this.fine ??= Array.from({ length: POINTS_MAX + 1 }, (_, i) => this.route.getPointAtLength((this.route.getTotalLength() * i) / POINTS_MAX));
       const routeToRoot = toRoot(this.route);
-      const route = table(this.table.points.map((p) => moved(routeToRoot, p.x, p.y)));
+      const route = table(this.fine.map((p) => moved(routeToRoot, p.x, p.y)));
       if (!this.route.hasAttribute('data-route-follow-hid')) this.route.setAttribute('data-route-follow-hid', this.route.style.visibility);
       this.route.style.visibility = 'hidden';
-      const layer = this.layer = svgEl(svg, 'g', 'runs', { 'aria-hidden': 'true' });
-      const d = (points) => points.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('');
+      const d = (points) => points.map((p, i) => `${i ? 'L' : 'M'}${exact(p.x)} ${exact(p.y)}`).join('');
       const text = (words) => {
         const el = svgEl(layer, 'text', 'label', { 'text-anchor': 'middle', 'dominant-baseline': 'central', 'stroke-width': 3 * u });
         el.style.fontSize = `${FONT_PX * u}px`;
@@ -555,7 +594,7 @@
       for (const s of sides) {
         s.dots = s.dots.map((dot) => ({ ...dot, el: svgEl(layer, 'circle', `dot route-follow__${s.name}`, { cx: dot.x, cy: dot.y, r: DOT_PX * u, 'stroke-width': 1.25 * u }) }));
         for (const stop of s.stops) {
-          stop.el = svgEl(layer, 'rect', `stop route-follow__${s.name}`, { y: stop.p.y - stop.height / 2, height: stop.height, rx: stop.height / 4, 'stroke-width': 1.5 * u, transform: `rotate(${stop.p.heading_deg.toFixed(2)} ${stop.p.x.toFixed(2)} ${stop.p.y.toFixed(2)})` });
+          stop.el = svgEl(layer, 'rect', `stop route-follow__${s.name}`, { y: stop.p.y - stop.height / 2, height: stop.height, rx: stop.height / 4, 'stroke-width': 1.5 * u, transform: `rotate(${exact(stop.p.heading_deg)} ${exact(stop.p.x)} ${exact(stop.p.y)})` });
         }
       }
       const bracket = plot.gap ? svgEl(layer, 'path', 'bracket', { 'stroke-width': 1.5 * u }) : null;
@@ -568,8 +607,8 @@
         const g = svgEl(layer, 'g', 'callout');
         if (label.leader) svgEl(g, 'path', 'leader', { d: `M${label.leader.x1} ${label.leader.y1}L${label.leader.x2} ${label.leader.y2}`, 'stroke-width': u });
         const el = text(label.words);
-        el.setAttribute('x', label.x.toFixed(1));
-        el.setAttribute('y', label.y.toFixed(1));
+        el.setAttribute('x', exact(label.x));
+        el.setAttribute('y', exact(label.y));
         g.append(el);
         return { g, el, x: label.x, y: label.y, width: label.box.width, height: label.box.height };
       };
@@ -611,8 +650,8 @@
       for (const side of sides) {
         const p = at(shareAt(side.data.k, time), side.off);
         for (const el of [side.halo, side.circle]) {
-          el.setAttribute('cx', p.x.toFixed(2));
-          el.setAttribute('cy', p.y.toFixed(2));
+          el.setAttribute('cx', exact(p.x));
+          el.setAttribute('cy', exact(p.y));
         }
         for (const dot of side.dots) shown(dot.el, dot.time <= time + EPS);
         let waiting = false;

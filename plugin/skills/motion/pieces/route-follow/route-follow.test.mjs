@@ -73,8 +73,8 @@ test('behind: how long ago the plan reached where the run is now', () => {
   close(lateness(held, plan, 84), 20.8);
 });
 
-test('ahead: how long ago the run reached where the plan is now, as a negative lateness', () => {
-  close(lateness([[0, 0], [10, 0.5], [20, 1]], [[0, 0], [40, 1]], 16), -8); // plan at 0.4, run was there at 8
+test('ahead: how long until the plan gets where the run is, as a negative lateness', () => {
+  close(lateness([[0, 0], [10, 0.5], [20, 1]], [[0, 0], [40, 1]], 16), -16); // the run is at 0.8, where the plan is due at 32
 });
 
 test('equal: the same share is on plan, even while both are stopped there', () => {
@@ -83,8 +83,8 @@ test('equal: the same share is on plan, even while both are stopped there', () =
 });
 
 test('stopped: lateness grows with every hour held', () => {
-  close(lateness(held, plan, 48), 18); // plan was at 0.36 since 30
-  close(lateness(held, plan, 60), 30);
+  close(lateness(held, plan, 48), 12); // the plan was at 0.36 from 30 until 36
+  close(lateness(held, plan, 60), 24);
 });
 
 test('finished early or late: the two finish times are compared, however long ago that was', () => {
@@ -94,8 +94,8 @@ test('finished early or late: the two finish times are compared, however long ag
   close(lateness(late, due, 90), 10);
 });
 
-test('a plan that has not started: ahead by the time since the run left', () => {
-  close(lateness([[0, 0], [5, 0.3]], [[10, 0], [20, 1]], 5), -5);
+test('a plan that has not started: ahead by the time until it gets where the run is', () => {
+  close(lateness([[0, 0], [5, 0.3]], [[10, 0], [20, 1]], 5), -8);
   assert.equal(lateness([[0, 0], [5, 0]], [[10, 0], [20, 1]], 5), 0);
 });
 
@@ -147,8 +147,8 @@ test('bad input is refused', () => {
     { run: null }, { run: [[0, 0]] }, { run: [[0, 0], [0, 0.5]] }, { run: [[0, 0], [10, 1.2]] }, { run: [[0, 0], [5, 0.6], [10, 0.4]] },
     { run: [[0, 0], [NaN, 1]] }, { run: [[0, 0], ['10', 1]] }, { run: [[0, 0, 1], [10, 1]] }, { run: [[0, 0.2], [10, 1]] },
     { plan: [[0, 0], [0, 1]] }, { interval: 0 }, { interval: undefined }, { now: -1 }, { now: NaN },
-    // nothing is known past a last checkpoint short of the end
-    { run: [[0, 0], [10, 0.5]], now: 11 }, { plan: [[0, 0], [5, 0.5]] },
+    // nothing is known past a run's last checkpoint short of the end
+    { run: [[0, 0], [10, 0.5]], now: 11 },
   ];
   for (const b of bad) assert.throws(() => timeline({ ...ok, ...b }), RangeError, JSON.stringify(b));
 });
@@ -232,11 +232,83 @@ test('at its last checkpoint a run has arrived, whatever the arithmetic', () => 
   assert.deepEqual(off.slice(0, 3), [], `${off.length} runs never arrive`);
 });
 
-test('ahead is the time until the plan gets here, or since the run passed the plan, whichever is less', () => {
+test('a planned wait is neither lag nor lead', () => {
   const waits = [[0, 0], [10, 0.5], [50, 0.5], [60, 1]];
   const run = [[0, 0], [10, 0.5], [40, 0.5], [50, 0.51]];
   close(lateness(run, waits, 40.001), -10, 0.01); // the plan leaves at 50, however long both have been there
-  close(lateness([[0, 0], [10, 0.8]], [[0, 0], [10, 0.5]], 10), -(10 - 6.25)); // the plan never gets here
+  assert.equal(lateness(run, waits, 30), 0);
+  const late = [[0, 0], [10, 0.5], [51, 0.5], [61, 1]]; // leaves an hour after the plan
+  for (const now of [51, 51.001]) close(lateness(late, waits, now), 1, 0.01);
+  for (const [now, hours] of [[36, 0], [36.001, 0.001], [48, 12], [84, 20.8]]) close(lateness(held, plan, now), hours);
+});
+
+test('a hair short of the end is judged against the plan arriving, not its last checkpoint', () => {
+  close(lateness([[0, 0], [90, 1]], [[0, 0], [84, 1], [100, 1]], 90 - 1e-9), 6, 1e-6);
+});
+
+const short = [[0, 0], [40, 0.8]]; // a plan that ends at 80% of the way
+
+test('past the share where the plan ends, lateness is not known', () => {
+  assert.equal(lateness([[0, 0], [10, 0.9]], short, 10), null); // early
+  assert.equal(lateness([[0, 0], [60, 0.9]], short, 60), null); // late
+  assert.equal(lateness([[0, 0], [30, 1]], short, 90), null); // arrived
+  close(lateness([[0, 0], [60, 0.6]], short, 60), 30); // short of it, the plan's moment is still known
+});
+
+test('lateness still refuses input that is not a series or a time', () => {
+  assert.throws(() => lateness([[0, 0]], short, 10), RangeError);
+  assert.throws(() => lateness(short, [[0, 0], [10, 0.5], [20, 0.4]], 10), RangeError);
+  assert.throws(() => lateness(short, short, NaN), RangeError);
+});
+
+test('a plan that stops short may be over before now: it rests at its end, unmarked from then on, and the words say so', () => {
+  const m = timeline({ run: [[0, 0], [60, 0.9]], plan: short, interval: 10 });
+  assert.equal(m.late, null);
+  assert.equal(m.plan.share, 0.8);
+  assert.deepEqual(m.plan.dots.map((d) => d.time), [0, 10, 20, 30, 40]);
+  assert.match(nb(describeRun(m, [], 'h')), /The plan ends at 80% of the way, so lateness isn't known here\./);
+  assert.doesNotMatch(describeRun(m, [], 'h'), /behind|ahead/);
+});
+
+/* seeded, so a failure replays */
+const random = (seed) => () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+/* a series that reaches 1, with waits at the start, in the middle or after arriving */
+function anySeries(rnd) {
+  const k = [[Math.floor(rnd() * 5), 0]];
+  const then = (share) => k.push([k.at(-1)[0] + 1 + Math.floor(rnd() * 20), share]);
+  if (rnd() < 0.4) then(0);
+  let twentieths = 0, share = 0; // counted whole, so the shares don't drift
+  while (share < 1) {
+    twentieths = Math.min(20, twentieths + 1 + Math.floor(rnd() * 8));
+    share = twentieths / 20;
+    then(share);
+    if (share < 1 && rnd() < 0.4) then(share);
+  }
+  if (rnd() < 0.3) then(1);
+  return k;
+}
+
+test('lateness matches the rule worked out by halving, over random plans and runs', () => {
+  const at = (k, t) => {
+    if (t <= k[0][0]) return 0;
+    const i = k.findIndex((c) => c[0] >= t);
+    if (i < 0) return k.at(-1)[1];
+    return k[i - 1][1] + ((k[i][1] - k[i - 1][1]) * (t - k[i - 1][0])) / (k[i][0] - k[i - 1][0]);
+  };
+  /* the last moment in [-1000, 1000] before `true` turns false */
+  const edge = (holds) => { let lo = -1000, hi = 1000; for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (holds(mid)) lo = mid; else hi = mid; } return lo; };
+  const rnd = random(20261227);
+  for (let n = 0; n < 3000; n++) {
+    const run = anySeries(rnd), due = anySeries(rnd);
+    // on a checkpoint half the time, where the waits begin and end
+    const now = rnd() < 0.5 ? run[Math.floor(rnd() * run.length)][0] : run[0][0] + rnd() * (run.at(-1)[0] + 20 - run[0][0]);
+    const share = at(run, now);
+    const stood = share >= 1 ? edge((t) => at(run, t) < 1 - 1e-12) : now;
+    const first = share <= 0 ? -Infinity : edge((t) => at(due, t) < share - 1e-12);
+    const last = share >= 1 ? first : edge((t) => at(due, t) <= share + 1e-12);
+    const expected = stood > last ? stood - last : stood < first ? stood - first : 0;
+    assert.ok(Math.abs(lateness(run, due, now) - expected) < 1e-6, `run ${JSON.stringify(run)} plan ${JSON.stringify(due)} now ${now}: ${lateness(run, due, now)}, rule says ${expected}`);
+  }
 });
 
 test('rounding never states a false amount', () => {
@@ -279,8 +351,17 @@ test('many stops: the four longest are labelled and the rest counted, on screen 
   assert.ok(labelled.length <= 4);
   assert.ok(labelled.every((st) => st.to - st.from === 2));
   assert.ok(out.notes.length <= 5, `${out.notes.length} notes`);
-  assert.equal(nb(out.notes.at(-1)), 'and 96 shorter stops');
+  assert.equal(nb(out.notes.at(-1)), 'and 96 more stops');
   const words = nb(describeRun(m, [], 'h'));
-  assert.match(words, /Longest stops: .*, and 96 shorter stops\./);
+  assert.match(words, /Longest stops: .*, and 96 more stops\./);
   assert.ok(words.length < 300, `${words.length} characters`);
+});
+
+test('the words name the plan\'s longest stops too before counting the rest, and never speak of the drawing', () => {
+  const slow = many(6).map(([time, share]) => [time * 100, share]); // so the plan's hundred stops are all past
+  const m = timeline({ run: slow, plan: many(100), interval: 100 });
+  const words = nb(describeRun(m, [], 'h'));
+  assert.match(words, /Longest stops: (\d+ h at \d+% of the way, ){4}and 2 more stops\./);
+  assert.match(words, /Plan stops: (\d+ h at \d+% of the way, ){4}and \d+ more stops\./);
+  assert.doesNotMatch(words, /shorter|label/);
 });
