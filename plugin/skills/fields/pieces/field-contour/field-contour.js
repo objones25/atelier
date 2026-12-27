@@ -97,6 +97,7 @@
         if (!rectangle(value, Number.isFinite)) throw new TypeError(`<field-contour> elevation needs a rectangle of finite numbers, 2x2 to ${DATA_MAX} cells`);
         if (this.times) throw new TypeError('<field-contour> takes elevation or arrival, not both');
       }
+      this.refused = false;
       this.grid = value;
       this.changed();
     }
@@ -105,13 +106,16 @@
 
     set arrival(value) {
       if (value !== null) {
-        if (!rectangle(value, (v) => v === null || (Number.isFinite(v) && v >= 0))) {
-          throw new TypeError(`<field-contour> arrival needs a rectangle of times (0 or more, null where never reached), 2x2 to ${DATA_MAX} cells`);
-        }
-        if (this.grid) throw new TypeError('<field-contour> takes elevation or arrival, not both');
-        this.checkOrigin(this.origin, value);
-        this.arrivalStep(value);
+        this.orRefuse(() => {
+          if (!rectangle(value, (v) => v === null || (Number.isFinite(v) && v >= 0))) {
+            throw new TypeError(`<field-contour> arrival needs a rectangle of times (0 or more, null where never reached), 2x2 to ${DATA_MAX} cells`);
+          }
+          if (this.grid) throw new TypeError('<field-contour> takes elevation or arrival, not both');
+          this.checkOrigin(this.origin, value);
+          this.arrivalStep(value);
+        });
       }
+      this.refused = false;
       this.times = value;
       this.changed();
     }
@@ -136,16 +140,32 @@
       }
     }
 
+    /* arrival asked for and refused, with no good map to keep: draw nothing, never the decorative contours */
+    orRefuse(work) {
+      try { return work(); } catch (error) {
+        if (!this.times && !this.grid) {
+          this.refused = true;
+          this.describe();
+          this.refresh();
+        }
+        throw error;
+      }
+    }
+
     changed() {
       this.toggleAttribute('data-grid', !!(this.grid || this.times));
       this.ran_s = 0; // time spent drifting as a backdrop does not count against the arrival
-      this.button?.remove(); // control() makes the kind this data needs
-      this.button = null;
+      // the node stays, and keeps focus, unless the other mode's button is needed
+      if (this.button && !!this.button.arrives !== !!this.times) {
+        this.button.remove();
+        this.button = null;
+      }
       this.describe();
       if (this.abort) { this.resize(); this.refresh(); }
     }
 
     get motionless() {
+      if (this.refused) return true;
       if (this.times) return this.clock_s >= END_S || super.motionless;
       return !!this.grid || super.motionless;
     }
@@ -174,6 +194,7 @@
         this.button = document.createElement('button');
         this.button.type = 'button';
         this.button.className = 'field__pause';
+        this.button.arrives = true;
         this.button.addEventListener('click', () => {
           if (this.clock_s >= END_S) return this.replay();
           this.asked = true;
@@ -227,8 +248,19 @@
     }
 
     attributeChangedCallback(name) {
-      if (name === 'elevation' || name === 'arrival' || name === 'origin') this[name] = JSON.parse(this.getAttribute(name));
-      else if (name === 'unit' || name === 'rows' || name === 'columns' || (name === 'interval' && this.times)) this.describe();
+      if (name === 'arrival') this.orRefuse(() => { this.arrival = JSON.parse(this.getAttribute(name)); });
+      else if (name === 'elevation' || name === 'origin') this[name] = JSON.parse(this.getAttribute(name));
+      else if (name === 'interval' && this.times) {
+        // a live map is never left at a spacing that is not the one asked for
+        this.refused = false;
+        try { this.arrivalStep(); } catch (error) {
+          this.refused = true;
+          this.describe();
+          this.refresh();
+          throw error;
+        }
+        this.describe();
+      } else if (name === 'unit' || name === 'rows' || name === 'columns') this.describe();
       super.attributeChangedCallback(name);
     }
 
@@ -241,9 +273,9 @@
     describe() {
       if (!this.twin) return;
       const grid = this.grid ?? this.times;
-      const decimals = this.times ? digits(this.arrivalStep()) : 3; // throws on a bad interval, before the twin is touched
       this.twin.textContent = '';
-      if (!grid) return;
+      if (!grid || this.refused) return;
+      const decimals = this.times ? digits(this.arrivalStep()) : 3;
       const flat = grid.flat();
       const known = flat.filter((v) => v !== null);
       const lo = known.reduce((a, b) => Math.min(a, b), Infinity), hi = known.reduce((a, b) => Math.max(a, b), -Infinity);
@@ -349,6 +381,7 @@
         g.direction = RTL.test(text) ? 'rtl' : 'ltr';
         g.fillText(text, ...at);
       };
+      if (this.refused) return;
       if (this.times) this.drawArrival(g);
       else if (this.grid) this.drawData(g);
       else this.drawNoise(g, t);

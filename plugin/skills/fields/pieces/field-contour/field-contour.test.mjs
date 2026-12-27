@@ -1,15 +1,32 @@
 // Run: node --test plugin/skills/fields/pieces/field-contour/field-contour.test.mjs
-import { test } from 'node:test';
+import { after, describe, test as run } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { chromium } from 'playwright';
 
+// one browser for the file, and the cases run side by side: each still has its own pages
+const cases = [];
+const test = (name, body) => cases.push([name, body]);
+let shared;
+after(async () => (await shared)?.close());
+const launch = async () => {
+  const browser = await (shared ??= chromium.launch());
+  const pages = [];
+  return {
+    newPage: async (options) => { pages.push(await browser.newPage(options)); return pages.at(-1); },
+    close: () => Promise.all(pages.map((page) => page.close())),
+  };
+};
+/* two rendering steps and a task: enough for observers and resize handlers to have run */
+const tick = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r)))));
+
 test('contour lines are joined curves with no sharp corners', async () => {
-  const browser = await chromium.launch();
+  const browser = await launch();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
     await page.goto(new URL('demo.html?theme=paper&bare', import.meta.url).href, { waitUntil: 'load' });
-    await page.waitForTimeout(300);
+    await page.evaluate(() => document.fonts.ready.then(() => {}));
+    await tick(page);
     const out = await page.evaluate(() => [...document.querySelectorAll('field-contour:not([elevation]):not(#load)')].map((el) => {
       const g = el.canvas.getContext('2d');
       const lines = [];
@@ -43,7 +60,7 @@ test('contour lines are joined curves with no sharp corners', async () => {
 
 /* a paper page with the piece loaded, for tests that make their own elements */
 async function open(options = {}) {
-  const browser = await chromium.launch();
+  const browser = await launch();
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, ...options });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -65,12 +82,12 @@ test('field-base: a change of forced colours repaints, and `forced` says which',
     const [before, draws] = await read();
     assert.equal(before, false);
     await page.emulateMedia({ forcedColors: 'active' });
-    await page.waitForTimeout(100);
+    await tick(page);
     const [on, after] = await read();
     assert.equal(on, true);
     assert.ok(after > draws, 'no repaint when forced colours turn on');
     await page.emulateMedia({ forcedColors: 'none' });
-    await page.waitForTimeout(100);
+    await tick(page);
     assert.equal((await read())[0], false);
   } finally { await browser.close(); }
 });
@@ -88,7 +105,7 @@ const add = (page, props, { style = 'width:450px;height:300px', attrs = {}, seen
   Object.assign(el, props);
   const main = document.querySelector('main');
   if (seen) { main.prepend(el); scrollTo(0, 0); } else { el.style.marginTop = '400vh'; main.append(el); }
-  await new Promise((r) => setTimeout(r, 100));
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r))));
 }, { props, style, attrs, seen });
 
 /* draws the frame `clock_s` seconds into the arrival and reports it */
@@ -198,13 +215,13 @@ test('arrival: plays once when first seen, rests, replays on request', async () 
   try {
     const read = () => page.evaluate(() => { const el = document.getElementById('t'); return { raf: !!el.raf, clock: el.clock_s, frame: el.frame }; });
     await add(page, { arrival: WALL, origin: [0, 0] }, { attrs: { 'pause-button': '' } });
-    await page.waitForTimeout(500);
+    await tick(page);
     assert.deepEqual([(await read()).raf, (await read()).clock], [false, 0], 'must wait until seen');
     await page.evaluate(() => { const el = document.getElementById('t'); el.style.marginTop = ''; document.querySelector('main').prepend(el); });
-    await page.waitForTimeout(1000);
+    await page.waitForFunction(() => { const el = document.getElementById('t'); return el.clock_s > 0.5; });
     const mid = await read();
     assert.ok(mid.raf && mid.clock > 0.5 && mid.clock < 1.5, `playing: ${mid.clock}`);
-    await page.waitForTimeout(3900);
+    await page.waitForFunction(() => { const el = document.getElementById('t'); return !el.raf && el.frame?.hatched; });
     const end = await read();
     assert.equal(end.raf, false, 'rests after one pass, even with a pause button');
     assert.equal(end.frame.hatched, true);
@@ -212,7 +229,7 @@ test('arrival: plays once when first seen, rests, replays on request', async () 
     await page.locator('#t').hover();
     assert.equal((await read()).raf, false, 'the pointer does not restart it');
     await page.evaluate(() => document.getElementById('t').replay());
-    await page.waitForTimeout(600);
+    await page.waitForFunction(() => { const el = document.getElementById('t'); return el.raf && el.clock_s > 0.1; });
     const again = await read();
     assert.ok(again.raf && again.clock < 1.5 && !again.frame.hatched, 'replay starts over');
     assert.deepEqual(errors, []);
@@ -242,7 +259,7 @@ test('arrival: a stepped theme finishes inside the 5 s limit', async () => {
   try {
     await page.evaluate(() => { document.documentElement.dataset.theme = 'phosphor'; });
     await add(page, { arrival: WALL }, { seen: true });
-    await page.waitForTimeout(4900);
+    await page.waitForFunction(() => { const el = document.getElementById('t'); return el.clock_s > 0 && !el.raf; });
     assert.deepEqual(await page.evaluate(() => { const el = document.getElementById('t'); return [!!el.raf, el.frame?.hatched]; }), [false, true]);
   } finally { await browser.close(); }
 });
@@ -338,11 +355,12 @@ test('arrival: numbers clear the whole cell of a never-reached sample, so a wall
 test('arrival: waits for half the map, or a windowful of a taller one', async () => {
   const { browser, page } = await open();
   try {
-    const read = () => page.evaluate(() => { const el = document.getElementById('t'); return el.clock_s > 0; });
+    const read = () => page.evaluate(() => { const el = document.getElementById('t'); return el.clock_s > 0 || !!el.raf; });
     /* scrolls so that `px` of the map shows at the foot of the window */
     const show = async (px) => {
       await page.evaluate((px) => { const el = document.getElementById('t'); scrollBy(0, el.getBoundingClientRect().top - (innerHeight - px)); }, px);
-      await page.waitForTimeout(400);
+      await tick(page);
+      await tick(page);
     };
     await add(page, { arrival: WALL });
     await page.evaluate(() => { document.querySelector('main').style.paddingBottom = '200vh'; });
@@ -358,7 +376,7 @@ test('arrival: waits for half the map, or a windowful of a taller one', async ()
     await add(page, { arrival: WALL });
     await show(60);
     await page.evaluate(() => document.getElementById('t').replay());
-    await page.waitForTimeout(400);
+    await page.waitForFunction(() => { const el = document.getElementById('t'); return el.clock_s > 0 || !!el.raf; });
     assert.equal(await read(), true, 'replay() is asked for, so it plays');
   } finally { await browser.close(); }
 });
@@ -410,7 +428,7 @@ test('arrival: one-sample walls and passages survive samples closer than a drawi
       el.style.cssText = `width:${width}px;height:${height}px`;
       el.setAttribute('interval', '5');
       document.querySelector('main').prepend(el);
-      await new Promise((r) => setTimeout(r, 100));
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r))));
       const out = [];
       const W = 161, H = 9, sx = width / (W - 1);
       for (let wall = 1; wall < W - 1; wall++) {
@@ -489,33 +507,33 @@ test('arrival: reduced motion turned on mid-play, or before first sight, draws t
   const { browser, page } = await open();
   try {
     await add(page, { arrival: WALL }, { seen: true });
-    await page.waitForTimeout(1200);
+    await page.waitForFunction(() => { const el = document.getElementById('t'); return el.clock_s > 0.5; });
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.waitForTimeout(200);
+    await tick(page);
     assert.deepEqual([(await state(page)).raf, (await state(page)).hatched, (await state(page)).front], [false, true, null], 'mid-play');
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.waitForTimeout(200);
+    await tick(page);
     assert.equal((await state(page)).hatched, true, 'it was shown: it does not start over');
     // held mid-play, so no frame of the running loop can finish it by accident
     await add(page, { arrival: WALL }, { seen: true });
-    await page.waitForTimeout(1200);
+    await page.waitForFunction(() => { const el = document.getElementById('t'); return el.clock_s > 0.5; });
     await page.evaluate(() => { document.getElementById('t').paused = true; });
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.waitForTimeout(200);
+    await tick(page);
     assert.equal((await state(page)).hatched, true, 'paused mid-play');
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await add(page, { arrival: WALL });
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.waitForTimeout(200);
+    await tick(page);
     assert.equal((await state(page)).hatched, true, 'before first sight');
   } finally { await browser.close(); }
 });
 
 test('arrival: a map seen while nothing may move has had its showing', () => rest(async (page) => {
   await add(page, { arrival: WALL }, { seen: true });
-  await page.waitForTimeout(200);
+  await tick(page);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.waitForTimeout(500);
+  await tick(page);
   const s = await state(page);
   assert.deepEqual([s.raf, s.hatched], [false, true]);
 }));
@@ -534,7 +552,7 @@ test('arrival: time spent as a backdrop does not count against it, and a stop do
   try {
     await add(page, {}, { seen: true });
     await page.evaluate((grid) => { const el = document.getElementById('t'); el.ran_s = 4.9; el.arrival = grid; }, WALL);
-    await page.waitForTimeout(900);
+    await page.waitForFunction(() => { const el = document.getElementById('t'); return el.clock_s > 0.5; });
     assert.ok((await state(page)).clock > 0.5, 'cut off by the 5 s already spent');
     const jump = await page.evaluate(async () => {
       const el = document.getElementById('t');
@@ -563,7 +581,7 @@ test('arrival: removal leaves no observer watching', () => rest(async (page) => 
     const el = document.createElement('field-contour');
     el.arrival = grid;
     document.querySelector('main').prepend(el);
-    await new Promise((r) => setTimeout(r, 50));
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r))));
     el.remove();
     window.IntersectionObserver = Real;
     return watching.size;
@@ -638,15 +656,15 @@ test('arrival: plays in a scroll panel smaller than the map, and a map many wind
       document.querySelector('main').prepend(panel);
       scrollTo(0, 0);
     }, WALL);
-    await page.waitForTimeout(600);
+    await page.waitForFunction(() => { const el = document.getElementById('t'); return el.clock_s > 0; });
     assert.ok((await state(page)).clock > 0, 'it fills its panel and does not start');
     await page.evaluate(() => document.getElementById('t').parentElement.remove());
     await add(page, { arrival: WALL }, { style: 'width:450px;height:20000px' });
     await page.evaluate(() => { const el = document.getElementById('t'); scrollBy(0, el.getBoundingClientRect().top - 400); });
-    await page.waitForTimeout(400);
-    assert.equal((await state(page)).clock, 0, 'half a window of it');
+    await tick(page);
+    assert.deepEqual([(await state(page)).raf, (await state(page)).clock], [false, 0], 'half a window of it');
     await page.evaluate(() => scrollBy(0, 1000));
-    await page.waitForTimeout(600);
+    await page.waitForFunction(() => { const el = document.getElementById('t'); return el.clock_s > 0; });
     assert.ok((await state(page)).clock > 0, 'it fills the window and does not start');
   } finally { await browser.close(); }
 });
@@ -658,10 +676,10 @@ test('arrival: the pause button keeps focus at the end and becomes Replay', asyn
     const button = page.locator('#t .field__pause');
     await button.focus();
     const held = () => page.evaluate(() => [document.activeElement === document.querySelector('#t .field__pause'), document.activeElement.textContent]);
-    await page.waitForTimeout(4700);
+    await page.waitForFunction(() => document.querySelector('#t .field__pause').textContent === 'Replay');
     assert.deepEqual(await held(), [true, 'Replay']);
     await page.keyboard.press('Enter');
-    await page.waitForTimeout(600);
+    await page.waitForFunction(() => { const el = document.getElementById('t'); return el.clock_s > 0.1; });
     assert.deepEqual(await held(), [true, 'Pause motion']);
     const s = await state(page);
     assert.ok(s.raf && s.clock < 1.5 && !s.hatched, 'replays');
@@ -749,8 +767,7 @@ test('arrival: a level that lands exactly on a sample beside never-reached groun
 
 // a field's own demo, with motion allowed
 const onDemo = async (piece, body) => {
-  const { chromium } = createRequire(import.meta.url)('playwright');
-  const browser = await chromium.launch();
+  const browser = await launch();
   try {
     const page = await browser.newPage({ viewport: { width: 900, height: 700 }, reducedMotion: 'no-preference' });
     const errors = [];
@@ -765,10 +782,10 @@ const onDemo = async (piece, body) => {
 test("field-base: reduced motion turned on mid-play draws field-dots's resting frame", () => onDemo('field-dots', async (page, el) => {
   await el.scrollIntoViewIfNeeded();
   await el.hover({ position: { x: 80, y: 60 } });
-  await page.waitForTimeout(700);
+  await page.waitForFunction(() => { const e = document.querySelector('field-dots'); return e.raf && e.lens > 0.5; });
   assert.equal(await el.evaluate((e) => !!e.raf && e.lens > 0.5), true, 'it should be moving, swelled under the pointer');
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.waitForTimeout(200);
+  await tick(page);
   const [raf, same] = await el.evaluate((e) => {
     const shown = e.canvas.toDataURL();
     e.draw(e.time_s);
@@ -781,10 +798,173 @@ test('field-base: a shader field hides its canvas while the WebGL context is los
   await el.scrollIntoViewIfNeeded();
   const seen = () => el.evaluate((e) => getComputedStyle(e.canvas).visibility);
   await el.evaluate((e) => { window.loss = e.gl.getExtension('WEBGL_lose_context'); window.loss.loseContext(); });
-  await page.waitForTimeout(200);
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('field-engrave').canvas).visibility === 'hidden');
   assert.equal(await seen(), 'hidden');
   await el.evaluate(() => window.loss.restoreContext());
-  await page.waitForTimeout(300);
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('field-engrave').canvas).visibility === 'visible');
   assert.equal(await seen(), 'visible');
   assert.equal(await el.evaluate((e) => !!e.program), true);
 }));
+
+/* whether anything is on the canvas */
+const painted = (page) => page.evaluate(() => { const c = document.getElementById('t').canvas; return c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some(Boolean); });
+/* sets an attribute on #t and says what was thrown from the callback */
+const refusedAttribute = (page, name, value) => page.evaluate(([name, value]) => {
+  let message = '';
+  const hear = (e) => { message = e.message; e.preventDefault(); };
+  addEventListener('error', hear);
+  document.getElementById('t').setAttribute(name, value);
+  removeEventListener('error', hear);
+  return message;
+}, [name, value]);
+
+test('arrival: the button stays the same node, and focused, through data changes; it changes only with the mode', async () => {
+  const { browser, page, errors } = await open();
+  try {
+    await add(page, { arrival: WALL }, { seen: true, attrs: { 'pause-button': '' } });
+    await page.locator('#t .field__pause').focus();
+    const later = WALL.map((r) => r.map((v) => (v === null ? v : v * 2)));
+    const kept = await page.evaluate((later) => {
+      const el = document.getElementById('t'), button = el.querySelector('.field__pause');
+      const same = () => el.querySelector('.field__pause') === button && document.activeElement === button;
+      return [() => { el.arrival = later; }, () => { el.arrival = el.arrival; }, () => { el.origin = [1, 1]; }, () => el.setAttribute('arrival', JSON.stringify(later))]
+        .map((change) => { change(); return same(); });
+    }, later);
+    assert.deepEqual(kept, [true, true, true, true]);
+    // to the backdrop and back: each mode gets the button that works for it
+    // finished, so a button still wired to Replay would do nothing on the backdrop
+    await page.evaluate(() => { const el = document.getElementById('t'); el.clock_s = 4; el.arrival = null; });
+    await page.locator('#t .field__pause').click();
+    assert.equal(await page.evaluate(() => document.getElementById('t').paused), true, 'the backdrop pauses');
+    await page.evaluate((grid) => { const el = document.getElementById('t'); el.paused = false; el.clock_s = 4; el.arrival = grid; }, WALL);
+    await page.locator('#t .field__pause').click();
+    assert.equal(await page.evaluate(() => document.getElementById('t').clock_s < 1), true, 'Replay replays');
+    // an element that began as the backdrop gets the arrival button when it is given data
+    await add(page, {}, { seen: true, attrs: { 'pause-button': '' } });
+    await page.evaluate((grid) => { const el = document.getElementById('t'); el.clock_s = 4; el.arrival = grid; }, WALL);
+    await page.locator('#t .field__pause').click();
+    assert.equal(await page.evaluate(() => document.getElementById('t').clock_s < 1), true, 'Replay, not pause');
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+// 0 to 72 h needs 71 lines an hour apart
+const DAYS = [[0, 24, 48, 72], [0, 24, 48, 72]];
+
+test('arrival: a refused map draws nothing, not the decorative contours', () => rest(async (page) => {
+  await add(page, {}, { seen: true, attrs: { interval: '1' } });
+  assert.equal(await painted(page), true, 'the backdrop, before arrival is asked for');
+  assert.match(await thrown(page, { arrival: DAYS }), /limit is 60/);
+  assert.deepEqual([await painted(page), await page.locator('#t p').count(), (await state(page)).raf], [false, 0, false], 'property');
+  await page.evaluate(() => { document.getElementById('t').refresh(); });
+  assert.equal(await painted(page), false, 'still nothing on a repaint');
+  await page.evaluate((grid) => { document.getElementById('t').arrival = grid; }, WALL);
+  assert.equal(await painted(page), true, 'good data draws');
+  for (const bad of ['[[', JSON.stringify(DAYS)]) {
+    await add(page, {}, { seen: true, attrs: { interval: '1' } });
+    assert.notEqual(await refusedAttribute(page, 'arrival', bad), '');
+    assert.equal(await painted(page), false, `attribute ${bad}`);
+  }
+  // and runs no loop over the blank, though motion is allowed
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await add(page, {}, { seen: true, attrs: { interval: '1', 'pause-button': '' } });
+  await thrown(page, { arrival: DAYS });
+  await tick(page);
+  assert.deepEqual([(await state(page)).raf, await page.locator('#t button').count()], [false, 0]);
+}));
+
+test('arrival: an interval refused on a live map blanks it at once; refused data leaves the old map', () => rest(async (page) => {
+  await add(page, { arrival: WALL }, { seen: true, attrs: { interval: '1' } });
+  assert.match(await thrown(page, { arrival: DAYS }), /limit is 60/);
+  assert.deepEqual(await page.evaluate(() => { const el = document.getElementById('t'); el.refresh(); return el.arrival; }), WALL);
+  assert.equal(await painted(page), true, 'the old map stays');
+  for (const bad of ['0.01', '-2']) {
+    await page.evaluate(() => document.getElementById('t').setAttribute('interval', '1'));
+    assert.equal(await painted(page), true);
+    assert.notEqual(await refusedAttribute(page, 'interval', bad), '');
+    assert.deepEqual([await painted(page), await page.locator('#t p').count()], [false, 0], `interval ${bad}`);
+    await page.evaluate(() => { document.getElementById('t').style.width = '400px'; });
+    await tick(page);
+    assert.equal(await painted(page), false, 'and after a resize');
+  }
+  await page.evaluate(() => document.getElementById('t').setAttribute('interval', '2'));
+  assert.deepEqual([await painted(page), await page.locator('#t p').count()], [true, 1], 'a good interval brings it back');
+}));
+
+test('arrival: scrolled away mid-play, then nothing may move: that was its showing', async () => {
+  const { browser, page } = await open();
+  try {
+    await add(page, { arrival: WALL }, { seen: true });
+    await page.waitForFunction(() => document.getElementById('t').clock_s > 0.3);
+    await page.evaluate(() => { document.querySelector('main').style.paddingBottom = '300vh'; scrollTo(0, document.body.scrollHeight); });
+    await page.waitForFunction(() => { const el = document.getElementById('t'); return !el.enough && !el.visible; });
+    assert.ok((await state(page)).clock < 4, 'mid-play');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await tick(page);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await tick(page);
+    assert.equal((await state(page)).clock, 4);
+  } finally { await browser.close(); }
+});
+
+test('arrival: beside never-reached ground the drawn times stay true', () => rest(async (page) => {
+  // value of the drawing point at sample (col, row) of #t
+  const value = (grid, col, row) => page.evaluate(([col, row]) => {
+    const { field, cols, rows, arrival } = document.getElementById('t');
+    return field[Math.round(row * (rows - 1) / (arrival.length - 1)) * cols + Math.round(col * (cols - 1) / (arrival[0].length - 1))];
+  }, [col, row]);
+  const draw = async (grid, style) => { await add(page, { arrival: grid }, { seen: true, style }); await frame(page, 4); };
+  // never-reached samples touching at a corner close the way between them
+  await draw([[1, null], [null, 3]], 'width:240px;height:240px');
+  assert.ok(Number.isNaN(await value(null, 0.5, 0.5)), 'the middle of two diagonal nulls');
+  // along a grid line the curve is the same whether or not never-reached ground is near (6.25, not the chord's 6.5)
+  const squares = [0, 1, 4, 9, 16, 25];
+  await draw([squares, squares.map((v, i) => (i === 4 ? null : v)), squares, squares], 'width:400px;height:240px');
+  assert.ok(Math.abs(await value(null, 2.5, 0) - 6.25) < 1e-3, `on the line: ${await value(null, 2.5, 0)}`);
+  // and no point gets a time outside those around it: unclamped, this one comes to -0.2
+  await draw([[9, 2, 6, 9], [2, null, 0, 8], [0, 0, 1, 9], [7, 1, 5, 0]], 'width:240px;height:240px');
+  const at = await value(null, 1.75, 1.5);
+  assert.ok(at >= 0 && at <= 1, `outside the samples around it: ${at}`);
+}));
+
+test('arrival: a map over a hundred windows tall plays once it fills the window', async () => {
+  const { browser, page } = await open();
+  try {
+    await add(page, { arrival: WALL }, { style: 'width:450px;height:100000px' });
+    // a sliver first, so the callback that sees it enter is not the one that sees it fill the window
+    await page.evaluate(() => { const el = document.getElementById('t'); scrollBy(0, el.getBoundingClientRect().top - (innerHeight - 60)); });
+    await tick(page);
+    assert.equal((await state(page)).clock, 0);
+    await page.evaluate(() => scrollBy(0, 2000));
+    await page.waitForFunction(() => document.getElementById('t').clock_s > 0, null, { timeout: 3000 });
+  } finally { await browser.close(); }
+});
+
+test('demo: the flood lines near the upper dry patch have no detached ends or kinks', async () => {
+  for (const width of [1440, 390]) {
+    const { browser, page } = await open({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
+    try {
+      await page.waitForFunction(() => document.getElementById('flood').cache);
+      const found = await page.evaluate(() => {
+        const el = document.getElementById('flood');
+        const sx = el.w / 24, sy = el.h / 16;
+        const near = ([x, y]) => y < 6 && x > 5 && x < 17;
+        const found = [];
+        for (const level of el.cache.levels) for (const line of level.lines) {
+          const p = line.points.map(([x, y]) => [x / sx, y / sy]).filter((q, i, a) => !i || Math.hypot(q[0] - a[i - 1][0], q[1] - a[i - 1][1]) > 0.08);
+          const length = p.slice(1).reduce((sum, q, i) => sum + Math.hypot(q[0] - p[i][0], q[1] - p[i][1]), 0);
+          if (p.some(near) && length < 3) found.push(`${level.value} h: a piece ${length.toFixed(1)} samples long`);
+          for (let i = 2; i < p.length; i++) {
+            const turn = Math.atan2(p[i][1] - p[i - 1][1], p[i][0] - p[i - 1][0]) - Math.atan2(p[i - 1][1] - p[i - 2][1], p[i - 1][0] - p[i - 2][0]);
+            const degrees = Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn))) * 180 / Math.PI;
+            if (near(p[i]) && degrees > 45) found.push(`${level.value} h: a ${degrees.toFixed(0)} degree turn`);
+          }
+        }
+        return found;
+      });
+      assert.deepEqual(found, [], `at ${width}`);
+    } finally { await browser.close(); }
+  }
+});
+
+describe('field-contour', { concurrency: 4 }, () => { for (const [name, body] of cases) run(name, body); });
