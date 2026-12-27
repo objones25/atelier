@@ -32,3 +32,51 @@
   .line-chart__num { display: inline; }
   .line-chart__key { display: flex; }
 }
+
+/* revisions: the measured line, the newest forecast and up to three older ones */
+.line-chart--revisions .line-chart__body { grid-template-columns: max-content minmax(0, 1fr) max-content; }
+.line-chart--revisions .line-chart__y { grid-area: 1 / 1; }
+.line-chart--revisions .line-chart__plot, .line-chart__dates { grid-area: 1 / 2; min-width: 0; }
+.line-chart__dates { position: relative; pointer-events: none; }
+.line-chart__dates, .line-chart__margin { font: var(--text-xs) var(--font-mono); white-space: nowrap; }
+/* room beside the plot for dates that sit at line ends: the leader, then the date and its padding */
+.line-chart__margin { grid-area: 1 / 3; }
+.line-chart__margin .line-chart__sizer > div { padding: 0 2px 0 16px; }
+.line-chart__shift { margin: 0 0 var(--space-2); font-size: var(--text-s); color: var(--ink); }
+.line-chart__legend { margin: 0 0 var(--space-3); }
+.line-chart__swatch { width: 1.25rem; border-top: 3px solid var(--line-chart-measured, var(--ink)); }
+.line-chart__swatch--newest { border-color: var(--line-chart-stroke, var(--accent)); }
+.line-chart__swatch--older { border-top: 2px dashed var(--ink-2); }
+.line-chart__measured, .line-chart__forecast { fill: none; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.line-chart__measured { stroke: var(--line-chart-measured, var(--ink)); stroke-width: 3px; stroke-linecap: round; }
+/* older forecasts step down by colour, weight and dash, never by opacity, so each keeps 3:1 */
+.line-chart__forecast--0 { stroke: var(--line-chart-stroke, var(--accent)); stroke-width: 3px; }
+.line-chart__forecast--1 { stroke: var(--ink-2); stroke-width: 2px; stroke-dasharray: 8 4; }
+.line-chart__forecast--2 { stroke: var(--ink-3); stroke-width: 1.5px; stroke-dasharray: 5 5; }
+.line-chart__forecast--3 { stroke: color-mix(in oklch, var(--line-strong) 85%, var(--ink)); stroke-width: 1px; stroke-dasharray: 2 4; }
+.line-chart__dot--start { fill: var(--line-chart-measured, var(--ink)); }
+.line-chart__dot--end { fill: var(--line-chart-stroke, var(--accent)); }
+.line-chart__tie { stroke: var(--line-strong); stroke-width: 1px; }
+.line-chart__tie--0 { stroke: var(--line-chart-stroke, var(--accent)); }
+.line-chart__made { position: absolute; line-height: 1.2; color: var(--ink-3); background: var(--viz-surface, var(--surface)); padding: 0 2px; }
+.line-chart__made--1 { color: var(--ink-2); }
+/* the accent alone is only guaranteed 3:1, so as text it leans toward ink */
+.line-chart__made--0 { color: color-mix(in oklch, var(--line-chart-stroke, var(--accent)) 70%, var(--ink)); font-weight: var(--weight-strong); }
+@media (forced-colors: active) {
+  .line-chart__leader { stroke: CanvasText; }
+  .line-chart__leader--on { stroke: Highlight; }
+  .line-chart__grid { stroke: GrayText; }
+  .line-chart__measured, .line-chart__forecast, .line-chart__tie { stroke: CanvasText; }
+  .line-chart__forecast--0, .line-chart__tie--0 { stroke: Highlight; }
+  .line-chart__dot--start { fill: CanvasText; }
+  .line-chart__dot--end { fill: Highlight; }
+  .line-chart__swatch { border-color: CanvasText; }
+  .line-chart__swatch--newest { border-color: Highlight; }
+  .line-chart__made { background: Canvas; }
+}
+/* a sentence that grows to two lines on a narrow screen finds the line already there */
+@container (max-width: 34rem) { .line-chart__shift { min-height: 2lh; } }
+/* narrow: numbers beside the ends, dates in the key below, as for series names */
+@container (max-width: 26rem) { .line-chart__margin [data-n]::before, .line-chart__made[data-n]::before { content: attr(data-n); } }
+/* revise() moves only when asked to; under reduced motion it draws the final frame at once */
+@media (prefers-reduced-motion: reduce) { .line-chart__made { transition: none; } }

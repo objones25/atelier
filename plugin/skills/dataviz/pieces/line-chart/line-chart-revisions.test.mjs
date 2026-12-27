@@ -1,0 +1,275 @@
+// Run: node --test plugin/skills/dataviz/pieces/line-chart/line-chart-revisions.test.mjs
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+for (const f of ['../../assets/viz-core.js', './line-chart.js']) await import(f);
+const v = globalThis.atelierViz;
+
+const n = null;
+const times = ['w0', 'w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7', 'w8', 'w9'];
+const measured = [100, 90, 80, 75, n, n, n, n, n, n];
+const first = { made: 'w1', values: [n, n, 60, 30, 0, n, n, n, n, n] };
+const second = { made: 'w2', values: [n, n, n, 60, 40, 20, 0, n, n, n] };
+const third = { made: 'w3', values: [n, n, n, n, 60, 50, 35, 20, 10, 0] };
+const opts = { times, target: 0, every: [7, 'day'] };
+const shift = (revs, o = {}, m = measured) => v.forecastShift(m, revs, { ...opts, ...o });
+
+test('the shift is counted in the caller\'s interval, from the first forecast to the newest', () => {
+  assert.equal(shift([first, second, third]), 'Finish now 35 days later than first planned');
+  assert.equal(shift([third].map((r) => ({ ...r, made: 'w1', values: [n, n, 0, n, n, n, n, n, n, n] })).concat(second)), 'Finish now 28 days later than first planned');
+  assert.equal(shift([first, { made: 'w2', values: [n, n, n, 0, n, n, n, n, n, n] }]), 'Finish now 7 days earlier than first planned');
+  assert.equal(shift([first, second], { every: [1, 'day'] }), 'Finish now 2 days later than first planned');
+});
+
+test('without an interval the two finish labels are named and nothing is computed', () => {
+  assert.equal(shift([first, third], { every: undefined }), 'Finish now w9; first planned w4');
+});
+
+test('one forecast, and an unchanged finish', () => {
+  assert.equal(shift([first]), 'Planned finish: w4');
+  assert.equal(shift([first, { made: 'w2', values: [n, n, n, 50, 0, n, n, n, n, n] }]), 'Finish unchanged from first planned: w4');
+});
+
+test('a target that rises is reached from below', () => {
+  const up = { made: 'w0', values: [n, 50, 100, n, n, n, n, n, n, n] };
+  const later = { made: 'w1', values: [n, n, 40, 70, 120, n, n, n, n, n] };
+  assert.equal(shift([up, later], { target: 100 }, [10, 20, n, n, n, n, n, n, n, n]), 'Finish now 14 days later than first planned');
+});
+
+test('forecasts that never reach the target are said to, not given a finish', () => {
+  const short = { made: 'w2', values: [n, n, n, 60, 40, n, n, n, n, n] };
+  assert.equal(shift([first, short]), 'The newest forecast does not reach 0 by w4; first planned finish was w4');
+  assert.equal(shift([short, third]), 'Finish now w9; the first forecast did not reach 0');
+  assert.equal(shift([short]), 'The newest forecast does not reach 0 by w4');
+});
+
+test('once the measured line reaches the target, the finish is the measured one', () => {
+  assert.equal(shift([first, second], {}, [100, 90, 80, 50, 30, 10, 0, 0, n, n]), 'Finished w6, 14 days later than first planned');
+});
+
+test('with no target the largest change at one time is named', () => {
+  assert.equal(shift([first, second], { target: undefined, format: (x) => `${x}%` }), 'Largest change since the first forecast: w4 moved from 0% to 40%');
+  assert.equal(shift([first, { ...first, made: 'w2', values: [n, n, n, 30, 0, n, n, n, n, n] }], { target: undefined }), 'No change since the first forecast');
+  assert.equal(shift([first, third], { target: undefined }), 'Largest change since the first forecast: w4 moved from 0 to 60');
+  assert.equal(shift([first], { target: undefined }), 'One forecast so far, made w1');
+});
+
+const morph = (u, a = first, b = second) => v.forecastMorph(measured, { from: times.indexOf(a.made), values: a.values }, { from: times.indexOf(b.made), values: b.values }, u);
+
+test('a move starts on the old forecast and ends on the new one', () => {
+  assert.deepEqual(morph(0), [[1, 90], [2, 60], [3, 30], [4, 0]]);
+  assert.deepEqual(morph(1), [[2, 80], [3, 60], [4, 40], [5, 20], [6, 0]]);
+});
+
+test('mid-move the ends slide along the shared time axis and the start stays on the measured line', () => {
+  const pts = morph(0.5);
+  assert.deepEqual(pts[0], [1.5, 85]);
+  assert.deepEqual(pts.at(-1), [5, 0]); // halfway from w4 to w6, halfway between the two end values
+  assert.deepEqual(pts.map((p) => p[0]), [1.5, 2, 3, 4, 5]);
+  assert.equal(pts.find((p) => p[0] === 3)[1], 45);
+});
+
+test('times where the two forecasts agree do not move', () => {
+  const same = { made: 'w2', values: [n, n, n, 30, 0, n, n, n, n, n] };
+  for (const u of [0.25, 0.5, 0.75]) assert.deepEqual(morph(u, first, same).filter((p) => p[0] >= 3), [[3, 30], [4, 0]]);
+});
+
+/* ---- in the browser ---- */
+let browser;
+before(async () => { browser = await chromium.launch(); });
+after(() => browser.close());
+
+const open = async (revs, extra = {}, { width = 800, motion = 'no-preference', style = '' } = {}) => {
+  const page = await browser.newPage({ viewport: { width, height: 800 }, reducedMotion: motion });
+  await page.setContent(`<!doctype html><body style="margin:0"><div id="slot" style="${style}"></div></body>`);
+  for (const f of ['../../../foundations/assets/tokens.css', '../../assets/viz-core.css', './line-chart.css']) await page.addStyleTag({ path: fileURLToPath(new URL(f, import.meta.url)) });
+  for (const f of ['../../assets/viz-core.js', './line-chart.js']) await page.addScriptTag({ path: fileURLToPath(new URL(f, import.meta.url)) });
+  await page.evaluate(([m, o]) => {
+    window.said = [];
+    window.fig = atelierViz.lineChart([{ name: 'Open tasks', values: m }], o);
+    document.getElementById('slot').append(fig);
+    const status = fig.querySelector('[role=status]');
+    if (status) new MutationObserver(() => said.push(status.textContent)).observe(status, { childList: true, characterData: true, subtree: true });
+  }, [measured, { ...opts, revisions: revs, ...extra }]);
+  return page;
+};
+const newestD = (page) => page.locator('.line-chart__forecast--0').getAttribute('d');
+const revise = (page, rev) => page.evaluate((r) => fig.revise(r), rev);
+const moving = (page) => page.evaluate(() => fig.getAnimations().length);
+const overlaps = (page, within = '.line-chart__plot') => page.evaluate((sel) => {
+  const plot = (fig.matches(sel) ? fig : fig.querySelector(sel)).getBoundingClientRect();
+  const boxes = [...fig.querySelectorAll('.line-chart__made')].map((e) => [e.textContent, e.getBoundingClientRect()]);
+  const bad = [];
+  boxes.forEach(([a, r], i) => {
+    if (r.left < plot.left - 1 || r.right > plot.right + 1 || r.bottom > plot.bottom + 1) bad.push(`${a} leaves the plot`);
+    for (const [b, s] of boxes.slice(i + 1)) if (r.left < s.right && s.left < r.right && r.top < s.bottom - 1 && s.top < r.bottom - 1) bad.push(`${a} / ${b}`);
+  });
+  return bad;
+}, within);
+
+test('loads still, with the newest and at most three older forecasts, each labelled with when it was made', async () => {
+  const revs = [0, 1, 2, 3].map((i) => ({ made: `w${i}`, values: times.map((_, k) => (k > i ? Math.max(0, 100 - (k - i) * 15) : n)) }));
+  const p = await open(revs.slice(0, 4));
+  assert.equal(await moving(p), 0);
+  assert.deepEqual((await p.locator('.line-chart__made').allTextContents()).sort(), ['made w0', 'made w1', 'made w2', 'made w3']);
+  assert.equal(await p.locator('path.line-chart__forecast').count(), 4);
+  assert.equal(await p.locator('path.line-chart__measured').count(), 1);
+  await p.close();
+});
+
+test('past four forecasts the oldest leave the chart and stay in the table and the sentence', async () => {
+  const revs = [0, 1, 2, 3, 4].map((i) => ({ made: `w${i}`, values: times.map((_, k) => (k > i ? 50 - i : n)) }));
+  revs[0].values = [n, 40, 20, 0, n, n, n, n, n, n];
+  revs[4].values = [n, n, n, n, n, 60, 40, 20, 0, n];
+  const page = await open(revs.slice(0, 4));
+  await page.evaluate((r) => fig.revise(r, [100, 90, 80, 75, 70, null, null, null, null, null]), revs[4]);
+  await page.waitForFunction(() => !fig.getAnimations().length);
+  assert.deepEqual((await page.locator('.line-chart__made').allTextContents()).sort(), ['made w1', 'made w2', 'made w3', 'made w4']);
+  assert.equal(await page.locator('thead th').count(), 7);
+  assert.equal(await page.locator('.line-chart__shift').textContent(), 'Finish now 35 days later than first planned (made w0)');
+  await page.close();
+});
+
+test('labels stay apart and inside the plot at 390, with forecasts ending together', async () => {
+  const near = [1, 2, 3].map((i) => ({ made: `w${i}`, values: times.map((_, k) => (k <= i ? n : k === 9 ? 0 : 60 - i)) }));
+  for (const revs of [near, [first, second, third]]) {
+    const page = await open(revs, {}, { width: 390 });
+    assert.deepEqual(await overlaps(page), []);
+    await page.close();
+  }
+});
+
+test('a revision holds 250 ms, then moves, says so once and steps the older lines down', async () => {
+  const page = await open([first, second]);
+  const old = await newestD(page);
+  await revise(page, third);
+  await page.waitForTimeout(120);
+  assert.equal(await newestD(page), old, 'still holding');
+  assert.equal(await page.locator(`path.line-chart__forecast[d="${old}"]`).count(), 2, 'old forecast copied in place');
+  await page.waitForTimeout(550);
+  const mid = await newestD(page);
+  assert.notEqual(mid, old);
+  await page.waitForFunction(() => !fig.getAnimations().length);
+  assert.notEqual(await newestD(page), mid);
+  assert.equal(await page.locator('.line-chart__forecast--2').count(), 1);
+  assert.deepEqual(await page.evaluate(() => said), ['New forecast made w3. Finish now 35 days later than first planned']);
+  assert.match(await page.locator('.line-chart__shift').textContent(), /35 days later/);
+  assert.deepEqual(await page.locator('thead th').allTextContents(), ['Time', 'Open tasks', 'made w1', 'made w2', 'made w3']);
+  await page.close();
+});
+
+test('a second revision mid-move finishes the first and ends like a chart built with both', async () => {
+  const page = await open([first]);
+  await revise(page, second);
+  await page.waitForTimeout(600);
+  await revise(page, third);
+  assert.equal(await moving(page), 1);
+  await page.waitForFunction(() => !fig.getAnimations().length);
+  const fresh = await open([first, second, third]);
+  const state = (p) => p.evaluate(() => [...fig.querySelectorAll('.line-chart__forecast, .line-chart__measured, .line-chart__made')].map((e) => [e.getAttribute('class'), e.getAttribute('d') ?? e.textContent, e.style.top, e.style.opacity].join()).sort());
+  assert.deepEqual(await state(page), await state(fresh));
+  await page.close();
+  await fresh.close();
+});
+
+test('new measured values may be added with a revision, earlier ones may not change', async () => {
+  const page = await open([first], {}, { motion: 'reduce' });
+  const bad = await page.evaluate((r) => { try { fig.revise(r, [1, 90, 80, 75, null, null, null, null, null, null]); return 'accepted'; } catch (e) { return e.message; } }, second);
+  assert.match(bad, /measured history/);
+  assert.equal(await page.locator('thead th').count(), 3);
+  await page.evaluate((r) => fig.revise(r, [100, 90, 80, 75, 70, null, null, null, null, null]), second);
+  assert.equal((await page.locator('tbody tr').nth(4).locator('td').first().textContent()), '70');
+  await page.close();
+});
+
+test('reduced motion shows the final frame at once', async () => {
+  const page = await open([first], {}, { motion: 'reduce' });
+  const old = await newestD(page);
+  await revise(page, second);
+  assert.equal(await moving(page), 0);
+  assert.notEqual(await newestD(page), old);
+  await page.close();
+});
+
+test('the slider reads the measured value and each drawn forecast, also under a scaled ancestor', async () => {
+  const page = await open([first, second], {}, { style: 'transform:scale(0.5);transform-origin:0 0' });
+  const slider = page.locator('[role=slider]');
+  await slider.focus();
+  for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowLeft');
+  assert.equal(await slider.getAttribute('aria-valuetext'), 'w3\nOpen tasks: 75\nmade w2: 60\nmade w1: 30');
+  await revise(page, third);
+  assert.equal(await slider.getAttribute('aria-valuetext'), 'w3\nOpen tasks: 75\nmade w2: 60\nmade w1: 30');
+  assert.deepEqual(await overlaps(page), []);
+  await page.close();
+});
+
+test('wrong input is refused', () => {
+  const chart = (revs, series = [{ name: 'a', values: measured }], extra = {}) => () => v.revisionData(series, { ...opts, revisions: revs, ...extra });
+  assert.throws(chart([first], [{ name: 'a', values: measured }, { name: 'b', values: measured }]), /one measured series/);
+  assert.throws(chart([{ made: 'nope', values: first.values }]), /made/);
+  assert.throws(chart([second, first]), /later/);
+  assert.throws(chart([{ made: 'w5', values: third.values }]), /measured value/);
+  assert.throws(chart([{ made: 'w1', values: [n, n, 1, n, 1, n, n, n, n, n] }]), /gap/);
+  assert.throws(chart([{ made: 'w1', values: [n, n, n, n, n, n, n, n, n, n] }]), /forecast/);
+  assert.throws(chart([first], undefined, { every: [0, 'day'] }), /every/);
+});
+
+// three forecasts that end at the last time, at three nearby values
+const ending = (made, end) => ({ made: `w${made}`, values: times.map((_, k) => (k <= made ? n : k === 9 ? end : 60)) });
+const together = [ending(1, 40), ending(2, 46), ending(3, 48)];
+/* each date with the screen position of its own line's end, and whether a leader joins them */
+const placed = (page) => page.evaluate(() => [...fig.querySelectorAll('.line-chart__made')].map((label) => {
+  const level = label.className.match(/made--(\d)/)[1];
+  const path = fig.querySelector(`path.line-chart__forecast--${level}`);
+  const end = path.getPointAtLength(path.getTotalLength()).matrixTransform(path.getScreenCTM());
+  const box = label.getBoundingClientRect();
+  const mid = (box.top + box.bottom) / 2;
+  const lead = [...fig.querySelectorAll('.line-chart__leader')].some((l) => {
+    const a = l.getPointAtLength(0).matrixTransform(l.getScreenCTM()), b = l.getPointAtLength(l.getTotalLength()).matrixTransform(l.getScreenCTM());
+    return Math.abs(a.y - end.y) < 1.5 && Math.abs(b.y - mid) < 1.5 && box.left - b.x < 4;
+  });
+  return { text: label.textContent, mid, end: end.y, gap: box.left - end.x, right: box.right, figRight: fig.getBoundingClientRect().right, lead };
+}));
+
+test('forecasts ending together are dated beside their own ends, in the order of the ends', async () => {
+  for (const width of [800, 390]) {
+    const page = await open(together, { target: undefined }, { width });
+    const dates = await placed(page);
+    assert.equal(dates.length, 3);
+    const order = (key) => [...dates].sort((a, b) => a[key] - b[key]).map((d) => d.text);
+    assert.deepEqual(order('mid'), order('end'), `${width}: order`);
+    for (const d of dates) {
+      assert.ok(d.gap >= 0 && d.gap <= 20, `${width}: ${d.text} starts ${d.gap}px from its end`);
+      assert.ok(Math.abs(d.mid - d.end) <= 2 || d.lead, `${width}: ${d.text} is nudged ${d.mid - d.end}px with no leader`);
+      assert.ok(d.right <= d.figRight + 1, `${width}: ${d.text} leaves the figure`);
+    }
+    assert.deepEqual(await overlaps(page, '.line-chart'), []);
+    const key = page.locator('.line-chart__key');
+    assert.equal(await key.isVisible(), width === 390, `${width}: key`);
+    if (width === 390) assert.equal(await page.locator('.line-chart__key li:visible').count(), 3);
+    await page.close();
+  }
+});
+
+test('the figure keeps one height before, during and after a revision', async () => {
+  const cases = {
+    'dates under the ends': [[first], second],
+    'dates beside the ends': [together.slice(0, 2), together[2]],
+    'a revision that brings two ends together': [[first, second], { made: 'w3', values: [n, n, n, n, 60, 50, 30, n, n, n] }],
+  };
+  for (const width of [800, 390]) {
+    for (const [name, [start, next]] of Object.entries(cases)) {
+      const page = await open(start, { target: name.startsWith('dates beside') ? undefined : 0 }, { width });
+      const height = () => page.evaluate(() => fig.offsetHeight);
+      const seen = [await height()];
+      await revise(page, next);
+      for (const wait of [50, 500, 800]) {
+        await page.waitForTimeout(wait);
+        seen.push(await height());
+      }
+      assert.deepEqual(seen, Array(4).fill(seen[0]), `${name} at ${width}`);
+      await page.close();
+    }
+  }
+});
