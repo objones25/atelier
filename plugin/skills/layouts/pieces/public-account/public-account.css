@@ -1,0 +1,48 @@
+/* public account: a report that answers one question about a public body, with its figures as the argument.
+   Regions, in reading order: __head, __answer, __promise (the largest), __places, __record, __note.
+   A section holds __figure, with an __intro beside it when there is room. No boxes: rules and space divide it. */
+.public-account {
+  container: public-account / inline-size;
+  min-height: 100dvh;
+  background-color: var(--bg); background-image: var(--backdrop); background-size: var(--backdrop-size); color: var(--ink);
+  font: var(--weight-body) var(--text-m)/var(--leading) var(--font-body);
+}
+:where(.public-account, .public-account *) { box-sizing: border-box; }
+.public-account__sheet { max-width: var(--public-account-width, 68rem); margin-inline: auto; padding: var(--space-5) var(--space-4) var(--space-8); }
+.public-account__sheet > section, .public-account__note { border-top: var(--border-w) solid var(--line-strong); margin-top: var(--space-7); padding-top: var(--space-4); scroll-margin-top: var(--space-4); }
+.public-account__sheet > .public-account__promise { margin-top: var(--space-5); }
+:where(.public-account h1, .public-account h2) { margin: 0; font-family: var(--font-display); font-weight: var(--weight-display); line-height: var(--leading-tight); letter-spacing: var(--tracking-display); text-wrap: balance; }
+:where(.public-account h1) { font-size: var(--text-2xl); }
+/* the section rule divides already, so the theme's heading rule would double it */
+.public-account h2 { font-size: var(--text-xl); border: 0; padding: 0; }
+:where(.public-account p) { margin: var(--space-3) 0 0; max-width: 62ch; }
+.public-account__head p, .public-account__intro p, .public-account__notes p, .public-account__note p { color: var(--ink-2); font-size: var(--text-s); }
+.public-account__intro strong, .public-account__notes strong { color: var(--ink); font-weight: var(--weight-strong); }
+.public-account__answer { margin-top: var(--space-4); border-top: 3px solid var(--ink); padding-top: var(--space-4); }
+.public-account__answer .viz__finding { margin: 0; max-width: 48ch; font-family: var(--font-display); font-size: var(--text-l); line-height: 1.3; text-wrap: pretty; }
+.public-account__from { font: var(--weight-strong) var(--text-s) var(--font-body); white-space: nowrap; color: color-mix(in oklch, var(--accent) 70%, var(--ink)); }
+.public-account__from:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.public-account__pledge { margin: var(--space-3) 0 0; padding: 0; }
+.public-account .public-account__so-far { margin-top: var(--space-3); color: var(--ink); font-size: var(--text-m); font-weight: var(--weight-strong); }
+.public-account__pledge p { margin: 0; max-width: 40ch; font-family: var(--font-display); font-size: var(--text-l); line-height: 1.35; }
+.public-account__pledge p::before { content: '\201C'; }
+.public-account__pledge p::after { content: '\201D'; }
+.public-account__pledge footer { margin-top: var(--space-2); color: var(--ink-3); font-size: var(--text-xs); }
+.public-account__figure { min-width: 0; margin-top: var(--space-4); }
+.public-account__figure > * { --viz-surface: var(--bg); }
+.public-account__notes { margin-top: var(--space-4); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); column-gap: var(--space-6); }
+
+/* room for the question to hang beside its figure */
+@container public-account (min-width: 62rem) {
+  /* the promise keeps the same columns, with its figure across both */
+  .public-account__promise { display: grid; grid-template-columns: var(--public-account-head, 19rem) minmax(0, 1fr); column-gap: var(--space-7); align-items: start; }
+  .public-account__promise > :is(.public-account__figure, .public-account__notes) { grid-column: 1 / -1; }
+  .public-account__promise .public-account__pledge { margin-top: 0; }
+  /* title and answer share the first line, so the chart is in the first screen */
+  .public-account__top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); column-gap: var(--space-7); align-items: start; }
+  .public-account__top .public-account__answer { margin-top: 0; }
+  .public-account__places, .public-account__record { display: grid; grid-template-columns: var(--public-account-head, 19rem) minmax(0, 1fr); column-gap: var(--space-7); align-items: start; }
+  .public-account__intro { position: sticky; top: var(--space-4); }
+  .public-account__places .public-account__figure, .public-account__record .public-account__figure { margin-top: 0; }
+}
+@media print { .public-account__intro { position: static; } }
