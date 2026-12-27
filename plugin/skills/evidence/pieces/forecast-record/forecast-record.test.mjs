@@ -201,3 +201,60 @@ test('the figure announces the picked issue date, and null for all dates', async
     assert.deepEqual(await page.evaluate(() => window.seen), [1, 2, null, null]);
   } finally { await browser.close(); }
 });
+
+const months = (values) => values.map((value, i) => ({ t: `2026-0${i + 1}`, value }));
+const monthly = (values) => values.map((value, i) => ({ issued: `2026-0${i + 1}`, target: `2026-0${i + 2}`, value, horizon: '1 month ahead' }));
+
+test('a forecaster low by 0.04 every time is not reported as exact: precision follows the misses', () => {
+  const r = v.forecastScores({ actuals: months([1.08, 1.12, 1.16, 1.2]), forecasts: monthly([1.08, 1.12, 1.16]) });
+  assert.match(r.text, /averaged 0\.040 above the forecast/);
+  assert.match(r.text, /typical miss was 0\.040, against 0\.040 /);
+  assert.doesNotMatch(r.text, /the same as/);
+  assert.equal(r.format(1.12), '1.120');
+});
+
+test('"the same as" only when the mean error really is zero', () => {
+  const say = (outcomes, made) => v.forecastScores({ actuals: months(outcomes), forecasts: monthly(made) }).text;
+  assert.match(say([9, 11, 9, 10], [10, 10, 10]), /averaged the same as the forecast/);
+  assert.match(say([1, 1.16, 1.08, 1.12], [1.12, 1.12, 1.12]), /averaged the same as the forecast/, 'float noise is zero');
+  const tiny = say([9, 11, 9.001, 10], [10, 10, 10]);
+  assert.match(tiny, /averaged less than 0\.01 above the forecast/);
+  assert.doesNotMatch(tiny, /the same as/);
+});
+
+test('a date that does not exist is refused by name', () => {
+  for (const t of ['2026-02-30', '2025-02-29', '2026-13']) {
+    assert.throws(() => v.forecastScores({ actuals: [{ t, value: 1 }], forecasts: [{ issued: '2025-01', target: t, value: 1, horizon: 'h' }] }), (e) => e instanceof TypeError && e.message.includes(t), t);
+  }
+});
+
+test('axis ticks stay distinct when the values differ in the third decimal', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.setContent('<!doctype html><body></body>');
+    for (const file of ['../../../dataviz/assets/viz-core.js', './forecast-record.js']) await page.addScriptTag({ path: fileURLToPath(new URL(file, import.meta.url)) });
+    await page.evaluate(([actuals, forecasts]) => document.body.append(atelierViz.forecastRecord({ actuals, forecasts }, { scored: 'x' })), [months([1.001, 1.003, 1.004, 1.006]), monthly([1.002, 1.003, 1.005])]);
+    const ticks = await page.locator('.viz-frame__y > span').allTextContents();
+    assert.equal(new Set(ticks).size, ticks.length, ticks.join());
+  } finally { await browser.close(); }
+});
+
+test('errors between percentages are in points; forecasts and outcomes stay in percent', async () => {
+  const actuals = months([40, 42, 44, 46]), forecasts = monthly([38, 40, 42]).map((f) => ({ ...f, lo: f.value - 1, hi: f.value + 1 }));
+  const r = v.forecastScores({ actuals, forecasts }, { unit: '%' });
+  assert.match(r.text, /averaged 4\.0 pts above the forecast \(3 scored\); the typical miss was 4\.0 pts, against 2\.0 pts for/);
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.setContent('<!doctype html><body></body>');
+    for (const file of ['../../../dataviz/assets/viz-core.js', './forecast-record.js']) await page.addScriptTag({ path: fileURLToPath(new URL(file, import.meta.url)) });
+    await page.evaluate(([actuals, forecasts]) => document.body.append(atelierViz.forecastRecord({ actuals, forecasts }, { scored: 'x', unit: '%' })), [actuals, forecasts]);
+    assert.deepEqual(await page.locator('.forecast-record__scores tbody td').allTextContents(), ['3', '+4.0 pts', '4.0 pts', '0 of 3', '3', '+2.0 pts', '2.0 pts', '']);
+    const data = await page.locator('.viz__data tbody tr').first().locator('td, th').allTextContents();
+    assert.deepEqual(data.slice(3), ['38.0%', '37.0% to 39.0%', '42.0%', '4.0 pts above', '40.0%', '2.0 pts above']);
+    await page.locator('input[type=range]').focus();
+    await page.keyboard.press('ArrowRight');
+    assert.match(await page.locator('output').innerText(), /forecast 38\.0%, outcome 42\.0%, 4\.0 pts above/);
+  } finally { await browser.close(); }
+});

@@ -163,3 +163,130 @@ test('the thin tail is the same line, thinner and lighter, with its curve\'s hue
     assert.deepEqual(bad, []);
   } finally { await browser.close(); }
 });
+
+/* a page with the piece and its CSS, for the tests that read where things were drawn */
+async function onPage(run) {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1000, height: 900 } });
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.setContent('<!doctype html><meta charset="utf-8"><body></body>');
+    for (const f of ['../../../foundations/assets/tokens.css', '../../../dataviz/assets/viz-core.css', './survival-steps.css']) await page.addStyleTag({ path: fileURLToPath(new URL(f, import.meta.url)) });
+    for (const f of SRC) await page.addScriptTag({ path: fileURLToPath(new URL(f, import.meta.url)) });
+    await run(page);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+}
+
+test('a share close to all or nothing never prints as 100% or 0%', async () => {
+  await onPage(async (page) => {
+    const got = await page.evaluate(() => {
+      const nearAll = Array.from({ length: 1000 }, (_, i) => [i ? 2 : 1, i === 0]);
+      const nearNone = Array.from({ length: 1000 }, (_, i) => [i < 999 ? 1 : 2, i < 999]);
+      return ['survival', 'incidence'].map((direction) => [nearAll, nearNone].map((rows) => {
+        const fig = atelierViz.survivalSteps([{ name: 'a', rows }], { direction });
+        document.body.replaceChildren(fig);
+        fig.querySelector('[role=slider]').focus(); // starts at the last time
+        return [fig.querySelector('[role=slider]').getAttribute('aria-valuetext').match(/a: (\S+),/)[1], [...fig.querySelectorAll('.viz__data tbody tr')].at(-1).cells[7].textContent];
+      }));
+    });
+    assert.deepEqual(got, [[['>99%', '>99%'], ['<1%', '<1%']], [['<1%', '<1%'], ['>99%', '>99%']]]);
+  });
+});
+
+/* n = 5: S is .8 from t=2, .5333 from t=5, .2667 from t=8; censored at 4 and 10 */
+const FIVE = [[2, true], [4, false], [5, true], [8, true], [10, false]];
+const S = [[0, 1], [2, 0.8], [5, 8 / 15], [8, 4 / 15]];
+
+test('drawing: steps, censor ticks, the rule, the median drop and the table columns stand where the axes put them', async () => {
+  await onPage(async (page) => {
+    for (const direction of ['survival', 'incidence']) {
+      const got = await page.evaluate(([rows, dir]) => {
+        const fig = atelierViz.survivalSteps([{ name: 'a', rows }], { direction: dir, thinBelow: 3 });
+        fig.style.width = '700px';
+        document.body.replaceChildren(fig);
+        const box = (e) => e.getBoundingClientRect();
+        /* the axes as drawn: where each tick label stands, and the number it shows */
+        const xs = [...fig.querySelector('.viz-frame__x:not(.survival-steps__cells)').children].map((s) => {
+          const r = box(s);
+          return [+s.textContent, s.classList.contains('is-first') ? r.left : s.classList.contains('is-last') ? r.right : (r.left + r.right) / 2];
+        });
+        const ys = [...fig.querySelectorAll('.viz-frame__y span')].map((s) => [parseFloat(s.textContent) / 100, (box(s).top + box(s).bottom) / 2]);
+        const read = (ticks) => (px) => {
+          const [[a, pa], [b, pb]] = [ticks[0], ticks.at(-1)];
+          return a + ((px - pa) / (pb - pa)) * (b - a);
+        };
+        const x = read(xs), y = read(ys);
+        const corners = (sel) => {
+          const path = fig.querySelector(sel), m = path.getScreenCTM();
+          // a path may end by repeating its last point, which draws nothing
+          return [...path.getAttribute('d').matchAll(/[ML]([\d.]+) ([\d.]+)/g)].map((c) => [c[1], c[2]])
+            .filter(([px, py], i, all) => !i || px !== all[i - 1][0] || py !== all[i - 1][1])
+            .map(([px, py]) => [x(m.a * px + m.e), y(m.d * py + m.f)]);
+        };
+        const mid = (e) => [x((box(e).left + box(e).right) / 2), y((box(e).top + box(e).bottom) / 2)];
+        return {
+          solid: corners('.survival-steps__line:not(.survival-steps__line--thin)'),
+          thin: corners('.survival-steps__line--thin'),
+          censor: [...fig.querySelectorAll('line.survival-steps__censor')].map(mid),
+          rule: mid(fig.querySelector('.survival-steps__rule'))[1],
+          drop: mid(fig.querySelector('.survival-steps__drop'))[0],
+          dot: mid(fig.querySelector('.survival-steps__dot')),
+          columns: [...fig.querySelector('.survival-steps__cells').children].map((s, i) => {
+            const r = box(s), tick = fig.querySelector('.viz-frame__x:not(.survival-steps__cells)').children[i];
+            return (tick.classList.contains('is-first') ? r.left : tick.classList.contains('is-last') ? r.right : (r.left + r.right) / 2) - xs[i][1];
+          }),
+        };
+      }, [FIVE, direction]);
+      const at = (s) => (direction === 'incidence' ? 1 - s : s);
+      const near = (actual, expected, tolerance, what) => assert.ok(Math.abs(actual - expected) <= tolerance, `${direction} ${what}: ${actual} against ${expected}`);
+      const stairs = [[0, 1], [2, 1], [2, 0.8], [5, 0.8], [5, 8 / 15]];
+      assert.equal(got.solid.length, stairs.length);
+      stairs.forEach(([t, s], i) => { near(got.solid[i][0], t, 0.1, `corner ${i} time`); near(got.solid[i][1], at(s), 0.01, `corner ${i} share`); });
+      const tail = [[5, 8 / 15], [8, 8 / 15], [8, 4 / 15], [10, 4 / 15]];
+      assert.equal(got.thin.length, tail.length);
+      tail.forEach(([t, s], i) => { near(got.thin[i][0], t, 0.1, `tail ${i} time`); near(got.thin[i][1], at(s), 0.01, `tail ${i} share`); });
+      [[4, S[1][1]], [10, S[3][1]]].forEach(([t, s], i) => { near(got.censor[i][0], t, 0.05, 'censor time'); near(got.censor[i][1], at(s), 0.01, 'censor share'); });
+      near(got.rule, 0.5, 0.01, 'rule');
+      near(got.drop, 8, 0.1, 'median drop');
+      near(got.dot[0], 8, 0.1, 'median dot time');
+      near(got.dot[1], 0.5, 0.01, 'median dot share');
+      for (const off of got.columns) near(off, 0, 1.5, 'table column');
+    }
+  });
+});
+
+test('scaled, twice on one page, resized and removed: the pointer lands on its time and nothing is left running', async () => {
+  await onPage(async (page) => {
+    await page.evaluate((rows) => {
+      window.timers = 0;
+      for (const name of ['setTimeout', 'setInterval', 'requestAnimationFrame']) {
+        const real = window[name].bind(window);
+        window[name] = (...a) => { window.timers += 1; return real(...a); };
+      }
+      const scaled = document.body.appendChild(document.createElement('div'));
+      scaled.style.cssText = 'transform: scale(0.5); transform-origin: top left; width: 800px';
+      scaled.append(atelierViz.survivalSteps([{ name: 'a', rows }], { thinBelow: 0 }));
+      document.body.append(atelierViz.survivalSteps([{ name: 'b', rows }], { thinBelow: 0 }));
+    }, FIVE);
+    const plots = page.locator('[role=slider]');
+    const plot = await plots.nth(0).boundingBox();
+    const x = plot.x + plot.width * 0.5; // the axis runs 0 to 10, so this is t = 5
+    await page.mouse.move(x, plot.y + plot.height / 2);
+    assert.match(await plots.nth(0).getAttribute('aria-valuetext'), /^5\b/);
+    const tip = await page.locator('.viz__tip:visible').boundingBox();
+    assert.ok(tip.x <= x && tip.x + tip.width >= x, `tooltip from ${tip.x} to ${tip.x + tip.width} misses the pointer at ${x}`);
+    assert.equal(await page.locator('.viz__tip:visible').count(), 1);
+    assert.match(await plots.nth(1).getAttribute('aria-valuetext'), /^10\b/); // the other figure did not move
+    await page.setViewportSize({ width: 420, height: 900 });
+    const drop = await page.evaluate(() => {
+      const fig = document.querySelectorAll('.survival-steps')[1];
+      const svg = fig.querySelector('[role=slider]').getBoundingClientRect();
+      return (fig.querySelector('.survival-steps__drop').getBoundingClientRect().left - svg.left) / svg.width;
+    });
+    assert.ok(Math.abs(drop - 0.8) < 0.01, `after a resize the median drop sits at ${drop}`);
+    await page.evaluate(() => document.body.replaceChildren());
+    assert.equal(await page.evaluate(() => window.timers), 0);
+  });
+});

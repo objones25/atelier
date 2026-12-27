@@ -97,13 +97,20 @@
     if (asOf !== undefined) v.html('span', { class: 'viz__sub viz__asof' }, p, ` as of ${asOf}`);
     return p;
   };
+  /* signDisplay 'negative' keeps a value that rounds to nothing from printing as -0 */
   /* formatter: unit goes after the number; pass `format` to override everything */
   v.formatter = ({ format, unit = '', digits } = {}) => {
-    const nf = new Intl.NumberFormat('en-US', { maximumFractionDigits: digits ?? 2 });
+    const nf = new Intl.NumberFormat('en-US', { maximumFractionDigits: digits ?? 2, signDisplay: 'negative' });
     // unless digits are asked for, small values keep two significant digits so 0.004 does not print as 0
-    const small = digits === undefined ? new Intl.NumberFormat('en-US', { maximumSignificantDigits: 2 }) : nf;
+    const small = digits === undefined ? new Intl.NumberFormat('en-US', { maximumSignificantDigits: 2, signDisplay: 'negative' }) : nf;
     const number = (x) => (Math.abs(x) < 1e-12 ? nf.format(0) : (Math.abs(x) < 1 ? small : nf).format(x)); // 1e-12: float noise
     return format || ((x) => (x === null ? 'no data' : `${number(x)}${unit === '%' || !unit ? unit : ` ${unit}`}`));
+  };
+
+  /* decimals that show `size` to two significant digits; pass the smallest quantity the reader must tell from zero */
+  v.places = (size) => {
+    if (!Number.isFinite(size)) throw new TypeError(`places: expected a finite number, got ${size}`);
+    return size === 0 ? 0 : Math.max(0, 1 - Math.floor(Math.log10(Math.abs(size))));
   };
 
   /* the size of a change; between two percentages it is points, not percent */

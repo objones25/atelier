@@ -40,6 +40,8 @@ Signature: `atelierViz.funnelLimits(rows, options) -> HTMLElement`. `atelierViz.
 
 CSS: `--funnel-limits-line` (limit lines), `--funnel-limits-mark` (units outside). JS: `levels` (one or two percentages, ascending, default `[95, 99.8]`), `benchmark`, `noun` (plural, default `units`), `view` (`'league'`, the default, or `'funnel'`), `log` (log x axis, for sizes that span orders of magnitude), `height` (px, default 320), `title`, `asOf`. The piece does not judge how old the data is.
 
+Rates print with one decimal and ratios with two, and with more when that would not show the number (0.0088%). Long unit names wrap under the league table and in the list; beside a dot in the funnel a name that has no room is left to the list, tooltip and table. Limits are exact whatever the size; 500 units of a million cases each take about 0.2 s to work out.
+
 ## Accessibility and motion
 
 The finding is printed first and names the units outside, the benchmark and how many are expected outside by chance; a caption under the chart has the pooled count. The first and last of the ranking are named under their columns in the league table, and in the funnel beside their dots only where a name is clear of curves, dots and the other name. When the spread is too wide for verdicts the bars are faint and the caption says so. Outside units differ by shape and size (triangle past the first level, diamond past the second), are numbered, and are listed in a key. Two buttons switch the order. One tab stop for the dots; arrows step through them from highest to lowest rate, and each reads its counts, rank and result. A "Data" table holds every unit. Under reduced motion the dots and bars change place without moving.

@@ -32,8 +32,9 @@ How an exit is read:
 
 - A row whose latest reading at the event is current and outside says it was already outside.
 - Otherwise the first reading outside after the event is the exit.
-- A `null`, or more than `gapAfter` between readings, is named with the answer, because an exit could hide in it. With no exit found, such a row is unknown, never in range.
-- The finding names the first three rows to leave and counts the rest. A gap is repeated there only when it opened before the first exit, since it could change which row came first.
+- A `null`, or more than `gapAfter` between readings, before an exit makes its lag a latest time ("by +30 min"), on the row and in the finding. With no exit found, such a row is unknown, never in range.
+- A row with nothing read in the window is drawn as "no signal" and named, and the finding is not quiet.
+- The finding names the first three rows to leave and counts the rest. A gap is named there when it is the first row's, or when it opened before the first exit, in which case that row may have left first and the order is uncertain.
 - When every row is silent at `now`, the finding is "cannot tell".
 
 ## Knobs

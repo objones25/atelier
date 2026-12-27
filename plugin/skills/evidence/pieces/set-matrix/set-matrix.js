@@ -101,12 +101,11 @@
       button.addEventListener('click', () => { sort = key; r = v.setCounts(input, { ...opts, sort }); draw(); });
       return [key, button];
     });
+    v.html('span', { class: 'sets__hint viz__sub' }, controls, 'Point at, focus or press a set name to light every combination that holds it.');
     const clear = v.html('button', { type: 'button', class: 'sets__clear' }, controls, 'Clear pick');
-    const HINT = 'Point at, focus or press a set name to light every combination that holds it.';
     const scroll = v.html('div', { class: 'sets__scroll' }, fig);
     const grid = v.html('div', { class: 'sets__grid' }, scroll);
     const said = v.html('p', { class: 'sets__shares', 'aria-live': 'polite' }, fig);
-    const marks = v.html('div', { hidden: '' }, fig); // holds what v.marks adds, so a redraw drops it
 
     const max = Math.max(1, ...r.sets.map((s) => s.total));
     let pinned = picked, lit = picked, combos = [];
@@ -146,7 +145,7 @@
         node.classList.toggle('is-lit', !!name && c.sets.includes(name));
         dots.forEach((dot, i) => dot.classList.toggle('is-picked', r.sets[i].name === name));
       }
-      if (!name) { said.textContent = HINT; return; }
+      if (!name) { said.textContent = ''; return; }
       const hidden = r.all.filter((c) => c.sets.includes(name) && !r.combos.includes(c)).length;
       const others = Object.entries(shares).map(([other, x]) => `${num.format(x.count)} (${pct(x.count, own)}) are also in ${other}`);
       said.textContent = `${own ? `Of the ${items_(own)} in ${name}${others.length ? `: ${others.join(', ')}` : ''}.` : `No ${noun} in ${name}.`}${hidden ? ` ${hidden} of its combinations ${hidden === 1 ? 'is' : 'are'} not drawn.` : ''}${r.gaps.length ? ' Combinations with no count are left out.' : ''}`;
@@ -155,7 +154,6 @@
     function draw() {
       for (const [key, button] of sorts) button.setAttribute('aria-pressed', String(key === sort));
       grid.querySelectorAll('.sets__combo, .sets__heads').forEach((n) => n.remove());
-      marks.replaceChildren();
       const unnamed = r.gaps.includes('no set') ? null : r.none;
       const shown = [...r.combos, ...r.missing, ...(unnamed === 0 ? [] : [{ sets: [], count: unnamed }])];
       const tallest = Math.max(1, ...shown.map((c) => c.count));
@@ -175,15 +173,12 @@
         const dots = r.sets.map((_, i) => v.html('i', { class: `sets__dot${at.includes(i) ? ' is-in' : ''}`, style: `--i:${i}` }, node));
         return { c, node, dots };
       });
-      const sink = v.html('figure', {}, marks);
-      v.marks(sink, [combos.map(({ c, node }) => ({
+      // v.marks adds a tooltip and a key description each time it is called, so drop the last draw's first
+      fig.querySelectorAll(':scope > .viz__tip, :scope > .viz__sr').forEach((n) => n.remove());
+      v.marks(fig, [combos.map(({ c, node }) => ({
         node,
         text: c.sets.length ? `Only ${c.sets.join(' + ')}: ${c.count === null ? 'no data' : `${items_(c.count)} (${pct(c.count, r.total)})`}` : `In no set: ${c.count === null ? 'no data' : items_(c.count)}`,
       }))]);
-      // the tooltip must be drawn and the description must exist outside the hidden sink
-      fig.append(sink.querySelector('.viz__tip'));
-      const keys = sink.querySelector('.viz__sr');
-      if (keys) { fig.querySelectorAll(':scope > .viz__sr').forEach((n) => n.remove()); fig.append(keys); fig.setAttribute('aria-describedby', keys.id); }
       pick(lit);
     }
     draw();

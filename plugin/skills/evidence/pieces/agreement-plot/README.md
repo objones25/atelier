@@ -29,7 +29,7 @@ Limits of agreement are bias -/+ `multiplier` times the standard deviation of th
 
 ## Knobs
 
-CSS: `--agreement-plot-corridor`, `--agreement-plot-limit`, `--agreement-plot-over`. JS: `acceptable` `[low, high]` (must include no difference), `multiplier` (default 1.96; some texts use 2), `ratio` (true when the spread grows with size: works on logs, reports `a / b`, takes `acceptable` as ratios such as `[0.9, 1.1]`, needs readings above 0), `names`, `unit`, `digits`, `height` (px, default 320), `title`, `asOf`. The piece does not judge how old the data is.
+CSS: `--agreement-plot-corridor`, `--agreement-plot-limit`, `--agreement-plot-over`. JS: `acceptable` `[low, high]` (must include no difference), `multiplier` (default 1.96; some texts use 2), `ratio` (true when the spread grows with size: works on logs, reports `a / b`, takes `acceptable` as ratios such as `[0.9, 1.1]`, needs readings above 0), `names`, `unit`, `digits` (the fewest decimals; by default enough for the narrower of the limits' width and the acceptable amount, and never so few that a limit or difference reads as the other side of the acceptable line), `height` (px, default 320), `title`, `asOf`. The piece does not judge how old the data is.
 
 ## Accessibility and motion
 

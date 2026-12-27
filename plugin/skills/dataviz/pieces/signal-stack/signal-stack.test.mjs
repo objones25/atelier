@@ -148,3 +148,86 @@ test('drawn: pinning another event re-reads every row; gaps say "no signal"; the
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
+
+test('a silence in the first row is named, and its lag is a latest time', () => {
+  const { finding } = v.signalModel([
+    { name: 'DB', unit: 'ms', normal: [0, 5], times: ['09:00', '09:30'], values: [1, 9] },
+    { name: 'API', unit: 'ms', normal: [0, 5], times: ['09:00', '09:02', '09:04', '09:30', '09:32'], values: [1, 1, 1, 1, 9], gapAfter: 60 },
+  ], { zone: 'UTC', gapAfter: 3, events: [{ at: '09:00', label: 'Deploy' }] });
+  assert.match(finding.text, /DB by \+30\u00a0min, API \+32\u00a0min/);
+  assert.match(finding.text, /DB had no signal 09:00 to 09:30, so it may have left earlier/);
+});
+
+test('a silence that could put another row ahead of the first says the order is uncertain', () => {
+  const at = (name, k) => sig(name, Array.from({ length: 10 }, (_, i) => (i >= k ? 50 : 1)));
+  const hidden = sig('c', [1, null, null, null, null, null, null, 50, 50, 50]); // silent 09:00 to 09:07, a leaves at 09:02
+  const { finding } = v.signalModel([at('a', 2), at('b', 5), hidden], { ...opts, events: [{ at: '09:00', label: 'Deploy' }] });
+  assert.match(finding.text, /a \+2\u00a0min, b \+5\u00a0min, c by \+7\u00a0min/);
+  assert.match(finding.text, /c had no signal 09:00 to 09:07, so it may have left first and the order is uncertain/);
+});
+
+test('a row with nothing to read is a named "no signal" row, never one that is fine', () => {
+  const calm = sig('calm', Array(10).fill(1));
+  const dead = { name: 'dead', unit: '%', normal: [0, 1], times: ['09:00', '09:01'], values: [null, null] };
+  const old = { name: 'old', unit: '%', times: ['08:00'], values: [1] };
+  for (const [row, more] of [[dead, {}], [old, { from: '09:00' }], [{ ...old, times: [], values: [] }, {}]]) {
+    const { finding } = v.signalModel([calm, row], { ...opts, ...more });
+    assert.equal(finding.state, 'cannot-tell', row.name);
+    assert.match(finding.text, new RegExp(`${row.name}[^.]*no signal`));
+    assert.match(finding.text, /1 stayed in range/);
+  }
+});
+
+const draw = async (browser, signals, options) => {
+  const page = await browser.newPage({ viewport: { width: 1200, height: 900 } });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.setContent('<!doctype html><body></body>');
+  for (const f of ['../../assets/viz-core.css', './signal-stack.css']) await page.addStyleTag({ path: fileURLToPath(new URL(f, import.meta.url)) });
+  for (const f of ['../../assets/viz-core.js', './signal-stack.js']) await page.addScriptTag({ path: fileURLToPath(new URL(f, import.meta.url)) });
+  await page.evaluate(([s, o]) => document.body.append(atelierViz.signalStack(s, o)), [signals, options]);
+  return { page, errors };
+};
+
+test('drawn: silent rows render instead of taking the stack down', async () => {
+  const browser = await chromium.launch();
+  try {
+    const { page, errors } = await draw(browser, [
+      { name: 'dead', unit: '%', normal: [0, 1], times: ['09:00', '09:01'], values: [null, null] },
+      { name: 'old', unit: '%', times: ['08:00'], values: [1] },
+    ], { zone: 'UTC', gapAfter: 3, from: '09:00', to: '09:10' });
+    assert.deepEqual(errors, []);
+    assert.equal(await page.locator('.signal-stack__gap-text').count(), 2);
+    assert.match(await page.locator('.signal-stack__row').nth(1).textContent(), /old.*no signal/);
+  } finally { await browser.close(); }
+});
+
+test('drawn: line, band and exit mark sit where their values and times belong on the drawn axes', async () => {
+  const browser = await chromium.launch();
+  try {
+    const values = [10, 12, 8, 10, 30, 40, 20, 8, 6, 0, 10];
+    const { page } = await draw(browser, [{ name: 's', unit: 'ms', normal: [5, 25], times: clock(11, 540, 2), values }], { zone: 'UTC', gapAfter: 3, events: [{ at: '09:00', label: 'e' }] });
+    const seen = await page.evaluate(() => {
+      const mid = (node) => { const b = node.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+      const num = (node) => Number(node.textContent);
+      const ys = [...document.querySelectorAll('.signal-stack__ends span')].map((s) => ({ value: num(s), y: mid(s).y }));
+      const xs = [...document.querySelectorAll('.viz-frame__x span:not(.is-first):not(.is-last)')].map((s) => ({ t: s.textContent, x: mid(s).x }));
+      const path = document.querySelector('.signal-stack__line');
+      const ctm = path.getScreenCTM();
+      const line = [...path.getAttribute('d').matchAll(/[ML]([\d.]+) ([\d.]+)/g)].map((m) => new DOMPoint(Number(m[1]), Number(m[2])).matrixTransform(ctm)).map((p) => ({ x: p.x, y: p.y }));
+      const band = document.querySelector('.signal-stack__band').getBoundingClientRect();
+      return { ys, xs, line, band: { top: band.top, bottom: band.bottom }, dot: mid(document.querySelector('.signal-stack__exit-dot')) };
+    });
+    const linear = (a, av, b, bv) => (x) => a + ((x - av) / (bv - av)) * (b - a);
+    const minute = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+    const y = linear(seen.ys[0].y, seen.ys[0].value, seen.ys[1].y, seen.ys[1].value);
+    const x = linear(seen.xs[0].x, minute(seen.xs[0].t), seen.xs.at(-1).x, minute(seen.xs.at(-1).t));
+    const near = (got, want, what) => assert.ok(Math.abs(got - want) < 2, `${what}: drawn at ${got}, belongs at ${want}`);
+    assert.equal(seen.line.length, values.length);
+    values.forEach((value, i) => { near(seen.line[i].x, x(540 + 2 * i), `x of point ${i}`); near(seen.line[i].y, y(value), `y of ${value}`); });
+    near(seen.band.top, y(25), 'top of the band');
+    near(seen.band.bottom, y(5), 'bottom of the band');
+    near(seen.dot.x, x(548), 'exit time');
+    near(seen.dot.y, y(30), 'exit value');
+  } finally { await browser.close(); }
+});

@@ -33,7 +33,7 @@ CSS: `--sets-bar`, `--sets-pick`, `--sets-height` (bar row height when combinati
 
 ## Accessibility and motion
 
-Each set is a button: hover or focus lights its combinations, press holds them, and the share sentence under the figure is a live region. Membership is shown by dot size and the joining line, not colour alone. The combinations are one tab stop with arrow keys, and the "Data" table holds every count. Under 40rem the combinations become rows and the sets a numbered list. Nothing animates.
+Each set is a button: hover or focus lights its combinations, press holds them, and the share sentence under the figure is a live region, empty when nothing is picked; a line by the order controls says how to pick. Membership is shown by dot size and the joining line, not colour alone. The combinations are one tab stop with arrow keys, and the "Data" table holds every count. Under 40rem the combinations become rows and the sets a numbered list. Nothing animates.
 
 ## Versions
 

@@ -24,15 +24,21 @@ document.getElementById('slot').append(atelierViz.targetPath({
 
 Signature: `atelierViz.targetPath({values, target, milestones?}, options) -> HTMLElement`. The arithmetic alone is `atelierViz.targetPace(data, options)`.
 
-`values`: `[{ t, value }]`, `null` is a gap. `target`: `{ t, value }`. `milestones`: `[{ t, value, label? }]`, judged once their date has passed. Times are numbers, or `YYYY`, `YYYY-MM` or `YYYY-MM-DD` strings (then a pace is per year).
+`values`: `[{ t, value }]`, `null` is a gap. `target`: `{ t, value }`. `milestones`: `[{ t, value, label? }]`, judged once their date has passed. Times are numbers, or `YYYY`, `YYYY-MM` or `YYYY-MM-DD` strings (then a pace is per year). A date counts as the fraction of its own year that has gone by, leap years included, so a day is 1/365 or 1/366. A month without a day means its first day, so monthly points are spaced by the real length of each month; a year alone is that whole number. A date that does not exist is refused.
+
+With `unit: '%'`, a difference between two percentages (the shortfall or margin, a missed milestone, a linear pace) is in points (`pts`); the values themselves stay in `%`.
+
+The average is carried forward only as far as the window reaches when laid again from the latest actual. Dates are compared by calendar months and days, with a month end staying a month end, so 29 February never decides whether two years back cover two years forward.
 
 The observed pace is taken between the two ends of `window` only; values in between do not enter it, so choose ends that are not freak years.
 
 The finding is `look` when the observed pace is slower than needed (or the target date has passed short of it), `quiet` when it is at least as fast or the latest actual is at the target, and `cannot-tell` with one actual or when `expected` is newer than the latest.
 
+Values get at least the usual two decimals, and more when the gap to the target or the shortfall needs them to show two figures; the value the average would end at keeps one more decimal than the shortfall.
+
 ## Knobs
 
-Options: `window` `[from, to]` (default: first to latest actual), `path` (`'linear'` default, or `'compound'`, refused if any value is at or below zero), `good` (`'up'` or `'down'`, needed only when it cannot be read from the values), `expected`, `per` (the word for one time unit when times are numbers, default `'year'`), `unit`, `digits`, `format`, `title`, `height`.
+Options: `window` `[from, to]` (default: first to latest actual; `to` may be left out, and is then the newest actual; anything else that is not such a pair is refused), `path` (`'linear'` default, or `'compound'`, refused if any value is at or below zero), `good` (`'up'` or `'down'`, needed only when it cannot be read from the values), `expected`, `per` (the word for one time unit when times are numbers, default `'year'`), `unit`, `digits`, `format`, `title`, `height`.
 
 CSS: `--target-path-actual`, `--target-path-required`.
 

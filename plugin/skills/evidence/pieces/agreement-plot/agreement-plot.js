@@ -45,13 +45,33 @@
     const bias = n ? back(mean) : null;
     const lo = sd === null ? null : back(mean - multiplier * sd), hi = sd === null ? null : back(mean + multiplier * sd);
 
-    const num = v.formatter({ digits: digits ?? (ratio ? 2 : 1) });
+    /* Decimals: enough for the finer of the limits' width and the acceptable amount (`digits` is a floor),
+       then as many more as it takes for no number to read as the other side of an acceptable line. */
+    const scale = points.reduce((m, p) => Math.max(m, size(p)), 0);
+    const width = lo === null || hi - lo <= 1e-9 * scale ? 0 : hi - lo; // identical differences: float noise, not a width
+    const amounts = (acceptable || []).map((bound) => Math.abs(bound - same)).filter(Boolean);
+    const base = Math.min(8, Math.max(digits ?? (ratio ? 2 : 1), v.places(width), v.places(amounts.length ? Math.min(...amounts) : 0)));
+    const decimals = (x, from = base) => {
+      const misreads = (d) => {
+        const shown = +x.toFixed(d), was = beyond(x, scale), reads = beyond(shown, scale);
+        return (acceptable || []).some((bound) => Math.abs(+bound.toFixed(d) - bound) > 1e-12) || was.low > 0 !== reads.low > 0 || was.high > 0 !== reads.high > 0;
+      };
+      let d = from;
+      while (acceptable && d < 12 && misreads(d)) d++;
+      return d;
+    };
+    let shown = lo === null ? base : decimals(hi, decimals(lo));
+    for (const past of lo === null ? [] : [beyond(lo, scale).low, beyond(hi, scale).high]) {
+      while (past && shown < 12 && !+past.toFixed(shown)) shown++; // an overshoot is never printed as 0
+    }
+    const num = v.formatter({ digits: shown });
     const amount = (x) => (ratio ? `${num(x)}\u00a0times` : `${num(x)}${unit ? `${unit === '%' ? '' : '\u00a0'}${unit}` : ''}`);
+    // one pair's readings and difference share their decimals, so the row adds up as printed
+    const row = (p) => v.formatter({ digits: decimals(p.diff, shown) });
     const direction = `${names[0]} ${ratio ? 'divided by' : 'minus'} ${names[1]}`;
     const gap = missing ? ` ${missing} ${missing === 1 ? 'pair' : 'pairs'} with a missing reading left out.` : '';
     let state = 'info', over = null, outside = null, text, caption = '';
     if (acceptable) {
-      const scale = points.reduce((m, p) => Math.max(m, size(p)), 0);
       over = lo === null ? null : { low: beyond(lo, scale).low, high: beyond(hi, scale).high };
       outside = points.filter((p) => p.outside).length;
     }
@@ -71,7 +91,7 @@
         caption += ` ${outside} of ${n} pairs differ by more than the acceptable amount.`;
       }
     }
-    return { n, missing, multiplier, ratio, mean, sd, bias, lo: n < PAIRS_MIN ? null : lo, hi: n < PAIRS_MIN ? null : hi, points, over: n < PAIRS_MIN ? null : over, outside, direction, state, text: text + gap, caption, num, amount };
+    return { n, missing, multiplier, ratio, mean, sd, bias, lo: n < PAIRS_MIN ? null : lo, hi: n < PAIRS_MIN ? null : hi, points, over: n < PAIRS_MIN ? null : over, outside, direction, state, text: text + gap, caption, num, amount, row };
   };
 
   v.agreementPlot = (pairs, options = {}) => {
@@ -107,7 +127,12 @@
     v.svg('line', { class: 'agreement-plot__zero', x1: 0, x2: '100%', y1: f.y(ratio ? 1 : 0), y2: f.y(ratio ? 1 : 0) }, f.svg);
     // all right-hand labels are spread together, clear of the points and of each other
     const labels = limits.map(([word, value]) => ({ text: `${word} ${num(value)}`, at: f.y(value) - 4 }));
-    if (acceptable) labels.push({ text: 'acceptable', at: f.y(acceptable[0]) - 5, class: 'agreement-plot__corridor-label' });
+    if (acceptable) {
+      // inside the corridor's lower edge, or its upper one when a line would run through the word there
+      const struck = (at) => limits.some(([, value]) => Math.abs(f.y(value) - (at - 4)) < 8);
+      const low = f.y(acceptable[0]) - 5;
+      labels.push({ text: 'acceptable', at: struck(low) ? f.y(acceptable[1]) + 13 : low, class: 'agreement-plot__corridor-label' });
+    }
     v.spread(labels.map((l) => l.at), 15, 10, height - 4).forEach((y, i) => {
       v.svg('text', { class: labels[i].class || 'agreement-plot__label', x: '100%', dx: -14, y, 'text-anchor': 'end' }, f.svg, labels[i].text);
     });
@@ -126,14 +151,17 @@
     }
     const byMean = [...points].sort((p, q) => p.mean - q.mean);
     const marks = byMean.map((p) => {
-      const out = p.outside;
+      const out = p.outside, num = s.row(p);
       const node = v.svg('circle', { class: `agreement-plot__dot${out ? ' agreement-plot__dot--out' : ''}`, cx: `${f.x(p.mean)}%`, cy: f.y(p.diff), r: points.length > 200 ? 2.5 : 4 }, f.svg);
       return { node, text: `Pair ${p.index}: ${names[0]} ${num(p.a)}, ${names[1]} ${num(p.b)}\n${s.direction} ${num(p.diff)} at mean ${num(p.mean)}${out ? '\noutside the acceptable range' : ''}` };
     });
     if (s.caption) v.html('p', { class: 'agreement-plot__caption viz__sub' }, fig, s.caption);
     v.marks(fig, [marks]);
     v.table(fig, ['Pair', names[0], names[1], 'Mean', ratio ? 'Ratio' : 'Difference', 'Acceptable'],
-      points.map((p) => [String(p.index), num(p.a), num(p.b), num(p.mean), num(p.diff), !acceptable ? 'not given' : p.outside ? 'outside' : 'inside']));
+      points.map((p) => {
+        const num = s.row(p);
+        return [String(p.index), num(p.a), num(p.b), num(p.mean), num(p.diff), !acceptable ? 'not given' : p.outside ? 'outside' : 'inside'];
+      }));
     return fig;
   };
 })(globalThis);

@@ -126,3 +126,16 @@ test('a frame takes its own x ticks, scrub a starting point, and one-dimensional
     assert.deepEqual([out.rowDown, out.columnRight, out.gridDown], ['b', 'b', 'c']);
   } finally { await browser.close(); }
 });
+
+test('places: decimals that show a size to two significant digits, so a small one does not print as 0', () => {
+  assert.deepEqual([250, 39, 3.9, 0.25, 0.04, 0.001, 0.00015].map((size) => v.places(size)), [0, 0, 1, 2, 3, 4, 5]);
+  assert.equal(v.places(-0.25), 2);
+  assert.equal(v.places(0), 0);
+  assert.throws(() => v.places(NaN), /places/);
+});
+
+test('formatter: a negative value that rounds to nothing prints 0, not -0', () => {
+  assert.equal(v.formatter({ digits: 1 })(-0.04), '0');
+  assert.equal(v.formatter()(-0), '0');
+  assert.equal(v.formatter({ digits: 1, unit: 'g/dL' })(-0.26), '-0.3 g/dL');
+});

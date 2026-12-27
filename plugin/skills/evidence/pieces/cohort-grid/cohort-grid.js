@@ -91,7 +91,8 @@
     const { rows, averages, columns, events } = data;
     const revenue = basis === 'revenue';
     const size = format || v.formatter({ digits: 0 });
-    const pct = (s) => (s > 0 && s < 0.005 ? '<1%' : `${Math.round(s * 100)}%`);
+    /* 0% and 100% are claims about everyone, so a share that only rounds to one of them says so */
+    const pct = (s) => (s > 0 && s < 0.005 ? '<1%' : s < 1 && s >= 0.995 ? '>99%' : s > 1 && s < 1.005 ? '>100%' : `${Math.round(s * 100)}%`);
     const shape = period === 'month' ? { month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' };
     const date = (text) => new Intl.DateTimeFormat(period === 'month' ? 'en-US' : 'en-GB', { timeZone: 'UTC', ...shape }).format(new Date(text)).replace(' ', period === 'month' ? ' ' : '\u00a0');
     const name = (r) => r.label ?? date(r.start);
@@ -130,15 +131,18 @@
     const scroll = v.html('div', { class: 'cohort-grid__scroll', tabindex: 0, role: 'region', 'aria-label': `${fig.getAttribute('aria-label')}: table` }, fig);
     const table = v.html('table', { class: 'cohort-grid__table' }, scroll);
     const note = v.html('p', { class: 'viz__sub cohort-grid__note' }, fig);
+    const legend = [];
     if (events.length) {
       const list = v.html('ol', { class: 'viz__key cohort-grid__events' }, fig);
       events.forEach((e, i) => {
         const li = v.html('li', {}, list);
         v.html('i', { class: `cohort-grid__line cohort-grid__line--${i}`, 'aria-hidden': 'true' }, li);
-        const where = e.column < 0 || e.column >= columns.length ? ' (outside the dates shown)' : columns[e.column] === e.at ? '' : `, drawn at the start of its ${period}`;
-        li.append(`${date(e.at)}: ${e.text}${where}`);
+        li.append(`${date(e.at)}: ${e.text}`);
+        legend.push(li.appendChild(document.createTextNode('')));
       });
     }
+    /* a date before the first period or after the last is drawn in neither view */
+    const inside = (e) => e.column >= 0 && e.column < columns.length;
 
     const top = Math.max(1e-9, ...rows.flatMap((r) => r.cells.slice(1).map((c) => Math.min(c.share ?? 0, 1))));
     const draw = (mode) => {
@@ -154,7 +158,7 @@
       for (let i = 0; i < n; i++) v.html('col', { class: zero(i) }, cols);
       /* the event's column, or in the age view the age each cohort had reached on that date */
       const mark = (cell, column) => events.forEach((e, i) => {
-        if (e.column !== column || cell.classList.contains('is-event')) return;
+        if (!inside(e) || e.column !== column || cell.classList.contains('is-event')) return;
         cell.classList.add('is-event', `cohort-grid__line--${i}`);
         cell.title = `${date(e.at)}: ${e.text}`;
       });
@@ -162,7 +166,7 @@
       /* each line is named where it starts: its column, or the topmost tick of the staircase */
       events.forEach((e, i) => {
         const top = calendar ? e.column : rows.map((r) => e.column - r.offset).find((k) => k >= 0 && k < n);
-        if (!(top >= 0 && top < n)) return;
+        if (!inside(e) || !(top >= 0 && top < n)) return;
         const tr = v.html('tr', { class: 'cohort-grid__labels', 'aria-hidden': 'true' }, thead);
         for (let c = -1; c < n; c++) {
           const td = v.html('td', { class: c < 0 ? undefined : zero(c) }, tr);
@@ -209,6 +213,12 @@
           v.html('span', { class: 'viz__sub' }, value, `of\u00a0${a.n}`);
         });
       }
+      // the legend says what this view drew, so the words cannot disagree with it
+      events.forEach((e, i) => {
+        legend[i].data = !inside(e) ? ' (outside the dates shown)'
+          : !calendar && !rows.some((r) => e.column >= r.offset && e.column - r.offset < n) ? ' (no cohort has reached that age)'
+            : columns[e.column] === e.at ? '' : `, drawn at the start of its ${period}`;
+      });
       note.textContent = [
         `Counted ${age('N').replace(` ${period} N`, '')} each ${period}.`,
         calendar ? 'Columns are calendar dates. Averages are by age, in the age view.' : `Averages are ${how}, over complete cells only.`,

@@ -338,3 +338,87 @@ test('every dot is painted on top of the bars and lines, in both views', () =>
     await show('Funnel');
     assert.deepEqual(overlapped(await covered()), [], 'funnel');
   }));
+
+const RARE = [6, 7, 30, 6, 7, 6, 7, 6, 7, 6].map((events, i) => ({ name: `u${i}`, events, n: 100000 }));
+const LONG = 'Saint Bartholomew and All Angels Community Outpatient Clinic, North Wing';
+
+test('units far outside the limits still get no verdict when the spread is too wide', () => {
+  const rows = Array.from({ length: 12 }, (_, i) => ({ name: `u${i}`, events: i % 2 ? 80 : 20, n: 100 }));
+  const s = v.funnelStats(rows, { benchmark: 0.5 });
+  assert.ok(s.outside[0] === 12 && s.overdispersed);
+  assert.deepEqual(s.units.filter((u) => u.side !== null || u.zone !== 0), []);
+});
+
+test('rare rates stay readable in the words, ticks, labels, list and table', async () => {
+  assert.match(v.funnelStats(RARE).text, /pooled 0\.0088%/);
+  await withFigure(RARE, 700, async (page, show) => {
+    await show('Funnel');
+    const ticks = await page.locator('.viz-frame__y span').allTextContents();
+    assert.equal(new Set(ticks).size, ticks.length, `${ticks}`);
+    assert.deepEqual(ticks.filter((t) => t === '0%' ).length <= 1, true, `${ticks}`);
+    assert.equal(await page.locator('.funnel-limits__benchmark-label').textContent(), '0.0088%');
+    const rates = await page.locator('tbody tr td:nth-child(4)').allTextContents();
+    assert.equal(rates[0], '0.03%');
+    assert.ok(!rates.includes('0%'), `${rates}`);
+    assert.match(await page.locator('.funnel-limits__dot').first().getAttribute('aria-label'), /0\.03%/);
+  });
+});
+
+test('long names wrap on a phone and stay whole', async () => {
+  const rows = ['Northgate Community Health Centre', LONG, 'Hillcrest', 'Oakfield', LONG.replace('North', 'South'), 'X'.repeat(60)]
+    .map((name, i) => ({ name, events: [30, 60, 12, 14, 2, 3][i], n: 100 }));
+  await withFigure(rows, 390, async (page, show) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    for (const view of ['League table', 'Funnel']) {
+      await show(view);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 390, `${view}: ${await page.evaluate(() => document.documentElement.scrollWidth)}`);
+    }
+    assert.match(await page.locator('figure').textContent(), new RegExp(LONG));
+  });
+});
+
+test('500 units of a million cases each are worked out in under 0.7 s', () => {
+  const big = Array.from({ length: 500 }, (_, i) => ({ name: `u${i}`, events: 100000 + i, n: 1000000 + i * 7 }));
+  const t = performance.now();
+  v.funnelStats(big);
+  assert.ok(performance.now() - t < 700, `${performance.now() - t} ms`);
+});
+
+test('dots, limit curves and benchmark are drawn where the axis ticks put their values', () =>
+  withFigure(sites(), 700, async (page, show) => {
+    await show('Funnel');
+    await page.waitForTimeout(50);
+    const s = v.funnelStats(sites());
+    const got = await page.evaluate(() => {
+      const mid = (e) => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+      const fit = (which, dim) => {
+        const t = [...document.querySelectorAll(`.viz-frame__${which} span:not(.is-first):not(.is-last)`)].filter((e) => e.offsetParent).map((e) => [parseFloat(e.textContent.replaceAll(',', '')), mid(e)[dim]]);
+        return [t[0], t.at(-1)];
+      };
+      const screen = (path) => { const m = path.getScreenCTM(); return [...path.getAttribute('d').matchAll(/[ML]([\d.-]+) ([\d.-]+)/g)].map((p) => new DOMPoint(+p[1], +p[2]).matrixTransform(m)).map((p) => ({ x: p.x, y: p.y })); };
+      return {
+        x: fit('x', 'x'), y: fit('y', 'y'),
+        dots: [...document.querySelectorAll('.funnel-limits__dot')].map((d) => ({ name: d.getAttribute('aria-label').split(':')[0], at: mid(d.querySelector('svg')) })),
+        curves: [...document.querySelectorAll('.funnel-limits__limit')].map((e) => ({ level: +e.dataset.level, side: e.dataset.side, points: screen(e) })),
+        line: mid(document.querySelector('.funnel-limits__benchmark')).y,
+      };
+    });
+    const at = ([a, b]) => (value) => a[1] + ((value - a[0]) / (b[0] - a[0])) * (b[1] - a[1]);
+    const x = at(got.x), y = at(got.y);
+    assert.ok(Math.abs(got.line - y(s.benchmark * 100)) < 1.5, `benchmark ${got.line} vs ${y(s.benchmark * 100)}`);
+    for (const d of got.dots) {
+      const u = s.units.find((q) => q.name === d.name);
+      assert.ok(Math.abs(d.at.x - x(u.size)) < 2 && Math.abs(d.at.y - y(u.value * 100)) < 2, `${d.name}: ${d.at.x},${d.at.y} belongs ${x(u.size)},${y(u.value * 100)}`);
+    }
+    let checked = 0;
+    for (const u of s.units) s.levels.forEach((level, i) => {
+      for (const [side, key] of [['highAt', 'hi'], ['lowAt', 'lo']]) {
+        const value = u.limits[i][key];
+        const point = got.curves.find((c) => c.level === level && c.side === side).points.find((p) => Math.abs(p.x - x(u.size)) < 0.8);
+        if (value === null || !point) continue;
+        assert.ok(Math.abs(point.y - y(value * 100)) < 1.5, `${u.name} ${level} ${side}: ${point.y} vs ${y(value * 100)}`);
+        checked++;
+      }
+    });
+    assert.ok(checked > 20, `${checked} curve points checked`);
+  }));

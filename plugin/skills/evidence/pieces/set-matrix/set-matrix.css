@@ -7,6 +7,8 @@
 .sets__sort .sets__clear { margin-left: auto; }
 .sets__sort button[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 .sets button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.sets__hint { flex: 1 1 18rem; }
+.sets__shares:empty { display: none; }
 .sets__shares { margin: var(--space-3) 0 0; max-width: 70ch; min-height: 2.8em; font-size: var(--text-s); line-height: 1.4; color: var(--ink-2); }
 .sets__scroll { overflow-x: auto; padding: 3px; }
 .sets__grid { display: grid; grid-template-columns: repeat(var(--s), minmax(0, 1.25rem)) minmax(7rem, 1fr); }
@@ -32,7 +34,7 @@
 .sets__combo { min-height: 1.6rem; }
 .sets__combo--none { border-top: var(--border-w) dashed var(--line-strong); }
 .sets__col { grid-row: 1; grid-column: -2; display: flex; align-items: center; gap: var(--space-2); padding-left: var(--space-2); min-width: 0; }
-.sets__bar { display: block; flex: none; width: calc(var(--f) * (100% - 11ch)); height: 0.9rem; background: var(--sets-bar, var(--ink)); }
+.sets__bar { display: block; flex: none; width: calc(var(--f) * (100% - 5rem)); height: 0.9rem; background: var(--sets-bar, var(--ink)); }
 .sets__count { line-height: 1.2; }
 .sets__dot { grid-row: 1; grid-column: calc(var(--i) + 1); justify-self: center; position: relative; width: 0.35rem; height: 0.35rem; border-radius: 50%; background: var(--line-strong); }
 .sets__dot.is-in { width: 0.75rem; height: 0.75rem; background: var(--sets-bar, var(--ink)); }
@@ -42,6 +44,8 @@
 .sets__combo.is-lit .sets__count { font-weight: var(--weight-strong); }
 /* no count: a dashed outline of unknown length, not a short bar */
 .sets__combo--gap .sets__bar, [data-picking] .sets__combo--gap .sets__bar, .sets__combo--gap.is-lit .sets__bar { box-sizing: border-box; width: 30%; background: none; border: 1.5px dashed var(--ink-3); }
+
+@container (max-width: 39.99rem) { .sets__hint { order: 1; flex-basis: 100%; } }
 
 @container (min-width: 40rem) {
   .sets__grid { grid-template-columns: minmax(13rem, 16rem) repeat(var(--k), minmax(2.6rem, var(--sets-column, 4rem))); grid-template-rows: var(--sets-height, 12rem) repeat(var(--s), 1.75rem); }

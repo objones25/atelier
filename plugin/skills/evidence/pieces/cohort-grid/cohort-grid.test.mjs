@@ -227,3 +227,153 @@ test('at 390 no percentage cell sits partly under the sticky column, on opening 
     }
   } finally { await browser.close(); }
 });
+
+/* a page with the piece and its CSS, for the tests that read where things were drawn */
+async function onPage(width, run) {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width, height: 800 } });
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.setContent('<!doctype html><meta charset="utf-8"><body></body>');
+    for (const f of ['../../../foundations/assets/tokens.css', '../../../dataviz/assets/viz-core.css', './cohort-grid.css']) await page.addStyleTag({ path: fileURLToPath(new URL(f, import.meta.url)) });
+    for (const f of SRC) await page.addScriptTag({ path: fileURLToPath(new URL(f, import.meta.url)) });
+    await run(page);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+}
+
+/* data ends 5 March */
+const ENDS_5_MARCH = [
+  { start: '2026-03-01', size: 100, retained: [100, 50, 40, 30, 20] },
+  { start: '2026-03-02', size: 100, retained: [100, 50, 40, 30] },
+  { start: '2026-03-03', size: 100, retained: [100, 50] },
+];
+
+test('an event outside the dates shown is drawn in neither view and said to be outside; inside, it is drawn in both', async () => {
+  await onPage(1000, async (page) => {
+    for (const [at, inside] of [['2026-03-06', false], ['2026-02-28', false], ['2026-03-05', true], ['2026-03-01', true]]) {
+      await page.evaluate(([c, date]) => document.body.replaceChildren(atelierViz.cohortGrid(c, { period: 'day', measure: 'on', events: [{ at: date, text: 'price rise' }] })), [ENDS_5_MARCH, at]);
+      for (const view of ['Age', 'Calendar date']) {
+        await page.getByRole('button', { name: view }).click();
+        const got = await page.evaluate(() => ({ lines: document.querySelectorAll('.cohort-grid__table .is-event').length, names: document.querySelectorAll('.cohort-grid__label').length, legend: document.querySelector('.cohort-grid__events').textContent }));
+        assert.equal(got.lines > 0, inside, `${at} ${view}: ${got.lines} cells carry the line`);
+        assert.equal(got.names, inside ? 1 : 0, `${at} ${view}: names`);
+        assert.equal(/outside the dates shown/.test(got.legend), !inside, `${at} ${view}: ${got.legend}`);
+      }
+    }
+  });
+});
+
+test('an event no cohort has reached by age is said so in the age view, and drawn by date', async () => {
+  await onPage(1000, async (page) => {
+    await page.evaluate(() => document.body.append(atelierViz.cohortGrid([
+      { start: '2026-03-01', size: 10, retained: [10] }, { start: '2026-03-06', size: 10, retained: [10] },
+    ], { period: 'day', measure: 'on', events: [{ at: '2026-03-03', text: 'price rise' }] })));
+    const read = () => page.evaluate(() => [document.querySelectorAll('.cohort-grid__table .is-event').length > 0, document.querySelector('.cohort-grid__events').textContent]);
+    const [drawnAge, age] = await read();
+    assert.equal(drawnAge, false);
+    assert.match(age, /no cohort has reached that age/);
+    await page.getByRole('button', { name: 'Calendar date' }).click();
+    const [drawnDate, byDate] = await read();
+    assert.equal(drawnDate, true);
+    assert.doesNotMatch(byDate, /no cohort|outside/);
+  });
+});
+
+test('a share just short of everyone never prints as 100%, nor one just over as exactly 100%', async () => {
+  await onPage(1000, async (page) => {
+    const got = await page.evaluate(() => {
+      const fig = atelierViz.cohortGrid([{ start: '2026-03-01', size: 1000, retained: [1000, 999] }, { start: '2026-03-02', size: 1000, retained: [1000, 997] }], { period: 'day', measure: 'on' });
+      const over = atelierViz.cohortGrid([{ start: '2026-01-01', size: 1000, retained: [1000, 1002] }], { period: 'month', measure: 'on', basis: 'revenue' });
+      document.body.append(fig, over);
+      const text = (root, sel) => [...root.querySelectorAll(sel)].map((c) => c.textContent);
+      return { finding: fig.finding.text, cells: text(fig, '.cohort-grid__table tbody td:nth-child(3)'), average: text(fig, 'tfoot td:nth-child(3)'), data: text(fig, '.viz__data tbody td:nth-child(6)'), over: text(over, '.cohort-grid__table tbody td:nth-child(3)') };
+    });
+    assert.match(got.finding, />99%/);
+    assert.doesNotMatch(got.finding, /100%/);
+    assert.deepEqual(got.cells, ['>99%', '>99%']);
+    assert.deepEqual(got.average, ['>99%of\u00a02']);
+    assert.deepEqual(got.data, ['100%', '>99%', '100%', '>99%']);
+    assert.deepEqual(got.over, ['>100%']);
+  });
+});
+
+test('drawing: each cell stands under its own date, the line at its week, and a higher share is shaded more', async () => {
+  await onPage(1200, async (page) => {
+    await page.evaluate(() => document.body.append(atelierViz.cohortGrid([
+      { start: '2026-03-02', size: 100, retained: [100, 80, 20, 50] },
+      { start: '2026-03-09', size: 100, retained: [100, 61, 42] },
+      { start: '2026-03-23', size: 100, retained: [100] },
+    ], { period: 'week', measure: 'on', view: 'calendar', events: [{ at: '2026-03-18', text: 'outage' }] })));
+    const got = await page.evaluate(() => {
+      const table = document.querySelector('.cohort-grid__table');
+      /* the date whose header spans the middle of a mark, read from the drawn page */
+      const heads = [...table.querySelectorAll('thead tr:last-child th')].slice(1).map((h) => ({ date: h.textContent.replace('\u00a0', ' '), ...h.getBoundingClientRect().toJSON() }));
+      const under = (x) => heads.find((h) => x >= h.left && x < h.right)?.date;
+      const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+      const cells = [...table.querySelectorAll('tbody .cohort-grid__cell')].map((c) => {
+        const r = c.getBoundingClientRect();
+        ctx.fillStyle = getComputedStyle(c).backgroundColor;
+        ctx.fillRect(0, 0, 1, 1);
+        return { text: c.textContent, date: under(r.left + r.width / 2), rgb: [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3) };
+      });
+      const marked = table.querySelector('tbody .is-event');
+      const line = marked.getBoundingClientRect().left;
+      const edges = [getComputedStyle(marked).borderLeftWidth, getComputedStyle(marked).borderRightWidth];
+      return { cells, edges, line: [under(line + 1), under(line - 2)] };
+    });
+    assert.deepEqual(got.cells.map((c) => `${c.text} ${c.date}`), ['100% 2 Mar', '80% 9 Mar', '20% 16 Mar', '50% 23 Mar', '100% 9 Mar', '61% 16 Mar', '42% 23 Mar', '100% 23 Mar']);
+    assert.deepEqual(got.line, ['16 Mar', '9 Mar']); // 18 March is in the week of the 16th
+    assert.deepEqual(got.edges, ['3px', '0px']); // on the edge between the two weeks, not the far side
+    // distance from the unshaded cell (period 0) grows with the share
+    const plain = got.cells[0].rgb;
+    const depth = (text) => Math.hypot(...got.cells.find((c) => c.text === text).rgb.map((x, i) => x - plain[i]));
+    const order = ['20%', '42%', '50%', '61%', '80%'].map(depth);
+    assert.deepEqual(order, [...order].sort((a, b) => a - b));
+    assert.ok(order.at(-1) > order[0] * 2, String(order));
+  });
+});
+
+test('scaled, twice on one page, resized and removed: each keeps its own view and the reader keeps their place', async () => {
+  await onPage(390, async (page) => {
+    await page.evaluate(() => {
+      window.timers = 0;
+      for (const name of ['setTimeout', 'setInterval', 'requestAnimationFrame']) {
+        const real = window[name].bind(window);
+        window[name] = (...a) => { window.timers += 1; return real(...a); };
+      }
+      const weeks = ['2026-03-02', '2026-03-09', '2026-03-16', '2026-03-23', '2026-03-30', '2026-04-06', '2026-04-13', '2026-04-20'];
+      const make = () => atelierViz.cohortGrid(weeks.map((start, i) => ({ start, size: 10, retained: [10, 5, 4, 3, 2, 2, 1, 1].slice(0, 8 - i) })),
+        { period: 'week', measure: 'on', view: 'calendar', events: [{ at: '2026-04-01', text: 'outage' }] });
+      const scaled = document.body.appendChild(document.createElement('div'));
+      scaled.style.cssText = 'transform: scale(0.5); transform-origin: top left';
+      scaled.append(make());
+      document.body.append(make());
+    });
+    const settle = () => page.waitForTimeout(300);
+    await settle();
+    const state = () => page.evaluate(() => [...document.querySelectorAll('.cohort-grid__scroll')].map((s) => [s.clientWidth, s.scrollLeft, s.style.maxWidth]));
+    const [scaled, flat] = await state();
+    assert.deepEqual(scaled, flat, 'a scaled ancestor changes nothing');
+    // scroll to the end, then grow the figure in height: the box must not move under the reader
+    await page.evaluate(() => { document.querySelector('.cohort-grid__scroll').scrollLeft = 9999; });
+    await settle();
+    const end = (await state())[0];
+    await page.evaluate(() => { document.querySelector('.cohort-grid .viz__data').open = true; });
+    await settle();
+    assert.deepEqual((await state())[0], end, 'opening the data table moved the scroll');
+    assert.deepEqual((await state())[1], flat, 'the other instance moved');
+    await page.locator('.cohort-grid').nth(0).getByRole('button', { name: 'Age' }).click();
+    assert.equal(await page.locator('.cohort-grid__table').nth(1).getAttribute('data-view'), 'calendar');
+    await page.setViewportSize({ width: 1200, height: 800 });
+    await settle();
+    assert.deepEqual((await state()).map((s) => s[2]), ['', '']);
+    await page.setViewportSize({ width: 390, height: 800 });
+    await settle();
+    assert.ok((await state()).every((s) => s[2].endsWith('px')), 'snapping is set up again after a resize');
+    await page.evaluate(() => document.querySelectorAll('.cohort-grid').forEach((f) => f.remove()));
+    await settle();
+    assert.equal(await page.evaluate(() => window.timers), 0, 'the piece starts no timers');
+  });
+});

@@ -6,23 +6,39 @@
   const v = g.atelierViz;
   const INPUT_MAX = 5000, STEPS = 40;
 
-  /* a time is a number, or 'YYYY', 'YYYY-MM' or 'YYYY-MM-DD' read as years */
-  const when = (x, name) => {
-    if (Number.isFinite(x)) return x;
-    const m = /^(\d{4})(?:-(0[1-9]|1[0-2])(?:-(0[1-9]|[12]\d|3[01]))?)?$/.exec(typeof x === 'string' ? x : '');
-    if (!m) throw new TypeError(`${name}: expected a number, YYYY, YYYY-MM or YYYY-MM-DD, got ${x}`);
-    return +m[1] + ((m[2] || 1) - 1) / 12 + ((m[3] || 1) - 1) / 372;
+  const ms = (y, mo, d) => new Date(0).setUTCFullYear(y, mo - 1, d); // Date.UTC would read year 99 as 1999
+  const yearsAt = (date) => {
+    const year = new Date(date).getUTCFullYear();
+    return year + (date - ms(year, 1, 1)) / (ms(year + 1, 1, 1) - ms(year, 1, 1));
   };
 
-  /* one rounding, so the finding and the dimension agree */
-  const gap = (fmt, x) => fmt(Math.abs(+x.toPrecision(3)));
+  /* where the window from..to reaches when laid again from `start`: whole calendar months, then days; a month end stays a month end */
+  const carry = (from, to, start) => {
+    const [a, b, c] = [from, to, start].map((t) => t.split('-').map(Number)).map(([y, m = 1, d = 1]) => [y, m, d]);
+    const lastDay = (y, m) => new Date(ms(y, m + 1, 0)).getUTCDate();
+    const later = ([y, m, d], n) => ms(y, m + n, d === lastDay(y, m) ? lastDay(y, m + n) : Math.min(d, lastDay(y, m + n)));
+    let months = (b[0] - a[0]) * 12 + b[1] - a[1];
+    if (later(a, months) > ms(...b)) months--;
+    return yearsAt(later(c, months) + (ms(...b) - later(a, months)));
+  };
+
+  /* a time is a number, or 'YYYY', 'YYYY-MM' or 'YYYY-MM-DD' read as years: the year plus the fraction of it gone by,
+     leap years included. A missing month or day means the first one, so a whole year is exactly its number. */
+  const when = (x, name) => {
+    if (Number.isFinite(x)) return x;
+    const m = /^(\d{4})(?:-(\d\d)(?:-(\d\d))?)?$/.exec(typeof x === 'string' ? x : '');
+    if (!m) throw new TypeError(`${name}: expected a number, YYYY, YYYY-MM or YYYY-MM-DD, got ${x}`);
+    const [year, month, day] = [+m[1], +(m[2] ?? 1), +(m[3] ?? 1)];
+    const date = new Date(ms(year, month, day));
+    if (date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) throw new TypeError(`${name}: no such date ${x}`);
+    return yearsAt(date);
+  };
 
   v.targetPace = ({ values, target, milestones = [] } = {}, { window: span, path = 'linear', good, expected, per = 'year', unit, digits, format } = {}) => {
     if (path !== 'linear' && path !== 'compound') throw new RangeError(`targetPath: path is linear or compound, got ${path}`);
     if (good !== undefined && good !== 'up' && good !== 'down') throw new RangeError(`targetPath: good is up or down, got ${good}`);
     if (!values?.length || values.length > INPUT_MAX || milestones.length > INPUT_MAX) throw new RangeError(`targetPath: at least one actual, at most ${INPUT_MAX}`);
     if (!target) throw new TypeError('targetPath: needs a target {t, value}');
-    const fmt = v.formatter({ unit, digits, format });
     const compound = path === 'compound';
     const check = (x, name) => {
       v.num(x, name);
@@ -55,12 +71,16 @@
 
     let ends = null;
     if (span) {
-      ends = span.map((t) => {
+      if (!Array.isArray(span) || span.length > 2 || span[0] == null) {
+        throw new TypeError(`targetPath: window is [from, to], and to defaults to the newest actual; got ${JSON.stringify(span)}`);
+      }
+      const from = span[0], to = span[1] ?? latest.t;
+      ends = [from, to].map((t) => {
         const found = known.find((p) => p.at === when(t, 'targetPath: window'));
         if (!found) throw new RangeError(`targetPath: window: no actual at ${t}`);
         return found;
       });
-      if (!(ends[0].at < ends[1].at)) throw new RangeError(`targetPath: window: ${span[0]} is not before ${span[1]}`);
+      if (!(ends[0].at < ends[1].at)) throw new RangeError(`targetPath: window: ${from} is not before ${to}`);
     } else if (known.length > 1) ends = [first, latest];
     const observed = ends ? pace(...ends) : null;
 
@@ -68,8 +88,11 @@
     const at = (rate, years) => (compound ? latest.value * (1 + rate) ** years : latest.value + rate * years);
     let continued = null;
     if (observed !== null && left > 0) {
-      const years = Math.min(left, ends[1].at - ends[0].at);
-      const whole = years >= left - 1e-9;
+      // dates compare by calendar span, so a 29 February never decides whether two years carry two years
+      const calendar = [ends[0].t, ends[1].t, latest.t, target.t].every((t) => typeof t === 'string');
+      const reach = calendar ? carry(ends[0].t, ends[1].t, latest.t) : latest.at + (ends[1].at - ends[0].at);
+      const whole = reach >= deadline.at - 1e-9;
+      const years = whole ? left : reach - latest.at;
       continued = { at: latest.at + years, t: whole ? deadline.t : +(latest.at + years).toFixed(2), value: at(observed, years), years, whole };
     }
 
@@ -77,6 +100,15 @@
     let shortfall = null;
     if (left <= 0) shortfall = snap((deadline.value - latest.value) * dir);
     else if (!met && continued?.whole) shortfall = snap((deadline.value - continued.value) * dir);
+
+    /* decimals enough to tell the values apart: from the smallest gap the reader has to see, never fewer than usual */
+    const small = [deadline.value - latest.value, shortfall ?? 0, latest.value, deadline.value].map(Math.abs).filter((x) => x > eps);
+    const need = v.places(small.length ? Math.min(...small) : 0);
+    const fmt = v.formatter({ unit, format, digits: digits ?? (need > 2 ? need : undefined) });
+    // a difference between two percentages is in points; one rounding, so the finding and the dimension agree
+    const gap = (x) => v.changeText(+x.toPrecision(3), { unit, format, digits: digits ?? (need > 2 ? need : undefined) });
+    // the end value is read against the gap, so it keeps one decimal more than the gap needs
+    const ended = (x) => fmt(shortfall ? +x.toFixed(Math.min(20, v.places(shortfall) + 1)) : x);
 
     const stale = expected !== undefined && latest.at < when(expected, 'targetPath: expected');
     const slow = observed !== null && required !== null && (observed - required) * dir < -1e-9 * Math.max(1e-9, Math.abs(required));
@@ -95,7 +127,7 @@
     const parts = [];
     if (stale) parts.push(`Newest actual is ${latest.t}; ${expected} was expected.`);
     if (left <= 0) {
-      parts.push(shortfall > 0 ? `At ${latest.t} the actual is ${fmt(latest.value)}, ${gap(fmt, shortfall)} short of the target ${fmt(deadline.value)}.`
+      parts.push(shortfall > 0 ? `At ${latest.t} the actual is ${fmt(latest.value)}, ${gap(shortfall)} short of the target ${fmt(deadline.value)}.`
         : `At ${latest.t} the actual is ${fmt(latest.value)}: the target ${fmt(deadline.value)} was reached.`);
     } else if (met) {
       parts.push(`Target ${fmt(deadline.value)} by ${deadline.t} is reached: ${fmt(latest.value)} in ${latest.t}.`);
@@ -106,7 +138,7 @@
         const did = Math.abs(observed) < 1e-12 ? 'no change' : `${rate(observed)}${Math.sign(observed) === dir ? '' : ` a ${per} the other way`}`;
         parts.push(`${needs}; averaged ${did} over ${ends[0].t} to ${ends[1].t}.`);
         if (!continued.whole) parts.push(`That window is too short to carry to ${deadline.t}, so no shortfall is given.`);
-        else parts.push(`If that average continued, ${deadline.t} would end at ${fmt(+continued.value.toPrecision(3))}, ${shortfall > 0 ? `${gap(fmt, shortfall)} short` : `${gap(fmt, shortfall)} to spare`}.`);
+        else parts.push(`If that average continued, ${deadline.t} would end at ${ended(continued.value)}, ${shortfall > 0 ? `${gap(shortfall)} short` : `${gap(shortfall)} to spare`}.`);
       }
     }
 
@@ -116,16 +148,17 @@
       check(m.value, `${row}: value`);
       const actual = known.find((p) => p.at === mAt);
       const miss = actual && snap((m.value - actual.value) * dir);
-      const status = mAt > latest.at ? 'not yet due' : !actual ? `no actual at ${m.t}` : miss > 0 ? `missed by ${fmt(miss)}` : 'met';
+      const status = mAt > latest.at ? 'not yet due' : !actual ? `no actual at ${m.t}` : miss > 0 ? `missed by ${gap(miss)}` : 'met';
       return { ...m, at: mAt, status };
     });
 
-    return { points, first, latest, target: deadline, dir, window: ends, required, observed, continued, shortfall, met, stale, milestones: judged, state, text: parts.join(' '), asOf: latest.t, curve: at };
+    return { points, first, latest, target: deadline, dir, window: ends, required, observed, continued, shortfall, met, stale, milestones: judged, state, text: parts.join(' '), asOf: latest.t, curve: at, format: fmt, ended, gap };
   };
 
   /* a number and its unit never split across lines; the text itself is unchanged */
   const unbroken = (node, unit) => {
-    if (!unit || unit === '%') return node;
+    if (!unit) return node;
+    if (unit === '%') unit = 'pts';
     const found = new RegExp(`([+−]?\\d[\\d,.]* ${unit.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w]))`);
     for (const text of [...node.childNodes].filter((n) => n.nodeType === 3)) {
       text.replaceWith(...text.textContent.split(found).map((part, i) => (i % 2 ? v.html('span', { class: 'target-path__n' }, null, part) : part)));
@@ -135,8 +168,7 @@
 
   v.targetPath = (data, { title, height = 260, ...options } = {}) => {
     const r = v.targetPace(data, options);
-    const fmt = v.formatter(options);
-    const { points, latest, target, continued, shortfall, window: ends } = r;
+    const { points, latest, target, continued, shortfall, window: ends, format: fmt, gap } = r;
     const fig = v.figure('target-path', `${title || 'Progress to target'}: target ${fmt(target.value)} by ${target.t}`, title);
     unbroken(v.finding(fig, { state: r.state, text: r.text, asOf: r.asOf }), options.unit);
 
@@ -149,7 +181,7 @@
     for (const [at, t] of names) if (ticks.every(([other]) => Math.abs(other - at) / span >= 0.14)) ticks.push([at, t]);
     const frame = v.frame(wrap, {
       x: { min: points[0].at, max: target.at, ticks: ticks.sort((a, b) => a[0] - b[0]).map(([at, t]) => ({ at, label: String(t) })) },
-      y: { min: Math.min(...all), max: Math.max(...all), format: fmt }, height,
+      y: { min: Math.min(...all), max: Math.max(...all), format: v.formatter({ unit: options.unit, format: options.format, digits: 10 }) }, height,
     });
 
     const line = (cls, list) => v.svg('path', { class: cls, d: v.path(list.map(([at, val]) => [frame.x(at) * 10, val === null ? null : frame.y(val)])) }, frame.lines);
@@ -188,7 +220,7 @@
       head(bottom, tight);
       const mid = (top + bottom) / 2;
       const label = v.svg('text', { class: 'target-path__dim-text', x: 21, y: mid }, dim);
-      const amount = gap(fmt, shortfall), word = shortfall > 0 ? 'short' : 'spare';
+      const amount = gap(shortfall), word = shortfall > 0 ? 'short' : 'spare';
       v.svg('tspan', { x: 21, dy: '-0.15em' }, label, `${amount} `);
       v.svg('tspan', { x: 21, dy: '1.25em' }, label, word);
       wrap.style.setProperty('--target-path-chars', Math.max(amount.length, word.length)); // sizes the gutter to the label
@@ -218,7 +250,7 @@
 
     const rows = points.map((p) => [String(p.t), p.value === null ? 'no data' : fmt(p.value), 'actual']);
     for (const m of r.milestones) rows.push([String(m.t), fmt(m.value), `milestone${m.label ? ` ${m.label}` : ''}: ${m.status}`]);
-    if (continued && !r.met) rows.push([String(continued.t), fmt(+continued.value.toPrecision(3)), 'if the average continued']);
+    if (continued && !r.met) rows.push([String(continued.t), r.ended(continued.value), 'if the average continued']);
     rows.push([String(target.t), fmt(target.value), 'target']);
     v.table(fig, ['Time', 'Value', 'What it is'], rows);
     return fig;

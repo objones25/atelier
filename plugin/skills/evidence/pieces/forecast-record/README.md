@@ -32,15 +32,17 @@ Signature: `atelierViz.forecastRecord({actuals, forecasts}, options) -> HTMLElem
 
 `forecasts`: `[{ issued, target, horizon, value?, lo?, hi? }]`. `horizon` is a label such as `'1 year ahead'`. A range without `value` is scored at its midpoint. A forecast issued at or after its outcome was published is refused.
 
-Times are all numbers, or all `YYYY`, `YYYY-MM` or `YYYY-MM-DD` strings.
+Times are all numbers, or all `YYYY`, `YYYY-MM` or `YYYY-MM-DD` strings. A date counts as the fraction of its year gone by, a missing month or day means the first, and a date that does not exist is refused.
 
 Error is outcome minus forecast. The finding follows the picked horizon. It is `cannot-tell` when that horizon has fewer than 3 scored forecasts or when `expected` is newer than the newest outcome, and `info` otherwise.
 
 The figure fires `forecast-record:date` whenever the drawing changes, with `event.detail.issued` set to the picked issue date, or `null` for all dates, so a page can keep a list beside it in step.
 
+With `unit: '%'`, every error (mean, typical miss, per forecast) is in points (`pts`); forecasts, outcomes and ranges stay in `%`.
+
 ## Knobs
 
-Options: `scored` (required), `asOf` (read the record as of this date), `expected` (the newest period that should have an outcome), `max` (forecasts drawn, default 60; beyond it whole issue dates are thinned and the count is printed, scores still use all), `unit`, `digits` (one number of decimals is used throughout; by default it follows the size of the values), `format`, `title`, `height`.
+Options: `scored` (required), `asOf` (read the record as of this date), `expected` (the newest period that should have an outcome), `max` (forecasts drawn, default 60; beyond it whole issue dates are thinned and the count is printed, scores still use all), `unit`, `digits` (one number of decimals is used throughout; by default it is enough to show the smallest typical miss to two figures, and a smaller non-zero difference reads "less than"), `format`, `title`, `height`.
 
 CSS: `--forecast-record-actual`, `--forecast-record-spine`, `--forecast-record-miss`, `--forecast-record-reveal` (delay before the miss appears).
 

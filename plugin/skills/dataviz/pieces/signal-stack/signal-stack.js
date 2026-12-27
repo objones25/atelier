@@ -19,6 +19,8 @@
   // a number and its unit never split across lines
   const amount = (x, unit) => v.formatter({ unit })(x).replace(' ', '\u00a0');
   const lagWords = (lag) => `+${lag}\u00a0min`;
+  // after a silence the reading that shows the exit is only the latest it can have been
+  const lagOf = ({ lag, gap }) => `${gap ? 'by ' : ''}${lagWords(lag)}`;
 
   /* the first exit from `normal` at or after `at`, looking no further than `end`. points: [[minute, value | null]].
      A stretch with no signal (a null, or more than gapAfter between readings) is reported with the answer,
@@ -28,16 +30,18 @@
     const last = before.findLast(([, x]) => x !== null);
     let broken = before.at(-1)?.[1] === null;
     if (!broken && last && at - last[0] <= gapAfter && outside(last[1], normal)) return { status: 'already', at: last[0], lag: null, value: last[1], gap: null };
-    let seen = last ? last[0] : at, gap = null;
+    let seen = last ? last[0] : at, gap = null, read = !!last;
     for (const [t, value] of points) {
       if (t <= at || t > end) continue;
       if (value === null) { broken = true; continue; }
       if (broken || t - seen > gapAfter) gap ??= [seen, t];
       broken = false;
       seen = t;
+      read = true;
       if (outside(value, normal)) return { status: 'exit', at: t, lag: t - at, value, gap };
     }
-    if (broken || end - seen > gapAfter) gap ??= [seen, end];
+    // never read at all is no more "none" than a long silence
+    if (!read || broken || end - seen > gapAfter) gap ??= [seen, end];
     return { status: gap ? 'unknown' : 'none', at: null, lag: null, value: null, gap };
   };
 
@@ -92,7 +96,8 @@
       if (names.has(s.name)) fail(`${who}: named twice`);
       names.add(s.name);
       if (typeof s.unit !== 'string') fail(`${who}: needs a unit ("" for a plain count)`);
-      v.series(s.values, who);
+      // a row with nothing read is drawn as silent; v.series would refuse it and take the other rows with it
+      if (!Array.isArray(s.values) || s.values.length > 5000 || !s.values.every((x) => x === null || Number.isFinite(x))) fail(`${who}: values is up to 5000 finite numbers or null (gap)`);
       if (s.times?.length !== s.values.length) fail(`${who}: needs one time per value`);
       const every = s.gapAfter ?? gapAfter;
       if (!(every > 0)) fail(`${who}: needs gapAfter, the minutes of silence that count as no signal`);
@@ -108,8 +113,10 @@
       return { name: s.name, unit: s.unit, normal, log: !!s.log, gapAfter: every, points };
     });
     const nowAt = now === undefined ? null : time(now, 'now');
-    const start = from === undefined ? Math.min(...rows.map((r) => r.points[0][0])) : time(from, 'from');
-    const data = Math.max(...rows.map((r) => r.points.at(-1)[0]));
+    const firsts = rows.filter((r) => r.points.length).map((r) => r.points[0][0]);
+    if (!firsts.length && (from === undefined || to === undefined)) fail('no row has a time: give from and to');
+    const start = from === undefined ? Math.min(...firsts) : time(from, 'from');
+    const data = Math.max(start, ...rows.flatMap((r) => r.points.slice(-1).map((p) => p[0])));
     const stop = to === undefined ? Math.max(data, nowAt ?? data) : time(to, 'to');
     if (stop <= start) fail('`to` must be after `from`');
     // nothing after now has happened yet
@@ -120,7 +127,10 @@
       if (t < start || t > end) fail(`${e.label}: ${e.at} is outside the window ${clock(start)} to ${clock(end)}`);
       return { label: e.label, at: t };
     });
-    for (const r of rows) r.gaps = gapsOf(r.points, start, end, r.gapAfter);
+    for (const r of rows) {
+      r.gaps = gapsOf(r.points, start, end, r.gapAfter);
+      r.silent = !r.points.some(([t, x]) => x !== null && t >= start && t <= end);
+    }
     return { zone, rows, events: marks, from: start, to: stop, end, now: nowAt };
   };
 
@@ -138,7 +148,9 @@
     const heard = Math.max(...m.rows.map((r) => r.points.findLast(([t, x]) => x !== null && t <= m.end)?.[0] ?? m.from));
     if (m.now !== null && m.rows.every((r) => !readAt(r, m.now))) return say('cannot-tell', `No signal from any row since ${clock(heard)} ${m.zone}, so nothing after that can be read.`);
     const ranged = rows.filter((r) => r.exit);
-    if (!ranged.length) return say('info', 'No row has a normal range, so no exits are marked.');
+    // a row with no range and nothing read has no exit to speak of, and is not fine either
+    const dead = rows.filter((r) => !r.exit && r.silent).map((r) => `${r.name}: no signal from ${clock(m.from)} to ${clock(m.end)}.`);
+    if (!ranged.length) return say(dead.length ? 'cannot-tell' : 'info', ['No row has a normal range, so no exits are marked.', ...dead].join(' '));
 
     const is = (status) => ranged.filter((r) => r.exit.status === status);
     const exits = is('exit').sort((a, b) => a.exit.lag - b.exit.lag);
@@ -148,15 +160,19 @@
     const [first] = exits;
     if (first) {
       const more = exits.length - LEADERS;
-      parts.push(`first out of normal range, ${exits.slice(0, LEADERS).map((r) => `${r.name} ${lagWords(r.exit.lag)}`).join(', ')}${more > 0 ? ` and ${more} more` : ''}${stayed && `; ${stayed}`}.`);
+      parts.push(`first out of normal range, ${exits.slice(0, LEADERS).map((r) => `${r.name} ${lagOf(r.exit)}`).join(', ')}${more > 0 ? ` and ${more} more` : ''}${stayed && `; ${stayed}`}.`);
     } else if (stayed) parts.push(`${stayed}.`);
     if (already.length) parts.push(`${list(already.map((r) => r.name))} ${already.length > 1 ? 'were' : 'was'} already outside.`);
-    // the other gaps stay on their rows: only one that opens before the first exit can change who came first
+    // a gap stays on its row unless it bears on who came first: the leader's own, or one that opens before the first exit
     if (!first) for (const r of unknown) parts.push(`${r.name}: no exit seen, but ${silent(r.exit.gap)}.`);
-    else for (const r of [...exits.slice(1), ...unknown]) {
-      if (r.exit.gap && r.exit.gap[0] < since + first.exit.lag) parts.push(`${r.name} had ${silent(r.exit.gap)}, so it may have left first.`);
-    }
-    return say(exits.length || already.length ? 'look' : unknown.length ? 'cannot-tell' : 'quiet', parts.join(' '));
+    else [...exits, ...unknown].forEach((r, i) => {
+      const { gap } = r.exit;
+      if (!gap) return;
+      const doubt = i === 0 ? 'it may have left earlier' : gap[0] < since + first.exit.lag ? 'it may have left first and the order is uncertain' : '';
+      if (doubt) parts.push(`${r.name} had ${silent(gap)}, so ${doubt}.`);
+    });
+    parts.push(...dead);
+    return say(exits.length || already.length ? 'look' : unknown.length || dead.length ? 'cannot-tell' : 'quiet', parts.join(' '));
   };
 
   v.signalModel = (signals, options = {}) => {
@@ -168,6 +184,7 @@
 
   const rowWords = (r, m, since) => {
     const e = r.exit;
+    if (r.silent) return ['? Unknown', `no signal ${clock(m.from)} to ${clock(m.end)}`];
     if (!e) return ['', 'no normal range'];
     if (e.status === 'exit') return ['', `out at ${clock(e.at)}, ${amount(e.value, r.unit)}${e.gap ? `. ${silent(e.gap)}: may have left earlier` : ''}`];
     if (e.status === 'already') return ['', `already outside, ${amount(e.value, r.unit)} at ${clock(e.at)}`];
@@ -215,13 +232,12 @@
 
       const inView = r.points.filter(([t]) => t >= m.from && t <= m.end);
       const values = [...inView.map((p) => p[1]).filter((n) => n !== null), ...(r.normal || [])];
-      const scale = v.scale(Math.min(...values), Math.max(...values), { log: r.log });
+      const scale = values.length ? v.scale(Math.min(...values), Math.max(...values), { log: r.log }) : v.scale(0, 1);
       const y = (value) => 92 - scale.at(value) * 57; // the top of the row is left for the lag
 
       const box = v.html('div', { class: 'signal-stack__box' }, row);
       const ends = v.html('div', { class: 'signal-stack__ends viz__num', 'aria-hidden': 'true' }, box);
-      v.html('span', { style: `top:${y(scale.hi)}%` }, ends, amount(scale.hi, ''));
-      v.html('span', { style: `top:${y(scale.lo)}%` }, ends, amount(scale.lo, ''));
+      for (const end of values.length ? [scale.hi, scale.lo] : []) v.html('span', { style: `top:${y(end)}%` }, ends, amount(end, ''));
       const svg = v.plot(box, '100%', { class: 'viz__plot signal-stack__plot' });
       if (r.normal) v.svg('rect', { class: 'signal-stack__band', x: 0, width: '100%', y: pct(y(r.normal[1])), height: pct(Math.max(y(r.normal[0]) - y(r.normal[1]), 0.8)) }, svg);
       for (const [a, b] of r.gaps) v.svg('rect', { class: 'signal-stack__gap', x: pct(x(a)), width: pct(x(b) - x(a)), y: '35%', height: '57%', style: `fill:${v.texture(svg, 'hatch', 'var(--line-strong)')}` }, svg);
@@ -279,7 +295,7 @@
         row.exitNode.replaceChildren();
         if (head) v.html('b', {}, row.exitNode, head);
         // drawn on the plot, whose slider hides its contents from a screen reader
-        if (r.exit?.status === 'exit') v.html('span', { class: 'viz__sr' }, row.exitNode, `${lagWords(r.exit.lag)}, `);
+        if (r.exit?.status === 'exit') v.html('span', { class: 'viz__sr' }, row.exitNode, `${lagOf(r.exit)}, `);
         v.html('span', { class: 'viz__sub' }, row.exitNode, detail);
         row.marks.replaceChildren();
         const e = r.exit;
@@ -297,7 +313,7 @@
         if (e.status === 'exit') {
           v.svg('line', { class: 'signal-stack__exit-line', x1: pct(to), x2: pct(to), y1: '16%', y2: pct(row.y(e.value)) }, row.marks);
           v.svg('circle', { class: 'signal-stack__exit-dot', cx: pct(to), cy: pct(row.y(e.value)), r: 5 }, row.marks);
-          label(to, lagWords(e.lag));
+          label(to, lagOf(e));
         } else label(to, 'already out');
       });
     };
@@ -306,7 +322,7 @@
 
     /* one cursor over every row, stepping through the minutes anything was read */
     const stops = [...new Set([...m.rows.flatMap((r) => r.points.map((p) => p[0])), ...m.events.map((e) => e.at)])].filter((t) => t >= m.from && t <= m.end).sort((a, b) => a - b);
-    if (!stops.length) fail('no reading inside the window');
+    if (!stops.length) stops.push(m.from, m.end);
     const words = (row, t) => {
       const p = readAt(row, t);
       return p ? `${amount(p[1], row.unit)}${p[0] === t ? '' : ` (read ${clock(p[0])})`}` : 'no signal';

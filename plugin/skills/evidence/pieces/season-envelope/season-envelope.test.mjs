@@ -34,12 +34,16 @@ test('rank counts the current year, names the near end, and says joint for ties'
   assert.match(rank(477), /joint highest of 13 years/);
   assert.match(rank(380), /lowest of 13 years/);
   assert.match(rank(399), /3rd lowest of 13 years/);
+  assert.match(rank(417), /7th highest of 13 years/); // six above and six below: named from the top
   for (const x of [500, 477, 420, 380]) assert.doesNotMatch(rank(x), /record|unusual/i);
 });
 
 test('outside the middle 80% is flagged, inside is quiet', () => {
   assert.equal(v.seasonStats(week1(PAST, 500)).state, 'look');
   assert.equal(v.seasonStats(week1(PAST, 420)).state, 'quiet');
+  const low = v.seasonStats(week1(PAST, 380));
+  assert.equal(low.state, 'look');
+  assert.match(low.text, /Below the middle 80%/);
 });
 
 test('fewer than 10 past years: no bands, cannot tell', () => {
@@ -78,6 +82,12 @@ test("29 February: a past year's is not used, the current year's is compared wit
   assert.deepEqual(r.slots[r.latest].past, r.slots[r.latest - 1].past);
   assert.ok(r.slots[r.latest].past.every((p) => p.value > 0));
   assert.equal(v.seasonStats(rows.filter((x) => !x.date.startsWith('2024')), { period: 'day' }).slots.length, 365);
+});
+
+test('values that differ only past the second decimal stay readable', () => {
+  const r = v.seasonStats(week1(PAST.map((x) => 1 + x / 100000), 1.0042));
+  assert.match(r.text, /1\.0042/);
+  assert.match(r.text, /median 1\.00418/);
 });
 
 test('bad input is refused with the row and the reason', () => {
@@ -132,4 +142,72 @@ test('staff dots sit at their true heights, one per past year, moved only sidewa
       for (const b of seen.dots.slice(i + 1)) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) >= a.r + b.r, `${a.year} overlaps ${b.year}`);
     }
   } finally { await browser.close(); }
+});
+
+const open = async (data, run, media) => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
+    if (media) await page.emulateMedia(media);
+    await page.setContent('<!doctype html><body></body>');
+    for (const f of ['../../../foundations/assets/tokens.css', '../../../dataviz/assets/viz-core.css', './season-envelope.css']) await page.addStyleTag({ path: fileURLToPath(new URL(f, import.meta.url)) });
+    for (const f of FILES) await page.addScriptTag({ path: fileURLToPath(new URL(f, import.meta.url)) });
+    await page.evaluate((rows) => document.body.append(atelierViz.seasonEnvelope(rows)), data);
+    return await page.evaluate(run);
+  } finally { await browser.close(); }
+};
+
+test("bands, median and this year's line sit where the axis ticks say their values are", async () => {
+  // every week of year k is 100 + 10k, so each quantile is flat across the season; this year climbs
+  const data = [];
+  for (let y = 2014; y <= 2026; y++) for (let w = 0; w < (y === 2026 ? 30 : 52); w++) data.push({ date: new Date(Date.UTC(y, 0, 4 + 7 * w)).toISOString().slice(0, 10), value: y === 2026 ? 100 + 3 * w : 100 + 10 * (y - 2014) });
+  const r = await open(data, () => {
+    const points = (sel) => { const path = document.querySelector(sel); return [...path.getAttribute('d').matchAll(/[ML]([\d.]+) ([\d.]+)/g)].map((m) => new DOMPoint(+m[1], +m[2]).matrixTransform(path.getScreenCTM())).map((p) => [p.x, p.y]); };
+    const mid = (e) => { const b = e.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; };
+    return {
+      ticks: [...document.querySelectorAll('.viz-frame__y > span')].map((t) => ({ v: parseFloat(t.textContent), y: mid(t).y })),
+      outer: points('.season-envelope__outer'), inner: points('.season-envelope__inner'), median: points('.season-envelope__median'), current: points('.season-envelope__current'), now: mid(document.querySelector('.season-envelope__now')),
+    };
+  });
+  const [a, b] = [r.ticks[0], r.ticks.at(-1)];
+  const at = (value) => a.y + ((value - a.v) / (b.v - a.v)) * (b.y - a.y);
+  const close = (y, value, what) => assert.ok(Math.abs(y - at(value)) < 1, `${what} drawn at ${y}, ${value} belongs at ${at(value)}`);
+  // past values 100 to 210 in steps of 10
+  for (const [name, lo, hi] of [['outer', 111, 199], ['inner', 127.5, 182.5]]) {
+    assert.equal(r[name].length, 104);
+    r[name].forEach(([, y], i) => close(y, i < 52 ? hi : lo, `${name} band`));
+  }
+  for (const [, y] of r.median) close(y, 155, 'median');
+  assert.equal(r.current.length, 30);
+  r.current.forEach(([, y], w) => close(y, 100 + 3 * w, `week ${w + 1}`));
+  close(r.now.y, 187, 'the latest point');
+  const step = (r.median.at(-1)[0] - r.median[0][0]) / 51;
+  r.current.forEach(([x], w) => assert.ok(Math.abs(x - (r.median[0][0] + w * step)) < 1, `week ${w + 1} at x ${x}`));
+  assert.ok(Math.abs(r.now.x - r.current.at(-1)[0]) < 1);
+});
+
+test('forced colours: the two bands, and their legend swatches, stay different', async () => {
+  const r = await open(week1(PAST, 420).flatMap((r) => [r, { date: r.date.replace('01-04', '01-11'), value: r.value }]), () => {
+    const style = (sel, prop) => getComputedStyle(document.querySelector(sel))[prop];
+    return {
+      lines: ['outer', 'inner'].map((k) => `${style(`.season-envelope__${k}`, 'fill')} ${style(`.season-envelope__${k}`, 'strokeDasharray')}`),
+      keys: ['outer', 'inner'].map((k) => `${style(`.season-envelope__swatch--${k}`, 'backgroundColor')} ${style(`.season-envelope__swatch--${k}`, 'borderTopStyle')}`),
+      dash: style('.season-envelope__outer', 'strokeDasharray'), border: style('.season-envelope__swatch--outer', 'borderTopStyle'),
+    };
+  }, { forcedColors: 'active' });
+  assert.notEqual(r.lines[0], r.lines[1]);
+  assert.notEqual(r.keys[0], r.keys[1]);
+  assert.equal(r.dash === 'none' ? 'solid' : 'dotted', r.border, 'the swatch is drawn like its band');
+});
+
+test('the legend lists only what is drawn, and the week 53 rule shows only where a week 53 exists', async () => {
+  const seen = () => ({ key: [...document.querySelectorAll('.season-envelope__key li')].map((li) => li.textContent), rule: document.querySelector('.season-envelope__rule').textContent });
+  const short = await open(week1(PAST.slice(0, 3), 420), seen);
+  assert.deepEqual(short.key, ['2017', 'one dot per past year']);
+  assert.equal(short.rule, 'Past years: 2014 to 2016.');
+  const full = await open([...week1(PAST, 420), { date: '2020-12-31', value: 1 }], seen);
+  assert.match(full.rule, /week 53 is not used/);
+  // weekly rows, so the bands and median are drawn
+  const two = week1(PAST, 420).flatMap((r) => [r, { date: r.date.replace('01-04', '01-11'), value: r.value }]);
+  assert.deepEqual((await open(two, seen)).key, ['2026', 'median of past years', 'middle half', 'middle 80%', 'one dot per past year']);
 });

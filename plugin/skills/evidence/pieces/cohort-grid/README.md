@@ -30,12 +30,14 @@ Options:
 - `measure` (required): `'on'` (active in that period) or `'on or after'` (in that period or any later one; a count that rises is refused).
 - `basis`: `'count'` (default, never above size) or `'revenue'`, where `size` is starting revenue and a share may pass 100%.
 - `average`: `'pooled'` (default, total retained over total size) or `'simple'` (mean of the cohorts' shares). Complete cells only, named in the finding and the last row, with the number of cohorts.
-- `events`: up to 4 of `{ at: 'YYYY-MM-DD', text }`. Each is a line down the left edge of the period that contains the date (the legend says so when the date falls later in it), named at the top: over the column by date, over its first tick by age. Keep `text` short.
+- `events`: up to 4 of `{ at: 'YYYY-MM-DD', text }`. Each is a line down the left edge of the period that contains the date (the legend says so when the date falls later in it), named at the top: over the column by date, over its first tick by age. Keep `text` short. An event dated before the first period or after the last is drawn in neither view and the legend says it is outside; the age view also says when no cohort has reached that age.
 - `view` (`'age'` or `'calendar'`), `title`, `asOf`, `format` (for sizes).
 
 `atelierViz.cohortTable(cohorts, options)` is the calculation alone: `{ rows, averages, columns, events }`.
 
 The finding reports the pooled or mean value for the first and the latest period that at least 2 complete cohorts have reached. With none, it says it cannot tell. Each column averages a different set of cohorts, so a rise along the average row can come from older cohorts alone remaining.
+
+A share short of everyone that would round to 100% prints as ">99%" (and ">100%" just above it), one that would round to 0% as "<1%".
 
 ## What it does not cover
 

@@ -20,11 +20,15 @@
     const max = ratio ? Infinity : size;
     const lo = Math.max(0, Math.floor(mean - 40 * sd - 40)), hi = Math.min(max, Math.ceil(mean + 40 * sd + 40));
     const pmf = new Float64Array(hi - lo + 1);
-    for (let i = lo; i <= hi; i++) {
-      pmf[i - lo] = Math.exp(ratio
-        ? i * Math.log(mean) - mean - lgamma(i + 1)
-        : lgamma(size + 1) - lgamma(i + 1) - lgamma(size - i + 1) + i * Math.log(p) + (size - i) * Math.log1p(-p));
-    }
+    /* The likeliest count in log space, then each neighbour by the ratio of consecutive terms: exact, and
+       far cheaper than three lgammas a term for a unit with millions of cases. */
+    const mode = Math.min(hi, Math.max(lo, Math.floor(ratio ? mean : (size + 1) * p)));
+    pmf[mode - lo] = Math.exp(ratio
+      ? mode * Math.log(mean) - mean - lgamma(mode + 1)
+      : lgamma(size + 1) - lgamma(mode + 1) - lgamma(size - mode + 1) + mode * Math.log(p) + (size - mode) * Math.log1p(-p));
+    const step = ratio ? () => mean : (i) => ((size - i) * p) / (1 - p); // pmf(i + 1) = pmf(i) * step(i) / (i + 1)
+    for (let i = mode; i < hi; i++) pmf[i + 1 - lo] = (pmf[i - lo] * step(i)) / (i + 1);
+    for (let i = mode; i > lo; i--) pmf[i - 1 - lo] = (pmf[i - lo] * i) / step(i - 1);
     // each tail is summed from its own far end, so small tails keep their precision
     const atMost = new Float64Array(pmf.length), atLeast = new Float64Array(pmf.length);
     for (let i = 0, s = 0; i < pmf.length; i++) atMost[i] = s += pmf[i];
@@ -54,7 +58,11 @@
     };
   };
   const tailOf = (level) => (100 - level) / 200;
-  v.funnelCuts = (kind, size, p, level) => cuts(distribution(kind, size, p), tailOf(level), kind === 'ratio' ? Infinity : size);
+  const cutsFor = (kind, size, p, levels) => {
+    const d = distribution(kind, size, p); // one distribution serves every level
+    return levels.map((level) => cuts(d, tailOf(level), kind === 'ratio' ? Infinity : size));
+  };
+  v.funnelCuts = (kind, size, p, level) => cutsFor(kind, size, p, [level])[0];
 
   /* ---- the finding ---- */
   const read = (row, i) => {
@@ -73,7 +81,11 @@
   const count = (x) => new Intl.NumberFormat('en-US').format(x);
   const some = (x) => (x > 0 && x < 0.01 ? 'under 0.01' : `about ${+x.toFixed(x < 1 ? 2 : 1)}`);
   const plural = (n, noun) => (n === 1 ? noun.replace(/s$/, '') : noun);
-  v.funnelShow = (kind, x) => (kind === 'ratio' ? `${+x.toFixed(2)}` : `${+(100 * x).toFixed(1)}%`);
+  // at least one decimal (two for a ratio), and more when the number is too small to read with that
+  v.funnelShow = (kind, x) => {
+    const ratio = kind === 'ratio', value = ratio ? x : 100 * x;
+    return `${+value.toFixed(Math.max(ratio ? 2 : 1, v.places(value)))}${ratio ? '' : '%'}`;
+  };
 
   v.funnelStats = (rows, { levels = [95, 99.8], benchmark, noun = 'units' } = {}) => {
     if (!Array.isArray(rows) || !rows.length || rows.length > UNITS_MAX) throw new RangeError(`funnelLimits: 1 to ${UNITS_MAX} rows`);
@@ -207,10 +219,8 @@
     const xMin = log ? least / 1.2 : 0, xMax = log ? most * 1.2 : most * 1.04;
     // the axis covers every unit and the limits from the median size up; limits for smaller units run off the top
     const mid = Math.max(1, Math.round(v.quantile(sizes, 0.5)));
-    const near = s.pooled && (b === 0 || b === 1) ? [] : levels.flatMap((l) => {
-      const c = v.funnelCuts(kind, mid, b, l);
-      return [c.highAt, c.lowAt].filter((x) => x !== null).map((x) => x / mid);
-    });
+    const near = s.pooled && (b === 0 || b === 1) ? []
+      : cutsFor(kind, mid, b, levels).flatMap((c) => [c.highAt, c.lowAt].filter((x) => x !== null).map((x) => x / mid));
     const values = [...units.map((u) => u.value), ...near, b];
     // the bars should fit too, but a tiny unit's range must not squash everyone else: it runs off the plot instead
     const cap = 2 * Math.max(...values);
@@ -221,7 +231,8 @@
     hi = kind === 'ratio' ? hi + pad : Math.min(1, hi + pad);
     const f = v.frame(fig, {
       x: { min: xMin, max: xMax, log, label: kind === 'ratio' ? 'Expected count' : 'Cases (n)', format: v.formatter({ digits: 0 }) },
-      y: { min: lo * scale, max: hi * scale, format: v.formatter({ unit: kind === 'ratio' ? '' : '%', digits: kind === 'ratio' ? 2 : 1 }) },
+      // decimals from the axis range, so ticks of a rare rate do not all read 0
+      y: { min: lo * scale, max: hi * scale, format: v.formatter({ unit: kind === 'ratio' ? '' : '%', digits: Math.max(kind === 'ratio' ? 2 : 1, v.places(((hi - lo) * scale) / 10)) }) },
       height,
     });
     const py = (value) => f.y(value * scale);
@@ -235,7 +246,9 @@
       const grid = Array.from({ length: SAMPLES + 1 }, (_, i) => (log ? from * (xMax / from) ** (i / SAMPLES) : from + ((xMax - from) * i) / SAMPLES));
       // every unit's own size is a sample, so a dot is never on the wrong side of the line between samples
       const xs = [...new Set([...grid.map((x) => (kind === 'ratio' ? x : Math.max(1, Math.round(x)))), ...sizes])].sort((p, q) => p - q);
-      const at = xs.map((x) => levels.map((l) => v.funnelCuts(kind, x, b, l)));
+      // a unit's own size was already worked out for its verdict
+      const known = new Map(units.map((u) => [u.size, u.limits]));
+      const at = xs.map((x) => known.get(x)?.map((l) => ({ highAt: l.hi === null ? null : l.hi * x, lowAt: l.lo === null ? null : l.lo * x })) ?? cutsFor(kind, x, b, levels));
       levels.forEach((level, i) => {
         for (const side of ['highAt', 'lowAt']) {
           const points = xs.map((x, j) => [f.x(x) * 10, at[j][i][side] === null ? null : py(at[j][i][side] / x)]);
@@ -249,6 +262,7 @@
     v.svg('line', { class: 'funnel-limits__benchmark', x1: 0, x2: '100%', y1: py(b), y2: py(b) }, f.svg);
     // each level with its line, moved only as far as keeps them apart; the benchmark's also shows in the league view
     tags.push({ text: show(b), at: py(b), mark: true });
+    f.box.style.paddingRight = `${Math.max(4, show(b).length * 0.65 + 0.6)}em`; // the gutter holds the longest label
     v.spread(tags.map((t) => t.at + 4), 18.5, 8, height + 4).forEach((y, i) => v.svg('text', { class: tags[i].mark ? 'funnel-limits__benchmark-label' : undefined, x: '100%', dx: 5, y }, tags[i].mark ? f.svg : labels, tags[i].text));
 
     fig.classList.toggle('funnel-limits--untold', s.state === 'cannot-tell');
@@ -284,14 +298,19 @@
       return { node: dot, text: `${u.name}: ${of}\nranked ${u.rank} of ${units.length}, highest first\n${u.verdict}` };
     });
 
-    const tagOf = (u) => `${u.name}, ${count(u.k)} ${kind === 'ratio' ? 'against' : 'of'} ${count(u.size)}`;
+    // the name may wrap; the counts stay on one line
+    const tag = (cls, parent, u) => {
+      const span = v.html('span', { class: cls, 'aria-hidden': 'true' }, parent, `${u.name}, `);
+      v.html('span', { class: 'funnel-limits__count' }, span, `${count(u.k)} ${kind === 'ratio' ? 'against' : 'of'} ${count(u.size)}`);
+      return span;
+    };
     const ends2 = ranked.length > 1 ? [ranked[0], ranked.at(-1)] : [];
     // in the league table the ends are named under their own columns; in the funnel, beside their dots where there is room
     const rankAxis = v.html('div', { class: 'funnel-limits__rank viz__sub', 'aria-hidden': 'true' }, f.box);
-    if (ends2.length) v.html('span', { class: 'funnel-limits__end' }, rankAxis, tagOf(ends2[0]));
+    if (ends2.length) tag('funnel-limits__end', rankAxis, ends2[0]);
     v.html('span', { class: 'funnel-limits__order' }, rankAxis, `highest to lowest ${kind === 'ratio' ? 'ratio' : 'rate'}`);
-    if (ends2.length) v.html('span', { class: 'funnel-limits__end' }, rankAxis, tagOf(ends2[1]));
-    for (const u of ends2) u.name_tag = v.html('span', { class: 'funnel-limits__end funnel-limits__name', 'aria-hidden': 'true' }, layer, tagOf(u));
+    if (ends2.length) tag('funnel-limits__end', rankAxis, ends2[1]);
+    for (const u of ends2) u.name_tag = tag('funnel-limits__end funnel-limits__name', layer, u);
     const leaders = v.svg('g', { class: 'funnel-limits__leaders', 'aria-hidden': 'true' }, f.svg);
 
     const spot = (u, name) => ({ x: name === 'funnel' ? f.x(u.size) : ((u.rank - 0.5) / units.length) * 100, y: py(u.value) });

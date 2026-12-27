@@ -8,14 +8,18 @@
   const PILE_MAX = 150; // beyond this the margin piles stop being countable
   const ordinal = (k) => `${k}${k % 100 > 10 && k % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][k % 10] || 'th'}`;
 
-  const show = (options) => {
-    const raw = plain(options);
+  const show = (options, segments = []) => {
+    const raw = plain(options, segments);
     return (x) => raw(x).replaceAll(' ', '\u00a0'); // a number never parts from its unit
   };
-  const plain = ({ chart = 'individuals', unit, digits, format } = {}) => {
-    if (chart !== 'p') return v.formatter({ unit, digits, format });
-    const pct = v.formatter({ unit: '%', digits: digits ?? 1 });
-    return format || ((x) => (x === null ? 'no data' : pct(x * 100)));
+  const plain = ({ chart = 'individuals', unit, digits, format } = {}, segments) => {
+    if (chart !== 'p') {
+      // decimals enough to tell the limits from the centre, when the spread is small
+      const sigma = Math.min(...segments.map((s) => s.sigma).filter((x) => x > 0));
+      return v.formatter({ unit, digits: digits ?? (sigma < 0.1 ? v.places(sigma) : undefined), format });
+    }
+    // a rare rate keeps its significant digits: 3 in 100000 is 0.003%, not 0%
+    return format || ((x) => (x === null ? 'no data' : v.formatter({ unit: '%', digits: digits ?? (x && Math.abs(x) < 0.01 ? v.places(x * 100) + 1 : 1) })(x * 100)));
   };
 
   /* rows: [{at, value}] or, for chart 'p', [{at, count, n}]; a null value or count is a gap */
@@ -49,7 +53,7 @@
       if (spec.lo > spec.hi) throw new RangeError('controlChart: spec.lo is above spec.hi');
     }
     const points = read(rows, chart);
-    const fmt = show(options);
+    let fmt = show(options);
     const index = (at) => {
       const i = points.findIndex((p) => p.at === String(at));
       if (i < 0) throw new RangeError(`controlChart: no row at "${at}"`);
@@ -100,6 +104,8 @@
       return seg;
     });
 
+    fmt = show(options, segments);
+
     const signals = [];
     for (const seg of segments) {
       if (seg.centre === null) continue;
@@ -122,8 +128,12 @@
     const last = segments.at(-1), end = points.at(-1);
     const outside = spec ? points.filter((p) => p.value !== null && (p.value > spec.hi || p.value < spec.lo)) : [];
     const span = (s) => (s.from === s.to ? `at ${points[s.from].at}` : `from ${points[s.from].at} to ${points[s.to].at}`);
-    const say = (s) => (s.rule === 'run' ? `${s.length} in a row ${s.side} the centre line since ${points[s.from].at}; ${ordinal(runLength)} in a row, so known, at ${points[s.fired].at}` : `${s.length === 1 ? '1 reading' : `${s.length} readings`} ${s.side} the ${s.side === 'above' ? 'upper' : 'lower'} limit ${span(s)}`);
-    const count = points.filter((p) => p.value !== null).length;
+    const say = (s) => (s.rule === 'run' ? `${s.length} in a row ${s.side} the centre line since ${points[s.from].at}; the rule of ${runLength} in a row was first met at ${points[s.fired].at}` : `${s.length === 1 ? '1 reading' : `${s.length} readings`} ${s.side} the ${s.side === 'above' ? 'upper' : 'lower'} limit ${span(s)}`);
+    const readings = (s) => points.slice(s.from, s.to + 1).filter((p) => p.value !== null).length;
+    // only a stretch with limits has been tested; an earlier one without is named, and does not block quiet:
+    // a rebase says that process is gone, so nothing will ever test it
+    const count = segments.reduce((n, s) => n + (s.why ? 0 : readings(s)), 0);
+    const skipped = segments.slice(0, -1).filter((s) => s.why && readings(s));
 
     const parts = [];
     if (stale) parts.push('The source is stale.');
@@ -134,7 +144,8 @@
     const others = signals.filter((s) => s !== lead);
     if (lead) parts.push(`${say(lead)}.`);
     if (others.length) parts.push(`Also ${others.length === 1 ? '' : `${others.length} other signals, latest: `}${say(others.at(-1))}.`);
-    if (!lead && !last.why) parts.push(`Neither rule (beyond the limits, ${runLength} in a row on one side) is broken in ${count} readings.`);
+    if (!lead && !last.why) parts.push(`Neither rule (beyond the limits, ${runLength} in a row on one side) is broken in ${skipped.length ? `the ${count} readings tested` : `${count} readings`}.`);
+    for (const s of skipped) parts.push(`Not tested: ${points[s.from].at}${s.to > s.from ? ` to ${points[s.to].at}` : ''} (${s.why}).`);
     if (outside.length) parts.push(`${outside.length === 1 ? '1 reading' : `${outside.length} readings`} outside specification.`);
     if (last.centre !== null) {
       const limits = chart === 'p' ? 'limits vary with n' : `limits ${fmt(last.lower[0])} to ${fmt(last.upper[0])}`;
@@ -149,7 +160,7 @@
     const { chart = 'individuals', spec, runLength = 8, title, asOf, height = 240 } = options;
     const r = v.controlLimits(rows, options);
     const { points, segments, signals } = r;
-    const fmt = show(options), n = points.length;
+    const fmt = show(options, segments), n = points.length;
     const fig = v.figure('control-chart', `${title || 'Control chart'}: ${points[0].at} to ${points.at(-1).at}`);
     v.finding(fig, { state: r.state, text: r.text, asOf: asOf ?? points.findLast((p) => p.value !== null)?.at });
     if (title) v.html('figcaption', { class: 'viz__title' }, fig, title);
@@ -165,11 +176,33 @@
     });
     const left = (i) => ((i + 0.5) / n) * 100; // left edge of point i's slot, percent
 
+    /* each tick label shows only where it fits: the last first, then the first, then the middle.
+       The font is monospace, so ch gives a label's width, and CSS re-decides on every resize. */
+    const tickSpans = [...f.box.querySelectorAll('.viz-frame__x span')];
+    const [a, b] = [tickSpans[0], tickSpans.at(-1)].map((s) => s.textContent.length);
+    tickSpans.forEach((tick, k) => {
+      const m = tick.textContent.length, end = k === tickSpans.length - 1;
+      const c = (Math.floor((n - 1) / 2) + 0.5) / n;
+      const room = end ? `100% * ${1 - 0.5 / n} - ${b}ch`
+        : k === 0 ? `100% * ${1 - 1 / n} - ${a + b + 1}ch`
+        : `min(100% * ${c - 0.5 / n} - ${a + 1 + m / 2}ch, 100% * ${1 - 0.5 / n - c} - ${b + 1 + m / 2}ch)`;
+      tick.className = end ? 'is-last' : k === 0 ? 'is-first' : '';
+      tick.style.width = `clamp(0px, (${room}) * 999, ${m}ch)`;
+    });
+
+    const untested = segments.filter((s) => s.why);
+    for (const s of untested) {
+      const x = f.x(s.from - 0.5);
+      v.svg('rect', { class: 'control-chart__untested', x: `${x}%`, y: 0, width: `${f.x(s.to + 0.5) - x}%`, height: f.height }, f.svg);
+    }
+    // behind the gridlines and readings
+    f.svg.prepend(...f.svg.querySelectorAll('.control-chart__untested'));
+
     const signalled = new Set();
     for (const s of signals) for (let i = s.from; i <= s.to; i++) signalled.add(i);
 
     /* brackets sit above the plot, one row each, so they never cover a reading or each other */
-    if (signals.length) {
+    if (signals.length || untested.length) {
       const band = v.html('div', { class: 'control-chart__band', 'aria-hidden': 'true' });
       f.box.prepend(band);
       const span = (row, a, b, cls = '') => v.html('div', { class: `control-chart__bracket${cls}`, style: `left:${a}%;width:${b - a}%` }, row);
@@ -177,8 +210,14 @@
       // The font is monospace, so ch gives its width without measuring.
       const label = (row, name, at, to) => {
         const from = `${at}%`, end = `${to}% - ${name.length}ch`;
-        v.html('div', { class: 'control-chart__rule', style: `margin-left:clamp(min(${from}, ${end}), (100% - ${name.length}ch - ${from}) * 999, ${from})` }, row, name);
+        v.html('div', { class: 'control-chart__rule', style: `margin-left:max(0px, clamp(min(${from}, ${end}), (100% - ${name.length}ch - ${from}) * 999, ${from}))` }, row, name);
       };
+      for (const s of untested) {
+        const row = v.html('div', { class: 'control-chart__lane' }, band);
+        const a = left(s.from - 0.5), b = left(s.to + 0.5);
+        label(row, 'not tested', a, b);
+        span(row, a, b, ' control-chart__bracket--untested');
+      }
       const older = signals.slice(0, -LANES);
       if (older.length) {
         const row = v.html('div', { class: 'control-chart__lane control-chart__lane--old' }, band);
@@ -293,6 +332,7 @@
     const notes = v.html('p', { class: 'control-chart__note viz__sub' }, fig,
       `Limits are 3 sigma, solid over the baseline readings and dashed where carried forward. Square: a flagged reading.${spec ? ` Long dashes: specification (${[spec.lo === undefined ? '' : `min ${fmt(spec.lo)}`, spec.hi === undefined ? '' : `max ${fmt(spec.hi)}`].filter(Boolean).join(', ')}), what is required, not what the process does.` : ''}`);
     if (piled) v.html('span', { class: 'control-chart__pile-note' }, notes, ` Right of the plot, the same readings piled by value${signals.length ? ', the flagged ones in their own pile' : ''}.`);
+    if (untested.length) v.html('span', {}, notes, ' Shaded: not tested, as there are no limits there.');
     for (const seg of segments.slice(1)) v.html('span', { class: 'control-chart__reason' }, notes, `New limits from ${points[seg.from].at}: ${seg.reason}.`);
 
     const segOf = (i) => segments.find((s) => i >= s.from && i <= s.to);

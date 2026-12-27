@@ -78,7 +78,8 @@
     const shown = (s) => (up ? 1 - s : s);
     const num = v.formatter({ digits: 2 });
     const time = (t) => `${num(t)}${unit ? `\u00a0${unit}` : ''}`;
-    const pct = (x) => `${Math.round(x * 100)}%`;
+    /* 0% and 100% are claims about everyone, so a share that only rounds to one of them says so */
+    const pct = (x) => (x > 0 && x < 0.005 ? '<1%' : x < 1 && x >= 0.995 ? '>99%' : `${Math.round(x * 100)}%`);
     const curve = up ? '1 − Kaplan-Meier' : 'Kaplan-Meier';
 
     const fig = v.figure('survival-steps', `${title || 'Time to event'}: ${curve} curve${groups.length > 1 ? 's' : ''}`, title);

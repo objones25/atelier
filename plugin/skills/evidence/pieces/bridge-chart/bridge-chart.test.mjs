@@ -150,3 +150,35 @@ test('a row can carry a note (a ledger entry) that sits with its own bar, is in 
     assert.ok(label.width > 300 && track.y >= label.y + label.height - 1, `label ${label.width}px, track at ${track.y}`);
   } finally { await browser.close(); }
 });
+
+test('bars and the gap are drawn where the axis ticks put their values, in rows and columns, broken or from zero', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 900, height: 900 } });
+    await page.setContent('<!doctype html><meta charset="utf-8"><div id="slot"></div>');
+    for (const f of ['../../../foundations/assets/tokens.css', '../../../dataviz/assets/viz-core.css', './bridge-chart.css']) await page.addStyleTag({ path: fileURLToPath(new URL(f, import.meta.url)) });
+    for (const f of FILES) await page.addScriptTag({ path: fileURLToPath(new URL(f, import.meta.url)) });
+    const data = { ...revenue, end: { label: 'end', value: 3370 } };
+    // from and to of every row, by hand: 3456.1 +71.3 -167.3 -78.0 +49.4 reaches 3331.5, the end total is 3370
+    const spans = [[null, 3456.1], [3456.1, 3527.4], [3527.4, 3360.1], [3360.1, 3282.1], [3282.1, 3331.5], [3331.5, 3370], [null, 3370]];
+    for (const [layout, broken] of [['rows', true], ['rows', false], ['columns', true], ['columns', false]]) {
+      await page.evaluate(([d, o]) => document.getElementById('slot').replaceChildren(atelierViz.bridgeChart(d, o)), [data, { layout, broken }]);
+      const got = await page.evaluate((columns) => {
+        // the first and last tick mark the ends of the axis: their outer edges in rows, their centres in columns
+        const ticks = [...document.querySelectorAll('.bridge__tick')];
+        const [first, last] = [ticks[0], ticks.at(-1)].map((t) => ({ value: Number(t.textContent.replaceAll(',', '')), r: t.getBoundingClientRect() }));
+        const p0 = columns ? first.r.y + first.r.height / 2 : first.r.left, p1 = columns ? last.r.y + last.r.height / 2 : last.r.right;
+        const value = (px) => first.value + ((px - p0) / (p1 - p0)) * (last.value - first.value);
+        return { low: first.value, perPx: Math.abs((last.value - first.value) / (p1 - p0)), spans: [...document.querySelectorAll('.bridge__item')].map((item) => {
+          const r = item.querySelector('.bridge__bar, .bridge__dim').getBoundingClientRect();
+          return (columns ? [value(r.bottom), value(r.top)] : [value(r.left), value(r.right)]);
+        }) };
+      }, layout === 'columns');
+      assert.equal(got.low > 0, broken);
+      spans.forEach(([from, to], i) => {
+        const want = [from ?? got.low, to].sort((a, b) => a - b);
+        want.forEach((x, k) => assert.ok(Math.abs(got.spans[i][k] - x) <= 1.5 * got.perPx, `${layout}${broken ? ' broken' : ''} row ${i}: ${got.spans[i]}, want ${want}`));
+      });
+    }
+  } finally { await browser.close(); }
+});

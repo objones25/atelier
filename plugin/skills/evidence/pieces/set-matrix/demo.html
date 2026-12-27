@@ -10,8 +10,14 @@
   <style>
     .decide { max-width: 76rem; }
     .decide h1 { margin-bottom: var(--space-3); }
-    /* room for two lines, so picking another set does not move the buttons under the pointer */
-    #lead .sets__shares { margin: 0 0 var(--space-5); min-height: 2.8em; max-width: 68ch; font-size: var(--text-l); line-height: 1.4; color: var(--ink); }
+    /* the lead is the share sentence, or the figure's finding when nothing is picked. Both hold the same
+       cell, so changing the pick does not move the buttons under the pointer */
+    #lead { display: grid; margin-bottom: var(--space-5); }
+    #lead > * { grid-area: 1 / 1; display: block; margin: 0; max-width: 80ch; font-size: var(--text-l); line-height: 1.4; color: var(--ink); }
+    .decide__finding { visibility: hidden; }
+    .sets__shares:empty ~ .decide__finding { visibility: visible; }
+    #clients .viz__finding { margin-top: var(--space-4); }
+    .decide:has(#lead .sets__shares:empty) #clients .viz__finding { visibility: hidden; }
     #clients { --sets-column: 1fr; --sets-height: 14rem; }
     .decide__notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 0 var(--space-7); margin-top: var(--space-5); }
     .decide__notes h2 { font-size: var(--text-m); margin: var(--space-4) 0 var(--space-2); }
@@ -37,7 +43,7 @@
   </section>
   <section>
     <h2>Reading the counts</h2>
-    <p>An account counts for a client if it signed in, or sent an API call, at least once in November. Sample data.</p>
+    <p>Each account is counted once, in the column for exactly its clients. An account counts for a client if it signed in, or sent an API call, at least once in November. Sample data.</p>
     <p>The counts do not show revenue per account, what non-users asked for, or why an account stays on one client.</p>
   </section>
 </div>
@@ -60,8 +66,11 @@ const clients = [
 ];
 const options = { sets: ['Web', 'iOS', 'Android', 'API'], top: 9, picked: 'iOS', noun: 'accounts' };
 $('clients').append(atelierViz.setMatrix(clients, options));
-// the page leads with the figure's own share sentence, which keeps updating from there
-$('lead').append($('clients').querySelector('.sets__shares'));
+// the page leads with the figure's own sentences: the shares, which keep updating, and its finding, which moves under the matrix
+const figure = $('clients').firstElementChild;
+$('lead').append(figure.querySelector('.sets__shares'));
+atelierViz.html('p', { class: 'decide__finding' }, $('lead'), figure.finding.text);
+figure.querySelector('.sets__scroll').after(figure.querySelector('.viz__finding'));
 
 const counts = atelierViz.setCounts(clients, options);
 for (const [work, set, weeks] of [['Offline mode on Android', 'Android', 9], ['Home screen widgets on iOS', 'iOS', 4], ['Bulk export in the API', 'API', 3]]) {

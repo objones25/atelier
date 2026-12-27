@@ -8,24 +8,36 @@
   const SAID_MAX = 6; // targets in the step readout
   const INPUT_MAX = 5000;
 
-  /* a time is a number, or 'YYYY', 'YYYY-MM' or 'YYYY-MM-DD' read as years */
+  /* a time is a number, or 'YYYY', 'YYYY-MM' or 'YYYY-MM-DD' read as years: the year plus the fraction of it gone by,
+     leap years included. A missing month or day means the first one. */
   const when = (x, name) => {
     if (Number.isFinite(x)) return { at: x, kind: 'number' };
-    const m = /^(\d{4})(?:-(0[1-9]|1[0-2])(?:-(0[1-9]|[12]\d|3[01]))?)?$/.exec(typeof x === 'string' ? x : '');
+    const m = /^(\d{4})(?:-(\d\d)(?:-(\d\d))?)?$/.exec(typeof x === 'string' ? x : '');
     if (!m) throw new TypeError(`${name}: expected a number, YYYY, YYYY-MM or YYYY-MM-DD, got ${x}`);
-    return { at: +m[1] + ((m[2] || 1) - 1) / 12 + ((m[3] || 1) - 1) / 372, kind: 'date' };
+    const [year, month, day] = [+m[1], +(m[2] ?? 1), +(m[3] ?? 1)];
+    const ms = (y, mo, d) => new Date(0).setUTCFullYear(y, mo - 1, d); // Date.UTC would read year 99 as 1999
+    const date = new Date(ms(year, month, day));
+    if (date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) throw new TypeError(`${name}: no such date ${x}`);
+    return { at: year + (date - ms(year, 1, 1)) / (ms(year + 1, 1, 1) - ms(year, 1, 1)), kind: 'date' };
   };
 
-  const signed = (fmt, x) => (x === null ? 'not yet known' : `${x > 1e-12 ? '+' : x < -1e-12 ? '−' : ''}${fmt(Math.abs(x))}`);
-  const sided = (fmt, x) => (x === null ? 'not yet known' : Math.abs(x) <= 1e-12 ? 'exact' : `${fmt(Math.abs(x))} ${x > 0 ? 'above' : 'below'}`);
-  /* one number of decimals for the whole figure, picked from the size of the values */
-  const precise = (values, { unit = '', digits, format }) => {
-    if (format) return format;
-    const top = values.reduce((m, x) => Math.max(m, Math.abs(x) || 0), 0);
-    const places = digits ?? (top >= 1000 ? 0 : top >= 1 || !top ? 1 : Math.ceil(-Math.log10(top)) + 1);
-    const nf = new Intl.NumberFormat('en-US', { minimumFractionDigits: places, maximumFractionDigits: places });
-    return (x) => `${nf.format(x)}${unit === '%' || !unit ? unit : ` ${unit}`}`;
+  const signed = (fmt, x) => (x === null ? 'not yet known' : `${x > 0 ? '+' : x < 0 ? '−' : ''}${fmt.size(x)}`);
+  const sided = (fmt, x) => (x === null ? 'not yet known' : x === 0 ? 'exact' : `${fmt.size(x)} ${x > 0 ? 'above' : 'below'}`);
+  /* one number of decimals for the whole figure, set by the smallest typical miss: the reader has to tell it from zero.
+     `size(x)` is how big a difference is: in points between percentages, and "less than" rather than printing a zero that is not one. */
+  const precise = (misses, values, { unit = '', digits, format }) => {
+    const smallest = (list) => Math.min(...list.map(Math.abs).filter((x) => x > 0));
+    const by = [smallest(misses), smallest(values)].find(Number.isFinite) ?? 0;
+    const places = digits ?? v.places(by);
+    const nf = new Intl.NumberFormat('en-US', { minimumFractionDigits: places, maximumFractionDigits: places, signDisplay: 'negative' });
+    const fmt = format ? (x) => format(x) : (x) => `${nf.format(x)}${unit === '%' || !unit ? unit : ` ${unit}`}`;
+    const step = 10 ** -places;
+    const diff = unit === '%' ? (x) => `${nf.format(x)} pts` : fmt;
+    fmt.size = (x) => ((!format || unit === '%') && x !== 0 && Math.abs(x) < step / 2 ? `less than ${diff(step)}` : diff(Math.abs(x)));
+    return fmt;
   };
+  /* a difference that is only floating-point noise against what it was taken from is zero */
+  const snap = (x, scale) => (Math.abs(x) <= 1e-9 * scale ? 0 : x);
   const mean = (list) => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : null);
 
   v.forecastScores = ({ actuals, forecasts } = {}, { asOf, expected, scored, unit, digits, format } = {}) => {
@@ -73,14 +85,12 @@
       const naive = sorted.findLast((a) => a.value !== null && a.known <= issuedAt && a.at < targetAt)?.value ?? null;
       return {
         issued: f.issued, target: f.target, horizon, issuedAt, targetAt, forecast, lo, hi, midpoint: f.value === undefined, outcome, naive,
-        error: outcome === null ? null : outcome - forecast,
-        naiveError: outcome === null || naive === null ? null : outcome - naive,
+        error: outcome === null ? null : snap(outcome - forecast, Math.max(Math.abs(outcome), Math.abs(forecast))),
+        naiveError: outcome === null || naive === null ? null : snap(outcome - naive, Math.max(Math.abs(outcome), Math.abs(naive))),
         inside: outcome === null || lo === null ? null : outcome >= lo && outcome <= hi,
       };
     }).filter((r) => r.issuedAt <= cut);
     if (!rows.length) throw new RangeError(`forecastRecord: no forecast had been issued by ${asOf}`);
-
-    const fmt = precise([...sorted.map((a) => a.value), ...rows.map((r) => r.forecast)], { unit, digits, format });
 
     const horizons = [...new Set(rows.map((r) => r.horizon))].map((horizon) => {
       const all = rows.filter((r) => r.horizon === horizon);
@@ -89,11 +99,18 @@
       const ranged = done.filter((r) => r.inside !== null);
       return {
         horizon, lead: mean(all.map((r) => r.targetAt - r.issuedAt)), n: done.length, pending: all.length - done.length,
-        meanError: mean(done.map((r) => r.error)), meanAbsError: mean(done.map((r) => Math.abs(r.error))),
-        naiveN: naive.length, naiveMeanError: mean(naive.map((r) => r.naiveError)), naiveMeanAbsError: mean(naive.map((r) => Math.abs(r.naiveError))),
+        meanError: snap(mean(done.map((r) => r.error)) ?? 0, mean(done.map((r) => Math.abs(r.error))) ?? 0), meanAbsError: mean(done.map((r) => Math.abs(r.error))),
+        naiveN: naive.length, naiveMeanError: snap(mean(naive.map((r) => r.naiveError)) ?? 0, mean(naive.map((r) => Math.abs(r.naiveError))) ?? 0), naiveMeanAbsError: mean(naive.map((r) => Math.abs(r.naiveError))),
         ranged: ranged.length, inside: ranged.filter((r) => r.inside).length,
       };
     }).sort((a, b) => a.lead - b.lead);
+
+    // nothing scored has no mean, not a mean of zero
+    for (const h of horizons) {
+      if (!h.n) h.meanError = null;
+      if (!h.naiveN) h.naiveMeanError = null;
+    }
+    const fmt = precise(horizons.flatMap((h) => [h.meanAbsError ?? 0, h.naiveMeanAbsError ?? 0]), [...sorted.map((a) => a.value ?? 0), ...rows.map((r) => r.forecast)], { unit, digits, format });
 
     const known = sorted.filter((a) => a.value !== null && a.known <= cut);
     const newest = known.at(-1);
@@ -103,12 +120,11 @@
     const sentence = (h) => {
       const name = h.horizon[0].toUpperCase() + h.horizon.slice(1);
       if (!h.n) return `${name}: not yet known, no forecast has an outcome.`;
-      const size = fmt(Math.abs(h.meanError));
-      const side = size === fmt(0) ? 'the same as' : `${size} ${h.meanError > 0 ? 'above' : 'below'}`;
+      const side = h.meanError === 0 ? 'the same as' : `${fmt.size(h.meanError)} ${h.meanError > 0 ? 'above' : 'below'}`;
       const over = h.naiveN < h.n ? ` (over ${h.naiveN})` : '';
       const few = h.n < N_MIN ? ` Too few to judge (${N_MIN} needed).` : '';
-      if (h.n === 1) return `${name}, the one scored outcome came in ${side} the forecast${h.naiveN ? `; repeating the last known value missed by ${fmt(h.naiveMeanAbsError)}` : ''}.${few}`;
-      return `${name}, outcomes averaged ${side} the forecast (${h.n} scored); the typical miss was ${fmt(h.meanAbsError)}${h.naiveN ? `, against ${fmt(h.naiveMeanAbsError)} for repeating the last known value${over}` : ''}.${few}`;
+      if (h.n === 1) return `${name}, the one scored outcome came in ${side} the forecast${h.naiveN ? `; repeating the last known value missed by ${fmt.size(h.naiveMeanAbsError)}` : ''}.${few}`;
+      return `${name}, outcomes averaged ${side} the forecast (${h.n} scored); the typical miss was ${fmt.size(h.meanAbsError)}${h.naiveN ? `, against ${fmt.size(h.naiveMeanAbsError)} for repeating the last known value${over}` : ''}.${few}`;
     };
     for (const h of horizons) Object.assign(h, { text: late + sentence(h), state: stale || h.n < N_MIN ? 'cannot-tell' : 'info' });
     // the longest horizon with an outcome leads: the misses are largest there
@@ -126,7 +142,8 @@
   /* at most `max` forecasts to draw: whole issue dates are dropped, counting back from the latest */
   /* a number and its unit never split across lines; the text itself is unchanged */
   const unbroken = (node, unit) => {
-    if (!unit || unit === '%') return node;
+    if (!unit) return node;
+    if (unit === '%') unit = 'pts';
     const found = new RegExp(`([+−]?\\d[\\d,.]* ${unit.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w]))`);
     for (const text of [...node.childNodes].filter((n) => n.nodeType === 3)) {
       text.replaceWith(...text.textContent.split(found).map((part, i) => (i % 2 ? v.html('span', { class: 'forecast-record__n' }, null, part) : part)));
@@ -188,7 +205,7 @@
     const frame = v.frame(fig, {
       x: { min: first, max: Math.max(...times), ticks: ticks.sort((a, b) => a - b).map((at) => ({ at, label: String(names.get(at)) })) },
       // ticks take only the decimals they need; values in the text keep one precision
-      y: { min: Math.min(...values), max: Math.max(...values), format: v.formatter(options) }, height,
+      y: { min: Math.min(...values), max: Math.max(...values), format: v.formatter({ unit: options.unit, format: options.format, digits: 10 }) }, height,
     });
 
     const thinned = v.html('p', { class: 'viz__sub forecast-record__note' }, fig);
@@ -301,14 +318,14 @@
       v.html('td', {}, own, String(h.n));
       if (!h.n) { v.html('td', { colspan: ranged ? 3 : 2 }, own, 'not yet known'); continue; }
       v.html('td', {}, own, signed(fmt, h.meanError));
-      v.html('td', { class: 'forecast-record__key-number' }, own, fmt(h.meanAbsError));
+      v.html('td', { class: 'forecast-record__key-number' }, own, fmt.size(h.meanAbsError));
       if (ranged) v.html('td', {}, own, h.ranged ? `${h.inside} of ${h.ranged}` : '');
       if (!h.naiveN) continue;
       const naive = v.html('tr', { class: 'forecast-record__naive' }, body);
       v.html('th', { scope: 'row' }, naive, 'last value');
       v.html('td', {}, naive, String(h.naiveN));
       v.html('td', {}, naive, signed(fmt, h.naiveMeanError));
-      v.html('td', {}, naive, fmt(h.naiveMeanAbsError));
+      v.html('td', {}, naive, fmt.size(h.naiveMeanAbsError));
       if (ranged) v.html('td', {}, naive);
     }
 

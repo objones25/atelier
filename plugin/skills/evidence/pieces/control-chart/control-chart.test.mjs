@@ -85,6 +85,51 @@ test('rebase starts new limits, keeps the reason and ends the old run', () => {
   assert.deepEqual(r.signals, []);
 });
 
+test('a run does not carry across a rebase, even where the readings stay on one side of the new centre', () => {
+  // 5 above before the rebase and 4 above after it: 9 in a row if the run were carried
+  const after = [101, 101, 101, 101, ...Array.from({ length: 20 }, (_, i) => (i % 2 ? 99 : 97))];
+  const r = v.controlLimits(rows([...calm(20), 101, 101, 101, 101, 101, ...after]), { baseline: ['p1', 'p20'], rebase: [{ at: 'p26', reason: 'new pump' }] });
+  assert.ok(r.segments[1].centre < 101);
+  assert.deepEqual(runs(r), []);
+});
+
+test('readings in a stretch with no limits are not counted as tested, and the finding names the stretch', () => {
+  const values = [1, 50, 3, 70, 2, ...calm(20)];
+  const past = v.controlLimits(rows(values), { rebase: [{ at: 'p6', reason: 'new pump' }] });
+  assert.match(past.text, /broken in the 20 readings tested\./);
+  assert.match(past.text, /Not tested: p1 to p5 \(5 readings in the baseline; limits need at least 10\)\./);
+  // past and superseded by the rebase: nothing can test it later, so it does not block quiet
+  assert.equal(past.state, 'quiet');
+  const now = v.controlLimits(rows([...calm(20), 1, 50, 3]), { rebase: [{ at: 'p21', reason: 'new pump' }] });
+  assert.equal(now.state, 'cannot-tell');
+  assert.doesNotMatch(now.text, /Neither rule/);
+  // a signal elsewhere does not hide the untested stretch
+  assert.match(v.controlLimits(rows([1, 50, 3, ...calm(20), 150]), { rebase: [{ at: 'p4', reason: 'r' }], baseline: undefined }).text, /Not tested: p1 to p3/);
+});
+
+test('p-chart limits are held within 0 and 1', () => {
+  const at = (count) => v.controlLimits(Array.from({ length: 20 }, (_, i) => ({ at: `q${i}`, count, n: 100 })), { chart: 'p' }).segments[0];
+  assert.equal(at(1).lower[0], 0);
+  assert.equal(at(99).upper[0], 1);
+});
+
+test('rare rates keep two significant digits', () => {
+  const r = v.controlLimits(Array.from({ length: 24 }, (_, i) => ({ at: `d${i}`, count: i === 23 ? 30 : 3 + (i % 3), n: 100000 })), { chart: 'p' });
+  assert.doesNotMatch(r.text, /(^|\s)0%/);
+  assert.match(r.text, /Centre 0\.00\d+%/);
+});
+
+test('individuals with a small spread keep enough decimals to tell the limits from the centre', () => {
+  const r = v.controlLimits(rows(calm(24).map((x) => 1 + (x - 100) / 1000)));
+  assert.match(r.text, /Centre 1, limits 0\.9947 to 1\.0053\./);
+});
+
+test('specification minimum counts readings below it', () => {
+  const r = v.controlLimits(rows(calm(24)), { spec: { lo: 99.5 } });
+  assert.equal(r.state, 'look');
+  assert.match(r.text, /12 readings outside specification/);
+});
+
 test('under 20 points is provisional, under 10 gets no limits and cannot tell', () => {
   const some = v.controlLimits(rows(calm(19)));
   assert.equal(some.segments[0].provisional, true);
@@ -153,7 +198,7 @@ test('a run rule is known only on its Nth reading; a point beyond the limits at 
 
 test('the finding leads with the run and both its dates', () => {
   const r = v.controlLimits(rows([...calm(20), 150, 99, ...Array(10).fill(101)]), { baseline: ['p1', 'p20'] });
-  assert.match(r.text, /^10 in a row above the centre line since p23; 8th in a row, so known, at p30\./);
+  assert.match(r.text, /^10 in a row above the centre line since p23; the rule of 8 in a row was first met at p30\./);
   assert.match(r.text, /1 reading above the upper limit at p21/);
 });
 
@@ -202,4 +247,61 @@ test('the margin piles share the plot\'s y scale, and the flagged pile stands ap
   assert.ok(Math.abs(r.pile - r.plot) < 1, `pile starts at ${r.pile}, plot at ${r.plot}`);
   assert.ok(Math.abs(r.names - r.plot) < 1, `names start at ${r.names}, plot at ${r.plot}`);
   assert.ok(Math.min(...r.flag) > Math.max(...r.base) + 6, `flag from ${Math.min(...r.flag)}, base to ${Math.max(...r.base)}`);
+});
+
+test('the untested stretch is marked over its own readings and nowhere else', async () => {
+  const r = await draw(1200, rows([1, 50, 3, 70, 2, ...calm(20)]), { rebase: [{ at: 'p6', reason: 'new pump' }] }, () => {
+    const box = (e) => e.getBoundingClientRect();
+    const x = (i) => { const b = box(document.querySelector(`[data-reading="${i}"]`)); return b.left + b.width / 2; };
+    const mark = box(document.querySelector('.control-chart__untested'));
+    return { x4: x(4), x5: x(5), x0: x(0), left: mark.left, right: mark.right, names: [...document.querySelectorAll('.control-chart__rule')].map((e) => e.textContent) };
+  });
+  assert.ok(r.left <= r.x0 && r.right > r.x4 && r.right < r.x5, JSON.stringify(r));
+  assert.deepEqual(r.names, ['not tested']);
+});
+
+test('dots, limits, centre and specification sit where the axis ticks say their values are', async () => {
+  const values = [...calm(20), 99, ...Array(9).fill(104)];
+  const r = await draw(1200, rows(values), { baseline: ['p1', 'p20'], spec: { lo: 92, hi: 108 } }, () => {
+    const mid = (e) => { const b = e.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2, left: b.left, right: b.right }; };
+    const ys = (sel) => [...document.querySelectorAll(sel)].flatMap((path) => [...path.getAttribute('d').matchAll(/[ML]([\d.]+) ([\d.]+)/g)].map((m) => new DOMPoint(+m[1], +m[2]).matrixTransform(path.getScreenCTM()).y));
+    return {
+      ticks: [...document.querySelectorAll('.viz-frame__y > span')].map((t) => ({ v: parseFloat(t.textContent), y: mid(t).y })),
+      dots: [...document.querySelectorAll('[data-reading]')].map((d) => ({ i: +d.dataset.reading, ...mid(d) })),
+      spec: [...document.querySelectorAll('.control-chart__spec')].map((l) => mid(l).y),
+      centre: ys('path.control-chart__centre'), limit: ys('path.control-chart__limit'),
+      xTicks: [...document.querySelectorAll('.viz-frame__x span')].map(mid),
+    };
+  });
+  const [a, b] = [r.ticks[0], r.ticks.at(-1)];
+  const at = (value) => a.y + ((value - a.v) / (b.v - a.v)) * (b.y - a.y);
+  const close = (y, value, what) => assert.ok(Math.abs(y - at(value)) < 1, `${what} drawn at ${y}, ${value} belongs at ${at(value)}`);
+  assert.equal(r.dots.length, 30);
+  for (const d of r.dots) close(d.y, values[d.i], `reading ${d.i}`);
+  close(r.spec[0], 92, 'spec min');
+  close(r.spec[1], 108, 'spec max');
+  const sigma = 2 / 1.128;
+  for (const y of r.centre) close(y, 100, 'centre');
+  for (const y of r.limit) close(y, y < at(100) ? 100 + 3 * sigma : 100 - 3 * sigma, 'limit');
+  assert.ok(r.limit.some((y) => y < at(100)) && r.limit.some((y) => y > at(100)));
+  const x = (i) => r.dots.find((d) => d.i === i).x;
+  assert.ok(Math.abs(r.xTicks[0].left - x(0)) < 1 && Math.abs(r.xTicks[1].x - x(14)) < 1 && Math.abs(r.xTicks[2].right - x(29)) < 1, JSON.stringify([r.xTicks, x(0), x(14), x(29)]));
+});
+
+const boxes = () => {
+  const plot = document.querySelector('.viz-frame__plot').getBoundingClientRect();
+  const seen = (sel) => [...document.querySelectorAll(sel)].map((e) => e.getBoundingClientRect()).filter((b) => b.width > 0).map((b) => [b.left, b.right]);
+  return { plot: [plot.left, plot.right], ticks: seen('.viz-frame__x span'), names: seen('.control-chart__rule'), page: document.documentElement.scrollWidth };
+};
+
+test('long labels at 390: tick labels never overlap, and ticks and bracket names stay inside', async () => {
+  const data = (suffix) => rows([...calm(20), ...Array(10).fill(104)]).map((r, i) => ({ ...r, at: `2026-03-${String(i + 1).padStart(2, '0')}${suffix}` }));
+  for (const suffix of ['', 'T08:00', 'T08:00:00+01:00', 'T08:00:00+01:00 batch B-2291 line 4']) {
+    const r = await draw(390, data(suffix), { baseline: [`2026-03-01${suffix}`, `2026-03-20${suffix}`] }, boxes);
+    for (const [left, right] of [...r.ticks, ...r.names]) assert.ok(left >= r.plot[0] - 1 && right <= r.plot[1] + 1, `${suffix}: ${left} to ${right} outside ${r.plot}`);
+    for (const [i, a] of r.ticks.entries()) for (const b of r.ticks.slice(i + 1)) assert.ok(a[1] <= b[0] || b[1] <= a[0], `${suffix}: ticks overlap ${a} and ${b}`);
+    assert.ok(r.page <= 390, `${suffix}: page is ${r.page} wide`);
+    if (!suffix) assert.equal(r.ticks.length, 3, 'short dates all fit');
+    else if (suffix.length < 10) assert.ok(r.ticks.length >= 2);
+  }
 });

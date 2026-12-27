@@ -34,6 +34,8 @@ Signatures: `atelierViz.seasonEnvelope(rows, options) -> HTMLElement` and `ateli
 - Fewer than 10 past years at a slot: no band there, and `cannot-tell` if that is the latest point. So is a missing latest value, or `stale: true`.
 - The state is `look` outside the middle 80%. About one point in five of ordinary years falls outside it, so this marks where to look and is not an alarm.
 
+When the middle 80% at the latest point is narrower than 0.1, values print with enough decimals to tell them apart; `digits` or `format` overrides.
+
 ## Knobs
 
 Options: `period`, `stale`, `asOf`, `title`, `unit`, `digits`, `format`, `height`.

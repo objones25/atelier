@@ -31,8 +31,10 @@
     return years;
   };
 
-  const show = (options) => {
-    const raw = v.formatter(options);
+  // decimals enough to tell this week's value from the band it is read against, when the band is narrow
+  const show = ({ unit, digits, format }, q) => {
+    const spread = q ? q.p90 - q.p10 : 0;
+    const raw = v.formatter({ unit, format, digits: digits ?? (spread > 0 && spread < 0.1 ? v.places(spread) : undefined) });
     return (x) => raw(x).replaceAll(' ', '\u00a0'); // a number never parts from its unit
   };
 
@@ -45,7 +47,6 @@
 
   v.seasonStats = (rows, { period = 'week', stale = false, unit, digits, format } = {}) => {
     if (period !== 'week' && period !== 'day') throw new RangeError(`seasonEnvelope: period is 'week' or 'day', got ${period}`);
-    const fmt = show({ unit, digits, format });
     const years = read(rows, period);
     const year = Math.max(...years.keys());
     const now = years.get(year);
@@ -69,6 +70,7 @@
 
     const latest = slots.findLastIndex((s) => now.has(s.key));
     const slot = slots[latest];
+    const fmt = show({ unit, digits, format }, slot.q);
     const span = reference.length ? `${reference[0]} to ${reference.at(-1)}` : '';
     const parts = [];
     if (stale) parts.push('The source is stale.');
@@ -86,14 +88,15 @@
       parts.push(`${where} the middle 80% of ${span} (${fmt(p10)} to ${fmt(p90)}, median ${fmt(p50)}).`);
     }
     const state = stale || slot.value === null || !slot.q ? 'cannot-tell' : outside ? 'look' : 'quiet';
-    return { year, reference: [reference[0], reference.at(-1)], period, slots, latest, state, text: parts.join(' ') };
+    const hasExtra = [...years.values()].some((y) => y.has(period === 'week' ? 53 : '02-29'));
+    return { year, hasExtra, reference: [reference[0], reference.at(-1)], period, slots, latest, state, text: parts.join(' ') };
   };
 
   v.seasonEnvelope = (rows, options = {}) => {
     const { period = 'week', title, unit, digits, format, asOf, height = 280 } = options;
     const r = v.seasonStats(rows, options);
     const { slots, latest, year } = r;
-    const fmt = show({ unit, digits, format });
+    const fmt = show({ unit, digits, format }, slots[latest].q);
     const n = slots.length;
     const fig = v.figure('season-envelope', `${title || 'Season'}: ${year} against ${r.reference[0] ?? 'no'} to ${r.reference[1] ?? 'past years'}`);
     v.finding(fig, { state: r.state, text: r.text, asOf: asOf ?? slots.findLast((s) => s.value !== null)?.date });
@@ -165,11 +168,14 @@
 
     const key = v.html('ul', { class: 'viz__key season-envelope__key' }, fig);
     for (const [cls, name] of [['current', String(year)], ['median', 'median of past years'], ['inner', 'middle half'], ['outer', 'middle 80%'], ['dot', 'one dot per past year']]) {
+      // list only what is drawn: a short history has no median or bands
+      const drawn = cls === 'dot' ? slots.some((s) => s.past.length) : f.lines.querySelector(`.season-envelope__${cls}`)?.getAttribute('d');
+      if (!drawn) continue;
       const li = v.html('li', {}, key);
       v.html('span', { class: `season-envelope__swatch season-envelope__swatch--${cls}`, 'aria-hidden': 'true' }, li);
       li.append(name);
     }
-    v.html('p', { class: 'season-envelope__rule viz__sub' }, fig, `Past years: ${r.reference[0] ?? 'none'}${r.reference[0] ? ` to ${r.reference[1]}` : ''}. ${period === 'week' ? "A past year's week 53 is not used; this year's is compared with week 52." : "A past year's 29 February is not used; this year's is compared with 28 February."}`);
+    v.html('p', { class: 'season-envelope__rule viz__sub' }, fig, `Past years: ${r.reference[0] ?? 'none'}${r.reference[0] ? ` to ${r.reference[1]}` : ''}.${!r.hasExtra ? '' : period === 'week' ? " A past year's week 53 is not used; this year's is compared with week 52." : " A past year's 29 February is not used; this year's is compared with 28 February."}`);
 
     const text = (i) => {
       const s = slots[i];

@@ -29,6 +29,9 @@ Signatures: `atelierViz.controlChart(rows, options) -> HTMLElement` and `atelier
 - p-chart: centre is the pooled share; limits are 3 binomial sigma for each row's `n`, held within 0 and 1.
 - Rules: beyond a limit, and `runLength` (8) in a row strictly on one side of the centre. A reading on the centre line or a gap breaks a run, and so does a rebase.
 - Under 20 baseline readings the limits are called provisional. Under 10, or with no spread, there are none and the state is `cannot-tell`. So is a missing latest reading, or `stale: true`.
+- A stretch with no limits (for example too few readings before a rebase) is not tested: it is shaded, bracketed "not tested" and named in the finding, and only tested readings are counted. An earlier untested stretch does not stop `quiet`, because the rebase says that process is gone and nothing will test it later; an untested current stretch gives `cannot-tell`.
+- p-chart rates under 1% print three significant digits; individuals with sigma under 0.1 get enough decimals to tell limits from centre. `digits` or `format` overrides both.
+- An x-axis label is shown only where it fits (last, then first, then middle), and a bracket name longer than the plot wraps.
 - Other run rules (2 of 3 beyond 2 sigma, trends) are not applied: each one adds false alarms.
 
 ## Knobs

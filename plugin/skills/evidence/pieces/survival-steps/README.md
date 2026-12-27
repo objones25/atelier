@@ -33,6 +33,8 @@ Options:
 
 `atelierViz.kaplanMeier(rows)` is the calculation alone: `{ n, steps: [{t, atRisk, events, censored, s}], median, events, counts(t), at(t), thinFrom(k) }`.
 
+A share that would round to 100% or 0% without being it prints as ">99%" or "<1%".
+
 Rules it follows: at a tied time, events are counted before censorings; the median is the first time the estimate is 0.5 or lower (allowing for floating-point error). The table's counts at time t are those still at risk at t, and those censored or with the event before t, so the three add up to the group.
 
 ## What it does not cover

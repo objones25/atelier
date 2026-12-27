@@ -173,3 +173,77 @@ test('drawn: in the paper theme no button corner reaches into its text, and both
     assert.match(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), /^Only y:/);
   } finally { await browser.close(); }
 });
+
+/* a page with the piece, its tokens and its styles, as a user would have it */
+async function drawn(browser, width, data, opts, css = '') {
+  const page = await browser.newPage({ viewport: { width, height: 800 } });
+  await page.setContent(`<!doctype html><meta charset="utf-8"><div id="slot" style="${css}"></div>`);
+  for (const f of ['../../../foundations/assets/tokens.css', '../../../dataviz/assets/viz-core.css', './set-matrix.css']) await page.addStyleTag({ path: fileURLToPath(new URL(f, import.meta.url)) });
+  for (const f of FILES) await page.addScriptTag({ path: fileURLToPath(new URL(f, import.meta.url)) });
+  await page.evaluate(([d, o]) => document.getElementById('slot').append(atelierViz.setMatrix(d, o)), [data, opts]);
+  return page;
+}
+const box = (locator) => locator.evaluate((n) => { const r = n.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, r: r.right, b: r.bottom }; });
+
+test('the tooltip sits beside its mark, also in a scaled page, and redraws never add a second one', async () => {
+  const browser = await chromium.launch();
+  try {
+    for (const css of ['padding-top:300px', 'padding-top:300px;transform:scale(0.5);transform-origin:top left;width:900px']) {
+      const page = await drawn(browser, 900, rows, {}, css);
+      for (let i = 0; i < 3; i++) await page.getByRole('button', { name: i % 2 ? 'size' : 'number of sets', exact: true }).click();
+      assert.equal(await page.locator('.viz__tip').count(), 1);
+      assert.equal(await page.locator('[aria-live]').count(), 1);
+      assert.equal(await page.locator('.viz__sr').count(), 1);
+      const combo = page.locator('.sets__combo').nth(2);
+      await combo.hover();
+      const [mark, tip] = [await box(combo), await box(page.locator('.viz__tip'))];
+      assert.ok(tip.x <= mark.x + mark.w && tip.r >= mark.x, `tip ${tip.x}..${tip.r}, mark ${mark.x}..${mark.r}`);
+      assert.ok(Math.min(Math.abs(mark.y - tip.b), Math.abs(tip.y - mark.b)) < 12, `tip ${tip.y}..${tip.b}, mark ${mark.y}..${mark.b}`);
+      await page.close();
+    }
+  } finally { await browser.close(); }
+});
+
+test('bar lengths follow the counts and the largest fills the room it has, as columns and as rows', async () => {
+  const browser = await chromium.launch();
+  try {
+    const counts = [50, 30, 20, 10, 2, 1, 7];
+    for (const [width, side] of [[900, 'h'], [390, 'w']]) {
+      const page = await drawn(browser, width, rows, {});
+      const bars = await Promise.all((await page.locator('.sets__bar').all()).map(box));
+      const top = bars[0][side];
+      bars.forEach((b, i) => assert.ok(Math.abs(b[side] - (top * counts[i]) / 50) <= 1, `${side} of bar ${i}: ${b[side]}, want ${(top * counts[i]) / 50}`));
+      // the room: the column, less its number and, when upright, the line kept for "no set"
+      const [col, label] = [await box(page.locator('.sets__col').first()), await box(page.locator('.sets__count').first())];
+      const room = side === 'h' ? col.h - label.h : col.w - label.w;
+      assert.ok(top >= room * 0.7, `largest bar ${top} of ${room}`);
+      await page.close();
+    }
+  } finally { await browser.close(); }
+});
+
+test('set size bars and their lit part are drawn to the set totals and the overlap', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await drawn(browser, 900, rows, { picked: 'z' });
+    // totals x 90, y 61, z 33; also in z: x 30, y 31
+    for (const [name, total, lit] of [['x', 90, 30], ['y', 61, 31], ['z', 33, 33]]) {
+      const track = await box(page.locator(`button[data-set=${name}] .sets__size`));
+      const hit = await box(page.locator(`button[data-set=${name}] .sets__size i`));
+      const whole = await page.locator(`button[data-set=${name}] .sets__size`).evaluate((n) => parseFloat(getComputedStyle(n, '::before').width));
+      assert.ok(Math.abs(whole - (track.w * total) / 90) <= 1, `${name} bar ${whole} of ${track.w}`);
+      assert.ok(Math.abs(hit.w - (track.w * lit) / 90) <= 1 && Math.abs(hit.x - track.x) <= 1, `${name} lit ${hit.w} of ${track.w}`);
+    }
+  } finally { await browser.close(); }
+});
+
+test('with nothing picked the share line is empty and the hint is ordinary text by the controls', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await drawn(browser, 900, rows, { picked: 'z' });
+    const hint = page.locator('.sets__sort .sets__hint');
+    assert.match(await hint.textContent(), /press a set name/);
+    await page.getByRole('button', { name: 'Clear pick' }).click();
+    assert.equal(await page.locator('.sets__shares').textContent(), '');
+  } finally { await browser.close(); }
+});
