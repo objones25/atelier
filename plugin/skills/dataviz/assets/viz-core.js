@@ -151,7 +151,7 @@
   /* stretched coordinate space for paths: x in 0..w, y in 0..h, strokes keep their pixel width */
   v.stretch = (parent, w, h, attrs) =>
     v.svg('svg', { viewBox: `0 0 ${w} ${h}`, preserveAspectRatio: 'none', width: '100%', height: '100%', overflow: 'visible', ...attrs }, parent);
-  /* A plot with numeric axes. x and y: {min, max, log?, exact?, label?, format?}.
+  /* A plot with numeric axes. x and y: {min, max, log?, exact?, label?, format?}; x also takes ticks: [{at, label}].
      Returns {svg, lines, x, y, sx, sy}: x(value) in percent, y(value) in px, `lines` a 1000-wide stretched
      space for paths (so x there is x(value) * 10). */
   const PAD = 8; // px above and below the data
@@ -171,10 +171,11 @@
     for (const t of sy.ticks) v.svg('line', { class: 'viz-frame__grid', x1: 0, x2: '100%', y1: py(t), y2: py(t) }, svg);
     const lines = v.stretch(v.svg('svg', { width: '100%', height }, svg), 1000, height);
     const foot = v.html('div', { class: 'viz-frame__x', 'aria-hidden': 'true' }, box);
-    sx.ticks.forEach((t, i) => v.html('span', {
+    const marks = x.ticks || sx.ticks.map((t) => ({ at: t, label: fx(t) }));
+    marks.forEach(({ at: t, label }, i) => v.html('span', {
       style: `--at:${px(t)}`,
-      class: `${px(t) < 3 ? 'is-first' : px(t) > 97 ? 'is-last' : ''}${sx.ticks.length > 4 && i % 2 ? ' is-minor' : ''}`,
-    }, foot, fx(t)));
+      class: `${px(t) < 3 ? 'is-first' : px(t) > 97 ? 'is-last' : ''}${marks.length > 4 && i % 2 ? ' is-minor' : ''}`,
+    }, foot, label));
     if (x.label) v.html('div', { class: 'viz-frame__label viz-frame__label--x', 'aria-hidden': 'true' }, box, x.label);
     return { box, svg, lines, x: px, y: py, sx, sy, height };
   };
@@ -250,7 +251,10 @@
       });
       node.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') return tip.hide();
-        const key = byColumn ? { ArrowUp: 'ArrowLeft', ArrowDown: 'ArrowRight', ArrowLeft: 'ArrowUp', ArrowRight: 'ArrowDown' }[e.key] || e.key : e.key;
+        let key = byColumn ? { ArrowUp: 'ArrowLeft', ArrowDown: 'ArrowRight', ArrowLeft: 'ArrowUp', ArrowRight: 'ArrowDown' }[e.key] || e.key : e.key;
+        // a list has one direction, so both arrow pairs walk it
+        if (rows.length === 1) key = { ArrowUp: 'ArrowLeft', ArrowDown: 'ArrowRight' }[key] || key;
+        else if (rows.every((x) => x.length === 1)) key = { ArrowLeft: 'ArrowUp', ArrowRight: 'ArrowDown' }[key] || key;
         const step = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0], Home: [0, -Infinity], End: [0, Infinity] }[key];
         if (!step) return;
         e.preventDefault();
@@ -262,10 +266,10 @@
 
   /* A shared time cursor over one or more plots. Hover or arrow keys move it; every plot follows.
      Each plot is exposed as a slider so screen readers announce the value under the cursor.
-     plots: [{node, text(i)}]; count: samples; at(i): x position in percent; onMove(i | null) */
-  v.scrub = (fig, plots, count, at, onMove) => {
+     plots: [{node, text(i)}]; count: samples; at(i): x position in percent; onMove(i | null); start: the first sample shown */
+  v.scrub = (fig, plots, count, at, onMove, { start = count - 1 } = {}) => {
     const tip = tooltip(fig);
-    let index = count - 1;
+    let index = start;
     const lines = plots.map(({ node }) => v.svg('line', { class: 'viz__cursor', y1: 0, y2: '100%', visibility: 'hidden' }, node));
     const move = (i, plot, clientX) => {
       index = Math.max(0, Math.min(count - 1, i));

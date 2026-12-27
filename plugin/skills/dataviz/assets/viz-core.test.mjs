@@ -89,3 +89,40 @@ test('the drawn finding names its state in words, and points land on their ticks
     assert.match(out.bad, /state/);
   } finally { await browser.close(); }
 });
+
+test('a frame takes its own x ticks, scrub a starting point, and one-dimensional marks answer both arrow pairs', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 600, height: 500 } });
+    await page.setContent('<!doctype html><body></body>');
+    await page.addScriptTag({ path: fileURLToPath(new URL('./viz-core.js', import.meta.url)) });
+    const out = await page.evaluate(() => {
+      const v = atelierViz, fig = v.figure('t', 'test');
+      document.body.append(fig);
+      const frame = v.frame(fig, { x: { min: 0, max: 10, ticks: [{ at: 0, label: 'Jan' }, { at: 5, label: 'Jun' }] }, y: { min: 0, max: 1 } });
+      v.scrub(fig, [{ node: frame.svg, label: 'plot', text: (i) => `at ${i}` }], 10, (i) => i * 10, null, { start: 3 });
+      const before = frame.svg.getAttribute('aria-valuenow');
+      frame.svg.focus();
+      const press = (key) => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      press('ArrowRight');
+      const walk = (rows, key) => {
+        const host = v.figure('m', 'marks');
+        document.body.append(host);
+        const node = (text) => ({ node: v.html('button', {}, host, text), text });
+        const made = rows.map((row) => row.map(node));
+        v.marks(host, made);
+        made[0][0].node.focus();
+        press(key);
+        return document.activeElement.textContent;
+      };
+      return {
+        ticks: [...fig.querySelectorAll('.viz-frame__x span')].map((n) => [n.textContent, n.style.getPropertyValue('--at')]),
+        before, after: frame.svg.getAttribute('aria-valuenow'),
+        rowDown: walk([['a', 'b']], 'ArrowDown'), columnRight: walk([['a'], ['b']], 'ArrowRight'), gridDown: walk([['a', 'b'], ['c', 'd']], 'ArrowDown'),
+      };
+    });
+    assert.deepEqual(out.ticks, [['Jan', '0'], ['Jun', '50']]);
+    assert.deepEqual([out.before, out.after], ['3', '4']);
+    assert.deepEqual([out.rowDown, out.columnRight, out.gridDown], ['b', 'b', 'c']);
+  } finally { await browser.close(); }
+});
