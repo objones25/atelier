@@ -76,6 +76,7 @@
   const CHECKPOINTS_MAX = 2000;
   const MARKS_MAX = 100;
   const EPS = 1e-9;
+  const HOLD_LABELS_MAX = 4;
   const NBSP = '\u00a0';
 
   function series(k, name) {
@@ -94,7 +95,7 @@
   function shareAt(k, time) {
     if (time <= k[0][0]) return k[0][1];
     for (let i = 1; i < k.length; i++) {
-      if (time <= k[i][0]) return k[i - 1][1] + ((k[i][1] - k[i - 1][1]) * (time - k[i - 1][0])) / (k[i][0] - k[i - 1][0]);
+      if (time < k[i][0]) return k[i - 1][1] + ((k[i][1] - k[i - 1][1]) * (time - k[i - 1][0])) / (k[i][0] - k[i - 1][0]);
     }
     return k[k.length - 1][1];
   }
@@ -109,12 +110,15 @@
 
   const finishes = (k) => k[k.length - 1][1] >= 1;
 
-  /* time units behind plan at `now`; negative is ahead */
+  /* time units behind plan at `now`; negative is ahead. Ahead is the lesser of the time until the plan gets here and the
+     time since the run passed where the plan is, so a planned wait isn't counted as a lead */
   function lateness(run, plan, now) {
     const actual = shareAt(run, now), due = shareAt(plan, now);
     if (actual >= 1 && finishes(plan)) return reachedAt(run, 1) - reachedAt(plan, 1);
     if (Math.abs(actual - due) < EPS) return 0;
-    return actual < due ? now - reachedAt(plan, actual) : reachedAt(run, due) - now;
+    if (actual < due) return now - reachedAt(plan, actual);
+    const arrives = plan[plan.length - 1][1] >= actual - EPS ? reachedAt(plan, actual) - now : Infinity;
+    return -Math.min(now - reachedAt(run, due), arrives);
   }
 
   function side(k, { t0, now, interval }) {
@@ -154,19 +158,32 @@
     return { t0, now: at, asked, interval, actual: side(run, when), plan: plan ? side(plan, when) : null, late: plan ? lateness(run, plan, at) : null };
   }
 
-  const amount = (n, unit) => `${Math.round(n * 10) / 10}${unit ? NBSP + unit : ''}`;
-  const lateWords = (late, unit) => (Math.abs(late) < 0.05 ? 'on plan' : `${amount(Math.abs(late), unit)} ${late > 0 ? 'behind' : 'ahead of'} plan`);
+  /* whole numbers stay whole; the rest keep three significant figures, so no small amount rounds to nothing */
+  function figures(n) {
+    if (!n) return '0';
+    return n.toFixed(clamp(2 - Math.floor(Math.log10(Math.abs(n))), 1, 12)).replace(/\.?0+$/, '');
+  }
+  const amount = (n, unit) => `${figures(n)}${unit ? NBSP + unit : ''}`;
+  /* "on plan" only for arithmetic noise, never for a difference the data holds */
+  const lateWords = (late, unit, interval) => (Math.abs(late) <= interval * 1e-6 ? 'on plan' : `${amount(Math.abs(late), unit)} ${late > 0 ? 'behind' : 'ahead of'} plan`);
   const sentence = (s) => s[0].toUpperCase() + s.slice(1);
+  const notArrived = (share) => (share < 1 ? Math.min(share, 0.99) : share);
+  const longestFirst = (stops) => [...stops].sort((a, b) => b.to - b.from - (a.to - a.from));
+  const shorter = (n) => `${n} shorter ${n === 1 ? 'stop' : 'stops'}`;
 
   function describeRun(m, places, unit) {
-    const longest = m.actual.stops.reduce((a, b) => (a && a.to - a.from >= b.to - b.from ? a : b), null);
-    let stop = 'No stops';
-    if (longest) {
-      const here = places.find((p) => Math.abs(p.at - longest.share) < 0.005);
-      stop = `Longest stop ${amount(longest.to - longest.from, unit)}, at ${here ? here.name : `${Math.round(longest.share * 100)}% of the way`}`;
+    const where = (share) => places.find((p) => Math.abs(p.at - share) < 0.005)?.name ?? `${Math.round(notArrived(share) * 100)}% of the way`;
+    const ranked = longestFirst(m.actual.stops);
+    const long = (stop) => amount(stop.to - stop.from, unit);
+    let stops = 'No stops';
+    if (ranked.length === 1) stops = `Longest stop ${long(ranked[0])}, at ${where(ranked[0].share)}`;
+    if (ranked.length > 1) {
+      const rest = ranked.length - HOLD_LABELS_MAX;
+      stops = `Longest stops: ${ranked.slice(0, HOLD_LABELS_MAX).map((s) => `${long(s)} at ${where(s.share)}`).join(', ')}${rest > 0 ? `, and ${shorter(rest)}` : ''}`;
     }
+    const planRest = (m.plan?.stops.length ?? 0) - HOLD_LABELS_MAX;
     const every = `Marks every ${amount(m.interval, unit)}${m.interval === m.asked ? '' : `, not ${amount(m.asked, unit)}, to keep to ${MARKS_MAX} a run`}`;
-    return [`At ${amount(m.now, unit)}: ${describe(m.actual.share, places)}`, m.late === null ? '' : sentence(lateWords(m.late, unit)), stop, every]
+    return [`At ${amount(m.now, unit)}: ${describe(notArrived(m.actual.share), places)}`, m.late === null ? '' : sentence(lateWords(m.late, unit, m.interval)), stops, planRest > 0 ? `Plan: ${shorter(planRest)} not labelled` : '', every]
       .filter(Boolean).join('. ') + '.';
   }
 
@@ -174,10 +191,11 @@
   const LANE_PX = 10;
   const DOT_PX = 3;
   const HOLD_PX = 8;
-  const HOLD_LENGTH_PX = 12;
+  const HOLD_LENGTH_PX = 20; // longer than a waiting marker and its ring
   const HOLD_GROW_PX = 4;
   const HOLD_GROW_MAX = 5;
   const MARKER_PX = 7;
+  const HALO_PX = 3.5;
   const BRACKET_PX = 14;
   const FONT_PX = 12;
   /* a label this close to its mark needs no leader; farther ones are tried with one */
@@ -277,21 +295,24 @@
     const beside = (s, p) => ({ nx: p.nx * s.outward, ny: p.ny * s.outward, both: !m.plan });
     // the actual run's holds first: they are what the reader came for
     for (const s of [...sides].reverse()) {
-      for (const stop of s.stops) {
+      // the longest few are labelled and the rest counted, or many stops bury the drawing in words
+      const ranked = longestFirst(s.stops);
+      for (const stop of ranked.slice(0, HOLD_LABELS_MAX)) {
         const words = `held ${amount(stop.to - stop.from, unit)}`;
         stop.label = place(words, { mark: stop.mark, ...beside(s, stop.p) });
         if (!stop.label) notes.push(m.plan ? `${s.name} ${words}` : words);
       }
+      if (ranked.length > HOLD_LABELS_MAX) notes.push(`${m.plan ? `${s.name}: ` : ''}and ${shorter(ranked.length - HOLD_LABELS_MAX)}`);
     }
     let late = null;
     if (m.late !== null) {
       // anywhere along the bracket will do, the middle first; the bracket says what it measures, so no leader
       for (const k of [0.5, 0.25, 0.75, 0, 1]) {
         const p = at(m.plan.share + (m.actual.share - m.plan.share) * k, gap ? off : -LANE_PX * u);
-        late = place(lateWords(m.late, unit), { mark: around(p, 0), nx: -p.nx, ny: -p.ny, both: true, leader: false });
+        late = place(lateWords(m.late, unit, m.interval), { mark: around(p, 0), nx: -p.nx, ny: -p.ny, both: true, leader: false });
         if (late) break;
       }
-      if (!late) notes.push(lateWords(m.late, unit));
+      if (!late) notes.push(lateWords(m.late, unit, m.interval));
     }
     // a name without room is simply not drawn: the key under the drawing has it
     for (const s of [...sides].reverse()) s.nameLabel = m.plan ? place(s.name, { mark: s.markerMark, ...beside(s, s.marker), leader: false }) : null;
@@ -340,6 +361,8 @@
     connectedCallback() {
       if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', () => this.isConnected && this.connectedCallback(), { once: true }); return; }
       this.release();
+      // a copy of a drawn element arrives with the original's drawing in it
+      for (const el of this.querySelectorAll('.route-follow__runs, .route-follow__row, .route-follow__sr')) if (el !== this.words) el.remove();
       this.route = this.querySelector('svg [data-route]');
       if (!this.route) throw new TypeError('<route-follow> needs an <svg> with a [data-route] shape');
       this.subject = this.querySelector('[data-subject]');
@@ -453,7 +476,8 @@
     watchRuns(signal) {
       const clash = ['progress', 'duration', 'trail', 'bank'].filter((a) => this.hasAttribute(a));
       if (clash.length || this.subject) throw new TypeError(`<route-follow run> draws its own markers: remove ${[...clash, this.subject && '[data-subject]'].filter(Boolean).join(', ')}`);
-      const svg = this.route.ownerSVGElement;
+      if ((this.route.getAttribute('d')?.match(/m/gi)?.length ?? 0) > 1) throw new RangeError('<route-follow run> needs one unbroken path: marks would land in the gaps between subpaths');
+      const svg = this.rootSvg();
       if (!svg.viewBox.baseVal?.width) throw new TypeError('<route-follow run> needs a viewBox on the <svg>');
       this.played_s ??= 0;
       let width;
@@ -461,28 +485,53 @@
       this.ro.observe(this);
       // labels are measured, so measure again once the theme's font has arrived
       document.fonts.addEventListener('loadingdone', () => this.reset(), { signal });
-      addEventListener('beforeprint', () => this.frame(PLAY_S), { signal });
+      // paper gets the finished picture, also if printing's own resize redraws it
+      addEventListener('beforeprint', () => { this.printing = true; this.frame(PLAY_S); }, { signal });
+      addEventListener('afterprint', () => { this.printing = false; this.frame(this.motionless ? PLAY_S : this.played_s); }, { signal });
+    }
+
+    rootSvg() {
+      let svg = this.route.ownerSVGElement;
+      while (svg.ownerSVGElement) svg = svg.ownerSVGElement;
+      return svg;
     }
 
     clearRuns() {
+      this.eraseRuns();
+      if (!this.row) return;
+      this.row.remove();
+      this.row = this.button = null;
+    }
+
+    /* takes the drawing away but leaves the row and its button, so a redraw doesn't drop keyboard focus */
+    eraseRuns() {
       this.layer?.remove();
-      this.row?.remove();
-      this.layer = this.row = this.button = this.shown = null;
-      if (this.route) this.route.style.visibility = '';
+      this.layer = this.shown = null;
+      this.row?.firstChild.replaceChildren();
+      const was = this.route?.getAttribute('data-route-follow-hid');
+      if (was == null) return;
+      this.route.style.visibility = was;
+      this.route.removeAttribute('data-route-follow-hid');
     }
 
     /* builds everything at its final place, so labels are laid out once and only revealed by frame() */
     drawRuns() {
-      this.clearRuns();
+      this.eraseRuns();
       if (this.words) this.words.textContent = '';
       const m = this.model();
       if (this.words) this.words.textContent = describeRun(m, this.places(), this.unit);
-      const svg = this.route.ownerSVGElement, box = svg.viewBox.baseVal;
+      const svg = this.rootSvg(), box = svg.viewBox.baseVal;
       const css = getComputedStyle(svg), width_px = parseFloat(css.width), height_px = parseFloat(css.height);
-      if (!(width_px > 0 && height_px > 0)) return; // not shown yet; the ResizeObserver calls again
+      if (!(this.clientWidth > 0 && width_px > 0 && height_px > 0 && svg.getScreenCTM())) return; // not shown yet; the ResizeObserver calls again
       const u = Math.max(box.width / width_px, box.height / height_px);
+      // everything is drawn in the outer svg's units, so a transform on or around the route changes no size
+      const toRoot = (el) => svg.getScreenCTM().inverse().multiply(el.getScreenCTM());
+      const moved = (matrix, x, y) => new DOMPoint(x, y).matrixTransform(matrix);
+      const routeToRoot = toRoot(this.route);
+      const route = table(this.table.points.map((p) => moved(routeToRoot, p.x, p.y)));
+      if (!this.route.hasAttribute('data-route-follow-hid')) this.route.setAttribute('data-route-follow-hid', this.route.style.visibility);
       this.route.style.visibility = 'hidden';
-      const layer = this.layer = svgEl(this.route.parentNode, 'g', 'runs', { 'aria-hidden': 'true' });
+      const layer = this.layer = svgEl(svg, 'g', 'runs', { 'aria-hidden': 'true' });
       const d = (points) => points.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('');
       const text = (words) => {
         const el = svgEl(layer, 'text', 'label', { 'text-anchor': 'middle', 'dominant-baseline': 'central', 'stroke-width': 3 * u });
@@ -493,11 +542,12 @@
       const probe = text('');
       const measure = (words) => { probe.textContent = words; return probe.getComputedTextLength(); };
       const places = [...this.querySelectorAll('[data-at]')].filter((el) => el.getBBox).map((el) => {
-        const b = el.getBBox(), to = this.route.parentNode.getCTM().inverse().multiply(el.getCTM());
-        const a = new DOMPoint(b.x, b.y).matrixTransform(to), z = new DOMPoint(b.x + b.width, b.y + b.height).matrixTransform(to);
-        return { x: a.x, y: a.y, width: z.x - a.x, height: z.y - a.y };
+        const b = el.getBBox(), matrix = toRoot(el);
+        const corners = [[b.x, b.y], [b.x + b.width, b.y], [b.x, b.y + b.height], [b.x + b.width, b.y + b.height]].map(([x, y]) => moved(matrix, x, y));
+        const xs = corners.map((c) => c.x), ys = corners.map((c) => c.y);
+        return { x: Math.min(...xs), y: Math.min(...ys), width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) };
       });
-      const plot = layoutRuns(this.table, m, { u, box, places, unit: this.unit, measure });
+      const plot = layoutRuns(route, m, { u, box, places, unit: this.unit, measure });
       probe.remove();
 
       const { sides, at, line, off } = plot;
@@ -509,6 +559,8 @@
         }
       }
       const bracket = plot.gap ? svgEl(layer, 'path', 'bracket', { 'stroke-width': 1.5 * u }) : null;
+      // a ring of the background, so a marker waiting on its hold doesn't merge into it
+      for (const s of sides) s.halo = svgEl(layer, 'circle', 'halo', { r: (MARKER_PX + HALO_PX) * u });
       for (const s of sides) s.circle = svgEl(layer, 'circle', `marker route-follow__${s.name}`, { r: MARKER_PX * u, 'stroke-width': 2 * u });
       /* a label and its leader are shown and hidden together */
       const draw = (label) => {
@@ -527,16 +579,17 @@
       }
       const late = draw(plot.late);
 
-      const row = this.row = Object.assign(document.createElement('p'), { className: 'route-follow__row' });
-      const key = Object.assign(document.createElement('span'), { className: 'route-follow__key' });
+      if (!this.row) {
+        this.row = Object.assign(document.createElement('p'), { className: 'route-follow__row' });
+        this.row.append(Object.assign(document.createElement('span'), { className: 'route-follow__key' }));
+        this.append(this.row);
+      }
+      const key = this.row.firstChild;
       key.setAttribute('aria-hidden', 'true');
       if (m.plan) for (const s of [...sides].reverse()) key.append(Object.assign(document.createElement('span'), { className: `route-follow__swatch route-follow__swatch--${s.name}`, textContent: s.name }));
       const clock = document.createElement('span');
       key.append(clock);
       if (plot.notes.length) key.append(Object.assign(document.createElement('span'), { textContent: plot.notes.join(' · ') }));
-      row.append(key);
-      this.append(row);
-
       this.shown = { m, sides, places, clock, late, bracket, bracketAt: (k) => line(m.plan.share, m.plan.share + (m.actual.share - m.plan.share) * k, off), at, d, u };
       this.frame(this.motionless ? PLAY_S : this.played_s);
     }
@@ -545,16 +598,22 @@
     frame(s) {
       if (!this.shown) return;
       const { m, sides, places, clock, late, bracket, bracketAt, at, d, u } = this.shown;
+      if (this.printing) s = PLAY_S;
       const done = s >= MOVE_S;
       const time = done ? m.now : m.t0 + ((m.now - m.t0) * s) / MOVE_S;
       const shown = (el, on) => { if (el) el.style.visibility = on ? '' : 'hidden'; };
-      // whole numbers while it counts, so digits don't flicker
-      const count = (n) => amount(done ? n : Math.floor(n), this.unit);
+      // while it counts, coarse enough that digits don't flicker: whole numbers unless the whole run is only a few
+      const step = Math.min(1, 10 ** Math.floor(Math.log10((m.now - m.t0) / 50 || 1)));
+      const count = (n) => amount(done ? n : Math.floor(n / step) * step, this.unit);
       clock.textContent = `at ${count(time)}`;
+      // what a name riding beside its marker must not cross
+      const solid = [...places, ...sides.flatMap((side) => side.stops).filter((stop) => stop.text && time > stop.from).map((stop) => around(stop.text, stop.text.width / 2, stop.text.height / 2))];
       for (const side of sides) {
         const p = at(shareAt(side.data.k, time), side.off);
-        side.circle.setAttribute('cx', p.x.toFixed(2));
-        side.circle.setAttribute('cy', p.y.toFixed(2));
+        for (const el of [side.halo, side.circle]) {
+          el.setAttribute('cx', p.x.toFixed(2));
+          el.setAttribute('cy', p.y.toFixed(2));
+        }
         for (const dot of side.dots) shown(dot.el, dot.time <= time + EPS);
         let waiting = false;
         for (const stop of side.stops) {
@@ -566,17 +625,18 @@
           stop.el.setAttribute('x', stop.p.x - length / 2);
           stop.el.setAttribute('width', Math.max(0, length));
           if (stop.text) stop.text.el.textContent = `held ${count(Math.max(0, held))}`;
-          waiting ||= held > 0 && time <= stop.to;
+          waiting ||= !!stop.text && held > 0 && time <= stop.to;
         }
         // names ride beside their marker, then move to the spot found for them; at a hold its label is there instead
         if (!side.tag) continue;
         const { g: tag, x, y, width, height } = side.tag;
         const ride = { x: p.x + p.nx * side.outward * RIDE_PX * u, y: p.y + p.ny * side.outward * RIDE_PX * u };
-        shown(tag, done || (!waiting && !places.some((r) => hits(around(ride, width / 2, height / 2), r))));
+        shown(tag, done || (!waiting && !solid.some((r) => hits(around(ride, width / 2, height / 2), r))));
         tag.style.translate = done ? '' : `${ride.x - x}px ${ride.y - y}px`;
       }
       const k = clamp((s - MOVE_S) / BRACKET_S, 0, 1);
       if (late) late.g.style.opacity = k;
+      shown(late?.g, k > 0);
       if (bracket) {
         const points = bracketAt(k);
         const tick = (p) => `M${p.x - p.nx * 5 * u} ${p.y - p.ny * 5 * u}L${p.x + p.nx * 5 * u} ${p.y + p.ny * 5 * u}`;
@@ -588,7 +648,7 @@
     syncRuns() {
       const playing = () => this.visible && !document.hidden && !this.paused && !this.motionless && this.played_s < PLAY_S && this.shown;
       const label = () => {
-        if (this.motionless || !this.row) { this.button?.remove(); this.button = null; return; }
+        if (this.motionless || !this.row || this.closest('[aria-hidden="true"]')) { this.button?.remove(); this.button = null; return; }
         if (!this.button) {
           this.button = Object.assign(document.createElement('button'), { type: 'button', className: 'route-follow__pause' });
           this.button.addEventListener('click', () => {

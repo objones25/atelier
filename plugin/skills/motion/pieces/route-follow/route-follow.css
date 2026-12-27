@@ -11,6 +11,7 @@ route-follow > svg { display: block; width: 100%; height: auto; overflow: visibl
 .route-follow__lane { fill: none; stroke: var(--route-follow-lane, var(--line-strong)); }
 .route-follow__actual { fill: var(--route-follow-actual, var(--accent)); stroke: var(--route-follow-actual, var(--accent)); }
 .route-follow__plan { fill: var(--route-follow-halo, var(--bg)); stroke: var(--route-follow-plan, var(--ink)); }
+.route-follow__halo { fill: var(--route-follow-halo, var(--bg)); }
 .route-follow__leader { fill: none; stroke: var(--ink-3); }
 .route-follow__bracket { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; }
 .route-follow__label { fill: var(--ink); stroke: var(--route-follow-halo, var(--bg)); stroke-linejoin: round; paint-order: stroke; font-family: var(--font-body); font-variant-numeric: tabular-nums; }
@@ -23,7 +24,8 @@ route-follow > svg { display: block; width: 100%; height: auto; overflow: visibl
   .route-follow__trail { stroke: Highlight; }
   .route-follow__lane, .route-follow__leader, .route-follow__bracket { stroke: CanvasText; }
   .route-follow__actual { fill: CanvasText; stroke: CanvasText; }
-  .route-follow__plan { fill: Canvas; stroke: CanvasText; }
+  .route-follow__plan, .route-follow__halo { fill: Canvas; }
+  .route-follow__plan { stroke: CanvasText; }
   .route-follow__label { fill: CanvasText; stroke: Canvas; }
   .route-follow__swatch::before { forced-color-adjust: none; border-color: CanvasText; }
   .route-follow__swatch--actual::before { background: CanvasText; }

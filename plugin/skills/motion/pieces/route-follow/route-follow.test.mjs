@@ -220,3 +220,67 @@ test('a hold is a lozenge along the lane, longer the longer it was held', () => 
   assert.ok(short.length > short.height);
   assert.ok(long.length > short.length);
 });
+
+test('at its last checkpoint a run has arrived, whatever the arithmetic', () => {
+  const late = timeline({ run: [[0, 0], [32, 0.36], [90, 1]], plan: [[0, 0], [84, 1]], interval: 6 });
+  assert.equal(late.actual.share, 1);
+  assert.equal(late.late, 6);
+  const off = [];
+  for (let s = 5; s < 100; s++) for (let a = 10; a < 60; a++) for (const b of [90, 96, 100, 107]) {
+    if (timeline({ run: [[0, 0], [a, s / 100], [b, 1]], interval: 6 }).actual.share !== 1) off.push([s, a, b]);
+  }
+  assert.deepEqual(off.slice(0, 3), [], `${off.length} runs never arrive`);
+});
+
+test('ahead is the time until the plan gets here, or since the run passed the plan, whichever is less', () => {
+  const waits = [[0, 0], [10, 0.5], [50, 0.5], [60, 1]];
+  const run = [[0, 0], [10, 0.5], [40, 0.5], [50, 0.51]];
+  close(lateness(run, waits, 40.001), -10, 0.01); // the plan leaves at 50, however long both have been there
+  close(lateness([[0, 0], [10, 0.8]], [[0, 0], [10, 0.5]], 10), -(10 - 6.25)); // the plan never gets here
+});
+
+test('rounding never states a false amount', () => {
+  const say = (input, unit = 'h') => nb(describeRun(timeline(input), [], unit));
+  assert.match(say({ run: [[0, 0], [2, 1]], interval: 0.25 }), /Marks every 0\.25 h\./);
+  assert.match(say({ run: [[0, 0], [2, 1]], interval: 0.02 }), /Marks every 0\.04 h, not 0\.02 h,|Marks every 0\.02 h\./);
+  assert.match(say({ run: [[0, 0], [1 + 58 / 1440, 1]], plan: [[0, 0], [1, 1]], interval: 0.5 }, 'd'), /0\.0403 d behind plan/);
+  assert.match(say({ run: [[0, 0], [5, 0.5], [5.04, 0.5], [10, 1]], interval: 5 }), /Longest stop 0\.04 h/);
+  assert.doesNotMatch(say({ run: [[0, 0], [1.000001 * 84, 1]], plan: [[0, 0], [84, 1]], interval: 6 }), /On plan/);
+  assert.match(say({ run: [[0, 0], [0.1 + 0.2, 1]], plan: [[0, 0], [0.3, 1]], interval: 0.1 }), /On plan/);
+});
+
+test('a share short of the end never reads as 100%', () => {
+  const words = nb(describeRun(timeline({ run: [[0, 0], [5, 0.5], [10, 0.997]], interval: 5 }), [{ at: 1, name: 'your door' }], 'h'));
+  assert.match(words, /^At 10 h: 99% of the way\./);
+});
+
+test('consecutive checkpoints at one share are one hold', () => {
+  const t = timeline({ run: [[0, 0], [10, 0.5], [20, 0.5], [30, 0.5], [40, 1]], interval: 5 });
+  assert.deepEqual(t.actual.stops, [{ share: 0.5, from: 10, to: 30 }]);
+});
+
+test('the longest stop is the longest, wherever it comes', () => {
+  const words = nb(describeRun(timeline({ run: [[0, 0], [2, 0.2], [3, 0.2], [5, 0.5], [14, 0.5], [16, 0.8], [18, 0.8], [20, 1]], interval: 5 }), [], 'h'));
+  assert.match(words, /Longest stops: 9 h at 50% of the way, 2 h at 80% of the way, 1 h at 20% of the way\./);
+});
+
+const many = (holds) => {
+  const run = [[0, 0]];
+  for (let i = 0; i < holds; i++) { const s = (i + 1) / (holds + 1); run.push([3 * i + 1, s], [3 * i + 2 + (i < 4 ? 1 : 0), s]); }
+  run.push([3 * holds + 3, 1]);
+  return run;
+};
+
+test('many stops: the four longest are labelled and the rest counted, on screen and in words', () => {
+  const m = timeline({ run: many(100), interval: 5 });
+  const out = layoutRuns(table(shapes.straight), m, { u: 1, box: { x: 0, y: 0, width: 600, height: 300 }, places: [], unit: 'h', measure: (w) => w.length * 6.5 });
+  const [side] = out.sides;
+  const labelled = side.stops.filter((st) => st.label);
+  assert.ok(labelled.length <= 4);
+  assert.ok(labelled.every((st) => st.to - st.from === 2));
+  assert.ok(out.notes.length <= 5, `${out.notes.length} notes`);
+  assert.equal(nb(out.notes.at(-1)), 'and 96 shorter stops');
+  const words = nb(describeRun(m, [], 'h'));
+  assert.match(words, /Longest stops: .*, and 96 shorter stops\./);
+  assert.ok(words.length < 300, `${words.length} characters`);
+});
