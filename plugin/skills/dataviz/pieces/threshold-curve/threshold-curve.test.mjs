@@ -387,3 +387,10 @@ test("in a browser: a tick label that would touch the limit's is left out, and i
   assert.ok((await read()).shown.includes('30 °C'));
   assert.deepEqual(errors, []);
 }));
+
+test('in a browser: a value short of the limit is never printed as the limit', () => inBrowser(async (page, put) => {
+  await put(`<threshold-curve unit="m" digits="1" threshold="1.5" now="12:30" points='[["12:00",1.46],["13:00",1.46]]'></threshold-curve>`);
+  assert.match(await page.locator('.threshold-curve__says').innerText(), /At 12:30: 1\.46\s+m/);
+  await page.locator('[role="slider"]').focus();
+  assert.match(await page.locator('[role="slider"]').getAttribute('aria-valuetext'), /1\.46/);
+}));

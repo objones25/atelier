@@ -136,6 +136,12 @@
     const format = v.formatter({ unit, digits });
     return (x) => format(x).replace(' ', '\u00a0');
   };
+  // a reading short of the limit takes as many decimals as it needs not to print as the limit
+  const reading = (m, value, digits = 1) => {
+    let d = digits;
+    while (d < 10 && value !== m.threshold && amount(m.unit, d)(value) === amount(m.unit, d)(m.threshold)) d++;
+    return amount(m.unit, d)(value);
+  };
   const reach = (m) => `at or ${m.side} ${amount(m.unit)(m.threshold)}`;
 
   // a year axis ends after its last day, so that end is named for the day before
@@ -268,7 +274,7 @@
       for (const node of [svg, over]) v.svg('line', { class: 'threshold-curve__now', x1: pct(x(t)), x2: pct(x(t)), y1: 0, y2: '100%' }, node);
       v.svg('text', { class: 'threshold-curve__now-text', x: pct(x(t)), dx: x(t) > 92 ? -4 : 4, y: 11, 'text-anchor': x(t) > 92 ? 'end' : 'start' }, svg, `now ${at(t)}`);
       const val = valueAt(m.curve, t, m.extremes);
-      nowWords.textContent = ` At ${at(t)}: ${m.extremes ? 'about ' : ''}${amount(m.unit, digits ?? 1)(val)}, ${state(val)} the limit.`;
+      nowWords.textContent = ` At ${at(t)}: ${m.extremes ? 'about ' : ''}${reading(m, val, digits)}, ${state(val)} the limit.`;
     };
     setNow(m.now);
     fig.setNow = (text) => setNow(place(text, m.scale, m.from, m.to));
@@ -284,7 +290,7 @@
       text: (i) => {
         const t = stop(i);
         const val = valueAt(m.curve, t, m.extremes);
-        return `${at(t)}${ahead(m, t) ? ', projected' : ''}\n${name} ${m.extremes ? 'about ' : ''}${amount(m.unit, digits ?? 1)(val)}\n${state(val)} the ${fmt(m.threshold)} limit`;
+        return `${at(t)}${ahead(m, t) ? ', projected' : ''}\n${name} ${m.extremes ? 'about ' : ''}${reading(m, val, digits)}\n${state(val)} the ${fmt(m.threshold)} limit`;
       },
     }], count, (i) => x(stop(i)));
 

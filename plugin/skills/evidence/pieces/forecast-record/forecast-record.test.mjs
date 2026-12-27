@@ -339,3 +339,10 @@ test('whole-number misses print their range without decimals; means keep theirs'
   const half = planned(); half.forecasts[0].value += 0.5;
   assert.match(v.forecastScores(half).text, /by 6\.5 to 27\.0\./);
 });
+
+test('a later period published before the forecast was made is not the last value known for an earlier one', () => {
+  // 2022 is published late, after 2023 already is
+  const actuals = [{ t: '2021', value: 10, published: '2022-02' }, { t: '2022', value: 20, published: '2024-06' }, { t: '2023', value: 99, published: '2024-01' }];
+  const r = v.forecastScores({ actuals, forecasts: [{ issued: '2024-02', target: '2022', value: 18, horizon: 'late' }] });
+  assert.equal(r.rows[0].naive, 10);
+});

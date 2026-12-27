@@ -22,11 +22,19 @@ const at = (r, t) => {
 const past = (band, x) => !!band && ((band[0] !== null && x < band[0]) || (band[1] !== null && x > band[1]));
 const firstPast = (r, key) => { for (let t = mins(DATA.from); t <= mins(DATA.end); t++) if (past(r[key], at(r, t))) return hm(t); };
 const stateAt = (r, t) => (r.lastAt && t - mins(r.lastAt) > 1 ? 'stale' : past(r.alarm, at(r, t)) ? 'alarm' : past(r.normal, at(r, t)) ? 'outside' : 'in');
-/* the soonest alarm limit any live reading is heading for within the hour, on a 10 minute slope */
-const left = (t) => DATA.readings.filter((r) => r.alarm && !['stale', 'alarm'].includes(stateAt(r, t))).map((r) => {
-  const rate = (at(r, t) - at(r, t - 10)) / 10, lim = r.alarm[rate > 0 ? 1 : 0];
-  return { r, to: rate && lim !== null ? (lim - at(r, t)) / rate : Infinity };
-}).filter((f) => f.to <= 60).map(({ r, to }) => ({ r, min: Math.max(1, Math.floor(to)), when: hm(t + Math.max(1, Math.floor(to))) })).sort((a, b) => a.min - b.min)[0];
+/* the README's rule, written again here: least squares over 10 and 3 minutes, the last digit counted as scatter */
+const slope = (r, t, over) => {
+  const ys = [];
+  for (let m = Math.max(mins(DATA.from), t - over); m <= t; m++) ys.push(at(r, m));
+  const n = ys.length, mx = (n - 1) / 2, my = ys.reduce((a, y) => a + y, 0) / n;
+  const sxx = ys.reduce((a, _, x) => a + (x - mx) ** 2, 0), b = ys.reduce((a, y, x) => a + (x - mx) * (y - my), 0) / sxx;
+  const sse = ys.reduce((a, y, x) => a + (y - my - b * (x - mx)) ** 2, 0);
+  return { b, se: Math.sqrt((sse / (n - 2) + 0.01 / 12) / sxx) };
+};
+const left = (t) => DATA.readings.filter((r) => r.alarm && !['stale', 'alarm'].includes(stateAt(r, t))).flatMap((r) => [[10, 4], [3, 10]].map(([over, k]) => {
+  const { b, se } = slope(r, t, over), lim = r.alarm[b > 0 ? 1 : 0];
+  return { r, to: Math.abs(b) > k * se && lim !== null ? (lim - at(r, t)) / b : Infinity };
+})).filter((f) => f.to <= 60).map(({ r, to }) => ({ r, min: Math.max(1, Math.floor(to)), when: hm(t + Math.max(1, Math.floor(to))) })).sort((a, b) => a.min - b.min)[0];
 const happened = (t) => DATA.log.filter((l) => mins(l.at) + 1440 * (l.day ?? 0) <= t).length;
 const firstOfRun = (r, key, t) => { let m = t; while (past(r[key], at(r, m - 1))) m--; return hm(m); };
 const inAlarm = (t) => DATA.readings.filter((r) => stateAt(r, t) === 'alarm').map((r) => `${r.name} in alarm since ${firstOfRun(r, 'alarm', t)}`);
@@ -322,4 +330,102 @@ test('the large words never say none without saying how many it does not cover',
   const all = await open(edit((d, r) => { flat(d); delete r('b3').lastAt; }));
   assert.equal(plain(await all.page.textContent('.shift-desk__left b')), 'None within 60 min');
   await all.page.close();
+});
+
+const spoken = '.shift-desk__said';
+/* seeded, so a noisy night is the same noisy night every run */
+const noise = (seed, size) => Array.from({ length: 61 }, () => Math.round(((seed = (seed * 48271) % 2147483647) / 2147483647 * 2 - 1) * size * 10) / 10);
+const only = (id, base, ripple) => edit((d, r) => { flat(d); delete r('b3').lastAt; Object.assign(r(id), { knots: [[d.from, base], [d.end, base]], ripple }); });
+const slide = (id, keys, ripple) => edit((d, r) => { flat(d); delete r('b3').lastAt; Object.assign(r(id), { knots: keys, ripple }); });
+
+test('noise alone never counts down, against an upper or a lower limit', async () => {
+  const ripples = [[0, 0.4, -0.4], [0, 0.3, -0.2, 0.1, -0.3], [0.4, 0.4, -0.4, -0.4], [0.1, -0.1, 0], noise(3, 0.4), noise(11, 0.4), noise(29, 0.2)];
+  for (const [id, base] of [['b2', -66], ['o2', 18.6]]) {
+    for (const [n, ripple] of ripples.entries()) {
+      const { page, text } = await open(only(id, base, ripple));
+      const counted = await page.evaluate((sel) => Array.from({ length: 11 }, (_, m) => { window.shiftDesk.seek(m * 60); return document.querySelector(sel).textContent; }).filter((t) => t.includes('until')), panel);
+      assert.deepEqual(counted, [], `${id}, ripple ${n}`);
+      await page.close();
+    }
+  }
+});
+
+test('a slow real drift is counted over 10 minutes, a sudden real rise or fall over 3', async () => {
+  for (const [id, keys, word] of [['b2', [['01:40', -73], ['02:50', -66]], 'rising'], ['o2', [['01:40', 25], ['02:50', 18]], 'falling']]) {
+    const { page, text } = await open(slide(id, keys, noise(5, 0.1)));
+    for (const s of [0, 300, 600]) {
+      await seek(page, s);
+      assert.match(await text(panel), new RegExp(`until .*${word}.*over the last 10 min`), `${id} +${s}`);
+    }
+    await page.close();
+  }
+  for (const [id, keys, value] of [
+    ['b2', [['01:40', -78], ['02:29', -78], ['02:30', -67], ['02:37', -77], ['02:40', -67], ['02:50', -67]], /^1 min.*rising 3\.3 °C a minute over the last 3 min/],
+    ['o2', [['01:40', 23], ['02:29', 23], ['02:30', 18.5], ['02:37', 23], ['02:40', 18.5], ['02:50', 18.5]], /^1 min.*falling.*over the last 3 min/],
+  ]) {
+    const { page, text } = await open(slide(id, keys));
+    assert.match(await text(panel), value);
+    await page.close();
+  }
+});
+
+test('three minutes of silence is silent, on screen and spoken', async () => {
+  const { page, text } = await open(edit((d, r) => { flat(d); delete r('b3').lastAt; r('o2').lastAt = '02:37'; r('cold').knots = [[d.from, 12], [d.end, 12]]; }));
+  assert.ok((await text(line)).includes('LN2 room oxygen silent since 02:37.'));
+  assert.ok((await text(spoken)).includes('LN2 room oxygen silent since 02:37.'));
+  await page.close();
+});
+
+test('what only looks wrong is named aloud too', async () => {
+  const { page, text } = await open(edit((d, r) => { flat(d); delete r('b3').lastAt; for (const [id, v] of [['cold', 9], ['rh', 80]]) r(id).knots = [[d.from, v], [d.end, v]]; }));
+  assert.match(await text(line), /Cold room.*Store humidity/);
+  assert.match(await text(spoken), /^Look\. Cold room, Store humidity outside normal\.$/);
+  await page.close();
+});
+
+test('an alarm that began before the window says so, and a one-minute dip does not reset the story', async () => {
+  const before_ = await open(edit((d, r) => { flat(d); r('cold').knots = [[d.from, 12], [d.end, 12]]; }));
+  assert.ok((await before_.text(line)).includes('Cold room in alarm since before 01:40.'));
+  await before_.page.close();
+  const dip = await open(edit((d, r) => { flat(d); r('cold').knots = [[d.from, 12], ['02:38', 12], ['02:39', 9], ['02:40', 12], [d.end, 12]]; }));
+  assert.ok((await dip.text(line)).includes('Cold room in alarm since 02:40, and for 59 of the last 60 min.'), await dip.text(line));
+  assert.ok((await dip.text(spoken)).includes('Cold room in alarm since 02:40.'));
+  await dip.page.close();
+});
+
+test('sensors silent since before the window are named, all of them together as one, and the clock runs', async () => {
+  for (const ids of [DATA.trends, DATA.readings.map((r) => r.id)]) {
+    const { page, errors, text } = await open(edit((d, r) => { d.log = []; for (const id of ids) r(id).lastAt = '01:30'; }));
+    const said = ids.length === DATA.readings.length ? /Cannot tell All 18 sensors silent since 01:30\./ : /Loop 2 water flow.*silent since 01:30/;
+    assert.match(await text(line), said);
+    assert.match(await text(spoken), ids.length === DATA.readings.length ? /All 18 sensors silent since 01:30\./ : said);
+    assert.match(await text('#sd-why .viz__finding'), /before 01:40/);
+    await seek(page, 600);
+    assert.equal(await text('.shift-desk__time'), DATA.end);
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+});
+
+test('a panel that fails says so, logs why, and takes neither the top line nor the clock', async () => {
+  const breaks = {
+    'sd-why': () => { atelierViz.signalStack = () => { throw new Error('boom'); }; },
+    'sd-now': () => { document.querySelector('threshold-curve').render = () => { throw new Error('boom'); }; },
+    'sd-bank': () => { Object.defineProperty(document.querySelector('limit-bank'), 'clock', { set() { throw new Error('boom'); } }); },
+    'sd-log': () => { document.querySelector('receipt-log').push = () => { throw new Error('boom'); }; },
+  };
+  for (const [id, broken] of Object.entries(breaks)) {
+    for (const calm of [true, false]) {
+      const { page, errors, text } = await open(calm ? edit((d, r) => { flat(d); delete r('b3').lastAt; r('cold').knots = [[d.from, 9], [d.end, 9]]; d.log = [{ at: '02:45', text: 'x' }]; }) : undefined);
+      await page.evaluate(broken);
+      await seek(page, 360);
+      assert.equal(await text('.shift-desk__time'), '02:46', id);
+      assert.match(await text(`#${id} .shift-desk__failed`), /failed to draw/, id);
+      assert.match(await text(line), /panel failed to draw/, id);
+      assert.match(await text(spoken), /panel failed to draw/, id);
+      assert.equal(await stateOf(page, top), calm ? 'cannot-tell' : 'act', id);
+      assert.ok(errors.some((e) => e.includes('boom')), id);
+      await page.close();
+    }
+  }
 });

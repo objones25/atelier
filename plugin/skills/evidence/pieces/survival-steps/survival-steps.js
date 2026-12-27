@@ -83,7 +83,10 @@
     const tMax = Math.max(...data.map((d) => d.last));
     if (!(tMax > 0)) throw new RangeError('survivalSteps: every time is 0, there is no follow-up to draw');
     const shown = (s) => (up ? 1 - s : s);
-    const num = v.formatter({ digits: 2 });
+    // enough decimals that two different times never print alike; the floor on gaps ignores float noise
+    const marks = [...new Set([0, ...data.flatMap((d) => d.km.steps.map((p) => p.t))])].sort((a, b) => a - b);
+    const gap = Math.min(...marks.slice(1).map((t, i) => t - marks[i]).filter((g2) => g2 > tMax * 1e-9));
+    const num = v.formatter({ digits: Math.min(12, Math.max(2, v.places(gap))) });
     const time = (t) => {
       const n = num(t);
       return unit ? `${n}\u00a0${n === '1' ? unit.replace(PLURAL, '$1') : unit}` : n;
@@ -92,14 +95,16 @@
     const pct = (x) => (x > 0 && x < 0.005 ? '<1%' : x < 1 && x >= 0.995 ? '>99%' : `${Math.round(x * 100)}%`);
     const curve = up ? '1 − Kaplan-Meier' : 'Kaplan-Meier';
 
-    const heading = title || (lay ? `Share ${staying} over time` : 'Time to event');
+    const heading = title || (lay ? `Estimated share ${staying} over time` : 'Time to event');
     const fig = v.figure('survival-steps', `${heading}: ${curve} curve${groups.length > 1 ? 's' : ''}`, title);
     const few = data.filter((d) => d.few);
     const read50 = data.filter((d) => !d.few);
     const tooFew = (d) => `${d.name} starts with ${d.km.n}, fewer than the ${fewest} this figure reads a ${lay ? 'halfway point' : 'median'} from.`;
     const halfway = (d) => {
-      const by = d.km.median === null ? `fewer than half had ${event} by ${time(d.last)}` : `half had ${event} by ${time(d.km.median)}`;
-      return `${data.length > 1 ? `${d.name}: ${by}` : cap(by)} (${d.km.events} of ${d.km.n} ${event}).`;
+      // the curve's half is an estimate: with early leavers the seen count can be far from half
+      const by = d.km.median === null ? `an estimated fewer than half had ${event} by ${time(d.last)}` : `an estimated half had ${event} by ${time(d.km.median)}`;
+      const ended = d.km.n - d.km.events;
+      return `${data.length > 1 ? `${d.name}: ${by}` : cap(by)} (${d.km.events} of ${d.km.n} seen to have ${event}${ended ? `; follow-up of ${ended} ended first` : ''}).`;
     };
     const medians = () => `Median time to event${up ? ', from 1 − Kaplan-Meier' : ''}: ${read50.map((d) => `${d.name} ${d.km.median === null ? 'not reached' : time(d.km.median)} (${d.km.events} of ${d.km.n} had the event)`).join('; ')}.`;
     const tied = [...few.map(tooFew), ...(lay ? read50.map(halfway) : read50.length ? [medians()] : [])].join(' ');
@@ -111,8 +116,8 @@
     const f = v.frame(fig, {
       x: { min: 0, max: tMax, label: unit ? `Time, ${unit}` : 'Time', format: num },
       y: { min: 0, max: 1, format: pct, label: up
-        ? (lay ? `Share ${event} (1 − Kaplan-Meier)` : '1 − Kaplan-Meier: share with the event')
-        : (lay ? `Share ${staying}` : 'Share without the event yet') },
+        ? (lay ? `Estimated share ${event} (1 − Kaplan-Meier)` : '1 − Kaplan-Meier: share with the event')
+        : (lay ? `Estimated share ${staying}` : 'Share without the event yet') },
       height,
     });
     const line = (cls, x1, y1, x2, y2) => v.svg('line', { class: cls, x1: `${x1}%`, y1, x2: `${x2}%`, y2 }, f.svg);
@@ -162,8 +167,9 @@
         line(`survival-steps__out ${group(d)}`, f.x(d.last), f.y(0.5) - 5, f.x(d.last), f.y(0.5) + 5);
         // its curve has stayed on the other side of the rule, so this side is clear of it
         // two lines when there is a name, so it stays narrow at phone width
-        const short = lay ? `under half ${event}` : 'not reached';
-        const words = data.length > 1 ? [d.name, short] : [short];
+        // a space between the lines for textContent, put on the side the anchor leaves loose
+        const short = !lay ? ['not reached'] : f.x(d.last) > 55 ? ['est. under half', ` ${event}`] : ['est. under half ', event];
+        const words = data.length > 1 ? [d.name, ...short] : short;
         const tall = LABEL_STEP * words.length;
         label(f.x(d.last), f.y(0.5) + (up ? 8 - tall - under : 17 + under), ...words);
         under += tall + 4;
@@ -177,7 +183,7 @@
 
     /* the table: same grid column as the axis, same positions and narrow-screen hiding as its tick labels */
     const axis = [...f.box.querySelectorAll('.viz-frame__x span')];
-    const rowsUnder = lay ? [cap(staying), 'Follow-up ended', cap(event)] : ['At risk', 'Censored', 'Events'];
+    const rowsUnder = lay ? ['Followed to this time', 'Follow-up ended', cap(event)] : ['At risk', 'Censored', 'Events'];
     for (const d of data) {
       const head = v.html('div', { class: `survival-steps__name ${group(d)}`, 'aria-hidden': 'true' }, f.box);
       v.html('i', { class: 'survival-steps__swatch' }, head);
@@ -193,14 +199,14 @@
     const key = v.html('ul', { class: 'viz__key survival-steps__key' }, fig);
     const item = (cls, text) => { const li = v.html('li', {}, key); v.html('i', { class: cls, 'aria-hidden': 'true' }, li); li.append(text); };
     item('survival-steps__mark-censor', lay ? 'follow-up ended' : 'censored');
-    if (data.some((d) => d.thin !== null && d.thin < d.last)) item('survival-steps__mark-thin', `thinner: fewer than ${thinBelow} ${lay ? staying : 'at risk'}`);
+    if (data.some((d) => d.thin !== null && d.thin < d.last)) item('survival-steps__mark-thin', `thinner: fewer than ${thinBelow} ${lay ? 'followed to that time' : 'at risk'}`);
     for (const method of new Set(data.filter((d) => d.interval).map((d) => d.interval.method))) item('survival-steps__mark-band', `shaded: ${method}`);
     v.html('p', { class: 'viz__sub survival-steps__note' }, fig, lay
-      ? `${curve} estimate. The table counts, at each time, who is ${staying}, whose follow-up had ended and who had ${event} before it.`
+      ? `${curve} estimate. The table counts, at each time, who had been followed to it, whose follow-up had ended before it and who had ${event} before it.`
       : `${curve}. The table counts who is still at risk at each time, and who was censored or had the event before it.`);
 
     const times = [...new Set([0, ...data.flatMap((d) => d.km.steps.map((p) => p.t))])].sort((a, b) => a - b);
-    const read = (d, t) => (t > d.last ? `${d.name}: follow-up ended` : `${d.name}: ${pct(shown(d.km.at(t)))}${lay ? ` ${up ? event : staying}` : ''}, ${d.km.counts(t).atRisk} ${lay ? 'still followed' : 'at risk'}`);
+    const read = (d, t) => (t > d.last ? `${d.name}: follow-up ended` : `${d.name}: ${lay ? 'estimated ' : ''}${pct(shown(d.km.at(t)))}${lay ? ` ${up ? event : staying}` : ''}, ${d.km.counts(t).atRisk} ${lay ? 'followed to this time' : 'at risk'}`);
     v.scrub(fig, [{ node: f.svg, label: `${title || (lay ? heading : curve)} by time`, text: (i) => [time(times[i]), ...data.map((d) => read(d, times[i]))].join('\n') }],
       times.length, (i) => f.x(times[i]));
 
@@ -209,7 +215,7 @@
       return [d.name, time(t), String(c.atRisk), String(here?.events ?? 0), String(here?.censored ?? 0), String(c.events), String(c.censored), pct(shown(d.km.at(t)))];
     }));
     v.table(fig, lay
-      ? ['Group', 'Time', cap(staying), `${cap(event)} at this time`, 'Follow-up ended at this time', `${cap(event)} before`, 'Follow-up ended before', up ? `Share ${event} (1 − KM)` : `Share ${staying}`]
+      ? ['Group', 'Time', 'Followed to this time', `${cap(event)} at this time`, 'Follow-up ended at this time', `${cap(event)} before`, 'Follow-up ended before', up ? `Estimated share ${event} (1 − KM)` : `Estimated share ${staying}`]
       : ['Group', 'Time', 'At risk', 'Events at this time', 'Censored at this time', 'Events before', 'Censored before', up ? '1 − KM' : 'Without the event'], rows);
     return fig;
   };

@@ -31,7 +31,10 @@
 /* read out, not shown: the line above carries the countdowns */
 .shift-desk__said { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .shift-desk__held { margin: 0; font-size: var(--text-s); color: var(--ink-2); }
-.shift-desk__held:empty { display: none; }
+.shift-desk__held:empty, .shift-desk__failed:empty { display: none; }
+.shift-desk__unread { margin: 0; }
+.shift-desk__failed { margin: 0; font-weight: var(--weight-strong); }
+.shift-desk__areas > [data-failed] > :not(h2, .shift-desk__failed) { display: none; }
 .shift-desk__line a { display: inline-block; margin-top: var(--space-1); font-size: var(--text-s); color: color-mix(in oklch, var(--accent) 60%, var(--ink)); }
 .shift-desk__line a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 

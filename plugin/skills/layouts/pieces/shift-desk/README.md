@@ -28,11 +28,23 @@ Copy `${CLAUDE_SKILL_DIR}/pieces/shift-desk/shift-desk.css`. The page needs `tok
 
 The demo's script does these things the CSS does not, and a real page needs them too:
 
-- `threshold-curve` has no finding, so the page works one out for the time-left panel. Every live reading with an alarm limit is extended on a straight line from its last 10 minutes, and the soonest to reach a limit within 60 minutes leads. It is not a forecast. The lead can change from one reading to the next when two are close.
+- `threshold-curve` has no finding, so the page works one out for the time-left panel. It is not a forecast, only a straight line. See the rule below.
 - With nothing to forecast the panel says how many silent sensors that leaves out, or "Not known" when all with limits are silent.
 - A silent sensor gets no countdown, nothing is drawn past its last reading, and the top line names it. One last read past an alarm limit ranks with the alarms.
 - A chart is not redrawn while it has keyboard focus. The panel says from when it is held, and it catches up when focus leaves.
 - Times in the data block are `HH:MM` counted from midnight of `date`, so `24:05` is five past midnight the next day. A log entry from the evening before takes `"day": -1`.
+
+## The time-left rule
+
+For every live reading with an alarm limit, upper or lower, a least-squares line is fitted over the last 10 minutes and another over the last 3. A slope counts only if it is clear of its own scatter: more than 4 standard errors from flat over 10 minutes, more than 10 over 3, with the reading's last digit counted as scatter. From the current value, the sooner crossing within 60 minutes wins, and the panel names the window it came from. The lead can change from one reading to the next when two are close.
+
+What it misses or gets wrong:
+
+- A drift smaller than the noise is missed, or comes and goes.
+- A sudden rise is not seen until about three readings agree, and on a noisy sensor later still.
+- A step that has already levelled off can still count over 10 minutes until it leaves the window.
+- A curve that is speeding up reaches the limit sooner than the line says.
+- Noise can still pass the test. On simulated steady readings 1 to 8 °C below the limit, about 0.1 to 0.2% of sensor-minutes gave a false countdown with noise of 0.2 °C, and up to 0.6% with 0.8 °C. Seventeen sensors at the worst rate would show one about every ten minutes, so measure your own sensors' noise and raise `clear` in `FITS` if they are that noisy.
 
 ## Knobs
 

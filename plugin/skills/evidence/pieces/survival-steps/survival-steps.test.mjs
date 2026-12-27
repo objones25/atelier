@@ -94,7 +94,7 @@ test('the figure: finding, refusals, direction and intervals', async () => {
     }, PMC);
     assert.deepEqual(errors, []);
     assert.match(got.a.text, /13 of 23 had the event/);
-    assert.match(got.worded, /13 of 23 leaked/);
+    assert.match(got.worded, /13 of 23 seen to have leaked/);
     assert.equal(got.a.state, 'info');
     assert.match(got.a.text, /All 263 days/);
     assert.match(got.a.text, /Late not reached/);
@@ -319,17 +319,17 @@ test('with event and still given, every printed and spoken label uses those word
   await onPage(async (page) => {
     for (const direction of ['survival', 'incidence']) {
       const got = await words(page, BOARD, { unit: 'months', event: 'cancelled', still: 'still subscribed', direction });
-      assert.equal(got.finding, 'Monthly: half had cancelled by 4 months (7 of 12 cancelled). Annual: fewer than half had cancelled by 12 months (2 of 10 cancelled).');
+      assert.equal(got.finding, 'Monthly: an estimated half had cancelled by 4 months (7 of 12 seen to have cancelled; follow-up of 5 ended first). Annual: an estimated fewer than half had cancelled by 12 months (2 of 10 seen to have cancelled; follow-up of 8 ended first).');
       assert.doesNotMatch(got.printed, /censor|at risk|without the event|median|had the event|the event|Events|not reached/i);
-      assert.ok(got.printed.includes(direction === 'survival' ? 'Share still subscribed' : 'Share cancelled (1 − Kaplan-Meier)'), direction);
-      assert.deepEqual(got.rows.slice(0, 3), ['Still subscribed', 'Follow-up ended', 'Cancelled']);
+      assert.ok(got.printed.includes(direction === 'survival' ? 'Estimated share still subscribed' : 'Estimated share cancelled (1 − Kaplan-Meier)'), direction);
+      assert.deepEqual(got.rows.slice(0, 3), ['Followed to this time', 'Follow-up ended', 'Cancelled']);
       assert.ok(got.key.includes('follow-up ended'));
-      assert.ok(got.key.includes('thinner: fewer than 10 still subscribed'));
+      assert.ok(got.key.includes('thinner: fewer than 10 followed to that time'));
       assert.match(got.note, /Kaplan-Meier/);
     }
     const one = await words(page, [BOARD[0]], { unit: 'months', event: 'cancelled' });
-    assert.equal(one.finding, 'Half had cancelled by 4 months (7 of 12 cancelled).');
-    assert.ok(one.printed.includes('Share not cancelled'));
+    assert.equal(one.finding, 'An estimated half had cancelled by 4 months (7 of 12 seen to have cancelled; follow-up of 5 ended first).');
+    assert.ok(one.printed.includes('Estimated share not cancelled'));
     await assert.rejects(words(page, BOARD, { still: 'still subscribed' }), /still.*event/);
   });
 });
@@ -354,6 +354,47 @@ test('exactly 1 takes the singular of a whole unit word, and leaves symbols alon
       assert.equal(got.finding, `Median time to event: a ${one} (2 of 3 had the event).`);
       assert.ok(got.plot.includes(one.replaceAll(' ', '\u00a0').replace('working\u00a0', 'working ')), `${unit}: ${got.plot}`);
       assert.ok(got.printed.includes(`21\u00a0${unit}`), `21 keeps ${unit}`);
+    }
+  });
+});
+
+test('a share in everyday words is called an estimate wherever it is stated', async () => {
+  await onPage(async (page) => {
+    // most follow-up ends early, so "half" is nowhere near half of the 40
+    const early = rows([...Array(35).fill('1+'), '9 9 9 10+ 10+'].join(' '));
+    for (const direction of ['survival', 'incidence']) {
+      const got = await words(page, [{ name: 'a', rows: early }], { unit: 'months', event: 'cancelled', thinBelow: 0, direction });
+      assert.equal(got.finding, 'An estimated half had cancelled by 9 months (3 of 40 seen to have cancelled; follow-up of 37 ended first).');
+      assert.match(got.spoken[1], /a: estimated \d+% /);
+      assert.match(got.spoken[2], direction === 'survival' ? /^Estimated share not cancelled/ : /^Estimated share/);
+      assert.match(got.head.at(-1), /^Estimated share/);
+    }
+    const annual = await words(page, [BOARD[1]], { event: 'cancelled' });
+    assert.ok(annual.plot.includes('est. under half cancelled'), `${annual.plot}`);
+    const whole = await words(page, [{ name: 'a', rows: rows('1 2 3') }], { event: 'cancelled', thinBelow: 0 });
+    assert.equal(whole.finding, 'An estimated half had cancelled by 2 (3 of 3 seen to have cancelled).');
+  });
+});
+
+test('the count beside a share is of those followed to that time, so both can be true', async () => {
+  await onPage(async (page) => {
+    const got = await words(page, [{ name: 'a', rows: Array(10).fill([1, true]) }], { event: 'cancelled', still: 'still subscribed' });
+    assert.deepEqual(got.head.slice(2, 4), ['Followed to this time', 'Cancelled at this time']);
+    assert.equal(got.spoken[1], '1\na: estimated 0% still subscribed, 10 followed to this time');
+    assert.match(got.note, /followed/);
+    assert.doesNotMatch(got.printed, /still followed|10 still subscribed/);
+  });
+});
+
+test('times too small or too close for two decimals are still told apart', async () => {
+  await onPage(async (page) => {
+    for (const [times, printed] of [[[0.001, 0.002, 0.004], ['0.001', '0.002', '0.004']], [[5, 5.001, 5.002], ['5', '5.001', '5.002']], [[0.1 + 0.2, 1, 2], ['0.3', '1', '2']]]) {
+      const got = await page.evaluate((ts) => {
+        const fig = atelierViz.survivalSteps([{ name: 'a', rows: ts.map((t) => [t, true]) }], { unit: 'h', thinBelow: 0 });
+        document.body.replaceChildren(fig);
+        return [...fig.querySelectorAll('.viz__data tbody tr')].map((tr) => tr.cells[1].textContent);
+      }, times);
+      for (const t of printed) assert.ok(got.includes(`${t}\u00a0h`), `${t} h not among ${got}`);
     }
   });
 });
