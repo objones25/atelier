@@ -2,15 +2,15 @@
      <button type="submit" aria-disabled="true">Publish</button>
      <p data-interlock-reason>Held by <a href="#licence">the cover photo licence</a>.</p>
    </inter-lock>
-   The button is held while it has aria-disabled="true": pressing it does nothing but show what holds it.
-   The blockers are the #links in the reason. el.release() -> Promise plays the clearing and makes the button live.
+   A button in the lock is held while it has aria-disabled="true": pressing it does nothing but show what holds it.
+   The blockers are the #links in the reason. el.release() -> Promise plays the clearing and makes the held buttons live.
    interlock.route(from, targets, obstacles, bounds, unit) -> { points: [[x, y]], target } | null */
 (function (g) {
   /* design values, at the default --dur-2 of 240ms; a theme's own --dur-2 scales them */
   const NUDGE_PX = 3, OUT_MS = 60, HOLD_MS = 100, BACK_MS = 90, LINE_MS = 220, OPEN_MS = 160, FADE_MS = 200;
   const NUDGE_MS = OUT_MS + HOLD_MS + BACK_MS;
   const DUR_2_MS = 240, SAY_DELAY_MS = 50;
-  const NODES_WALKED_MAX = 100000, TEXT_NODES_MAX = 5000, ELEMENTS_MAX = 1000; // the last two count what is on screen
+  const TEXT_IN_PAGE_MAX = 12000, TEXT_NODES_MAX = 5000, ELEMENTS_MAX = 1000; // the last two count what is on screen
   const STUB_PX = 10, TURN_COST_PX = 24, GUTTER_PX = 8, CLEAR_PX = 3, RING_PX = 5, GAP_PX = 6, GLYPH_W = 16, GLYPH_H = 18;
   const SVG = 'http://www.w3.org/2000/svg';
   const BUTTONS = 'button, input[type="submit"], input[type="button"], input[type="image"]';
@@ -83,17 +83,22 @@
   /* what a line may not run over inside root: every line of text, control and picture in view. null when there is too much to say */
   function obstacles(root, view, skip, unit) {
     const found = [], pad = CLEAR_PX * unit;
-    const seen = (r) => r.width > 1 && r.height > 1 && overlaps(r, view); // under 1px is visually hidden
+    // height first: most of a long page is below the fold, and each side read costs
+    const seen = (r) => r.top < view.bottom && r.bottom > view.top && r.width > 1 && r.height > 1 && overlaps(r, view); // under 1px is visually hidden
     const skipped = (node) => skip.some((el) => el?.contains(node));
+    // measuring costs about a microsecond a text node, off screen too (its box can't say what overflows it): count them first
+    const count = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let n = 0; count.nextNode();) if (++n > TEXT_IN_PAGE_MAX) return null;
     const texts = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     const range = document.createRange();
     const blocks = new Map(); // one box per paragraph, so no line threads between its lines
-    for (let node, walked = 0, n = 0; (node = texts.nextNode());) {
-      if (++walked > NODES_WALKED_MAX) return null;
-      if (!node.data.trim() || skipped(node)) continue;
+    for (let node, n = 0; (node = texts.nextNode());) {
+      if (!node.data.trim()) continue;
       range.selectNodeContents(node);
-      const lines = [...range.getClientRects()].filter(seen);
-      if (!lines.length) continue;
+      const rects = range.getClientRects();
+      if (rects.length === 1 && !seen(rects[0])) continue;
+      const lines = [...rects].filter(seen);
+      if (!lines.length || skipped(node)) continue; // asked last: most text is off screen
       if (++n > TEXT_NODES_MAX) return null;
       let block = node.parentElement;
       if (getComputedStyle(block).visibility === 'hidden') continue;
@@ -145,12 +150,12 @@
       /* from the first moment, before the page has finished parsing. Capture, on the ancestor: runs before the button's
          own listeners, and Enter in a field arrives here as a click too */
       this.addEventListener('click', (e) => this.onClick(e), true);
+      this.watch = new MutationObserver((records) => this.changed(records)); // one for life: observe() again replaces
     }
 
     connectedCallback() {
       if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', () => this.isConnected && this.connectedCallback(), { once: true }); return; }
-      this.disconnectedCallback();
-      if (!this.control || !this.reason) throw new TypeError('<inter-lock> needs a <button> and an element with data-interlock-reason');
+      const filled = [...this.children].some((el) => el !== this.wire && el !== this.status);
       if (!this.wire) {
         // the line leaves its little box on purpose
         this.wire = make('svg', { class: 'interlock__wire', 'aria-hidden': 'true', focusable: 'false', 'data-qa-overflow': '' });
@@ -161,33 +166,45 @@
       }
       this.wire.style.display = 'none';
       this.tidy();
-      this.watch = new MutationObserver((records) => this.changed(records));
       this.watch.observe(this, { subtree: true, childList: true, characterData: true, attributeFilter: ['aria-disabled', 'href'] });
+      this.checked = false;
+      // empty is a lock still being built; anything else short of a part is a mistake, though it works once mended
+      if (filled && !(this.reason && this.buttons.length) && !this.querySelector('inter-lock')) throw new TypeError('<inter-lock> needs a <button> and an element with data-interlock-reason');
+      this.check();
+    }
+
+    disconnectedCallback() {
+      this.unmark();
+      this.hush();
+    }
+
+    /* once there is a button and a reason */
+    check() {
+      if (this.checked || !this.reason || !this.buttons.length) return;
+      this.checked = true;
       const { found, missing } = this.resolve();
       for (const el of found) el.removeAttribute('data-interlock-held'); // copied along with re-serialised markup
       if (missing.length) throw this.dead(missing); // a link to nothing should fail on load, not on the first press
     }
 
-    disconnectedCallback() {
-      this.unmark();
-      this.watch?.disconnect();
-      this.hush();
-    }
+    /* looked up each time: the page may re-render them. A button or reason belongs to its nearest lock */
+    own(el) { return el.closest('inter-lock') === this; }
+    get reason() { return [...this.querySelectorAll('[data-interlock-reason]')].find((el) => this.own(el)); }
+    get buttons() { const reason = this.reason; return [...this.querySelectorAll(BUTTONS)].filter((el) => this.own(el) && !reason?.contains(el)); }
+    get heldButtons() { return this.buttons.filter((el) => el.getAttribute('aria-disabled') === 'true'); }
+    get held() { return this.heldButtons.length > 0; }
 
-    /* looked up each time: the page may re-render them */
-    get reason() { return this.querySelector('[data-interlock-reason]'); }
-    get control() { const reason = this.reason; return [...this.querySelectorAll(BUTTONS)].find((el) => !reason?.contains(el)); }
-    get held() { return this.control?.getAttribute('aria-disabled') === 'true'; }
-
-    /* one wire and one status of our own, and the button described by the reason that is there now */
+    /* one wire and one status of our own, and each held button described by the reason that is there now */
     tidy() {
       for (const copy of this.querySelectorAll(':scope > .interlock__wire, :scope > .interlock__status')) if (copy !== this.wire && copy !== this.status) copy.remove();
       for (const own of [this.wire, this.status]) if (own.parentNode !== this) this.append(own);
-      const { control, reason } = this;
-      if (!control || !reason) return;
+      const reason = this.reason, held = this.heldButtons;
+      if (!reason || !held.length) return;
       reason.id ||= `interlock-reason-${++uid}`;
-      const had = control.getAttribute('aria-describedby')?.split(/\s+/) ?? [];
-      if (!had.includes(reason.id)) control.setAttribute('aria-describedby', [...had.filter((id) => id !== this.described), reason.id].join(' '));
+      for (const button of held) {
+        const had = button.getAttribute('aria-describedby')?.split(/\s+/) ?? [];
+        if (!had.includes(reason.id)) button.setAttribute('aria-describedby', [...had.filter((id) => id !== this.described), reason.id].join(' '));
+      }
       this.described = reason.id;
     }
 
@@ -197,9 +214,16 @@
         !(r.type === 'childList' && [...r.addedNodes, ...r.removedNodes].every(own)));
       if (!theirs.length) return;
       this.tidy();
-      if (this.releasing && this.held && theirs.some((r) => r.attributeName === 'aria-disabled')) this.reheld = true;
+      // written on a button while it clears: the page means it. A button that only arrives (a re-render) has no record
+      if (this.releasing) for (const r of theirs) if (r.attributeName === 'aria-disabled' && r.target.getAttribute('aria-disabled') === 'true') this.reheld.add(r.target);
       if (!this.held) { this.hush(); this.unmark(); }
-      else if (this.marks && !this.releasing && theirs.some((r) => r.attributeName !== 'aria-disabled')) { this.unmark(); this.mark(0); }
+      else if (this.marks && !this.releasing) {
+        const now = this.resolve().found;
+        // a countdown in the reason leaves the nudge and line alone; only other blockers start again
+        if (now.length !== this.marks.length || now.some((el, i) => el !== this.marks[i])) { this.unmark(); this.mark(0); }
+        else if (!this.anims.some((a) => a.playState === 'running')) this.draw();
+      }
+      this.check();
     }
 
     hush() {
@@ -233,15 +257,17 @@
     onClick(e) {
       const button = e.target.closest(BUTTONS), reason = this.reason;
       if (button && this.contains(button) && !reason?.contains(button)) { // decided by what was clicked, not by what was here at load
+        if (!this.own(button)) return; // an inner lock's
         if (button.getAttribute('aria-disabled') !== 'true') return;
         e.preventDefault();
         e.stopImmediatePropagation();
-        if (this.wire && this.isConnected) this.press();
+        if (this.wire && this.isConnected) this.press(button);
       } else if (this.wire && this.held && !this.marks && reason?.contains(e.target) && e.target.closest(LINKS)) this.mark(0); // the link travels; the mark is waiting
     }
 
-    press() {
+    press(button) {
       if (this.anims.some((a) => a.playState === 'running')) return;
+      this.origin = button;
       const pace = this.pace, { count, missing } = this.resolve();
       this.hush();
       const words = (this.reason?.textContent ?? '').replace(/\s+/g, ' ').trim();
@@ -253,7 +279,7 @@
       if (pace) {
         const easing = getComputedStyle(this).getPropertyValue('--ease-out').trim() || 'ease-out';
         const down = `0px ${NUDGE_PX}px`;
-        this.anims.push(this.control.animate(
+        this.anims.push(button.animate(
           [{ translate: '0px 0px', easing }, { translate: down, offset: OUT_MS / NUDGE_MS }, { translate: down, offset: (OUT_MS + HOLD_MS) / NUDGE_MS, easing }, { translate: '0px 0px' }],
           { duration: NUDGE_MS * pace }));
       }
@@ -296,8 +322,8 @@
     }
 
     draw() {
-      const { control: button, reason } = this;
-      if (!button || !reason) return;
+      const held = this.heldButtons, button = held.includes(this.origin) ? this.origin : held[0]; // the line starts where the press was
+      if (!button || !this.reason) return;
       // the blockers as they are now: the page may have re-rendered one
       const marks = this.resolve().found;
       for (const el of this.marks) if (!marks.includes(el)) el.removeAttribute('data-interlock-held');
@@ -310,8 +336,8 @@
       while (locks.length > marks.length) locks.pop().remove();
       while (locks.length < marks.length) locks.push(this.wire.appendChild(glyph()));
       this.line.removeAttribute('d');
-      // inside a modal dialog there is nothing to see, or to avoid, outside it
-      const dialog = button.closest('dialog:modal'), screen = viewport(), box = dialog?.getBoundingClientRect();
+      // in the top layer (a modal dialog, an open popover) there is nothing to see, or to avoid, outside it
+      const dialog = button.closest('dialog:modal, :popover-open'), screen = viewport(), box = dialog?.getBoundingClientRect();
       const view = box ? { left: Math.max(box.left, screen.left), top: Math.max(box.top, screen.top), right: Math.min(box.right, screen.right), bottom: Math.min(box.bottom, screen.bottom) } : screen;
       const local = ([x, y]) => `${((x - at.left) / unit).toFixed(2)} ${((y - at.top) / unit).toFixed(2)}`;
       const seen = this.marks.map((el) => el.isConnected && inSight(el));
@@ -383,8 +409,8 @@
     }
 
     async clear() {
-      const pace = this.pace, button = this.control;
-      this.reheld = false;
+      const pace = this.pace;
+      this.reheld = new Set();
       this.hush();
       if (this.marks && pace) {
         for (const a of this.anims) a.cancel();
@@ -397,10 +423,10 @@
         // a cancel (focus left, the element went) rejects these; the release still stands
         await Promise.allSettled(this.anims.map((a) => a.finished));
       }
-      this.changed(this.watch?.takeRecords() ?? []);
       this.unmark();
-      // held again, or swapped for another button, while it was clearing: the page's last word stands
-      if (!this.reheld && button === this.control) button?.removeAttribute('aria-disabled');
+      this.origin = null;
+      // what is here and held now, however it got here, except what the page has held again
+      for (const button of this.heldButtons) if (!this.reheld.has(button)) button.removeAttribute('aria-disabled');
     }
   }
   customElements.define('inter-lock', InterLock);

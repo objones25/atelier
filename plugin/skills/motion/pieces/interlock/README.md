@@ -22,23 +22,27 @@ Copy `${CLAUDE_SKILL_DIR}/pieces/interlock/interlock.js` and `interlock.css`. Th
 <script src="interlock.js"></script>
 ```
 
-The button is held while it has `aria-disabled="true"`. Its clicks, Enter and Space are stopped before its own listeners and any bubbling listener further up; a capture listener your page puts on an ancestor, `document` or `window` runs first and still sees them. Also stopped is form submission, both by the button and by Enter in a field when it is the form's default button. A script that calls `form.requestSubmit()` or `form.submit()` itself is not stopped, and neither is Enter in a form whose default button is some other button.
+A lock holds every button inside it, outside the reason, that has `aria-disabled="true"`. The one you press nudges and the line starts from it, each held one is described by the reason, and the other buttons work as usual. A button belongs to its nearest `<inter-lock>`. A lock appended empty by a script starts working once it is filled.
+
+A held button's clicks, Enter and Space are stopped before its own listeners and any bubbling listener further up; a capture listener your page puts on an ancestor, `document` or `window` runs first and still sees them. Also stopped is form submission, both by the button and by Enter in a field when it is the form's default button. A script that calls `form.requestSubmit()` or `form.submit()` itself is not stopped, and neither is Enter in a form whose default button is some other button.
 
 The blockers are the `#id` links in the reason; `href="#"` is not one, and two links to one id are one blocker. A link to an id that is not there throws on load. If a blocker disappears later, the next press reports the error, announces the reason and marks the rest. The button, the reason and the blockers may be re-rendered at any time.
 
 ## Clearing
 
-- `await el.release()`: the shackle opens, the line and marks fade, then `aria-disabled` is removed. Change the reason text after it resolves.
-- Removing `aria-disabled` yourself also works, and drops the marks at once. Set it to `"true"` to hold again. If you do that while `release()` is still playing, the button stays held.
+- `await el.release()`: the shackle opens, the line and marks fade, then `aria-disabled` is removed from every held button in the lock. Change the reason text after it resolves.
+- Removing `aria-disabled` yourself also works, and drops the marks at once. Set it to `"true"` to hold again.
+- To keep a button held through a `release()` that is playing, write `aria-disabled="true"` on it while it plays. The piece tells the two apart by that write: a button that is only re-rendered, its markup still saying `aria-disabled="true"`, is freed. A framework that rewrites the same value on an existing button counts as holding it.
 - When only some blockers clear, rewrite the reason with the links that are left.
 
 ## Behaviour
 
 - Several links: every blocker is marked, the line runs to the first one that is wholly in view, and the announcement starts with how many there are.
 - A blocker that is off screen, scrolled out of a box, hidden, or covered at its middle or a corner (a sticky header, a dialog's backdrop) gets no line, and nothing scrolls for you. Following the link travels there and the mark is waiting.
-- The line keeps off text, controls, pictures, ARIA sliders, meters and the like, and the other marks. It cannot see shapes drawn only with CSS backgrounds or borders, or text inside shadow roots. If there is no such way, which is common on a narrow screen, only the blocker is marked. It never runs off screen, or out of a modal dialog the button is in. It is also left out when more than 5,000 runs of text or 1,000 controls and pictures are on screen at once, or the page holds more than 100,000 text nodes.
+- The line keeps off text, controls, pictures, ARIA sliders, meters and the like, and the other marks. It cannot see shapes drawn only with CSS backgrounds or borders, or text inside shadow roots. If there is no such way, which is common on a narrow screen, only the blocker is marked. It never runs off screen, or out of a modal dialog or open popover the button is in. It is also left out when more than 5,000 runs of text or 1,000 controls and pictures are on screen at once, or when the page (or that dialog or popover) holds more than 12,000 text nodes, counting white space, on screen or not.
 - On a narrow screen another blocker's lock may move to the other side to let the line past.
 - A blocker that can take focus shows a double ring while it is focused and marked. A focus style of yours with an id in its selector wins over it.
+- A reason that only changes its words, such as a countdown, leaves the press playing. It starts again when the blockers change.
 - The mark stays until focus or a click goes somewhere other than the control, the reason or a blocker, or the block clears.
 
 ## Knobs

@@ -22,7 +22,6 @@ inter-lock [data-interlock-reason] a:focus-visible { outline: 2px solid var(--fo
 
 @media (forced-colors: active) {
   [data-interlock-held] { outline-color: CanvasText; }
-  [data-interlock-held][data-interlock-held]:focus-visible { outline-color: Highlight; }
   .interlock__line, .interlock__glyph { stroke: CanvasText; }
   .interlock__backing { fill: Canvas; }
 }
