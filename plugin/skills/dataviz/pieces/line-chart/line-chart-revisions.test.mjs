@@ -445,3 +445,94 @@ test('forced colours repaint every line, dot and swatch in system colours', asyn
   await page.close();
   await beside.close();
 });
+
+/* ---- found in the second review ---- */
+const days = Array.from({ length: 16 }, (_, i) => `${i + 1} Mar`);
+const along = (meas, made, to, end) => {
+  const from = days.indexOf(made);
+  return { made, values: days.map((_, i) => (i > from && i <= to ? Math.round(meas[from] + ((end - meas[from]) * (i - from)) / (to - from)) : n)) };
+};
+
+test('rising and falling revisions never take height from the plot or turn the axis over', async () => {
+  const meas = days.map((_, i) => (i < 9 ? 100 - 2 * i : n));
+  const f = (from, to, end) => along(meas, days[from], to, end);
+  const starts = { 'all dates beside': [f(0, 15, 40), f(1, 15, 50)], 'dates under': [f(0, 6, 20)] };
+  const later = [f(3, 6, 20), f(5, 8, 130), f(6, 11, 10), f(7, 14, 140), f(8, 12, 0)];
+  for (const width of [800, 320]) {
+    for (const height of [260, 160, 120, 80]) {
+      for (const [name, revisions] of Object.entries(starts)) {
+        const page = await build(meas, { times: days, height, revisions }, { width, ...still });
+        const look = () => page.evaluate(() => {
+          const y = [...fig.querySelectorAll('.line-chart__grid')].map((l) => +l.getAttribute('y1'));
+          return { span: Math.round(y[0] - y.at(-1)), height: fig.offsetHeight };
+        });
+        const before = await look();
+        assert.equal(before.span, height - 16);
+        for (const next of later.filter((r) => days.indexOf(r.made) > days.indexOf(revisions.at(-1).made))) {
+          await revise(page, next);
+          assert.deepEqual(await look(), before, `${name}, height ${height} at ${width}, after ${next.made}`);
+        }
+        await page.close();
+      }
+    }
+  }
+});
+
+test('dates exactly one gap apart are not printed over each other', async () => {
+  const cases = [
+    [[100, 98, 93, 87, 81, 79], [['1 Mar', 12, 56], ['4 Mar', 7, 5], ['6 Mar', 14, 0]]],
+    [[100, 97, 94, 90, 86, 85, 84], [['2 Mar', 5, 76], ['3 Mar', 8, 88], ['4 Mar', 12, 74], ['7 Mar', 10, 7]]],
+  ];
+  for (const width of [390, 320]) {
+    for (const [known, list] of cases) {
+      const meas = days.map((_, i) => known[i] ?? n);
+      const page = await build(meas, { times: days, target: 0, revisions: list.map((r) => along(meas, ...r)) }, { width, ...still });
+      assert.deepEqual(await overlaps(page, '.line-chart'), [], `${width}`);
+      await page.close();
+    }
+  }
+});
+
+test('no two dates overlap over a seeded sweep of forecasts at 390 and 320', async () => {
+  for (const width of [390, 320]) {
+    const page = await open([first], {}, { width, ...still });
+    const bad = await page.evaluate((days) => {
+      let seed = 11;
+      const rnd = (k) => { seed = (seed * 16807) % 2147483647; return seed % k; };
+      const n = null, T = days.length, found = [];
+      for (let t = 0; t < 120; t++) {
+        const meas = [100];
+        for (let i = 1; i < T; i++) meas.push(meas[i - 1] - 1 - rnd(6));
+        const froms = [...new Set(Array.from({ length: 1 + rnd(10) }, () => rnd(T - 3)))].sort((a, b) => a - b);
+        const revs = froms.map((from) => {
+          const to = from + 1 + rnd(T - from - 1), end = t % 2 ? rnd(120) : rnd(3) ? 0 : rnd(Math.max(1, meas[from]));
+          return { made: days[from], values: days.map((_, i) => (i > from && i <= to ? Math.round(meas[from] + ((end - meas[from]) * (i - from)) / (to - from)) : n)) };
+        });
+        const upto = (from) => meas.map((x, i) => (i <= from ? x : n));
+        const c = atelierViz.lineChart([{ name: 'Open', values: upto(froms[0]) }], { times: days, revisions: [revs[0]], ...(t % 2 ? {} : { target: 0 }) });
+        document.getElementById('slot').replaceChildren(c);
+        for (let k = 0; k < revs.length; k++) {
+          if (k) c.revise(revs[k], upto(froms[k]));
+          const boxes = [...c.querySelectorAll('.line-chart__made')].map((e) => [e.textContent, e.getBoundingClientRect()]);
+          boxes.forEach(([a, r], i) => {
+            for (const [b, s] of boxes.slice(i + 1)) if (r.left < s.right - 1 && s.left < r.right - 1 && r.top < s.bottom - 1 && s.top < r.bottom - 1) found.push(`run ${t}.${k}: ${a} / ${b}`);
+          });
+        }
+      }
+      return found;
+    }, days);
+    assert.deepEqual(bad.slice(0, 5), [], `${width}: ${bad.length} overlaps`);
+    await page.close();
+  }
+});
+
+test('a few units left of billions is not finished', () => {
+  const big = (end) => [{ made: 'w0', values: [n, end * 2, end, 5, n, n, n, n, n, n] }];
+  for (const [start, end] of [[6e9, 2e9], [1e12, 3e11]])
+    assert.match(shift(big(end), {}, [start, n, n, n, n, n, n, n, n, n]), /does not reach/);
+});
+
+test('repeated labels in `times` are refused by name', () => {
+  const twice = ['Jan', 'Feb', 'Jan', 'Feb'];
+  assert.throws(() => v.revisionData([{ name: 'a', values: [5, 4, n, n] }], { times: twice, revisions: [{ made: 'Jan', values: [n, n, 2, 1] }] }), /`times`.*once/);
+});

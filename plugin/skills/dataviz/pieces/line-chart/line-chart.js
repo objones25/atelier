@@ -112,6 +112,7 @@
     if (series?.length !== 1 || highlight.length) throw new TypeError('lineChart: `revisions` takes one measured series and no `highlight`');
     const measured = [...v.series(series[0].values, series[0].name)];
     if (!times?.length || measured.length !== times.length) throw new TypeError('lineChart: `times` needs one label per value');
+    if (new Set(times).size !== times.length) throw new TypeError('lineChart: with `revisions`, each label in `times` may appear only once');
     if (!revisions?.length || revisions.length > 24) throw new RangeError('lineChart: 1 to 24 revisions');
     if (target !== undefined) v.num(target, 'target');
     if (every !== undefined && !(Number.isFinite(every?.[0]) && every[0] > 0 && typeof every[1] === 'string')) throw new TypeError("lineChart: `every` is one time step as [count, unit], e.g. [7, 'day']");
@@ -151,7 +152,7 @@
     }
     // computed values miss a target by float residue, which is tiny next to the range the data covers
     const seen = [target, ...[measured, first.values, newest.values].flatMap(v.present)];
-    const slop = 1e-9 * (Math.max(...seen) - Math.min(...seen));
+    const slop = 1e-12 * (Math.max(...seen) - Math.min(...seen));
     const start = v.present(measured)[0] - target;
     const dir = Math.abs(start) <= slop ? 1 : Math.sign(start);
     const reached = (values, after) => {
@@ -187,25 +188,25 @@
     const under = (measured, r) => r.values[r.to] <= (r.to - 1 === r.from ? measured[r.from] : r.values[r.to - 1]);
     // ends at one time but different values: nothing under them would say which date is whose
     const crowded = (drawn) => drawn.filter((a) => drawn.some((b) => Math.abs(x(a.to) - x(b.to)) < NEAR && a.values[a.to] !== b.values[b.to]));
-    /* a crowded date goes beside its line end; the others go under or over theirs, in rows held for all four */
+    /* a crowded date goes beside its line end; the others go under or over theirs, in rows held for all four.
+       Rows are only made now: a later date with none goes beside its end, so the plot never gives up height */
     const beside = new Set(); // by `made`; a date that has moved beside stays there
     const band = { top: 0, bottom: 0 };
+    const side = (measured, r) => (under(measured, r) ? 'bottom' : 'top');
+    for (const r of crowded(state.revs.slice(-SHOWN))) beside.add(r.made);
+    for (const r of state.revs.slice(-SHOWN)) if (!beside.has(r.made)) band[side(state.measured, r)] = BAND;
     const fit = ({ measured, revs }) => {
       const drawn = revs.slice(-SHOWN);
       for (const r of crowded(drawn)) beside.add(r.made);
-      for (const r of drawn) if (!beside.has(r.made)) band[under(measured, r) ? 'bottom' : 'top'] = BAND;
+      for (const r of drawn) if (!band[side(measured, r)]) beside.add(r.made);
     };
-    fit(state);
-    const space = height + band.top + band.bottom; // of the plot and its rows, whatever arrives later
-    let slack = 0; // px taken from the plot so that the figure keeps its height
 
     /* scale and where each drawn forecast's date sits */
     const layout = ({ measured, revs }) => {
       const all = [...v.present(measured), ...revs.flatMap((r) => v.present(r.values)), ...(target === undefined ? [] : [target])];
-      const plot = space - band.top - band.bottom - slack;
-      const base = v.scaleY(Math.min(...all), Math.max(...all), plot);
+      const base = v.scaleY(Math.min(...all), Math.max(...all), height);
       const drawn = revs.slice(-SHOWN);
-      const total = band.top + plot + band.bottom;
+      const total = band.top + height + band.bottom;
       const y = (val) => band.top + base.y(val);
       const labels = new Map();
       const dated = drawn.map((r) => ({ made: r.made, at: x(r.to), end: y(r.values[r.to]), under: under(measured, r), beside: beside.has(r.made) }));
@@ -218,11 +219,12 @@
         // a date clears every line that ends near it, then steps away from the ends past any date already there
         for (const d of ends) d.y = out * Math.max(...dated.filter((e) => e.under === side && Math.abs(e.at - d.at) < 30).map((e) => out * e.end)) + out * 14;
         for (const d of ends.sort((a, b) => out * (a.y - b.y))) {
-          const free = (step) => {
-            let at = d.y, hit;
-            for (let i = 0; i <= placed.length && (hit = placed.find((p) => Math.abs(p.y - at) < GAP && (!p.beside || Math.abs(p.at - d.at) < 45))); i++) at = hit.y + step * GAP;
-            return at;
-          };
+          // one pass over the dates already there, in the direction of travel, so none can be left underneath
+          const free = (step) => placed
+            .filter((p) => !p.beside || Math.abs(p.at - d.at) < 45)
+            .sort((a, b) => step * (a.y - b.y))
+            // the slack is for dates exactly GAP apart, which differ from it by float error
+            .reduce((at, p) => (Math.abs(p.y - at) < GAP - 0.01 ? p.y + step * GAP : at), d.y);
           const onward = free(out);
           d.y = onward < PAD || onward > total - PAD ? free(-out) : onward;
           placed.push(d);
@@ -306,10 +308,9 @@
         // anchored by the same fraction as its position, so it never leaves the plot at any width
         v.html('span', { class: cls, style: `left:${to.at}%;top:${top}px;translate:${-to.at}% -50%${fade}` }, dates, text);
       });
-      // every slot the key can ever need is filled, so a later forecast adds no line to it
-      if (order.length)
-        for (let i = 0; i < SHOWN; i++)
-          v.html('li', i < order.length ? {} : { style: 'visibility:hidden' }, numbers, `${i + 1}. made ${(order[i] ?? order.at(-1)).made}`);
+      // every slot the key can ever need is filled, used or not, so a later forecast adds no line under the plot
+      for (let i = 0; i < SHOWN; i++)
+        v.html('li', i < order.length ? {} : { style: 'visibility:hidden' }, numbers, `${i + 1}. made ${(order[i] ?? newest).made}`);
     };
     draw();
 
@@ -339,7 +340,6 @@
       const next = v.revisionData([{ name, values: measured }], { ...options, times, revisions: [...state.revs, revision] });
       settle();
       const prev = state;
-      const tall = fig.offsetHeight;
       state = next;
       fit(state);
       shift.textContent = say();
@@ -352,9 +352,6 @@
       if (frame.svg.getAttribute('aria-valuetext') !== reading) frame.svg.setAttribute('aria-valuetext', reading);
       const tip = fig.querySelector('.viz__tip');
       if (!tip.hidden) tip.textContent = reading;
-      draw();
-      // a key or a longer sentence that has appeared comes out of the plot, not out of the page below
-      slack += fig.offsetHeight - tall;
 
       const css = getComputedStyle(fig);
       const token = css.getPropertyValue('--dur-4').trim() || '900ms';
