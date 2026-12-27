@@ -20,6 +20,11 @@
   const ORIGIN_S = 0.3, FRONT_S = 3.5, FADE_S = 0.2, END_S = ORIGIN_S + FRONT_S + FADE_S;
   const TICK_S_MAX = 0.25; // the longest step the clock takes, as field-base counts its 5 s
   const HATCH_PX = 7;
+  const LINES_MAX = 60;
+  const DRIFT_SAMPLES_MAX = 0.05; // how far smoothing may carry an arrival line off its true place
+  // a clear half-step apart, then each 10 % further: fine enough to catch any box, however much larger than its window
+  const SEEN_STEPS = [0, 0.5, ...Array.from({ length: 100 }, (_, k) => 1.1 ** -k)].sort((a, b) => a - b);
+  const RTL = /[\u0590-\u08ff\ufb1d-\ufefc]/;
 
   /* joins segments that share a grid edge into whole lines. segments: [[idA, idB]]; returns [{ids, closed}] */
   function chain(segments) {
@@ -74,9 +79,12 @@
 
   const rectangle = (value, cell) => {
     const width = value?.[0]?.length;
+    // Array.from turns holes into undefined, which `every` alone would skip
     return Array.isArray(value) && value.length >= 2 && width >= 2 && value.length * width <= DATA_MAX
-      && value.every((row) => Array.isArray(row) && row.length === width && row.every(cell));
+      && Array.from(value).every((row) => Array.isArray(row) && row.length === width && Array.from(row).every(cell));
   };
+  // decimals enough to tell apart times a step apart
+  const digits = (step) => Math.min(20, Math.max(3, Math.ceil(-Math.log10(step)) + 2));
   const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
   class FieldContour extends AtelierField {
@@ -102,6 +110,7 @@
         }
         if (this.grid) throw new TypeError('<field-contour> takes elevation or arrival, not both');
         this.checkOrigin(this.origin, value);
+        this.arrivalStep(value);
       }
       this.times = value;
       this.changed();
@@ -121,13 +130,17 @@
       const inside = (v, n) => Number.isFinite(v) && v >= 0 && v <= n - 1;
       if (!Array.isArray(from) || from.length > 3 || !['string', 'undefined'].includes(typeof label)
         || !inside(col, times?.[0].length ?? Infinity) || !inside(row, times?.length ?? Infinity)) {
-        throw new TypeError('<field-contour> origin is [column, row] or [column, row, label], inside the arrival grid');
+        const size = times ? ` of ${times[0].length} columns by ${times.length} rows` : '';
+        throw new TypeError(`<field-contour> origin ${JSON.stringify(from)} is not [column, row] or [column, row, label] inside the arrival grid${size}; `
+          + 'to replace the grid with a smaller one, set origin to null or a new one first');
       }
     }
 
     changed() {
       this.toggleAttribute('data-grid', !!(this.grid || this.times));
       this.ran_s = 0; // time spent drifting as a backdrop does not count against the arrival
+      this.button?.remove(); // control() makes the kind this data needs
+      this.button = null;
       this.describe();
       if (this.abort) { this.resize(); this.refresh(); }
     }
@@ -149,17 +162,46 @@
       this.refresh();
     }
 
+    /* an arrival keeps one button throughout, so focus stays put: pause, play, then replay */
+    control() {
+      if (!this.times) return super.control();
+      if (!this.abort || !this.hasAttribute('pause-button') || super.motionless) {
+        this.button?.remove();
+        this.button = null;
+        return;
+      }
+      if (!this.button) {
+        this.button = document.createElement('button');
+        this.button.type = 'button';
+        this.button.className = 'field__pause';
+        this.button.addEventListener('click', () => {
+          if (this.clock_s >= END_S) return this.replay();
+          this.asked = true;
+          this.paused = !this.paused;
+        });
+        this.append(this.button);
+      }
+      const label = this.clock_s >= END_S ? 'Replay' : this.paused ? 'Play motion' : 'Pause motion';
+      if (this.button.textContent !== label) this.button.textContent = label;
+    }
+
     connectedCallback() {
       super.connectedCallback();
-      // half the map, or nearly a windowful of one too big for the window
+      // half the map, or nearly all the room there is for one too big for its window or scroll panel
       const enough = (size, shown, room) => shown >= (size > room ? 0.9 * room : size / 2);
       this.eye = new IntersectionObserver((entries) => {
         const { boundingClientRect: box, intersectionRect: part, rootBounds } = entries.at(-1);
-        this.enough = enough(box.height, part.height, rootBounds?.height ?? innerHeight)
-          && enough(box.width, part.width, rootBounds?.width ?? innerWidth);
+        let height = rootBounds?.height ?? innerHeight, width = rootBounds?.width ?? innerWidth;
+        for (let a = this.parentElement; a; a = a.parentElement ?? a.getRootNode().host) {
+          const { overflowX, overflowY } = getComputedStyle(a);
+          if (overflowY !== 'visible') height = Math.min(height, a.getBoundingClientRect().height);
+          if (overflowX !== 'visible') width = Math.min(width, a.getBoundingClientRect().width);
+        }
+        this.enough = enough(box.height, part.height, height) && enough(box.width, part.width, width);
         if (this.times && this.enough) this.sync();
-      }, { threshold: Array.from({ length: 101 }, (_, i) => i / 100) });
+      }, { threshold: SEEN_STEPS });
       this.eye.observe(this);
+      // the base only stops the loop when motion is turned off; the finished map has to be painted
       // paper has no first sight: print the whole map
       addEventListener('beforeprint', () => {
         if (!this.times) return;
@@ -174,8 +216,8 @@
     }
 
     sync() {
-      // seen while nothing may move: that was its one showing
-      if (this.times && this.enough && super.motionless) this.clock_s = END_S;
+      // seen, or under way, while nothing may move: that was its one showing
+      if (this.times && (this.enough || this.clock_s) && super.motionless) this.clock_s = END_S;
       super.sync();
     }
 
@@ -186,20 +228,21 @@
 
     attributeChangedCallback(name) {
       if (name === 'elevation' || name === 'arrival' || name === 'origin') this[name] = JSON.parse(this.getAttribute(name));
-      else if (name === 'unit' || name === 'rows' || name === 'columns') this.describe();
+      else if (name === 'unit' || name === 'rows' || name === 'columns' || (name === 'interval' && this.times)) this.describe();
       super.attributeChangedCallback(name);
     }
 
-    unit(v) {
+    unit(v, decimals = 3) {
       const unit = this.getAttribute('unit');
-      return `${v.toLocaleString('en-US', { maximumFractionDigits: 3 })}${unit ? ` ${unit}` : ''}`;
+      return `${v.toLocaleString('en-US', { maximumFractionDigits: decimals })}${unit ? ` ${unit}` : ''}`;
     }
 
     /* the text twin: the real numbers, for anyone who cannot see the lines */
     describe() {
       if (!this.twin) return;
-      this.twin.textContent = '';
       const grid = this.grid ?? this.times;
+      const decimals = this.times ? digits(this.arrivalStep()) : 3; // throws on a bad interval, before the twin is touched
+      this.twin.textContent = '';
       if (!grid) return;
       const flat = grid.flat();
       const known = flat.filter((v) => v !== null);
@@ -217,7 +260,7 @@
         const never = flat.length - known.length;
         const [c, r, label] = this.from ?? [];
         summary.textContent = `Arrival times on a ${grid.length} by ${width} grid. `
-          + (known.length ? `Earliest ${this.unit(lo)}, latest ${this.unit(hi)}; ` : '')
+          + (known.length ? `Earliest ${this.unit(lo, decimals)}, latest ${this.unit(hi, decimals)}; ` : '')
           + `${never} of ${flat.length} cells never reached.`
           + (this.from ? ` Started at ${column(Math.round(c))}, ${row(Math.round(r))}${label ? ` (${label})` : ''}.` : '');
       }
@@ -229,10 +272,11 @@
         for (const text of cells) tr.append(Object.assign(document.createElement(tag), { textContent: text }));
         return tr;
       };
-      if (columns.length) line(['', ...columns], 'th');
+      // the corner is there only over row names, and says something: an empty header cell tells a screen reader nothing
+      if (columns.length) line(rows.length ? ['Row', ...columns] : columns, 'th');
       grid.forEach((values, i) => {
-        const tr = line(values.map((v) => (v === null ? 'not reached' : this.unit(v))), 'td');
-        if (rows[i] !== undefined) tr.prepend(Object.assign(document.createElement('th'), { textContent: rows[i] }));
+        const tr = line(values.map((v) => (v === null ? 'not reached' : this.unit(v, decimals))), 'td');
+        if (rows.length) tr.prepend(Object.assign(document.createElement('th'), { textContent: row(i) }));
       });
       this.twin.append(table);
     }
@@ -264,6 +308,18 @@
       this.cell = this.grid || this.times ? Math.max(4, Math.sqrt((this.w * this.h) / DATA_GRID_CELLS_MAX)) : Math.max(8, Math.sqrt((this.w * this.h) / CELLS_MAX));
       this.cols = Math.ceil(this.w / this.cell) + 1;
       this.rows = Math.ceil(this.h / this.cell) + 1;
+      this.cellX = this.cellY = this.cell;
+      if (this.times) {
+        // every sample, and at least every half sample, is a drawing point: samples closer than a cell
+        // would otherwise be stepped over, losing walls and mixing the times either side of them
+        const across = this.times[0].length, down = this.times.length;
+        const most = Math.floor(Math.sqrt(DATA_GRID_CELLS_MAX / (across * down)));
+        const per = (px) => Math.max(2, Math.min(Math.ceil(px / 4), most));
+        this.cols = (across - 1) * per(this.w / (across - 1)) + 1;
+        this.rows = (down - 1) * per(this.h / (down - 1)) + 1;
+        this.cellX = this.w / (this.cols - 1);
+        this.cellY = this.h / (this.rows - 1);
+      }
       this.field = new Float32Array(this.cols * this.rows);
     }
 
@@ -288,6 +344,11 @@
       g.setTransform(this.px, 0, 0, this.px, 0, 0);
       g.clearRect(0, 0, this.w, this.h);
       this.labels = [];
+      // canvas text takes the page's direction, which would print "3 min" as "min 3"
+      this.write = (text, ...at) => {
+        g.direction = RTL.test(text) ? 'rtl' : 'ltr';
+        g.fillText(text, ...at);
+      };
       if (this.times) this.drawArrival(g);
       else if (this.grid) this.drawData(g);
       else this.drawNoise(g, t);
@@ -351,7 +412,7 @@
         x = Math.min(this.w - half, Math.max(half, x));
         y = Math.min(this.h - 8, Math.max(8, y));
         g.clearRect(x - half, y - 7, half * 2, 14);
-        g.fillText(text, x, y);
+        this.write(text, x, y);
         this.labels.push(text);
       }
     }
@@ -362,6 +423,19 @@
       const unit = 10 ** Math.floor(Math.log10(raw));
       const step = this.num('interval', [1, 2, 5, 10].find((m) => m * unit >= raw) * unit);
       return Math.max(step, (hi - lo) / 60 || 1);
+    }
+
+    /* the interval between arrival lines: `interval` if given, never silently changed */
+    arrivalStep(times = this.times) {
+      let max = 0;
+      for (const row of times) for (const v of row) if (v > max) max = v;
+      const raw = this.getAttribute('interval');
+      if (raw === null) return this.step(0, max);
+      const step = raw.trim() ? Number(raw) : NaN;
+      if (!(Number.isFinite(step) && step > 0)) throw new TypeError(`<field-contour> interval="${raw}" must be a positive number`);
+      const lines = Math.max(0, Math.ceil(max / step - 1e-9) - 1);
+      if (lines > LINES_MAX) throw new RangeError(`<field-contour> interval="${raw}" needs ${lines} lines up to ${max}; the limit is ${LINES_MAX}`);
+      return step;
     }
 
     drawArrival(g) {
@@ -414,7 +488,7 @@
         g.clearRect(x, y, w, h);
         g.font = tag.font;
         g.fillStyle = this.label;
-        g.fillText(tag.text, x + w / 2, y + h / 2, w);
+        this.write(tag.text, x + w / 2, y + h / 2, w);
         this.boxes.push(tag.box);
         this.labels.push(tag.text);
       };
@@ -437,43 +511,75 @@
     build(g) {
       const times = this.times, height = times.length, width = times[0].length;
       const clamp = (v, hi) => Math.min(hi, Math.max(0, v));
-      // the four samples around a point, with bilinear weights
-      const around = (x, y) => {
-        const fx = clamp(x / this.w, 1) * (width - 1), fy = clamp(y / this.h, 1) * (height - 1);
+      // the four samples around a point given in samples, clockwise from top left, with bilinear weights
+      const around = (fx, fy) => {
         const i = Math.min(width - 2, Math.floor(fx)), j = Math.min(height - 2, Math.floor(fy));
         const u = fx - i, v = fy - j;
-        return { u, v, t: [times[j][i], times[j][i + 1], times[j + 1][i + 1], times[j + 1][i]],
+        return { i, j, u, v, t: [times[j][i], times[j][i + 1], times[j + 1][i + 1], times[j + 1][i]],
           w: [(1 - u) * (1 - v), u * (1 - v), u * v, (1 - u) * v] };
       };
       const nullness = ({ t, w }) => w.reduce((sum, k, n) => sum + (t[n] === null ? k : 0), 0);
-      // never reached where the blend of never-reached samples passes half; elsewhere only real times are mixed
-      this.sample((x, y) => {
-        const q = around(x, y);
+      // Catmull-Rom from b to c, kept between them. A missing outer sample carries the line straight on
+      const line = (a, b, c, d, u) => {
+        const p = a ?? 2 * b - c, q = d ?? 2 * c - b;
+        const v = b + 0.5 * u * (c - p + u * (2 * p - 5 * b + 4 * c - q + u * (3 * (b - c) + q - p)));
+        return Math.min(Math.max(b, c), Math.max(Math.min(b, c), v));
+      };
+      const at = (i, j) => times[j]?.[i] ?? null;
+      // how far the curve along one grid line stands off the straight chord between samples (i, j) and the next
+      const bow = (i, j, di, dj, u) => {
+        const b = at(i, j), c = at(i + di, j + dj);
+        if (b === null || c === null) return 0;
+        return line(at(i - di, j - dj), b, c, at(i + 2 * di, j + 2 * dj), u) - (b + (c - b) * u);
+      };
+      // across the grid's points: exact samples sit on exact fractions of the drawing grid
+      const perX = (this.cols - 1) / (width - 1), perY = (this.rows - 1) / (height - 1);
+      // true where all sixteen samples of a bicubic patch are there, or off the edge of the grid
+      const whole = (i, j) => [j - 1, j, j + 1, j + 2].every((n) => !times[n] || times[n].slice(Math.max(0, i - 1), i + 3).every((s) => s !== null));
+      this.sample((x, y, col, row) => {
+        const q = around(col / perX, row / perY);
+        const { i, j, u, v, t } = q;
         const gone = nullness(q);
-        if (gone >= 0.5) return NaN;
-        const near = q.v < 0.5 ? (q.u < 0.5 ? 0 : 1) : (q.u < 0.5 ? 3 : 2);
+        const diagonal = (t[0] === null && t[2] === null) || (t[1] === null && t[3] === null);
+        // never reached where the blend of never-reached samples passes half
+        if (gone > 0.5 + 1e-9 || (diagonal && gone > 0.5 - 1e-9)) return NaN;
+        const near = v < 0.5 ? (u < 0.5 ? 0 : 1) : (u < 0.5 ? 3 : 2);
         // two samples touching only at a corner do not pass the thing between them
-        if (q.t[near] !== null && q.t[(near + 1) % 4] === null && q.t[(near + 3) % 4] === null) return q.t[near];
-        return q.w.reduce((sum, k, n) => sum + (q.t[n] === null ? 0 : k * q.t[n]), 0) / (1 - gone);
+        if (t[near] !== null && t[(near + 1) % 4] === null && t[(near + 3) % 4] === null) return t[near];
+        let value;
+        if (whole(i, j)) {
+          const across = (n) => (times[n] ? line(at(i - 1, n), at(i, n), at(i + 1, n), at(i + 2, n), u) : null);
+          value = line(across(j - 1), across(j), across(j + 1), across(j + 2), v);
+        } else {
+          // beside never-reached ground: the real samples' blend, bent to meet the same curves along the grid
+          // lines. Both kinds of patch agree on every shared edge, so there is no step for a line to follow
+          value = q.w.reduce((sum, k, n) => sum + (t[n] === null ? 0 : k * t[n]), 0) / (1 - gone)
+            + (1 - v) * bow(i, j, 1, 0, u) + v * bow(i, j + 1, 1, 0, u) + (1 - u) * bow(i, j, 0, 1, v) + u * bow(i + 1, j, 0, 1, v);
+        }
+        // nor may a point get a time outside those of the samples around it
+        const real = t.filter((s) => s !== null);
+        return Math.min(Math.max(...real), Math.max(Math.min(...real), value));
       });
       const known = times.flat().filter((v) => v !== null);
       const max = known.reduce((a, b) => Math.max(a, b), 0);
-      const step = this.step(0, max);
+      const step = this.arrivalStep();
+      const decimals = digits(step);
       const levels = [];
-      for (let k = 1; k * step < max; k++) {
-        const value = Math.round(k * step * 1e6) / 1e6;
-        levels.push({ value, major: k % 5 === 0, lines: this.lines(value) });
+      for (let k = 1; k <= LINES_MAX && k < max / step - 1e-9; k++) {
+        const value = Number((k * step).toPrecision(12));
+        // a hair early: ground that holds exactly this time counts as reached, or the line frays along it
+        levels.push({ value, major: k % 5 === 0, lines: this.lines(value - step * 1e-3) });
       }
 
       // the never-reached ground, outlined on a grid padded by one cell so every outline closes
       let region = null, hatch = null;
       if (known.length < width * height) {
-        const { cols, rows, cell } = this;
+        const { cols, rows, cellX, cellY } = this;
         const mask = new Float32Array((cols + 2) * (rows + 2));
-        for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) mask[(j + 1) * (cols + 2) + i + 1] = nullness(around(i * cell, j * cell));
+        for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) mask[(j + 1) * (cols + 2) + i + 1] = nullness(around(i / perX, j / perY));
         region = new Path2D();
         for (const { points, closed } of this.lines(0.499, mask, cols + 2, rows + 2)) {
-          trace(region, points.map(([x, y]) => [x - cell, y - cell]), closed);
+          trace(region, points.map(([x, y]) => [x - cellX, y - cellY]), closed);
           region.closePath();
         }
         hatch = new Path2D();
@@ -491,14 +597,16 @@
       };
       const fits = ({ box }) => box.x >= 2 && box.y >= 2 && box.x + box.w <= this.w - 2 && box.y + box.h <= this.h - 2
         && !taken.some((other) => overlap(other, box));
-      // does any of the box's edge or middle sit on never-reached ground (or, for `gone` false, off it)?
-      // sampled every 3 px with a 2 px margin: a wall on a phone is narrower than a label.
-      // A number also keeps off the whole cell of a never-reached sample, where a page may draw a wall
-      const isOff = (q) => nullness(q) >= 0.5 || q.t[q.w.indexOf(Math.max(...q.w))] === null;
+      // does the box touch the cell of a never-reached sample (or, for `gone` false, of a reached one)?
+      // A page may draw a wall over those cells, and a wall can be narrower than a pixel step
       const touches = ({ x, y, w, h }, gone) => {
-        const steps = Math.ceil((w + 4) / 3);
-        return Array.from({ length: steps + 1 }, (_, n) => x - 2 + (n / steps) * (w + 4))
-          .some((px) => [y, y + h / 2, y + h].some((py) => (gone ? isOff(around(px, py)) : nullness(around(px, py)) < 0.5)));
+        const cellAt = (px, size, n) => Math.round(clamp(px / size, 1) * (n - 1));
+        for (let j = cellAt(y, this.h, height); j <= cellAt(y + h, this.h, height); j++) {
+          for (let i = cellAt(x - 2, this.w, width); i <= cellAt(x + w + 2, this.w, width); i++) {
+            if ((times[j][i] === null) === gone) return true;
+          }
+        }
+        return false;
       };
       const sampleAt = (i, j) => [(i / (width - 1)) * this.w, (j / (height - 1)) * this.h];
 
@@ -536,7 +644,7 @@
       for (const level of [...levels].sort((a, b) => b.major - a.major)) {
         const points = level.lines.flatMap((l) => l.points).map((p) => [off(p), p]).sort((a, b) => a[0] - b[0]);
         for (const [, [x, y]] of points) {
-          const made = tag(this.unit(level.value), x, y);
+          const made = tag(this.unit(level.value, decimals), x, y);
           if (!fits(made) || touches(made.box, true)) continue;
           const { box } = made;
           taken.push({ x: box.x - 3, y: box.y - 3, w: box.w + 6, h: box.h + 6 });
@@ -567,13 +675,13 @@
 
     sample(at) {
       for (let j = 0; j < this.rows; j++) {
-        for (let i = 0; i < this.cols; i++) this.field[j * this.cols + i] = at(i * this.cell, j * this.cell);
+        for (let i = 0; i < this.cols; i++) this.field[j * this.cols + i] = at(i * this.cellX, j * this.cellY, i, j);
       }
     }
 
     /* the smoothed lines of one level: [{points, closed}]. Cells touching NaN (never reached) carry none */
     lines(level, field = this.field, cols = this.cols, rows = this.rows) {
-      const { cell } = this;
+      const { cellX, cellY } = this;
       const segments = [], points = new Map();
       for (let j = 0; j < rows - 1; j++) {
         for (let i = 0; i < cols - 1; i++) {
@@ -585,12 +693,12 @@
           if (!edges.length) continue;
           // a saddle whose centre is high connects the other pair, or the line pinches
           if ((mask === 5 || mask === 10) && (a + b + c + d) / 4 > level) edges = EDGES[15 - mask];
-          const x = i * cell, y = j * cell;
-          const at = (p, q) => (level - p) / (q - p) * cell;
+          const x = i * cellX, y = j * cellY;
+          const at = (p, q) => (level - p) / (q - p);
           // each grid edge has one id, shared by the two cells beside it: top 2n, left 2n+1
           const id = (e) => e === 0 ? 2 * n : e === 1 ? 2 * (n + 1) + 1 : e === 2 ? 2 * (n + cols) : 2 * n + 1;
-          const point = (e) => e === 0 ? [x + at(a, b), y] : e === 1 ? [x + cell, y + at(b, c)]
-            : e === 2 ? [x + at(d, c), y + cell] : [x, y + at(a, d)];
+          const point = (e) => e === 0 ? [x + at(a, b) * cellX, y] : e === 1 ? [x + cellX, y + at(b, c) * cellY]
+            : e === 2 ? [x + at(d, c) * cellX, y + cellY] : [x, y + at(a, d) * cellY];
           for (let e = 0; e < edges.length; e += 2) {
             const pair = [edges[e], edges[e + 1]].map((edge) => {
               if (!points.has(id(edge))) points.set(id(edge), point(edge));
@@ -604,7 +712,17 @@
       for (const { ids, closed } of chain(segments)) {
         // on the backdrop a ring a couple of cells across reads as a knot; on data it is a real peak
         if (!this.grid && !this.times && closed && ids.length <= SPECK_SEGMENTS_MAX) continue;
-        out.push({ points: smooth(ids.map((k) => points.get(k)), closed, this.times ? ARRIVAL_SMOOTH_PASSES : SMOOTH_PASSES), closed });
+        const raw = ids.map((k) => points.get(k));
+        let smoothed = smooth(raw, closed, this.times ? ARRIVAL_SMOOTH_PASSES : SMOOTH_PASSES);
+        if (this.times) {
+          const limit = DRIFT_SAMPLES_MAX * Math.min(this.w / (this.times[0].length - 1), this.h / (this.times.length - 1));
+          smoothed = smoothed.map(([x, y], i) => {
+            const [px, py] = raw[i];
+            const k = Math.min(1, limit / (Math.hypot(x - px, y - py) || 1));
+            return [px + (x - px) * k, py + (y - py) * k];
+          });
+        }
+        out.push({ points: smoothed, closed });
       }
       return out;
     }

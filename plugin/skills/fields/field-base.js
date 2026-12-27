@@ -80,7 +80,8 @@
       this.abort = new AbortController();
       const signal = this.abort.signal;
       const motion = matchMedia('(prefers-reduced-motion: reduce)');
-      motion.addEventListener('change', () => this.sync(), { signal });
+      // refresh, not sync: a field stopped mid-play must draw its resting frame, not keep the last moving one
+      motion.addEventListener('change', () => this.refresh(), { signal });
       matchMedia('(forced-colors: active)').addEventListener('change', () => this.refresh(), { signal });
       document.addEventListener('visibilitychange', () => this.sync(), { signal });
       if (document.readyState !== 'complete') addEventListener('load', () => this.refresh(), { signal });
@@ -195,8 +196,9 @@
     setup() {
       this.gl = this.canvas.getContext('webgl', { antialias: false });
       if (!this.gl) throw new Error(`<${this.localName}> needs WebGL; the content still renders without the backdrop`);
-      this.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.program = null; });
-      this.canvas.addEventListener('webglcontextrestored', () => { this.build(); this.refresh(); });
+      // hidden while lost: Chrome can paint a dead canvas as a white box with a broken-image icon
+      this.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.program = null; this.canvas.style.visibility = 'hidden'; });
+      this.canvas.addEventListener('webglcontextrestored', () => { this.build(); this.refresh(); this.canvas.style.visibility = ''; });
       this.build();
     }
 
