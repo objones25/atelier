@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Subway car · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <script src="../../../creatures/assets/creature-geom.js"></script>
+  <script src="../../../creatures/assets/machine-geom.js"></script>
+  <script src="../../../creatures/assets/creature-base.js"></script>
+  <script src="subway-car.js"></script>
+  <style>
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); line-height: var(--leading); }
+    main { max-width: 76rem; margin: 0 auto; padding: var(--space-6) var(--space-5) var(--space-8); display: grid; gap: var(--space-8); grid-template-columns: minmax(0, 1fr); }
+    h1, h2 { font-family: var(--font-display); font-weight: var(--weight-display); line-height: var(--leading-tight); letter-spacing: var(--tracking-display); margin: 0 0 var(--space-3); text-wrap: balance; }
+    h1 { font-size: var(--text-3xl); } h2 { font-size: var(--text-xl); }
+    p { color: var(--ink-2); max-width: 34rem; margin: 0 0 var(--space-3); }
+    .hero { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
+    .empty { width: 100%; max-width: 44rem; justify-self: center; text-align: center; border-top: var(--border-w) solid var(--line); padding-top: var(--space-6); }
+    .empty p { margin-inline: auto; }
+    .empty h2 { margin-top: var(--space-5); }
+    .empty .creature__caption { text-align: left; }
+  </style>
+</head>
+<body><main>
+  <section class="hero">
+    <div>
+      <h1>Trains are running about every 8 minutes</h1>
+      <p>Weekend track work between Canal Street and Jay Street. Allow an extra 10 minutes. Sample service status.</p>
+    </div>
+    <subway-car></subway-car>
+  </section>
+  <section class="empty">
+    <subway-car kmh="48"></subway-car>
+    <h2>This train does not stop here</h2>
+    <p>Error 404. The page you asked for is not on this sample line. Check the address, or go back to the service status.</p>
+  </section>
+</main></body>
+</html>

@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.3.0, 2026-12-27
+
+191 pieces in 14 kits (1.2.0 had 188 in 12).
+
+### New kits
+
+The engraved 3D runtime drew only animals. These two kits put machines on it, each with a "Building a new subject" section in its `SKILL.md` so an agent can build the next vehicle from the kit alone.
+
+- `vehicles`, road and rail:
+  - `subway-car`: a New York R160 car, proportioned from the agency's drawing, that runs over sleepers and a third rail. Hover brakes it into a station and cycles the doors. Wheels turn by distance travelled, so they never skate.
+  - `diesel-switcher`: an EMD GP38-2 at idle. Hover opens the near hood on the V16 and generator. An agent built it from one research section and the kit's `SKILL.md` alone, as a test of the docs; the gaps it logged were written back into them.
+- `craft`, water, air and space:
+  - `lunar-lander`: the Apollo lunar module holding a hover. Hover plays the Apollo 11 powered descent at 25 times speed, timed from the mission log, with the probes touching down and the contact light coming on.
+
+### Changed
+
+- The creatures runtime gains `machine-geom.js`: flat-shaded prisms and boxes with sharp creases, turned solids with hard rims, wheels whose angle comes from distance, trusses, square struts, and seeded uneven rows for rivets and windows. `displayRate` gives the speed at which to draw a fast-turning pattern so it doesn't strobe.
+- Five new materials: 25 metal, 26 glass, 27 rubber, 28 vapour, 29 foil. Materials 0 to 24 are unchanged, and every creature still matches its golden image.
+- The gallery dashboard shows its 14 kits in two rows of seven on wide screens.
+
+### Development
+
+- `research/subjects-*.md`: 55 more subjects to build (buildings, bridges, rail, road, water, air and space), each with dimensions from a cited drawing or data sheet, real motion rates and the ways it tends to read as a toy. `subjects-shared.md` lists the parts and materials they share and the order to build them in.
+
 ## 1.2.0, 2026-12-27
 
 188 pieces in 12 kits (1.1.1 had 185).

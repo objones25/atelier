@@ -56,6 +56,8 @@ const TOPICS = {
   },
   creatures: { 'animals': 'creature-rattlesnake creature-trex creature-dragon creature-grizzly creature-shark creature-stegosaurus creature-bat creature-rabbit creature-beaver creature-orca creature-turtle creature-eagle creature-hummingbird creature-chameleon creature-octopus' },
   structures: { 'buildings': 'crane-progress elevation-plate city-skyline' },
+  vehicles: { 'rail': 'subway-car diesel-switcher' },
+  craft: { 'space': 'lunar-lander' },
   foundations: { 'themes': 'theme-forge' },
 };
 

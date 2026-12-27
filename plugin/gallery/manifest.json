@@ -2483,6 +2483,58 @@
           "versions": 0
         }
       ]
+    },
+    {
+      "kit": "vehicles",
+      "letter": "M",
+      "title": "vehicles",
+      "description": "Road and rail vehicles drawn as engraved plates, live in WebGL2 and coloured only from theme tokens, as dependency-free custom elements (a New York R160 subway car), with the method for building the next one (cars, trucks, buses, locomotives, trams). Use when a transit status page, boarding or loading state, 404 or hero should have a real vehicle as its subject, or when a new road or rail model is wanted. Not for ships, aircraft or spacecraft (the craft kit), maps, route diagrams or icons.",
+      "pieces": [
+        {
+          "id": "M-01",
+          "name": "diesel-switcher",
+          "title": "Diesel switcher",
+          "summary": "An EMD GP38-2 as an engraved plate, at the proportions of the builder's brochure: 18.03 m over the coupler faces, 4.68 m above the rails, two four-wheel trucks 10.36 m apart, a narrow hood with walkways and handrails outside it, a full-width cab, a short…",
+          "demo": "skills/vehicles/pieces/diesel-switcher/demo.html",
+          "readme": "skills/vehicles/pieces/diesel-switcher/README.md",
+          "files": [
+            "diesel-switcher.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "M-02",
+          "name": "subway-car",
+          "title": "Subway car",
+          "summary": "A New York R160 A car as an engraved plate, at the proportions of the agency's data sheet: 18.35 m long and 3.66 m from rail to roof, four double-leaf doors a side, two trucks whose side frames cover the upper middle of each wheel, and the end of the next…",
+          "demo": "skills/vehicles/pieces/subway-car/demo.html",
+          "readme": "skills/vehicles/pieces/subway-car/README.md",
+          "files": [
+            "subway-car.js"
+          ],
+          "versions": 0
+        }
+      ]
+    },
+    {
+      "kit": "craft",
+      "letter": "N",
+      "title": "craft",
+      "description": "Water, air and space craft drawn as engraved plates, live in WebGL2 and coloured only from theme tokens, as dependency-free custom elements (the Apollo lunar module), with the method for building the next one (ships, submarines, planes, helicopters, airships, rockets, capsules, stations). Use when a release or launch page, mission or science page, empty state or 404 should have a real craft as its subject, or when a new ship, aircraft or spacecraft model is wanted. Not for road or rail (the vehicles kit), progress bars, game sprites or icons.",
+      "pieces": [
+        {
+          "id": "N-01",
+          "name": "lunar-lander",
+          "title": "Lunar lander",
+          "summary": "The Apollo lunar module, drawn as an engraved plate: an eight-sided descent stage in crinkled foil on four trussed legs with dished pads and three sensing probes, and above it the lopsided ascent stage with its triangular windows, thruster quads and…",
+          "demo": "skills/craft/pieces/lunar-lander/demo.html",
+          "readme": "skills/craft/pieces/lunar-lander/README.md",
+          "files": [
+            "lunar-lander.js"
+          ],
+          "versions": 0
+        }
+      ]
     }
   ]
 }
