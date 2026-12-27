@@ -43,9 +43,9 @@ const TOPICS = {
   motion: {
     'entrances': 'stagger-in press-registration load-handoff draw-in page-morph',
     'change': 'change-wake digit-roll rank-shift view-morph theme-wipe label-morph index-ruler figure-walk map-trail route-follow',
-    'feel': 'spring-lab press-feel saved-confirm',
+    'feel': 'spring-lab press-feel saved-confirm interlock',
   },
-  fields: { 'data fields': 'field-contour field-flow field-rain field-tide field-stripes field-units', 'quiet fields': 'field-dots field-engrave' },
+  fields: { 'data fields': 'field-contour field-flow field-rain field-tide field-stripes field-units field-marbled', 'quiet fields': 'field-dots field-engrave' },
   type: {
     'display': 'type-specimen fit-headline live-weight kinetic-line type-tester title-lockup',
     'reading and figures': 'editorial data-numerals figure-words footnote-pop margin-marks mid-truncate xref clauses',

@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.5.0, 2026-12-27
+
+196 pieces in 14 kits (1.4.0 had 194).
+
+Motion that comes from the subject and tells the reader something. The research, with sources, is in `research/motion-from-life.md`.
+
+### New pieces
+
+- `field-marbled` (fields): amounts as drops of ink, each pushing the earlier ones aside, as in paper marbling. Area is the amount and position shows the order of arrival. It has a key that marks each band, and one button to pause and replay.
+- `interlock` (motion): a blocked button that says what holds it, links to it, and on press runs a line to it. The button stays in the tab order and the reason is announced.
+
+### New modes
+
+Existing uses of these pieces are unchanged.
+
+- `field-contour` takes `arrival`, a grid of times: a front crosses the map once and leaves a line per interval, with ground it never reached hatched.
+- `route-follow` takes `run` and `plan`, timestamped positions along a route: marks at equal times, stops labelled with how long they lasted, and the time ahead of or behind plan written out.
+- `line-chart` takes `revisions`: a forecast made several times, with up to three earlier versions kept behind the newest and the change written above the plot. `revise(next)` adds one.
+
+### Changed
+
+- The fields' shared base turns motion off or on when the reduced-motion setting changes while the page is open, and hides its canvas while the WebGL context is lost.
+
 ## 1.4.0, 2026-12-27
 
 194 pieces in 14 kits (1.3.0 had 191 in 12).
