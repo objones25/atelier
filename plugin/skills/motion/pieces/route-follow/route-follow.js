@@ -108,11 +108,11 @@
     return t0 + (t1 - t0) * clamp((share - s0) / (s1 - s0 || 1), 0, 1);
   }
 
-  const finishes = (k) => k[k.length - 1][1] >= 1;
+  const finishes = (k) => k[k.length - 1][1] >= 1 - EPS;
 
   /* the last moment the series is at a share short of 1 */
   function leftAt(k, share) {
-    const i = k.findLastIndex((c) => c[1] < 1 && c[1] <= share + EPS);
+    const i = k.findLastIndex((c) => c[1] < 1 - EPS && c[1] <= share + EPS);
     const [t0, s0] = k[i], [t1, s1] = k[i + 1] ?? k[i];
     return t0 + (t1 - t0) * clamp((share - s0) / (s1 - s0 || 1), 0, 1);
   }
@@ -124,11 +124,13 @@
     series(run, 'run');
     series(plan, 'plan');
     if (!Number.isFinite(now)) throw new RangeError(`route-follow: now ${now} is not a time`);
-    const share = shareAt(run, now), arrived = share >= 1;
+    const share = shareAt(run, now), arrived = share >= 1 - EPS;
     const end = plan[plan.length - 1][1];
-    if (share > end + EPS) return null; // the plan says nothing about getting here
+    // the plan says nothing about getting past its end, nor, once it is over, about how long it rests there
+    const over = now > plan[plan.length - 1][0] && !finishes(plan);
+    if (share > end + EPS || (over && share >= end - EPS)) return null;
     const at = arrived ? reachedAt(run, 1) : now;
-    const first = share > 0 ? reachedAt(plan, share) : -Infinity;
+    const first = share > EPS ? reachedAt(plan, share) : -Infinity;
     const last = arrived ? first : leftAt(plan, share);
     return at > last ? at - last : at < first ? at - first : 0;
   }
@@ -210,6 +212,8 @@
   const HOLD_LENGTH_PX = 34; // well past a waiting marker and its ring from the first moment
   const HOLD_GROW_PX = 4;
   const HOLD_GROW_MAX = 5;
+  const HOLD_DONE_PX = 12; // a finished hold, at its shortest: still twice an interval mark
+  const HOLD_DONE_GROW_PX = 6;
   const MARKER_PX = 7;
   const HALO_PX = 3.5;
   const BRACKET_PX = 14;
@@ -222,6 +226,14 @@
   const PLACE_GAP_PX = 6;
   const LEADER_SAMPLES = 24;
   const LANE_POINTS_MAX = 300;
+
+  /* long while the marker sits on it, shrinking as the marker moves `away`, so it never jumps. A finished hold is no
+     longer than its share of the run's time, so the bars together never claim more stopping than there was */
+  function holdLength(stop, held, away, interval, u) {
+    const steps = clamp(held / interval, 0, HOLD_GROW_MAX);
+    const done = Math.max(HOLD_DONE_PX * u, Math.min((HOLD_DONE_PX + HOLD_DONE_GROW_PX * steps) * u, held * stop.per));
+    return Math.max(done, (HOLD_LENGTH_PX + HOLD_GROW_PX * steps) * u - away);
+  }
 
   /* rectangles are { x, y, width, height } */
   const around = (p, hw, hh = hw) => ({ x: p.x - hw, y: p.y - hh, width: 2 * hw, height: 2 * hh });
@@ -284,11 +296,13 @@
         return { time, x: p.x, y: p.y };
       });
       // a hold is a lozenge along the lane, so it can't be read as a second marker
+      const { k } = s.data, trip = (finishes(k) ? Math.min(m.now, reachedAt(k, 1)) : m.now) - k[0][0];
       s.stops = s.data.stops.map((stop) => {
         const p = at(stop.share, s.off), r = (p.heading_deg * Math.PI) / 180;
-        const length = (HOLD_LENGTH_PX + HOLD_GROW_PX * clamp((stop.to - stop.from) / m.interval, 0, HOLD_GROW_MAX)) * u, height = HOLD_PX * u;
+        const per = t.length / trip, away = Math.abs(s.data.share - stop.share) * t.length;
+        const length = holdLength({ per }, stop.to - stop.from, away, m.interval, u), height = HOLD_PX * u;
         const mark = occupy(around(p, (Math.abs(Math.cos(r)) * length + Math.abs(Math.sin(r)) * height) / 2, (Math.abs(Math.sin(r)) * length + Math.abs(Math.cos(r)) * height) / 2), 'mark');
-        return { ...stop, p, length, height, mark };
+        return { ...stop, p, length, height, mark, per, lane: t.length };
       });
       s.marker = at(s.data.share, s.off);
       s.markerMark = occupy(around(s.marker, MARKER_PX * u), 'mark');
@@ -356,6 +370,12 @@
     return el;
   };
 
+  /* points evenly along a shape, `count(length)` steps of them; asking for the length is slow, so once */
+  function sample(route, count) {
+    const length = route.getTotalLength(), n = clamp(Math.ceil(count(length)), 2, POINTS_MAX);
+    return Array.from({ length: n + 1 }, (_, i) => route.getPointAtLength((length * i) / n));
+  }
+
   class RouteFollow extends HTMLElement {
     static observedAttributes = ['progress', 'duration', 'paused', 'pause-button', 'endless', 'run', 'plan', 'interval', 'time-unit', 'now'];
 
@@ -386,9 +406,7 @@
       this.route = this.querySelector('svg [data-route]');
       if (!this.route) throw new TypeError('<route-follow> needs an <svg> with a [data-route] shape');
       this.subject = this.querySelector('[data-subject]');
-      const length = this.route.getTotalLength();
-      const n = clamp(Math.ceil(length / 2), 2, POINTS_MAX);
-      this.table = table(Array.from({ length: n + 1 }, (_, i) => this.route.getPointAtLength((length * i) / n)));
+      this.table = table(sample(this.route, (length) => length / 2));
       if (this.hasAttribute('trail') && !this.trail) {
         this.trail = this.route.cloneNode(false);
         this.trail.removeAttribute('id');
@@ -555,19 +573,23 @@
       const layer = this.layer = svgEl(svg, 'g', 'runs', { 'aria-hidden': 'true' });
       // getCTM holds the drawing's own transforms and viewBox, never the page's, so a scale(0) ancestor changes nothing
       const here = layer.getCTM();
-      const size = here && Math.sqrt(Math.abs(here.a * here.d - here.b * here.c)); // px per unit
-      if (!size) return this.eraseRuns();
+      if (!here) return this.eraseRuns(); // allowed for a drawing that isn't rendered
+      const size = Math.sqrt(Math.abs(here.a * here.d - here.b * here.c)); // px per unit
       const u = 1 / size;
       // everything is drawn in the outer svg's units, so a transform on or around the route changes no size
-      const toRoot = (el) => here.inverse().multiply(el.getCTM());
+      // getCTM stops at the parent of a nested svg, so carry on from there
+      const toView = (el) => (el === svg || el.ownerSVGElement === svg ? el.getCTM() : toView(el.ownerSVGElement.parentNode).multiply(el.getCTM()));
+      const toRoot = (el) => here.inverse().multiply(toView(el));
       const moved = (matrix, x, y) => new DOMPoint(x, y).matrixTransform(matrix);
       // labels stay in what is shown: under preserveAspectRatio slice that is less than the viewBox
       const low = moved(here.inverse(), 0, 0), high = moved(here.inverse(), width_px, height_px);
       const x = Math.max(view.x, low.x), y = Math.max(view.y, low.y);
       const box = { x, y, width: Math.min(view.x + view.width, high.x) - x, height: Math.min(view.y + view.height, high.y) - y };
-      // as many samples as a route may have: its own units say nothing about how long it is drawn
-      this.fine ??= Array.from({ length: POINTS_MAX + 1 }, (_, i) => this.route.getPointAtLength((this.route.getTotalLength() * i) / POINTS_MAX));
       const routeToRoot = toRoot(this.route);
+      // as fine as it is drawn: a route's own units say nothing about how long that is
+      const px = Math.max(Math.hypot(routeToRoot.a, routeToRoot.b), Math.hypot(routeToRoot.c, routeToRoot.d)) * size;
+      const want = clamp(Math.ceil((this.table.length * px) / 2), 2, POINTS_MAX);
+      if (!(this.fine?.length > want)) this.fine = this.table.points.length > want ? this.table.points : sample(this.route, () => want);
       const route = table(this.fine.map((p) => moved(routeToRoot, p.x, p.y)));
       if (!this.route.hasAttribute('data-route-follow-hid')) this.route.setAttribute('data-route-follow-hid', this.route.style.visibility);
       this.route.style.visibility = 'hidden';
@@ -580,7 +602,7 @@
       };
       const probe = text('');
       const measure = (words) => { probe.textContent = words; return probe.getComputedTextLength(); };
-      const places = [...this.querySelectorAll('[data-at]')].filter((el) => el.getBBox).map((el) => {
+      const places = [...svg.querySelectorAll('[data-at]')].filter((el) => el.getBBox).map((el) => {
         const b = el.getBBox(), matrix = toRoot(el);
         const corners = [[b.x, b.y], [b.x + b.width, b.y], [b.x, b.y + b.height], [b.x + b.width, b.y + b.height]].map(([x, y]) => moved(matrix, x, y));
         const xs = corners.map((c) => c.x), ys = corners.map((c) => c.y);
@@ -659,10 +681,10 @@
           const held = Math.min(time, stop.to) - stop.from;
           shown(stop.el, held > 0);
           shown(stop.text?.g, held > 0);
-          // grows with the hold, up to the length it was laid out at
-          const length = stop.length - HOLD_GROW_PX * u * (clamp((stop.to - stop.from) / m.interval, 0, HOLD_GROW_MAX) - clamp(held / m.interval, 0, HOLD_GROW_MAX));
+          const away = Math.abs(shareAt(side.data.k, time) - stop.share) * stop.lane;
+          const length = holdLength(stop, Math.max(0, held), away, m.interval, u);
           stop.el.setAttribute('x', stop.p.x - length / 2);
-          stop.el.setAttribute('width', Math.max(0, length));
+          stop.el.setAttribute('width', length);
           if (stop.text) stop.text.el.textContent = `held ${count(Math.max(0, held))}`;
           waiting ||= !!stop.text && held > 0 && time <= stop.to;
         }

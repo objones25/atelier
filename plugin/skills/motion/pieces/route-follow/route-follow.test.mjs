@@ -255,6 +255,64 @@ test('past the share where the plan ends, lateness is not known', () => {
   close(lateness([[0, 0], [60, 0.6]], short, 60), 30); // short of it, the plan's moment is still known
 });
 
+test('a run resting at the share where a short plan ends is unknown once that plan is over', () => {
+  const resting = [[0, 0], [30, 0.8], [90, 0.8]];
+  close(lateness(resting, short, 35), -5);
+  assert.equal(lateness(resting, short, 40), 0);
+  assert.equal(lateness(resting, short, 40.001), null);
+  assert.match(nb(describeRun(timeline({ run: resting, plan: short, interval: 10 }), [], 'h')), /The plan ends at 80% of the way, so lateness isn't known here\./);
+});
+
+test('a share within float error of 0 counts as 0, and draws', () => {
+  const plan = [[0, 0], [20, 1]];
+  close(lateness([[0, 0], [10, 1e-12], [20, 1]], plan, 10), lateness([[0, 0], [10, 0], [20, 1]], plan, 10));
+  close(lateness([[0, 0], [0.3, 0], [10, 1]], plan, 0.1 + 0.2), 0.3);
+  close(lateness([[0, 0], [10, 1]], [[0, 0], [5, 1e-12], [20, 1]], 0), 0); // everyone is on time until the plan leaves
+});
+
+/* a wait is a wait and an arrival an arrival, however the shares were rounded */
+test('float error in the shares changes no lateness', () => {
+  const rnd = random(1227);
+  const rough = (k) => { let last = 0; return k.map(([t, share], i) => [t, (last = i ? Math.min(1, Math.max(last, share + [0, 1e-16, -1e-16, 1e-12, -1e-12][Math.floor(rnd() * 5)])) : 0)]); };
+  for (let n = 0; n < 3000; n++) {
+    const run = anySeries(rnd), due = anySeries(rnd), noisy = [rough(run), rough(due)];
+    const now = rnd() < 0.5 ? run[Math.floor(rnd() * run.length)][0] : run[0][0] + rnd() * (run.at(-1)[0] + 20 - run[0][0]);
+    const expected = lateness(run, due, now);
+    let got;
+    try { got = lateness(...noisy, now); } catch (e) { got = e.message; }
+    assert.ok(Math.abs(got - expected) < 1e-4, `run ${JSON.stringify(noisy[0])} plan ${JSON.stringify(noisy[1])} now ${now}: ${got}, clean says ${expected}`);
+  }
+});
+
+/* a run that stops `stops` times, `held` long, moving `moving` between */
+const halting = (stops, moving, held) => {
+  const run = [[0, 0]];
+  for (let i = 1; i <= stops; i++) run.push([i * moving + (i - 1) * held, i / (stops + 1)], [i * (moving + held), i / (stops + 1)]);
+  return [...run, [(stops + 1) * moving + stops * held, 1]];
+};
+const bars = (run, extra = {}) => {
+  const t = table(shapes.straight), m = timeline({ run, interval: 1, ...extra });
+  const out = layoutRuns(t, m, { u: 1, box: { x: 0, y: 0, width: 600, height: 300 }, places: [], unit: 'min', measure: (w) => w.length * 6.5 });
+  return { length: t.length, sides: out.sides.map((s) => s.stops.map((stop) => stop.length)) };
+};
+const sum = (list) => list.reduce((a, b) => a + b, 0);
+
+test('finished hold bars cover no more of the lane than the time held, unless their minimum forces it', () => {
+  const often = bars(halting(12, 4, 1)); // 12 of 64 min
+  assert.ok(sum(often.sides[0]) <= 12 * 12 + 1e-6, `${sum(often.sides[0])}`);
+  const once = bars([[0, 0], [50, 0.5], [55, 0.5], [105, 1]]); // 5 of 105 min
+  close(once.sides[0][0], (once.length * 5) / 105, 0.01);
+});
+
+test('a finished 30 h hold and a 6 h one are far apart, and neither reads as an interval mark', () => {
+  const { sides: [[planned], [actual]] } = bars(held, { plan, interval: 6 });
+  assert.ok(planned >= 12 && actual >= 2 * planned, `${planned} and ${actual}`);
+});
+
+test('the hold a marker is sitting on has the long bar', () => {
+  assert.ok(bars([[0, 0], [10, 0.5], [14, 0.5]]).sides[0][0] >= 34);
+});
+
 test('lateness still refuses input that is not a series or a time', () => {
   assert.throws(() => lateness([[0, 0]], short, 10), RangeError);
   assert.throws(() => lateness(short, [[0, 0], [10, 0.5], [20, 0.4]], 10), RangeError);
