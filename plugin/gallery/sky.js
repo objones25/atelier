@@ -22,12 +22,12 @@ const SPECTRA = [['#dce6ff', '#4f74ff'], ['#e8f0ff', '#7ea6ff'], ['#ffffff', '#b
 const FAMILY = {
   foundations: ['blackhole'], layouts: Object.keys(PLANETS), components: ['dart', 'freighter', 'station', 'cruiser'], motion: ['comet', 'ufo'],
   dataviz: ['star'], networks: ['dyson'], fields: ['nebula'], materials: ['asteroid'], type: ['jelly', 'watcher', 'tesseract'], instruments: ['satellite', 'probe'],
-  creatures: ['helmet'], structures: ['settlement'],
+  creatures: ['helmet'], structures: ['settlement'], vehicles: ['wheel'], craft: ['airship'],
 };
 
 // what stands at the middle of each kit, and the colour of the light around it
-const HEROES = { layouts: 'ringed', components: 'station', motion: 'ufo', dataviz: 'star', networks: 'dyson', fields: 'nebula', materials: 'asteroid', type: 'watcher', instruments: 'satellite', creatures: 'helmet', structures: 'settlement' };
-const HUES = { layouts: 32, components: 205, motion: 150, dataviz: 20, networks: 46, fields: 290, materials: 24, type: 270, instruments: 222, creatures: 100, structures: 240 };
+const HEROES = { layouts: 'ringed', components: 'station', motion: 'ufo', dataviz: 'star', networks: 'dyson', fields: 'nebula', materials: 'asteroid', type: 'watcher', instruments: 'satellite', creatures: 'helmet', structures: 'settlement', vehicles: 'wheel', craft: 'airship' };
+const HUES = { layouts: 32, components: 205, motion: 150, dataviz: 20, networks: 46, fields: 290, materials: 24, type: 270, instruments: 222, creatures: 100, structures: 240, vehicles: 8, craft: 175 };
 // What one piece looks like, from its name and kit alone, so it stays the same as the library grows. `index` is its
 // place among its kit's names, which spreads a kit evenly over its variants.
 export function thingFor(id, kit, index, hero = false) {

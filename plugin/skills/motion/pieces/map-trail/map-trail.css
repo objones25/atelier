@@ -1,0 +1,21 @@
+/* A site map that closes into a breadcrumb. map-trail.js adds the path and the button and moves the words;
+   its prefers-reduced-motion branch only changes the state. Without script this is a plain, open site map. */
+.map-trail { transition: none var(--map-trail-dur, var(--dur-3)) var(--map-trail-ease, var(--ease-in-out)); /* read by the script */ position: relative; padding-bottom: var(--space-4); }
+.map-trail [hidden] { display: none; }
+.map-trail__bar { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-3); font-family: var(--font-display); font-size: var(--map-trail-size, var(--text-l)); line-height: 1.15; }
+.map-trail__home, .map-trail__up, .map-trail__toggle { color: var(--ink); text-decoration: none; }
+.map-trail__here, .map-trail__up { display: inline-block; }
+.map-trail__up, .map-trail__toggle { min-height: 24px; margin: 0; padding: 0; border: 0; background: none; border-radius: 0; font: inherit; line-height: inherit; cursor: pointer; }
+.map-trail__step { display: flex; align-items: baseline; gap: var(--space-3); }
+.map-trail__slash { color: var(--ink-3); }
+.map-trail__toggle { margin-left: auto; font-family: var(--font-body); font-size: var(--text-s); text-decoration: underline; text-underline-offset: 0.18em; }
+.map-trail :is(.map-trail__home, .map-trail__up):hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+.map-trail__map { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(8.5rem, 45%), 1fr)); gap: var(--space-5); padding-top: var(--space-5); }
+.map-trail__section { width: fit-content; margin: 0; padding: 0; border: 0; font-family: var(--font-display); font-size: var(--text-m); font-weight: var(--weight-strong); line-height: 1.5; text-shadow: none; }
+.map-trail__map ul { list-style: none; margin: var(--space-1) 0 0; padding: 0; }
+.map-trail__map a { display: inline-block; color: var(--ink-2); font-size: var(--text-m); line-height: 28px; text-decoration: none; }
+.map-trail__map a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 0.18em; }
+.map-trail__map a[aria-current] { color: var(--ink); text-decoration: underline; text-decoration-color: var(--map-trail-mark, var(--accent)); text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
+.map-trail[data-shut]:not([data-leaving]) .map-trail__map { display: none; }
+.map-trail[data-leaving] .map-trail__map { position: absolute; top: var(--map-trail-top); left: 0; right: 0; pointer-events: none; }
+.map-trail[data-leaving] [data-taken] { visibility: hidden; }

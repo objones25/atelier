@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Index ruler · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="index-ruler.css">
+  <style>
+    main { max-width: 60rem; margin: 0 auto; padding: var(--space-6) var(--space-5) var(--space-8); }
+    section { margin-bottom: var(--space-8); }
+    .note { color: var(--ink-3); font-size: var(--text-s); }
+    .lights { --index-ruler-columns: minmax(0, 1fr) minmax(0, 1.6fr) 4.5rem; }
+    .extra { color: var(--ink-2); font-size: var(--text-s); }
+    .date { color: var(--ink-3); font-size: var(--text-s); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .index-ruler__page { max-width: 36rem; padding-top: var(--space-2); }
+    .index-ruler__page h3 { font-size: var(--text-2xl); margin: var(--space-4) 0 var(--space-2); border: 0; padding: 0; }
+    .turn { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2) var(--space-4); margin-top: var(--space-5); }
+    .index-ruler__page a { color: color-mix(in oklch, var(--accent) 70%, var(--ink)); }
+    @media (max-width: 600px) { .lights { --index-ruler-columns: minmax(0, 1fr) auto; } .lights .extra { display: none; } }
+  </style>
+</head>
+<body><main>
+  <section data-specimen>
+    <h1>Harbour light inspections</h1>
+    <p class="note">Sample data, in the order the boat visited them. Open one.</p>
+    <div class="index-ruler lights" id="lights"></div>
+  </section>
+  <section>
+    <h2>Release notes</h2>
+    <p class="note">Sample data, newest first.</p>
+    <div class="index-ruler" id="notes"></div>
+  </section>
+</main>
+<script src="index-ruler.js"></script>
+<script>
+const LIGHTS = [
+  ['Skerry Point', 'Lens cracked at the lower edge', '4 Mar', 'The crack runs 60\u00a0mm from the lower rim and has not reached the bull\u2019s-eye. Replace the panel before the autumn gales.'],
+  ['Gull Rock', 'No defects', '4 Mar', 'Lamp, battery and housing all passed. The new paint has held through its first winter.'],
+  ['North Mole', 'Battery at 71% of rated capacity', '5 Mar', 'Capacity has fallen nine points since last spring. Order a battery now and fit it on the June visit.'],
+  ['Cold Haven', 'Ladder rung loose', '5 Mar', 'The fourth rung turns by hand. The rest of the ladder is sound and the landing is clear of weed.'],
+  ['Tarn Head', 'No defects', '11 Mar', 'Nesting had begun on the seaward side, so that face was checked by telescope.'],
+  ['Whin Sound', 'Solar panel fouled by birds', '11 Mar', 'About a third of the panel was covered. Output returned to normal once it was cleaned.'],
+  ['Old Quay', 'Light 4\u00a0s slow to start', '12 Mar', 'The dusk sensor lags. Every start on the log was late by about the same amount.'],
+  ['Seal Ledge', 'Door seal perished', '12 Mar', 'Salt has got past the seal and there is light rust on the lower hinge.'],
+  ['Long Bar', 'No defects', '18 Mar', 'The buoy that marks the end of the bar was checked on the same visit and is on station.'],
+  ['Brae Light', 'Paint failing on the west face', '19 Mar', 'Bare metal shows in two patches, each about the size of a hand.']];
+const NOTES = [
+  ['4.2', null, '9 Dec', 'Exports now keep the column order you set on screen.'],
+  ['4.1', null, '18 Nov', 'Saved views can be shared with a link. The link opens read only.'],
+  ['4.0', null, '2 Nov', 'Tables load the first screen of rows before the rest, so large ones open sooner.'],
+  ['3.9', null, '7 Oct', 'Dates follow the reader\u2019s own time zone, with the original on hover.'],
+  ['3.8', null, '16 Sep', 'Fixes a filter that ignored rows with an empty status.']];
+
+function build(root, data, param, back) {
+  root.innerHTML = '<ol class="index-ruler__list"></ol><article class="index-ruler__page"><a class="back" href="#"></a><h3 class="index-ruler__title" tabindex="-1"></h3><p class="text"></p><nav class="turn"><a class="prev" href="#"></a><a class="next" href="#"></a></nav></article>';
+  const $ = (s) => root.querySelector(s), slug = (n) => n.toLowerCase().replaceAll(' ', '-');
+  $('.back').textContent = back; $('.turn').setAttribute('aria-label', `Neighbours in ${param}`);
+  const links = data.map(([name, extra, date]) => {
+    const li = document.createElement('li'), a = document.createElement('a'); a.href = `#${param}=${slug(name)}`;
+    for (const [cls, text] of [['index-ruler__name', name], ['extra', extra], ['date', date]]) if (text) a.append(Object.assign(document.createElement('span'), { className: cls, textContent: text }));
+    li.append(a); $('ol').append(li); return a;
+  });
+  const fill = (i) => () => {
+    if (i < 0) return;
+    $('.index-ruler__title').textContent = data[i][0]; $('.text').textContent = data[i][3];
+    for (const [cls, k, word] of [['.prev', i - 1, 'Previous'], ['.next', i + 1, 'Next']]) { $(cls).hidden = !data[k]; if (data[k]) { $(cls).textContent = `${word}: ${data[k][0]}`; $(cls).href = links[k].hash; } }
+  };
+  // the hash is the state, so Back and Forward work; it is read, not scrolled to
+  let now = -1;
+  const read = () => { const i = links.findIndex((a) => a.hash === location.hash); if (i === now) return; now = i; indexRuler(root, links[i] ?? null, fill(i)); };
+  root.addEventListener('click', (e) => { const a = e.target.closest('a'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); if (a.hash === location.hash) return; history.pushState(null, '', a.hash || location.pathname + location.search); dispatchEvent(new Event('popstate')); });
+  addEventListener('popstate', read); read();
+}
+build(document.getElementById('lights'), LIGHTS, 'light', 'All inspections');
+build(document.getElementById('notes'), NOTES, 'release', 'All releases');
+</script>
+</body></html>

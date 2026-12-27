@@ -1,5 +1,5 @@
 /* atelier creatures: the element every creature extends, and its engraving renderer (WebGL2).
-   Load after atelier.js and creature-geom.js. Classic script; adds AtelierCreature to window.atelierCreature.
+   Load after atelier.js and creature-geom.js (machine-geom.js, for hard subjects, after those). Classic script; adds AtelierCreature to window.atelierCreature.
 
    Three passes: the animal seen from the light (shadows), the animal shaded as hatch lines into a buffer,
    then outlines and the three token colours. Colours are read from the element, so themes can nest.
@@ -32,8 +32,14 @@
    22 a rayed shield: metres x and z from the plate's centre, metres from its seam; paleness in the fraction
    23 polygonal skin plates: two surface coordinates in plate widths, how pale 0..1; the seams are pale
    24 a laid-out shield: metres across its own hatching, metres from its seam, how pale 0..1; the seam is pale
+   25 to 29 are hard surfaces (machine-geom): uvw is metres along the strokes, metres across them, half width of
+   the face. 25 metal: strokes along u, denser at a cylinder's edges, a bare band where the light falls;
+   26 glass: paper with three slanting strokes, framed by whatever it sits in; 27 rubber: black in every theme,
+   one highlight on the crown; 28 vapour, for ghosts: broken strokes along u, thinning as w runs from 0 at the
+   source to 1; 29 foil: straight strokes in irregular facets, one tone to a facet.
    40 (creature-geom PLAIN) and above is plain countershaded skin with rings, strokes across u. That range is
-   reserved: a new material takes a free number from 25 to 39, and a number in use never changes its meaning. */
+   reserved: a new material takes a free number from 30 to 39 (30 to 35 are proposed for water, masonry,
+   timber, cells, tile and chrome), and a number in use never changes its meaning. */
 (function () {
   const C = (globalThis.atelierCreature ??= {});
   if (C.AtelierCreature || typeof HTMLElement === 'undefined') return;
@@ -242,6 +248,42 @@
         float turn = clamp(dot(n, light) * 0.5 + 0.5, 0.0, 1.0) * mix(0.55, 1.0, sh);
         float t2 = flip > 0.5 ? smoothstep(0.3, 1.0, turn) * 0.7 : smoothstep(0.95, 0.4, turn);
         o = vec4(max(stroke(u * lines, clamp(t2 * 0.9, 0.14, 0.9)), smoothstep(0.75, 1.0, t2)), 0.0, ghost >= 0.0 ? 0.6 : 1.0, 1.0);
+        return;
+      }
+      if (mat >= 25 && mat <= 29) {
+        /* hard surfaces: tone from the normal and the shadow only, with no countershading */
+        float lit = clamp(pow(wrap, 1.2) * mix(0.42, 1.0, sh) + rim * 0.5, 0.0, 1.0);
+        float glint = dot(n, normalize(light + toCam)), ink, alpha = 1.0;
+        if (mat == 25) {
+          /* only a curved surface darkens toward its edge: a flat sheet seen aslant keeps one even tint */
+          float edge = smoothstep(0.65, 0.12, abs(dot(n, toCam))) * step(1e-4, length(fwidth(vN)));
+          float bright = clamp((0.18 + 0.8 * lit) * (1.0 - 0.6 * edge) + 0.8 * smoothstep(0.93, 0.99, glint) * sh, 0.0, 1.0);
+          ink = stroke(v * lines, clamp(flip > 0.5 ? bright * bright * 0.75 : (1.0 - bright) * 0.95, 0.0, 0.93));
+        } else if (mat == 26) {
+          /* the slant across the pane, -1 to 1 near its middle whatever its size */
+          float size = max(vUv.z, 1e-3), d = (u - v * 0.7) / size;
+          float w = fwidth(d), in_ = 1.0 - smoothstep(0.7, 0.8, abs(v) / size);
+          float a = 1.0 - smoothstep(0.055, 0.055 + w, abs(d + 0.45)), b = 1.0 - smoothstep(0.025, 0.025 + w, abs(d + 0.17));
+          float c = 1.0 - smoothstep(0.025, 0.025 + w, abs(d - 0.75));
+          ink = max(a, max(b, c)) * in_ * 0.9;
+          alpha = 0.25; /* asks the compose pass to rule a frame where the pane meets its surround */
+        } else if (mat == 27) {
+          float crown = smoothstep(0.94, 0.99, glint) * sh;
+          ink = stroke(v * lines * 1.3, clamp(mix(painted(0.0, lit * 0.55), flip > 0.5 ? 0.6 : 0.35, crown), 0.0, 0.96));
+        } else if (mat == 28) {
+          float far_ = clamp(vUv.z, 0.0, 1.0), q2 = v * lines * 0.7 + noise(vec2(u * 2.0, v * 5.0)) * 1.4;
+          float on = smoothstep(0.34, 0.5, noise(vec2(u * 3.5 + hash(vec2(floor(q2), 1.0)) * 9.0, floor(q2) * 3.1)) - 0.25 * far_);
+          float soft = smoothstep(0.0, 0.45, abs(dot(n, toCam)));
+          ink = stroke(q2, 0.75 * (1.0 - 0.8 * far_) * soft) * on;
+          if (ink < 0.05) discard; /* vapour adds strokes and hides nothing behind it */
+        } else {
+          /* polygonal facets a few strokes wide, each with its own slant and its own jump in tone */
+          vec3 cell = polygons(vec2(u, v) * lines / 6.0);
+          float turn = cell.z * 3.14159, q2 = dot(vec2(u, v), vec2(cos(turn), sin(turn))) * lines * 0.9;
+          float bright = clamp(lit + (fract(cell.z * 7.31) - 0.5) * 0.9, 0.0, 1.0);
+          ink = stroke(q2, clamp(flip > 0.5 ? bright * bright * 0.85 : (1.0 - bright) * 0.95, 0.0, 0.93));
+        }
+        o = vec4(ink, 0.0, ghost >= 0.0 ? 0.6 : 1.0, alpha);
         return;
       }
       if (mat >= 18 && mat <= 24) {

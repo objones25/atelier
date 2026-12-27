@@ -42,7 +42,7 @@ const TOPICS = {
   },
   motion: {
     'entrances': 'stagger-in press-registration load-handoff draw-in page-morph',
-    'change': 'change-wake digit-roll rank-shift view-morph theme-wipe label-morph route-follow',
+    'change': 'change-wake digit-roll rank-shift view-morph theme-wipe label-morph index-ruler figure-walk map-trail route-follow',
     'feel': 'spring-lab press-feel saved-confirm',
   },
   fields: { 'data fields': 'field-contour field-flow field-rain field-tide field-stripes field-units', 'quiet fields': 'field-dots field-engrave' },
@@ -56,6 +56,8 @@ const TOPICS = {
   },
   creatures: { 'animals': 'creature-rattlesnake creature-trex creature-dragon creature-grizzly creature-shark creature-stegosaurus creature-bat creature-rabbit creature-beaver creature-orca creature-turtle creature-eagle creature-hummingbird creature-chameleon creature-octopus' },
   structures: { 'buildings': 'crane-progress elevation-plate city-skyline' },
+  vehicles: { 'rail': 'subway-car diesel-switcher' },
+  craft: { 'space': 'lunar-lander' },
   foundations: { 'themes': 'theme-forge' },
 };
 
