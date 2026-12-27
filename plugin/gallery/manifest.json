@@ -506,7 +506,7 @@
       "kit": "dataviz",
       "letter": "E",
       "title": "dataviz",
-      "description": "Small, dense, accessible SVG charts as dependency-free vanilla JS (KPI tile with sparkline, bullet chart, horizon chart, calendar heatmap, waffle, uptime strip, small multiples, ridgeline, Marey timetable for pipelines, interval plot, slope chart, sparkline table, line and fan charts with notes, quantile dot plot, quota meter, inline sparkline, uncertain date spans, scale bar). Use when building or restyling a dashboard, status page, ops or lab monitor, or report in plain HTML, or when a page needs a compact chart without a chart library. Not for large exploratory charts, zoom and pan, or thousands of marks per view.",
+      "description": "Small, dense, accessible SVG charts as dependency-free vanilla JS (KPI tile with sparkline, bullet chart, horizon chart, calendar heatmap, waffle, uptime strip, small multiples, ridgeline, Marey timetable for pipelines, interval plot, slope chart, sparkline table, line and fan charts with notes, quantile dot plot, quota meter, signal stack, limit bank, inline sparkline, uncertain date spans, scale bar). Use when building or restyling a dashboard, status page, ops or lab monitor, or report in plain HTML, or when a page needs a compact chart without a chart library. Not for working out whether a change is real, which units differ or whether a target will be met (the evidence kit), large exploratory charts, zoom and pan, or thousands of marks per view.",
       "pieces": [
         {
           "id": "E-01",
@@ -640,6 +640,19 @@
         },
         {
           "id": "E-11",
+          "name": "limit-bank",
+          "title": "Limit bank",
+          "summary": "Up to 100 readings against their own limits. Each row is rescaled so that every normal range falls on one vertical corridor and every alarm limit on one of two lines beside it, so a reading that is out sticks out and one in alarm has visibly crossed a…",
+          "demo": "skills/dataviz/pieces/limit-bank/demo.html",
+          "readme": "skills/dataviz/pieces/limit-bank/README.md",
+          "files": [
+            "limit-bank.css",
+            "limit-bank.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "E-12",
           "name": "line-chart",
           "title": "Line chart",
           "summary": "Several series over the same times, each named at the end of its line, with no legend to look up. Highlight the one or two that matter; the rest are neutral, told apart by shade and dash. Up to 12 series. Use slope-chart for two time points and…",
@@ -652,7 +665,7 @@
           "versions": 0
         },
         {
-          "id": "E-12",
+          "id": "E-13",
           "name": "marey-chart",
           "title": "Marey chart",
           "summary": "A train timetable for runs that pass through the same stages in order: CI jobs, batches, orders. x is time, y is the stage, one line per run. Slope is speed and a flat stretch is waiting, so queueing shows as a shape you can see across runs. It does not…",
@@ -665,7 +678,7 @@
           "versions": 0
         },
         {
-          "id": "E-13",
+          "id": "E-14",
           "name": "quantile-dots",
           "title": "Quantile dots",
           "summary": "A distribution drawn as a fixed number of equally likely dots, with a threshold you can move: \"4 in 20 above 300 ms\". Readers count instead of judging area under a curve. For the chance of missing a latency target, an arrival time or a finish date. Not for…",
@@ -678,7 +691,7 @@
           "versions": 0
         },
         {
-          "id": "E-14",
+          "id": "E-15",
           "name": "quota-meter",
           "title": "Quota meter",
           "summary": "Usage against an allowance, with the date it runs out if the pace holds. It answers \"when do we get cut off or start paying\". bullet-chart answers \"are we at target\", and level-meter shows a live level that jitters.",
@@ -691,7 +704,7 @@
           "versions": 0
         },
         {
-          "id": "E-15",
+          "id": "E-16",
           "name": "ridgeline",
           "title": "Ridgeline",
           "summary": "Stacked, slightly overlapping histograms that compare how a measure is distributed across groups: latency by endpoint or by hour. Overlap hides some of the row above, so read numbers from the p50 / p95 column. No smoothing is applied.",
@@ -704,7 +717,7 @@
           "versions": 0
         },
         {
-          "id": "E-16",
+          "id": "E-17",
           "name": "scale-bar",
           "title": "Scale bar",
           "summary": "A bar with a round length (1, 2 or 5 × 10ⁿ) that stays true while the drawing it measures is resized. Use it under plans, sections, maps, micrographs and screenshots. A written ratio such as \"1:100\" is wrong as soon as the figure changes size. Do not add…",
@@ -717,7 +730,20 @@
           "versions": 0
         },
         {
-          "id": "E-17",
+          "id": "E-18",
+          "name": "signal-stack",
+          "title": "Signal stack",
+          "summary": "Up to eight unlike signals on one time axis, each with its own readings, unit, scale and normal range, and events ruled through every row. Pick an event and each row marks its first exit from the normal range and the lag. Reach for it after an incident, or…",
+          "demo": "skills/dataviz/pieces/signal-stack/demo.html",
+          "readme": "skills/dataviz/pieces/signal-stack/README.md",
+          "files": [
+            "signal-stack.css",
+            "signal-stack.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "E-19",
           "name": "slope-chart",
           "title": "Slope chart",
           "summary": "Many items at two points in time: before and after a change, last year and this year. The angle shows who moved and which way, and crossings show changes of rank. Every item keeps its label; crowded labels are spread and led back to their value. Use a…",
@@ -730,7 +756,7 @@
           "versions": 0
         },
         {
-          "id": "E-18",
+          "id": "E-20",
           "name": "small-multiples",
           "title": "Small multiples",
           "summary": "One small line panel per entity on one shared y scale, with the average of all panels dashed behind each. Use it where overlaid lines would tangle. For more than about thirty rows, use the horizon chart.",
@@ -743,7 +769,7 @@
           "versions": 0
         },
         {
-          "id": "E-19",
+          "id": "E-21",
           "name": "sparkline-table",
           "title": "Sparkline table",
           "summary": "A plain sortable table with a trend column: one sparkline per row with low, high and last marked, plus those numbers and the change. Use it to scan many measures or entities where exact values matter as much as shape. It is for reading; for selecting and…",
@@ -756,7 +782,7 @@
           "versions": 0
         },
         {
-          "id": "E-20",
+          "id": "E-22",
           "name": "string-timetable",
           "title": "String timetable",
           "summary": "The graphical railway timetable: stops spaced by distance, time across, one line per trip in both directions. Slope is speed, a flat run is a wait, and two vehicles pass where their lines cross, none of which a column timetable shows. Use it for a ferry, a…",
@@ -769,7 +795,7 @@
           "versions": 0
         },
         {
-          "id": "E-21",
+          "id": "E-23",
           "name": "threshold-curve",
           "title": "Threshold curve",
           "summary": "One quantity over time against a limit, with the windows where it is met shaded and written out as times. For tide over a bar, a river against its flood mark, temperature against a frost line: the question is \"when can I\", and the answer is a set of…",
@@ -782,7 +808,7 @@
           "versions": 0
         },
         {
-          "id": "E-22",
+          "id": "E-24",
           "name": "uptime-strip",
           "title": "Uptime strip",
           "summary": "One tick per day per service with the uptime percentage. A healthy day is a short tick, so trouble is what stands out. Also fits cron runs and test history. With 90 days, each day is about 3px wide on a phone, so there the incidents are read from the table.",
@@ -795,7 +821,7 @@
           "versions": 0
         },
         {
-          "id": "E-23",
+          "id": "E-25",
           "name": "waffle-chart",
           "title": "Waffle chart",
           "summary": "A share of a whole as 100 squares a reader can count. Good for test results or quota use. Four parts at most; do not use it to compare several wholes (use bullet rows).",
@@ -1618,7 +1644,7 @@
       "kit": "layouts",
       "letter": "H",
       "title": "layouts",
-      "description": "Use when starting a new page or app and it needs a whole-page layout - app shell with sidebar and command palette, operations dashboard grid, editorial report or long-read with sidenotes, settings or record detail page, documentation site, a wall TV status board, a public status page, changelog, step-by-step figure or form, record page or route diagram. Copy a template, then fill its named regions with real content and pieces from the other atelier kits. CSS grid and container queries, themed only through atelier tokens.",
+      "description": "Use when starting a new page or app and it needs a whole-page layout - app shell with sidebar and command palette, operations dashboard grid, editorial report or long-read with sidenotes, settings or record detail page, documentation site, a wall TV status board, a public status page, a one-person shift desk, a month-end close, a public accountability report, changelog, step-by-step figure or form, record page or route diagram. Copy a template, then fill its named regions with real content and pieces from the other atelier kits. CSS grid and container queries, themed only through atelier tokens.",
       "pieces": [
         {
           "id": "H-01",
@@ -1761,6 +1787,18 @@
         },
         {
           "id": "H-12",
+          "name": "month-close",
+          "title": "Month close",
+          "summary": "A dashboard for closing one period's revenue, read on a laptop and then on paper. The order is answer, then the figure that explains the total (a bridge, the largest panel), then two figures that test it: is the biggest driver outside its usual range, and…",
+          "demo": "skills/layouts/pieces/month-close/demo.html",
+          "readme": "skills/layouts/pieces/month-close/README.md",
+          "files": [
+            "month-close.css"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "H-13",
           "name": "ops-grid",
           "title": "Ops dashboard grid",
           "summary": "A dashboard with a fixed reading order: a KPI row, one hero instrument, one main chart and a side log. Use it when one thing matters most and the rest explains it. If every panel is equally important, use small multiples. At 76rem and up, hero, chart and…",
@@ -1772,7 +1810,19 @@
           "versions": 1
         },
         {
-          "id": "H-13",
+          "id": "H-14",
+          "name": "public-account",
+          "title": "Public account",
+          "summary": "A report that asks whether a public body is keeping its promise, and lets three figures answer in order: the published target and the pace so far (the largest), whether any district differs by more than chance, and how good the body's own past forecasts…",
+          "demo": "skills/layouts/pieces/public-account/demo.html",
+          "readme": "skills/layouts/pieces/public-account/README.md",
+          "files": [
+            "public-account.css"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "H-15",
           "name": "record",
           "title": "Record",
           "summary": "One page for one thing: a service, model, dataset, project or catalogue object. An identifier, a title, a short block of key facts, named groups of fields, a permalink and the date the record was last updated. Use it where people arrive to check a fact. It…",
@@ -1784,7 +1834,7 @@
           "versions": 0
         },
         {
-          "id": "H-14",
+          "id": "H-16",
           "name": "settings-page",
           "title": "Settings and detail page",
           "summary": "Sections of labelled rows with an in-page navigation that stays in view. Use it for preferences or for one record's details (a customer, a device). For two or three fields, a plain form is enough. Under 48rem the navigation becomes a sticky strip across…",
@@ -1796,7 +1846,19 @@
           "versions": 0
         },
         {
-          "id": "H-15",
+          "id": "H-17",
+          "name": "shift-desk",
+          "title": "Shift desk",
+          "summary": "A live desk for one person who looks up from other work every few minutes and needs to know whether anything needs them, since when, and how long they have. A top line answers; under it one large board of readings, and beside it the time left before a…",
+          "demo": "skills/layouts/pieces/shift-desk/demo.html",
+          "readme": "skills/layouts/pieces/shift-desk/README.md",
+          "files": [
+            "shift-desk.css"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "H-18",
           "name": "split-plates",
           "title": "Split plates",
           "summary": "Two or three full-bleed figures side by side, each with a small caption set inside a corner. Use it to open a page without hero copy, or to lay a before and after next to each other. Below the stack width all plates stack together. Not for more than three,…",
@@ -1808,7 +1870,7 @@
           "versions": 0
         },
         {
-          "id": "H-16",
+          "id": "H-19",
           "name": "status-page",
           "title": "Status page",
           "summary": "A public service-status page: a banner, disrupted services listed worst first with a reason and an expected end, healthy ones folded into one \"N others: operational\" line, 90 days of uptime per service and past incidents by day. Use it for a service other…",
@@ -1821,7 +1883,7 @@
           "versions": 0
         },
         {
-          "id": "H-17",
+          "id": "H-20",
           "name": "step-figure",
           "title": "Step figure",
           "summary": "One figure read one state at a time, with Previous, Next and a scrubber. For a rollout, a retry ladder, an algorithm. Nothing plays by itself and the ends do not loop. With layout=\"scrolly\" in a box at least 720px wide, the figure sticks while the step…",
@@ -1834,7 +1896,7 @@
           "versions": 0
         },
         {
-          "id": "H-18",
+          "id": "H-21",
           "name": "step-form",
           "title": "Step form",
           "summary": "One question per page, with a back link, a step count and a check-your-answers page at the end. Use it for applications and set-up flows that people do once, on any device. For a form someone fills daily, or two or three fields, use one page with…",
@@ -1847,7 +1909,7 @@
           "versions": 0
         },
         {
-          "id": "H-19",
+          "id": "H-22",
           "name": "strip-map",
           "title": "Strip map",
           "summary": "A route or a roadmap drawn to scale as ribbons, after Ogilby's road books: each strip runs bottom to top and the next carries on from it, places are towns at their true distance or date, side work is a road leading off, a freeze or a risk is a river across…",
@@ -1860,7 +1922,7 @@
           "versions": 0
         },
         {
-          "id": "H-20",
+          "id": "H-23",
           "name": "ticket-stub",
           "title": "Ticket stub",
           "summary": "A card split by a perforation, with a bite out of the top and bottom of the tear line. Use it for bookings, passes and vouchers, where one part is shown or kept separately.",
@@ -1872,7 +1934,7 @@
           "versions": 0
         },
         {
-          "id": "H-21",
+          "id": "H-24",
           "name": "viewing-room",
           "title": "Viewing room",
           "summary": "A paced sequence: a short passage about one item, then the item large with its facts beside it, then a wide gap and the next. For a portfolio, a collection or a product walk-through where each item deserves a screen. It needs real caption facts; without…",
@@ -1884,7 +1946,7 @@
           "versions": 0
         },
         {
-          "id": "H-22",
+          "id": "H-25",
           "name": "wall-board",
           "title": "Wall status board",
           "summary": "One screen for a TV across the room: a heading with a clock, a main board, a side column of big numbers and a bottom strip. No scrolling on a landscape screen, so it holds a fixed, small amount: about four board rows, three numbers and two service strips.…",
@@ -2479,6 +2541,144 @@
           "readme": "skills/creatures/pieces/creature-turtle/README.md",
           "files": [
             "creature-turtle.js"
+          ],
+          "versions": 0
+        }
+      ]
+    },
+    {
+      "kit": "evidence",
+      "letter": "M",
+      "title": "evidence",
+      "description": "Figures that work a finding out of raw data and print it in words, or say they cannot tell, as dependency-free vanilla JS and SVG. Use when someone asks \"is this change real or noise\", \"which sites, stores or clinics are really different\", \"were our forecasts right\", \"do customers stay\", \"how long until it fails or they leave\", \"what moved the total\", \"will we hit the target\", \"is this week unusual for the time of year\", \"can the new measurement replace the old one\" or \"which combinations occur together\" (control chart, funnel plot, forecast track record, cohort retention, Kaplan-Meier, waterfall bridge, target pace, season envelope, Bland-Altman, UpSet set matrix). Also for a dashboard or report that must lead with one honest top line. Not for just drawing values (line, bar, sparkline, KPI tile, heatmap, fan chart), which is atelier's dataviz kit.",
+      "pieces": [
+        {
+          "id": "M-01",
+          "name": "agreement-plot",
+          "title": "Agreement plot",
+          "summary": "Can a new way of measuring replace the old one? The difference of each pair is plotted against its mean, with the bias and the limits of agreement. The difference you could live with is a shaded corridor; a bar at the right edge shows the span of the…",
+          "demo": "skills/evidence/pieces/agreement-plot/demo.html",
+          "readme": "skills/evidence/pieces/agreement-plot/README.md",
+          "files": [
+            "agreement-plot.css",
+            "agreement-plot.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "M-02",
+          "name": "bridge-chart",
+          "title": "Bridge chart",
+          "summary": "What moved one total to another: a start total, signed steps, subtotals and an end total. Whatever the steps do not account for is end - start - sum(steps). Over the tolerance it is drawn as its own measured gap before the end column, labelled…",
+          "demo": "skills/evidence/pieces/bridge-chart/demo.html",
+          "readme": "skills/evidence/pieces/bridge-chart/README.md",
+          "files": [
+            "bridge-chart.css",
+            "bridge-chart.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "M-03",
+          "name": "cohort-grid",
+          "title": "Cohort grid",
+          "summary": "Do newer cohorts stay longer, and what hit all of them at once? A retention triangle as a real table with the number in every cell. \"Age\" lines cohorts up by time since they started; \"Calendar date\" shifts each to its start date, so a dated event runs as…",
+          "demo": "skills/evidence/pieces/cohort-grid/demo.html",
+          "readme": "skills/evidence/pieces/cohort-grid/README.md",
+          "files": [
+            "cohort-grid.css",
+            "cohort-grid.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "M-04",
+          "name": "control-chart",
+          "title": "Control chart",
+          "summary": "Is a change a signal, or ordinary noise? Individuals (one reading at a time) and p-charts (a share of a varying total). Limits are worked out from a baseline, flagged readings get a square, and a bracket over the exact run that broke a rule marks where it…",
+          "demo": "skills/evidence/pieces/control-chart/demo.html",
+          "readme": "skills/evidence/pieces/control-chart/README.md",
+          "files": [
+            "control-chart.css",
+            "control-chart.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "M-05",
+          "name": "forecast-record",
+          "title": "Forecast record",
+          "summary": "Many past forecasts against what happened: mean error, mean absolute error and n for each horizon, beside a naive forecast (the last value known when the forecast was issued, labelled \"last value\" in the table). One horizon is drawn at a time, the longest…",
+          "demo": "skills/evidence/pieces/forecast-record/demo.html",
+          "readme": "skills/evidence/pieces/forecast-record/README.md",
+          "files": [
+            "forecast-record.css",
+            "forecast-record.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "M-06",
+          "name": "funnel-limits",
+          "title": "Funnel limits",
+          "summary": "Which clinics, stores, sites or teams differ by more than chance, given their size. Each unit is a dot; the funnel is the range chance alone allows at that number of cases, so it is wide for small units and narrow for large ones. It opens as a league table…",
+          "demo": "skills/evidence/pieces/funnel-limits/demo.html",
+          "readme": "skills/evidence/pieces/funnel-limits/README.md",
+          "files": [
+            "funnel-limits.css",
+            "funnel-limits.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "M-07",
+          "name": "season-envelope",
+          "title": "Season envelope",
+          "summary": "Where does this week sit among past years? This year runs over the median, middle half and middle 80% of the years before it, and a gauge staff at the cursor (at the latest point when idle) carries one dot per past year at its true height, moved only…",
+          "demo": "skills/evidence/pieces/season-envelope/demo.html",
+          "readme": "skills/evidence/pieces/season-envelope/README.md",
+          "files": [
+            "season-envelope.css",
+            "season-envelope.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "M-08",
+          "name": "set-matrix",
+          "title": "Set matrix",
+          "summary": "Which combinations of sets occur, and how often: the clients an account uses, the causes of an incident, the platforms a test fails on. Counts are exclusive, so each item is counted once, in the combination of exactly its sets. Picking a set lights every…",
+          "demo": "skills/evidence/pieces/set-matrix/demo.html",
+          "readme": "skills/evidence/pieces/set-matrix/README.md",
+          "files": [
+            "set-matrix.css",
+            "set-matrix.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "M-09",
+          "name": "survival-steps",
+          "title": "Survival steps",
+          "summary": "How long until something happens, when some cases have not had it yet: time to failure, to churn, to a first reply, to relapse. It computes the Kaplan-Meier estimate for one to four groups, drops a 50% rule to each group's median (or says \"not reached\"),…",
+          "demo": "skills/evidence/pieces/survival-steps/demo.html",
+          "readme": "skills/evidence/pieces/survival-steps/README.md",
+          "files": [
+            "survival-steps.css",
+            "survival-steps.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "M-10",
+          "name": "target-path",
+          "title": "Target path",
+          "summary": "From actual values to a target value and date: the pace needed from the latest actual, the pace averaged over a named window, a dashed line for \"if that average continued\", and the gap at the deadline dimensioned like an engineering drawing. Use it for…",
+          "demo": "skills/evidence/pieces/target-path/demo.html",
+          "readme": "skills/evidence/pieces/target-path/README.md",
+          "files": [
+            "target-path.css",
+            "target-path.js"
           ],
           "versions": 0
         }

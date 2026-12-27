@@ -1,11 +1,11 @@
 ---
 name: layouts
-description: Use when starting a new page or app and it needs a whole-page layout - app shell with sidebar and command palette, operations dashboard grid, editorial report or long-read with sidenotes, settings or record detail page, documentation site, a wall TV status board, a public status page, changelog, step-by-step figure or form, record page or route diagram. Copy a template, then fill its named regions with real content and pieces from the other atelier kits. CSS grid and container queries, themed only through atelier tokens.
+description: Use when starting a new page or app and it needs a whole-page layout - app shell with sidebar and command palette, operations dashboard grid, editorial report or long-read with sidenotes, settings or record detail page, documentation site, a wall TV status board, a public status page, a one-person shift desk, a month-end close, a public accountability report, changelog, step-by-step figure or form, record page or route diagram. Copy a template, then fill its named regions with real content and pieces from the other atelier kits. CSS grid and container queries, themed only through atelier tokens.
 ---
 
 # Atelier layouts
 
-Twenty-two layouts: page skeletons with named regions, and page or section patterns. Pick one by what the reader does, copy its CSS and markup, then fill the regions.
+Twenty-five layouts: page skeletons with named regions, and page or section patterns. Pick one by what the reader does, copy its CSS and markup, then fill the regions.
 
 | Template | The reader is | Files in `${CLAUDE_SKILL_DIR}/pieces/<name>/` |
 |---|---|---|
@@ -15,6 +15,9 @@ Twenty-two layouts: page skeletons with named regions, and page or section patte
 | settings-page | finding and changing one setting or detail | `settings-page.css` |
 | docs-page | looking something up | `docs-page.css` |
 | wall-board | glancing from across the room | `wall-board.css` |
+| shift-desk | watching many readings alone, with a deadline to beat | `shift-desk.css`, plus limit-bank, threshold-curve, signal-stack (dataviz) and receipt-log (instruments) |
+| month-close | closing a period in ten minutes: answer, the bridge, two tests of it | `month-close.css`, plus bridge-chart, control-chart, cohort-grid (evidence) |
+| public-account | checking whether a public body keeps its promise | `public-account.css`, plus target-path, funnel-limits, forecast-record (evidence) |
 | step-figure | following a process one state at a time | `step-figure.css`, `.js` |
 | step-form | filling in a once-only form, one question per page | `step-form.css`, `.js`, plus form-check and answer-review |
 | record | checking a fact about one service, dataset or object | `record.css` |

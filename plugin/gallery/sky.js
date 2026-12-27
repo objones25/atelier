@@ -1,7 +1,7 @@
 // The space scene of the atlas, on one 2D canvas over a starfield: every piece is its own object, painted once into a
 // sprite (spheres and the black hole by a WebGL fragment shader, the rest by art.js) and animated by moving the sprite.
 // It is its own world, so nothing here reads the theme. thingFor() and hashName() have no DOM.
-import { SPRITES, BEINGS, TOWNS, seeded, glow } from './art.js';
+import { SPRITES, BEINGS, TOWNS, LENSES, seeded, glow } from './art.js';
 import { SILHOUETTES } from './silhouettes.js';
 
 export const PORTRAIT_HALF = 1.9; // how far a creature's portrait reaches, in its object's radii
@@ -22,18 +22,18 @@ const SPECTRA = [['#dce6ff', '#4f74ff'], ['#e8f0ff', '#7ea6ff'], ['#ffffff', '#b
 const FAMILY = {
   foundations: ['blackhole'], layouts: Object.keys(PLANETS), components: ['dart', 'freighter', 'station', 'cruiser'], motion: ['comet', 'ufo'],
   dataviz: ['star'], networks: ['dyson'], fields: ['nebula'], materials: ['asteroid'], type: ['jelly', 'watcher', 'tesseract'], instruments: ['satellite', 'probe'],
-  creatures: ['helmet'], structures: ['settlement'],
+  creatures: ['helmet'], structures: ['settlement'], evidence: ['lens'],
 };
 
 // what stands at the middle of each kit, and the colour of the light around it
-const HEROES = { layouts: 'ringed', components: 'station', motion: 'ufo', dataviz: 'star', networks: 'dyson', fields: 'nebula', materials: 'asteroid', type: 'watcher', instruments: 'satellite', creatures: 'helmet', structures: 'settlement' };
-const HUES = { layouts: 32, components: 205, motion: 150, dataviz: 20, networks: 46, fields: 290, materials: 24, type: 270, instruments: 222, creatures: 100, structures: 240 };
+const HEROES = { layouts: 'ringed', components: 'station', motion: 'ufo', dataviz: 'star', networks: 'dyson', fields: 'nebula', materials: 'asteroid', type: 'watcher', instruments: 'satellite', creatures: 'helmet', structures: 'settlement', evidence: 'lens' };
+const HUES = { layouts: 32, components: 205, motion: 150, dataviz: 20, networks: 46, fields: 290, materials: 24, type: 270, instruments: 222, creatures: 100, structures: 240, evidence: 180 };
 // What one piece looks like, from its name and kit alone, so it stays the same as the library grows. `index` is its
 // place among its kit's names, which spreads a kit evenly over its variants.
 export function thingFor(id, kit, index, hero = false) {
   const h = hashName(id), family = FAMILY[kit] ?? FAMILY.layouts;
   const kind = (hero && HEROES[kit]) || family[index % family.length];
-  const thing = { kind, seed: h % 9973, family: kit, ...(kind === 'settlement' && { variant: index % TOWNS }) };
+  const thing = { kind, seed: h % 9973, family: kit, ...(kind === 'settlement' && { variant: index % TOWNS }), ...(kind === 'lens' && { variant: index % LENSES }) };
   if (PLANETS[kind]) return { ...thing, sphere: PLANETS[kind] };
   if (kind === 'star') {
     const [a, b] = SPECTRA[h % SPECTRA.length];

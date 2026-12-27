@@ -26,10 +26,15 @@ test('every kit has a row in the router', () => {
   assert.deepEqual(kits.filter((k) => !router.includes(`| ${k} |`)), []);
 });
 
-test('creatures drift in helmets and structures are settlements, each varied by its seed', () => {
-  for (const [kit, kind] of [['creatures', 'helmet'], ['structures', 'settlement']]) {
+test('creatures drift in helmets, structures are settlements and evidence is lenses, each varied by its seed', () => {
+  for (const [kit, kind] of [['creatures', 'helmet'], ['structures', 'settlement'], ['evidence', 'lens']]) {
     const things = [0, 1, 2].map((i) => thingFor(`${kit}-${i}`, kit, i, i === 0));
     assert.deepEqual(things.map((t) => t.kind), [kind, kind, kind]);
     assert.equal(new Set(things.map((t) => t.seed)).size, 3);
   }
+});
+
+test('no two evidence lenses hold the same figure', () => {
+  const things = dirs('plugin/skills/evidence/pieces').sort().map((id, i) => thingFor(id, 'evidence', i));
+  assert.equal(new Set(things.map((t) => t.variant)).size, things.length);
 });

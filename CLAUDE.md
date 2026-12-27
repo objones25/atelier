@@ -9,7 +9,7 @@ A design library for HTML, CSS and JS, shipped as a Claude Code plugin. This rep
 | `.claude-plugin/marketplace.json` | The marketplace; its one plugin is `./plugin` |
 | `plugin/` | Everything that gets installed, and the root of the Pages site |
 | `plugin/skills/atelier/` | Router skill |
-| `plugin/skills/<kit>/` | 12 kit skills: `SKILL.md`, `pieces/`, `assets/` |
+| `plugin/skills/<kit>/` | 13 kit skills: `SKILL.md`, `pieces/`, `assets/` |
 | `plugin/gallery/` | Dashboard, atlas and Dialects pages |
 | `plugin/hooks/` | Theme contrast hook and its pytest |
 | `plugin/scripts/` | User-facing scripts: serve, bundle, check a theme, forge a theme |
@@ -30,7 +30,7 @@ A design library for HTML, CSS and JS, shipped as a Claude Code plugin. This rep
 ## Pipeline
 
 1. Research a territory or a site into `research/` (`/research`, `/extract`, `/survey`). To find what the library lacks, `/gap-audit` has fresh subagents build pages with only the plugin.
-2. Build a piece or theme, tests first (`/build`, `/theme`).
+2. Build a piece or theme, tests first (`/build`, `/theme`). For a chart, figure or dashboard, the `data-figures` skill picks the piece from the reader's question and says how to add a new one.
 3. QA (`/qa`).
 4. Independent review (`/review`), then fix each finding with a failing test first.
 5. Unslop polish on every changed demo.

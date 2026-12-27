@@ -172,6 +172,7 @@ const SHOWPIECE = { // a piece per kit and its main figure
   'components': ['paint-grid', '.paint-grid__scroll'], 'layouts': ['iso-stack', '.iso-stack__drawing'],
   'type': ['fit-headline', 'header.front'], 'networks': ['bundled-ring', '#ring svg'],
   'structures': ['elevation-plate', 'elevation-plate svg'], 'creatures': ['creature-dragon', '.creature__stage'],
+  'evidence': ['target-path', '#co2 .viz-frame__plot'],
 };
 const TILE_W = 420, TILE_PAD = 8;
 // scale and move the frame so the figure fills the tile, and clip away the rest of the demo
@@ -223,6 +224,13 @@ const previews = kits.map((kit) => {
   $('.kits').append(tile);
   return [view, hero];
 });
+// as few even rows as keep every tile wide enough for its kit's name, however many kits there are
+const KIT_MIN_PX = 108; // a tile and its gap
+new ResizeObserver(([{ target, contentRect }]) => {
+  const count = target.children.length, rows = Math.max(1, Math.ceil(count * KIT_MIN_PX / contentRect.width));
+  target.style.setProperty('--kit-columns', Math.ceil(count / rows));
+  target.dataset.rows = Math.min(rows, 2);
+}).observe($('.kits'));
 // after the page's own work, so the stage is first
 const later = (run) => { if (document.readyState === 'complete') run(); else addEventListener('load', run); };
 later(() => previews.forEach(([view, p]) => preview(view, p)));
