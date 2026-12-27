@@ -1,0 +1,28 @@
+/* An index of ruled rows that becomes a ruler beside the open item. index-ruler.js sets data-open and moves the parts;
+   its prefers-reduced-motion branch only changes the state. The ruler stays in both cases. */
+.index-ruler { transition: none var(--index-ruler-dur, var(--dur-3)) var(--index-ruler-ease, var(--ease-in-out)); } /* read by the script */
+.index-ruler__list { list-style: none; margin: 0; padding: 0; }
+.index-ruler__list a {
+  position: relative; display: grid; grid-template-columns: var(--index-ruler-columns, minmax(0, 1fr) auto);
+  gap: var(--space-4); align-items: center; min-height: 48px; color: var(--ink); text-decoration: none;
+}
+/* rules are borders, not backgrounds, so forced colours still draw them */
+.index-ruler__tick { position: absolute; inset-inline-start: 0; bottom: 0; width: 100%; border-top: 1px solid var(--line-strong); }
+.index-ruler__list a:not(:has(.index-ruler__tick)) { border-bottom: 1px solid var(--line-strong); }
+.index-ruler__name { justify-self: start; font-family: var(--font-display); font-size: var(--text-l); line-height: 1.15; }
+.index-ruler:not([data-open]) .index-ruler__list a:hover .index-ruler__name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+.index-ruler__title { width: fit-content; line-height: 1.15; }
+.index-ruler:not([data-open]) .index-ruler__page { display: none; }
+
+.index-ruler[data-open] { display: grid; grid-template-columns: 48px minmax(0, 1fr); column-gap: clamp(8px, 4%, 64px); align-items: start; }
+.index-ruler[data-open] .index-ruler__list { position: sticky; top: var(--space-5); }
+.index-ruler[data-open] .index-ruler__list a { display: block; min-height: 0; height: 24px; }
+.index-ruler[data-open] .index-ruler__tick { width: 20px; bottom: 11px; }
+.index-ruler[data-open] a:hover .index-ruler__tick { width: 28px; border-color: var(--ink); }
+.index-ruler[data-open] [aria-current] .index-ruler__tick { width: 44px; border-top: 3px solid var(--index-ruler-mark, var(--accent)); }
+.index-ruler[data-open] .index-ruler__list a > :not(.index-ruler__tick) { position: absolute; inset-inline-start: 0; top: 0; width: max-content; max-width: 60vw; overflow: hidden; white-space: nowrap; opacity: 0; pointer-events: none; }
+.index-ruler[data-open] .index-ruler__list a:is(:hover, :focus-visible):not([aria-current]) > .index-ruler__name {
+  opacity: 1; inset-inline-start: 34px; z-index: 2; text-overflow: ellipsis; padding: 0 var(--space-2);
+  background: var(--ink); color: var(--bg); border-radius: var(--radius-tag); corner-shape: var(--corner-shape-tag); font: var(--text-s)/24px var(--font-body);
+}
+@media (forced-colors: active) { .index-ruler[data-open] .index-ruler__list a:is(:hover, :focus-visible) > .index-ruler__name { border: 1px solid CanvasText; } }

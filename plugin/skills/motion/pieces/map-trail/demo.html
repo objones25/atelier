@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Map trail · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="map-trail.css">
+  <style>
+    body > div { max-width: 66rem; margin: 0 auto; padding: var(--space-6) var(--space-5); }
+    .site { min-height: 30rem; }
+    .page { border-top: 1px solid var(--line-strong); padding-top: var(--space-6); }
+    .page :is(h1, h2) { font-size: var(--text-2xl); max-width: 22ch; border: 0; padding: 0; }
+    .page p { max-width: 36rem; color: var(--ink-2); }
+    .site + .note { margin-top: var(--space-7); }
+    .note { color: var(--ink-3); font-size: var(--text-s); }
+  </style>
+</head>
+<body><div>
+  <section class="site" data-specimen id="museum"></section>
+  <p class="note">The same header on a documentation site, also sample content</p>
+  <section class="site" id="docs"></section>
+</div>
+<script src="map-trail.js"></script>
+<script>
+function build(root, tag, home, intro, site, text) {
+  root.innerHTML = `<header class="map-trail"><div class="map-trail__bar"><a class="map-trail__home" href="#"></a></div><nav class="map-trail__map"></nav></header><div class="page"><${tag} tabindex="-1"></${tag}><p></p></div>`;
+  const $ = (s) => root.querySelector(s), map = $('nav'), title = $('.page').firstChild, body = $('.page p'), id = root.id;
+  $('.map-trail__home').textContent = home; map.setAttribute('aria-label', home);
+  for (const [section, names] of Object.entries(site)) {
+    const col = document.createElement('div'); col.innerHTML = '<h2 class="map-trail__section"></h2><ul></ul>'; col.firstChild.textContent = section; map.append(col);
+    for (const name of names) { const li = document.createElement('li'), a = document.createElement('a'); a.textContent = name; a.href = `#${id}=${name.toLowerCase().replace(/\W+/g, '-')}`; li.append(a); col.lastChild.append(li); }
+  }
+  const links = [...map.querySelectorAll('a')], trail = mapTrail($('header'));
+  let now;
+  const read = () => {
+    const link = links.find((a) => a.hash === location.hash) ?? null; if (link === now) return;
+    const first = now === undefined; now = link;
+    trail.show(link, () => { title.textContent = link ? link.textContent : intro[0]; body.textContent = link ? text[link.textContent] ?? `Sample page about ${link.textContent.toLowerCase()}.` : intro[1]; });
+    const active = document.activeElement; // the other demo may have just taken focus
+    if (!first && (link || active === document.body || root.contains(active))) title.focus({ preventScroll: true });
+  };
+  root.addEventListener('click', (e) => {
+    const a = e.target.closest('a'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault();
+    if (links.includes(a) && a === now) { trail.toggle(); return; } // already there: just close the map
+    if (a.hash === location.hash) return;
+    history.pushState(null, '', a.hash || location.pathname + location.search); dispatchEvent(new Event('popstate'));
+  });
+  addEventListener('popstate', read); read();
+}
+build(document.getElementById('museum'), 'h1', 'Harbour Museum', ['Ships, charts and the people who used them', 'Sample site. A small museum on the old quay, with a working library upstairs.'],
+  { Visit: ['Opening hours', 'Getting here', 'Access', 'Caf\u00e9'], Exhibitions: ['On now', 'Coming up', 'Past shows'], Collection: ['Ship models', 'Charts', 'Photographs', 'Tools'], Learn: ['Schools', 'Workshops', 'Talks'], Library: ['Reading room', 'Lending', 'Archives'] },
+  { Lending: 'Members can borrow up to six books for three weeks. Charts and anything printed before 1900 stay in the reading room.', Charts: 'About four hundred sea charts, from hand-coloured harbour plans to the working sheets of the last pilot boats.' });
+build(document.getElementById('docs'), 'h2', 'Tidewater docs', ['Tide predictions over HTTP', 'Sample docs. Ask for a port and a date, get high and low water back.'],
+  { Start: ['Install', 'First request', 'Keys'], Guides: ['Choosing a port', 'Time zones', 'Caching'], Reference: ['Ports', 'Predictions', 'Errors'], Project: ['Changelog', 'Accuracy'] },
+  { 'Time zones': 'Every time is UTC unless you ask for the port\u2019s own zone. Ask for the zone by name, because offsets change twice a year.' });
+</script>
+</body></html>
