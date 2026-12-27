@@ -45,7 +45,10 @@
 }
 
 /* paper: black on white whatever the theme, bars and shading kept, no figure cut across pages */
+@page { margin: 12mm; }
 @media print {
+  /* the sheet itself too: a dark theme would otherwise paint the margins and the rest of the last page */
+  :root:has(.month-close), :root:has(.month-close) body { color-scheme: light !important; background: Canvas !important; }
   .month-close {
     color-scheme: light;
     --bg: Canvas; --surface: Canvas; --surface-2: Canvas;

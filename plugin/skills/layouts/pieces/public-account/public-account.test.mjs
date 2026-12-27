@@ -14,7 +14,7 @@ const fresh = () => structuredClone(data);
 /* independent arithmetic: nothing below calls the pieces or the page */
 const one = (x) => Math.round(x * 10) / 10;
 const add = (pairs) => pairs.reduce(([n, k], [a, b]) => [n + a, k + b], [0, 0]);
-const region = data.quarters.map((_, q) => { const [n, k] = add(data.districts.map((d) => d.quarters[q])); return one((100 * k) / n); });
+const region = data.quarters.map((_, q) => { const [n, k] = add(data.districts.map((d) => d.quarters[q])); return (100 * k) / n; }); // never rounded before a judgement
 const year = data.districts.map((d) => { const [n, k] = add(d.quarters.slice(-4)); return { name: d.name, n, k, rate: k / n }; });
 const [allN, allK] = add(year.map((u) => [u.n, u.k]));
 const b = allK / allN;
@@ -36,9 +36,9 @@ test('the pace, the shortfall and the missed interim target are the ones the raw
   const { target } = run(fresh());
   const latest = region.at(-1), from = region[data.quarters.indexOf('2024-09')];
   const paceSoFar = (latest - from) / 2, needed = (75 - latest) / 2, end = latest + paceSoFar * 2;
-  for (const piece of [`rise of ${one(needed)} pts a year from Sep\u00a02026`, `reach 75% by Sep\u00a02028`, `averaged ${one(paceSoFar)} pts over Sep\u00a02024 to Sep\u00a02026`, `end at ${+end.toPrecision(3)}%, ${+(75 - end).toPrecision(2)} pts short`])
+  for (const piece of [`rise of ${one(needed)} pts a year from Sep\u00a02026`, `reach 75% by Sep\u00a02028`, `averaged ${one(paceSoFar)} pts over Sep\u00a02024 to Sep\u00a02026`, `end at ${end.toFixed(2)}%, ${(75 - end).toFixed(2)} pts short`])
     assert.ok(target.text.includes(piece), `${piece} | ${target.text}`);
-  assert.equal(target.milestones[0].status, `missed by ${one(70 - region[data.quarters.indexOf('2026-03')])} pts`);
+  assert.equal(target.milestones[0].status, `missed by ${(70 - region[data.quarters.indexOf('2026-03')]).toFixed(2)} pts`);
 });
 
 test('the district limits, the district below them and the count expected by chance match an exact binomial', () => {
@@ -48,16 +48,6 @@ test('the district limits, the district below them and the count expected by cha
   for (const piece of ['Outside the 99.8% limits: Brackenfold (below).', 'Outside 95% only: Ketterdale (above).', `pooled ${one(100 * b)}%`, `About ${one(chance(95))} of 10 districts`])
     assert.ok(districts.text.includes(piece), `${piece} | ${districts.text}`);
   assert.ok(districts.caption.includes(`${comma(allK)} of ${comma(allN)}`), districts.caption);
-});
-
-test('the small district tops the table and the page gives the range chance allows it, from an exact binomial', () => {
-  const top = [...year].sort((x, y) => y.rate - x.rate)[0];
-  assert.equal(top.name, 'Stennet Isle');
-  assert.ok(top.n >= 25 && top.n <= 35, `${top.n} calls`);
-  assert.equal(judge(top, 95), null);
-  const within = Array.from({ length: top.n + 1 }, (_, k) => k).filter((k) => judge({ n: top.n, k }, 95) === null);
-  const text = P.island(v, run(fresh()).i.districts[0]);
-  for (const piece of [`${top.name} tops the table with ${top.k} of ${top.n}`, `anything from ${within[0]} to ${within.at(-1)} of ${top.n}`]) assert.ok(text.includes(piece), `${piece} | ${text}`);
 });
 
 test('the forecast record matches errors worked out from the raw calls', () => {
@@ -90,7 +80,7 @@ test('the count changed: the line breaks there and the pace is measured after it
   const values = i.target[0].values, at = values.findIndex((p) => p.value === null);
   assert.deepEqual([values[at - 1].t, values[at + 1].t], ['2024-03', '2024-06']);
   assert.ok(i.target[1].window[0] > values[at].t);
-  assert.equal(values[0].value, one((100 * data.oldRule[0][2]) / data.oldRule[0][1]));
+  assert.equal(values[0].value, (100 * data.oldRule[0][2]) / data.oldRule[0][1]);
 });
 
 test('the top line is the worst finding and names its panel', () => {
@@ -132,16 +122,16 @@ test('the top line says where the recent pace leads, in this reader\'s words, wi
   const d = fresh();
   d.promise.target.t = '2028-06'; // inside the window's reach, so the pace can be carried
   const { line, answer } = lead(d);
-  const end = +(at('2026-09') + ((at('2026-09') - at('2024-09')) / 2) * 1.75).toPrecision(3);
+  const end = one(at('2026-09') + ((at('2026-09') - at('2024-09')) / 2) * 1.75);
   assert.equal(answer.state, 'look');
-  assert.equal(line, `Not on course: ${at('2026-09')}% of the most urgent calls were reached within 8 minutes in July to September 2026. At the recent pace that becomes ${end}% by June 2028, short of the promised 75%.`);
+  assert.equal(line, `Not on course: ${one(at('2026-09'))}% of the most urgent calls were reached within 8 minutes in July to September 2026. At the recent pace that becomes ${end}% by June 2028, short of the promised 75%.`);
 });
 
 test('the top line on the page\'s own data prints no number the data does not give', () => {
   const { line } = lead(fresh());
   const latest = at('2026-09'), pace = (latest - at('2024-09')) / 2;
-  const allowed = [`${latest}%`, '8', '2026', '2028', '2024', '75%', `${one((75 - latest) / 2)}`, `${one(pace)}`, `${+(latest + pace * 2).toPrecision(3)}%`];
-  assert.ok(line.includes(`${latest}%`) && line.includes('75%') && line.includes('September 2028'), line);
+  const allowed = [`${one(latest)}%`, '8', '2026', '2028', '2024', '75%', `${one((75 - latest) / 2)}`, `${one(pace)}`, `${one(latest + pace * 2)}%`];
+  assert.ok(line.includes(`${one(latest)}%`) && line.includes('75%') && line.includes('September 2028'), line);
   for (const n of numbers(line)) assert.ok(allowed.includes(n), `${n} | ${line}`);
 });
 
@@ -159,16 +149,74 @@ test('a worse finding elsewhere takes the top line', () => {
   assert.equal(P.lead({ state: 'act', text: 'Outside by 3 pts', panel: 'places' }, r.target, data), 'Outside by 3 points');
 });
 
-test('the first promise is reported as missed, with the figure for that period', () => {
-  const text = P.interim(run(fresh()).i, data).replace(NBSP, ' ');
-  assert.equal(text, `The first of these was missed: ${at('2026-03')}% in January to March 2026, against 70% promised.`);
-  const easy = fresh();
-  easy.promise.interim.value = 60;
-  assert.match(P.interim(run(easy).i, easy), /^The first of these was met/);
+/* the sentences a person wrote for this period */
+const written = Object.fromEntries([...page.matchAll(/<(\w+)[^>]*\bid="([\w-]+)"[^>]*data-written-for="([^"]*)"[^>]*>([\s\S]*?)<\/\1>/g)]
+  .map(([, , id, period, html]) => [id, { period, text: html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() }]));
+const words = (id) => written[id].text;
+const digits = (text) => text.match(/\d+(,\d{3})*(\.\d+)?/g) ?? [];
+const onlyThese = (id, allowed) => { for (const n of digits(words(id))) assert.ok(allowed.map(String).includes(n), `${id}: ${n} is not in the data | ${words(id)}`); };
+const monthName = (t) => new Date(`${t}-01T00:00Z`).toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+test('every written sentence is marked with the period and targets of this data', () => {
+  assert.deepEqual(Object.keys(written).sort(), ['interim', 'island', 'pledge', 'verdict']);
+  for (const [id, w] of Object.entries(written)) assert.equal(w.period, P.period(data), id);
+  for (const change of [(d) => { d.through = '2026-12'; }, (d) => { d.promise.target.t = '2029-09'; }, (d) => { d.promise.target.value = 80; }, (d) => { d.promise.interim.value = 60; }, (d) => { d.promise.interim.t = '2025-03'; }]) {
+    const other = fresh(); change(other);
+    assert.notEqual(P.period(other), P.period(data));
+  }
 });
 
-test('the forecast sentence matches the misses worked out from the raw calls', () => {
-  const year1 = data.forecasts.flatMap(([, , said], q) => (region[q + 4] === undefined ? [] : [{ miss: region[q + 4] - said, naive: region[q + 4] - region[q] }]));
-  assert.ok(sum(year1.map((x) => Math.abs(x.naive))) < sum(year1.map((x) => Math.abs(x.miss))));
-  assert.equal(P.record(run(fresh()).record), `A year ahead, they forecast too high all ${year1.length} times, and simply repeating the last known figure would have come closer on average.`);
+test('the quotation states the promises in the data', () => {
+  const { target, interim } = data.promise;
+  for (const piece of [`${target.value}% of`, `by ${monthName(target.t)}`, `${interim.value}% by ${monthName(interim.t)}`]) assert.ok(words('pledge').includes(piece), words('pledge'));
+  onlyThese('pledge', [target.value, interim.value, 8, target.t.slice(0, 4), interim.t.slice(0, 4)]);
+});
+
+test('the missed promise is written as the raw calls have it', () => {
+  const { t, value } = data.promise.interim, raw = region[data.quarters.indexOf(t)];
+  assert.ok(raw < value, `judged on ${raw}`);
+  assert.ok(words('interim').includes(`was missed: ${one(raw)}% in January to March 2026, against ${value}%`), words('interim'));
+  onlyThese('interim', [one(raw), value, 2026]);
+});
+
+test('the island sentence holds on the raw calls: highest rate, smallest district, inside its limits, funnel judging', () => {
+  const top = [...year].sort((x, y) => y.rate - x.rate)[0];
+  assert.equal(top.name, 'Stennet Isle');
+  assert.equal(top.n, Math.min(...year.map((u) => u.n)), '"so few calls" needs it to be the smallest');
+  assert.ok(top.n <= 35, `${top.n} is not few`);
+  assert.equal(judge(top, 95), null);
+  assert.equal(run(fresh()).districts.overdispersed, false);
+  const within = Array.from({ length: top.n + 1 }, (_, k) => k).filter((k) => judge({ n: top.n, k }, 95) === null);
+  for (const piece of [`${top.name} tops the table with ${top.k} of ${top.n}`, `anything from ${within[0]} to ${within.at(-1)} of ${top.n}`]) assert.ok(words('island').includes(piece), words('island'));
+  onlyThese('island', [top.k, top.n, within[0], within.at(-1)]);
+});
+
+test('the forecast sentence holds on the raw calls', () => {
+  const ahead = data.forecasts.flatMap(([, , said], q) => (region[q + 4] === undefined ? [] : [{ miss: region[q + 4] - said, naive: region[q + 4] - region[q] }]));
+  assert.ok(ahead.every((x) => x.miss < 0));
+  assert.ok(sum(ahead.map((x) => Math.abs(x.naive))) < sum(ahead.map((x) => Math.abs(x.miss))));
+  assert.ok(words('verdict').includes(`too high all ${ahead.length} times`), words('verdict'));
+  assert.match(words('verdict'), /repeating the last known figure would have come closer on average/);
+  onlyThese('verdict', [ahead.length]);
+});
+
+test('a share just under the promise is never judged or printed as reaching it', () => {
+  const d = fresh();
+  d.districts.forEach((x, i) => { x.quarters[9] = i ? [0, 0] : [100000, 74996]; });
+  const { target } = run(d);
+  const line = P.lead({ state: target.state, text: target.text, panel: 'promise' }, target, d);
+  assert.equal(target.met, false);
+  assert.ok(!line.includes('is met') && line.includes('74.99%'), line);
+});
+
+test('a gap in an old quarter is named and blocks the all-clear, and the pace keeps to the new count', () => {
+  const d = fresh();
+  d.districts[9].quarters[1] = null; // 2024-09, where the pace was measured from
+  const { i, target } = run(d);
+  assert.equal(i.target[1].window[0], '2025-09');
+  assert.doesNotThrow(() => target);
+  const quiet = (panel) => ({ panel, finding: { state: 'quiet', text: panel } });
+  const all = P.answer(v, ['promise', 'places', 'record'].map(quiet), d);
+  assert.deepEqual([all.state, all.panel], ['cannot-tell', 'promise']);
+  assert.match(all.text, /Stennet Isle for July to September\u00a02024/);
 });

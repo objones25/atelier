@@ -79,7 +79,8 @@
       const worst = found.find((f) => f.state === state);
       if (worst) return { ...worst };
     }
-    return { state: 'quiet', text: 'Nothing needs you.' };
+    // figures that only inform have judged nothing: lead with the first, never with an all-clear
+    return found.some((f) => f.state === 'quiet') ? { state: 'quiet', text: 'Nothing needs you.' } : { ...found[0] };
   };
   /* prints the finding above the drawing and leaves it on fig.finding for a headline or a test */
   v.finding = (fig, { state, text, asOf }) => {

@@ -37,23 +37,24 @@
   <div class="public-account__top">
   <header class="public-account__head">
     <h1>How fast does an ambulance reach you in Quillshire?</h1>
-    <p>The most urgent calls in ten districts, as published up to September 2026. Sample data: Quillshire and its ambulance service are invented.</p>
+    <p>The most urgent calls, district by district. Sample data: Quillshire and its ambulance service are invented.</p>
   </header>
   <div class="public-account__answer" id="answer"></div>
+  <p class="public-account__unwritten" id="unwritten" hidden>The commentary for this period isn't written yet. The top line and the figures are worked out from the current data.</p>
   </div>
 
   <section class="public-account__promise" id="promise" aria-labelledby="promise-h">
     <h2 id="promise-h">Is the service keeping its promise?</h2>
     <div class="public-account__promised">
-      <blockquote class="public-account__pledge">
+      <blockquote class="public-account__pledge" id="pledge" data-written-for="2026-09 75@2028-09 70@2026-03">
         <p>We will reach 75% of the most urgent calls within 8 minutes by September 2028, and 70% by March 2026.</p>
         <footer>Quillshire Ambulance, five-year plan</footer>
       </blockquote>
-      <p class="public-account__so-far" id="interim"></p>
+      <p class="public-account__so-far" id="interim" data-written-for="2026-09 75@2028-09 70@2026-03">The first of these was missed: 62.7% in January to March 2026, against 70% promised.</p>
     </div>
     <div class="public-account__figure" id="pace"></div>
     <div class="public-account__notes">
-      <p>Each point is a three-month period, named by its last month. The line breaks because the count changed in April 2024. The 8-minute clock now starts when a call is answered, not when a crew is assigned, so earlier figures can't be compared with later ones. The pace is measured from September 2024, the same season as the latest figure.</p>
+      <p>Each point is a three-month period, named by its last month. The line breaks because the count changed in April 2024. The 8-minute clock now starts when a call is answered, not when a crew is assigned, so earlier figures can't be compared with later ones. The pace is measured between the two periods named in the chart's key.</p>
       <p><strong>What this can't show:</strong> how late the late calls were, why the share moves, or what will happen. The dashed line only carries the recent average forward.</p>
     </div>
   </section>
@@ -61,8 +62,8 @@
   <section class="public-account__places" id="places" aria-labelledby="places-h">
     <div class="public-account__intro">
       <h2 id="places-h">Is any district really different?</h2>
-      <p>Each dot is a district's share reached in time in the year to September 2026. The bar behind it covers what chance alone could give a district with that many calls, around the figure for the whole county.</p>
-      <p id="island"></p>
+      <p>Each dot is a district's share reached in time over the latest year of figures. The bar behind it covers what chance alone could give a district with that many calls, around the figure for the whole county.</p>
+      <p id="island" data-written-for="2026-09 75@2028-09 70@2026-03">Stennet Isle tops the table with 23 of 30 calls in time, but with so few calls that is still within chance: anything from 15 to 25 of 30 would be.</p>
       <p>Open "Data" under the chart to find your district.</p>
       <p><strong>What this can't show:</strong> why a district is low, or that the others are the same as each other. It takes no account of distance or roads.</p>
     </div>
@@ -72,15 +73,15 @@
   <section class="public-account__record" id="record" aria-labelledby="record-h">
     <div class="public-account__intro">
       <h2 id="record-h">Were they right last time?</h2>
-      <p class="public-account__so-far" id="verdict"></p>
+      <p class="public-account__so-far" id="verdict" data-written-for="2026-09 75@2028-09 70@2026-03">A year ahead, they forecast too high all 6 times, and simply repeating the last known figure would have come closer on average.</p>
       <p>At the end of each three-month period the service forecasts the next one, and the one a year on. A miss is what happened minus what it said.</p>
-      <p><strong>What this can't show:</strong> why they missed, or how the forecasts still waiting will turn out. The year-ahead periods overlap, so they are not six separate tests.</p>
+      <p><strong>What this can't show:</strong> why they missed, or how the forecasts still waiting will turn out. The year-ahead periods overlap, so they are not separate tests.</p>
     </div>
     <div class="public-account__figure" id="forecasts"></div>
   </section>
 
   <footer class="public-account__note">
-    <p>All three answers come from the same table of calls, district by district, up to September 2026. Sample data only.</p>
+    <p>All three answers come from the same table of calls, district by district. Sample data only.</p>
   </footer>
 </div>
 </main>
@@ -96,7 +97,7 @@ globalThis.publicAccount = {
     const share = (pairs) => {
       if (pairs.some((p) => !p)) return null; // no region figure without every district
       const n = pairs.reduce((s, p) => s + p[0], 0), k = pairs.reduce((s, p) => s + p[1], 0);
-      return Math.round((1000 * k) / n) / 10;
+      return (100 * k) / n; // never rounded here: the figures judge this number
     };
     const actuals = d.quarters.map((t, q) => ({ t, value: share(d.districts.map((x) => x.quarters[q])) }));
     const old = d.oldRule.map(([t, n, k]) => ({ t, value: share([[n, k]]) }));
@@ -113,10 +114,14 @@ globalThis.publicAccount = {
       { issued, target: after(q, 1), value: next, horizon: '3 months ahead' },
       { issued, target: after(q, 4), value: year, horizon: '1 year ahead' },
     ]);
+    /* the pace starts after the count changed, in the latest figure's season if there is one.
+       With nothing to start from, the old count is left out, so it cannot enter the pace */
+    const known = actuals.filter((a) => a.value !== null), latest = known.at(-1);
+    const from = known.find((a) => a !== latest && a.t.slice(5) === latest.t.slice(5)) ?? (known.length > 1 ? known[0] : null);
     return {
       target: [
-        { values: [...old, { t: '2024-04', value: null }, ...actuals], target: d.promise.target, milestones: [d.promise.interim] },
-        { window: ['2024-09'], good: 'up', unit: '%', expected: d.through, formatDate },
+        { values: from ? [...old, { t: '2024-04', value: null }, ...actuals] : actuals, target: d.promise.target, milestones: [d.promise.interim] },
+        { window: from ? [from.t] : undefined, good: 'up', unit: '%', expected: d.through, formatDate },
       ],
       districts: [rows, { noun: 'districts', asOf: formatDate(d.through) }],
       record: [{ actuals, forecasts }, { scored: 'the published share for each period', unit: '%', expected: d.through, formatDate }],
@@ -126,16 +131,8 @@ globalThis.publicAccount = {
   month: (t, length = 'long') => new Date(`${t}-01T00:00Z`).toLocaleString('en-US', { month: length, year: 'numeric', timeZone: 'UTC' }).replace(' ', '\u00a0'),
   /* for the top line */
   plain: (text) => text.replace(/\bpts\b/g, 'points'),
-  /* the top district, when its rate is highest and still inside what chance allows */
-  island(v, rows) {
-    const full = rows.filter((r) => r.n !== null);
-    const region = full.reduce((s, r) => s + r.events, 0) / full.reduce((s, r) => s + r.n, 0);
-    const top = [...full].sort((a, b) => b.events / b.n - a.events / a.n)[0];
-    if (!top) return '';
-    const { high, low } = v.funnelCuts('proportion', top.n, region, 95); // the first counts flagged on each side
-    if (top.events >= high) return '';
-    return `${top.name} tops the table with ${top.events} of ${top.n} calls in time, but with so few calls that is still within chance: anything from ${low + 1} to ${Math.min(top.n, high - 1)} of ${top.n} would be.`;
-  },
+  /* what the written commentary was written for */
+  period: ({ through, promise: { target, interim } }) => `${through} ${target.value}@${target.t} ${interim.value}@${interim.t}`,
   /* 2026-09 is the three months ending then */
   quarter(t) {
     const [y, m] = t.split('-').map(Number);
@@ -144,44 +141,42 @@ globalThis.publicAccount = {
   },
   /* the top line. When the promise holds it, say it for a resident; any other panel speaks for itself */
   lead(answer, pace, d) {
-    if (answer.panel !== null && (answer.panel !== 'promise' || answer.text !== pace.text)) return this.plain(answer.text);
+    if (!pace || answer.panel !== null && (answer.panel !== 'promise' || answer.text !== pace.text)) return this.plain(answer.text);
     const { latest, target, continued, shortfall, met } = pace;
     const points = (x) => `${Math.round(x * 10) / 10} points`;
-    const now = `${pace.format(latest.value)} of the most urgent calls were reached within 8 minutes in ${this.quarter(latest.t)}`;
+    /* one decimal, but a share under the promise never prints as reaching it */
+    const share = (x) => {
+      const r = Math.round(x * 10) / 10;
+      return `${x < target.value && r >= target.value ? Math.floor(x * 100) / 100 : r}%`;
+    };
+    const now = `${share(latest.value)} of the most urgent calls were reached within 8 minutes in ${this.quarter(latest.t)}`;
     const goal = `${pace.format(target.value)} by ${this.month(target.t)}`;
-    if (answer.state === 'cannot-tell') return `We can't tell whether the service is on course: ${now}, and there is no county figure for ${this.quarter(d.through)}.`;
+    if (answer.state === 'cannot-tell') return `We can't tell whether the service is on course: ${now}, and ${latest.t < d.through ? `there is no county figure for ${this.quarter(d.through)}` : 'there is too little to measure a pace from'}.`;
     if (met) return `The promise of ${goal} is met so far: ${now}.`;
     if (pace.required === null) return `The promise of ${goal} was missed: ${now}.`;
     if (shortfall === null) {
       const slow = answer.state === 'look';
       return `${slow ? 'Not improving fast enough' : 'Improving fast enough so far'}: ${now}. The promise of ${goal} needs ${points(pace.required)} a year, and the recent average is ${points(pace.observed)}.`;
     }
-    const end = `At the recent pace that becomes ${Math.round(continued.value * 10) / 10}% by ${this.month(target.t)}`;
+    const end = `At the recent pace that becomes ${share(continued.value)} by ${this.month(target.t)}`;
     return shortfall > 0
       ? `Not on course: ${now}. ${end}, short of the promised ${pace.format(target.value)}.`
       : `On course at the recent pace: ${now}. ${end}, against ${pace.format(target.value)} promised.`;
   },
-  interim(i, d) {
-    const [{ values }] = i.target, { t, value } = d.promise.interim;
-    const actual = values.find((p) => p.t === t)?.value ?? null;
-    if (t > d.through) return '';
-    if (actual === null) return `There is no county figure for ${this.quarter(t)}, so the first promise can't be checked.`;
-    return `The first of these was ${actual < value ? 'missed' : 'met'}: ${actual}% in ${this.quarter(t)}, against ${value}% promised.`;
-  },
-  record(scores) {
-    const year = scores.horizons.find((h) => h.horizon === '1 year ahead');
-    if (!year || year.state === 'cannot-tell') return 'Too few year-ahead forecasts have a result to say how good they are.';
-    const high = scores.rows.filter((r) => r.horizon === year.horizon && r.error !== null && r.error < 0).length;
-    const often = high === year.n ? `all ${year.n} times` : `${high} of ${year.n} times`;
-    const closer = year.naiveMeanAbsError < year.meanAbsError ? 'would have come closer on average' : 'would have done no better on average';
-    return `A year ahead, they forecast too high ${often}, and simply repeating the last known figure ${closer}.`;
+  /* every gap, however old: any of them leaves a county figure out */
+  missing(d) {
+    return d.districts.flatMap((x) => {
+      const gaps = d.quarters.filter((_, q) => !x.quarters[q]);
+      if (!gaps.length) return [];
+      const when = gaps.length > 2 ? `${gaps.length} periods from ${this.quarter(gaps[0])}` : gaps.map((t) => this.quarter(t)).join(' and ');
+      return [`No figures from ${x.name} for ${when}.`];
+    }).join(' ');
   },
   /* the top line: the worst finding, where it came from, and no all-clear while a district is missing */
   answer(v, figures, d) {
-    const gone = d.districts.filter((x) => x.quarters.slice(-4).some((p) => !p)).map((x) => x.name);
-    const all = gone.length
-      ? [...figures, { panel: 'places', finding: { state: 'cannot-tell', text: `No complete figures for ${gone.join(', ')} in the year to ${this.month(d.through)}.` } }]
-      : figures;
+    const missing = this.missing(d);
+    const lastYear = d.districts.some((x) => x.quarters.slice(-4).some((p) => !p));
+    const all = missing ? [...figures, { panel: lastYear ? 'places' : 'promise', finding: { state: 'cannot-tell', text: missing } }] : figures;
     /* "can't tell if it's on course" answers the page's question better than a lesser finding elsewhere */
     const blind = all.find((f) => f.panel === 'promise' && f.finding.state === 'cannot-tell');
     let worst = v.headline(all);
@@ -196,21 +191,35 @@ const V = atelierViz, P = publicAccount;
 const data = JSON.parse($('public-account-data').textContent);
 const inputs = P.inputs(data);
 const [paced, pace] = inputs.target, [rows, limits] = inputs.districts, [history, scoring] = inputs.record;
-const figures = [
-  ['promise', $('pace'), V.targetPath(paced, { ...pace, height: 420, title: 'Most urgent calls reached within 8 minutes' })],
-  ['places', $('districts'), V.funnelLimits(rows, { ...limits, height: 380, title: 'Districts, year to September 2026' })],
-  ['record', $('forecasts'), V.forecastRecord(history, { ...scoring, height: 260, title: 'Forecast share against what happened' })],
-];
-for (const [, slot, fig] of figures) slot.append(fig);
-$('island').textContent = P.island(V, rows);
-$('interim').textContent = P.interim(inputs, data);
-$('verdict').textContent = P.record(V.forecastScores(history, scoring));
-const promised = V.targetPace(paced, pace);
-
 const NAMES = { promise: 'the promise', places: 'the districts', record: 'the forecasts' };
+/* a figure the data cannot draw says so in its place, and counts against the all-clear */
+const draw = (panel, id, make) => {
+  try {
+    const fig = make();
+    $(id).append(fig);
+    return { panel, fig };
+  } catch (e) {
+    console.warn(e);
+    const text = `The chart of ${NAMES[panel]} can't be drawn from this data.`;
+    V.html('p', {}, $(id), text);
+    return { panel, failed: { state: 'cannot-tell', text } };
+  }
+};
+const figures = [
+  draw('promise', 'pace', () => V.targetPath(paced, { ...pace, height: 420, title: 'Most urgent calls reached within 8 minutes' })),
+  draw('places', 'districts', () => V.funnelLimits(rows, { ...limits, height: 380, title: `Districts, year to ${P.month(data.through)}` })),
+  draw('record', 'forecasts', () => V.forecastRecord(history, { ...scoring, height: 260, title: 'Forecast share against what happened' })),
+];
+const promised = figures[0].fig ? V.targetPace(paced, pace) : null;
+for (const el of document.querySelectorAll('[data-written-for]')) {
+  if (el.dataset.writtenFor === P.period(data) && !P.missing(data)) continue;
+  el.hidden = true;
+  $('unwritten').hidden = false;
+}
+
 let shown;
 const answer = () => {
-  const a = P.answer(V, figures.map(([panel, , fig]) => ({ panel, finding: fig.finding })), data);
+  const a = P.answer(V, figures.map(({ panel, fig, failed }) => ({ panel, finding: failed ?? fig.finding })), data);
   if (shown === a.state + a.text) return;
   shown = a.state + a.text;
   const box = $('answer');
@@ -221,10 +230,12 @@ const answer = () => {
     const link = V.html('a', { href: `#${a.panel}` }, line, `See ${NAMES[a.panel]}`);
     link.className = 'public-account__from';
   }
+  const missing = P.missing(data);
+  if (missing && a.text !== missing) V.html('p', { class: 'public-account__missing' }, box, missing);
 };
 /* a figure prints a new finding when its reader changes it; the top line follows */
 const watch = new MutationObserver(answer);
-for (const [, , fig] of figures) watch.observe(fig, { childList: true, subtree: true });
+for (const { fig } of figures) if (fig) watch.observe(fig, { childList: true, subtree: true });
 answer();
 </script>
 </body>

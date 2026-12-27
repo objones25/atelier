@@ -6,7 +6,7 @@ The demo's data is invented. It includes a remainder the drivers do not account 
 
 ## Use
 
-Copy `${CLAUDE_SKILL_DIR}/pieces/month-close/month-close.css`. The page needs `tokens.css`, a theme and `<meta name="viewport" content="width=device-width,initial-scale=1">`. `demo.html` shows how the three evidence pieces go in and how the top line is taken from their findings with `atelierViz.headline`. When the bridge leads, the demo words the line from the bridge's own numbers, and keeps the figure's finding when it cannot tell.
+Copy `${CLAUDE_SKILL_DIR}/pieces/month-close/month-close.css`. The page needs `tokens.css`, a theme and `<meta name="viewport" content="width=device-width,initial-scale=1">`. `demo.html` shows how the three evidence pieces go in and how the top line is taken from their findings with `atelierViz.headline`. The CSS sets the printed sheet (12mm margins, white) as well as the page's own box.
 
 ```html
 <link rel="stylesheet" href="tokens.css">
@@ -28,6 +28,21 @@ Copy `${CLAUDE_SKILL_DIR}/pieces/month-close/month-close.css`. The page needs `t
 </main>
 ```
 
+## What you write and what is computed
+
+You write, each month:
+
+- the two answers under "Is it more than the usual wobble?" and "Will it last?", bold words included, in the HTML. Mark each with `data-written="YYYY-MM"`. Nothing checks them against the data while the page runs: the test beside the demo does that for the sample month, and yours should for yours.
+- the two questions, the churn and cohort headings, the bridge's step labels and notes, and the event's name in the data.
+
+The page computes, from the data:
+
+- the month in the title, the line under it, the bridge heading and its totals;
+- the top line, from `atelierViz.headline`. When the bridge leads, the demo words it from the bridge's own numbers, and keeps the figure's finding when it cannot tell;
+- every finding inside the three figures.
+
+Each answer is replaced by its figure's own finding (`data-unwritten` names the figure's slot) when the data's month differs from `data-written` ("The commentary for March 2026 isn't written yet") or any figure cannot tell, because data is stale or missing ("held back"). A correction within the month that leaves every figure able to judge does not hide your words: checking them against it is your job. A month with no weekly rows is reported as missing churn, never as zero.
+
 ## Knobs
 
 - `--month-close-width` (82rem), `--month-close-gap` (`--space-7`).
@@ -36,7 +51,7 @@ Copy `${CLAUDE_SKILL_DIR}/pieces/month-close/month-close.css`. The page needs `t
 
 ## Accessibility and motion
 
-The DOM order is the reading order at every width. The top line is a polite live region and links to the panel it came from. In print the page is black on white in every theme, on two A4 pages for the demo's data, with figures kept whole and controls left out; the closed data tables do not print. Nothing animates.
+The DOM order is the reading order at every width. The top line is a polite live region and links to the panel it came from. In print the whole sheet is black on white in every theme, on two A4 pages for the demo's data, with figures kept whole and controls left out; the closed data tables do not print. Nothing animates.
 
 ## Source
 

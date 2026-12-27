@@ -52,15 +52,29 @@ Each piece prints a finding with a state: `quiet`, `look`, `act`, `cannot-tell` 
 - Don't write "stable", "on track", "worse", "caused by", "lasts longer", "biased", "safe" or "record" unless a method in the figure establishes it. A point inside the limits has not been shown to be the same. The signal that moved first has not been shown to be the cause.
 - Too few points, a small group or an old reading gives `cannot-tell`, in the drawing as well as the words.
 - Name the method where the reader meets it: what the band is, how limits were set, which average, which direction a difference is taken.
+- A projection is not a reading. Draw it differently, label it, and leave it out of the readings in the table. A source that has gone silent gets no projection.
+- Judge on the raw numbers and round only to print: 69.96% has not met 70%. A small value must not print as 0, nor a near-total one as 100%. A difference between two percentages is in points.
 - Label invented data as sample data.
+
+### Which words to write, and which to compute
+
+Code that turns data into conclusions goes false when the data changes: a page written for a price rise blamed the price for a support outage.
+
+- **A live page** computes every sentence, so every sentence has to be true for any data, including none.
+- **A report** is written by a person. Write its conclusions as plain text for one stated period, and compute only the top line and the figures' own findings. If the data is for another period, or a figure answers `cannot-tell`, hide the written part and say that it isn't written yet.
 
 ## 4. Put several figures on one page
 
 - One top line answers the page's question. On a live dashboard it is `atelierViz.headline(figures)`: the worst finding wins, and `cannot-tell` blocks the all-clear.
+- Word that line for the page's reader, from the same figure's numbers, and keep its state and a link to its panel. "Not on course: 68.9% now, heading for 71.7% against the 75% promised" serves a resident; the figure's own finding serves an analyst.
+- What is wrong now comes first, then what is about to go wrong and how long is left, then what has gone silent. A source last read in alarm and now silent ranks with the alarms.
+- Watch everything the page claims to watch. "Nothing ahead" has to be true of every reading, not only of the one in the chart.
 - Four panels at most, one of them large. The large one is chosen by the question and does not move when severity changes.
 - Panels share the time window, the as-of time, the names of things and the state words. Signals on a common clock share one axis.
 - Order: answer, then what moved, then the evidence. At 390 px that is also the DOM order.
 - Glance or read: control-chart, bridge-chart, season-envelope, target-path, funnel-limits and limit-bank work in five seconds. survival-steps, cohort-grid, forecast-record, agreement-plot and set-matrix need a report. signal-stack needs a laptop. On a wall nothing can be hovered, so nothing the verdict needs may be hidden.
+
+Three finished pages to learn from, in `plugin/skills/layouts/pieces/`: `shift-desk` (live, one operator), `month-close` (a business report, also printed) and `public-account` (a public report for general readers).
 
 Read `.claude/rules/showcase-pages.md` for the owner's taste: no sidebars, no boxes round everything, no uniform grid of cards.
 
@@ -69,4 +83,5 @@ Read `.claude/rules/showcase-pages.md` for the owner's taste: no sidebars, no bo
 1. Recompute every number printed on the page from the raw data, in a script that does not use the piece. Report any that differ.
 2. Read only the heading and findings. Do they answer the question that was asked, and would they still be true if the reader took them literally?
 3. Open screenshots at 1440 and 390, in a light and a dark theme. The mark that answers the question should be the first thing you see.
-4. For a demo in the library: `node scripts/qa-pieces.mjs --quick --piece <name>`. For any other page: no console errors, no sideways scroll at 390, a data table behind every figure.
+4. Change the data and read the page again: another period, a missing value, a source that stopped, a value just short of its limit, the opposite result. On a live page also cross midnight. This found more false sentences than any other check.
+5. For a demo in the library: `node scripts/qa-pieces.mjs --quick --piece <name>`. For any other page: no console errors, no sideways scroll at 390, a data table behind every figure.

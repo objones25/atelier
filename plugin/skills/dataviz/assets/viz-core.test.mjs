@@ -59,6 +59,8 @@ test('the headline is the worst finding, and a figure that cannot tell blocks th
   assert.equal(v.headline([f('quiet', 'a'), f('look', 'b'), f('cannot-tell', 'd')]).text, 'b');
   assert.deepEqual(v.headline([f('quiet', 'a'), f('cannot-tell', 'd')]), { state: 'cannot-tell', text: 'd' });
   assert.deepEqual(v.headline([f('quiet', 'a'), f('info', 'b')]), { state: 'quiet', text: 'Nothing needs you.' });
+  // figures that only inform have judged nothing, so there is no all-clear to give
+  assert.deepEqual(v.headline([f('info', 'b'), f('info', 'c')]), { state: 'info', text: 'b' });
   assert.throws(() => v.headline([]), /at least one/);
   assert.throws(() => v.headline([{}]), /finding/);
 });

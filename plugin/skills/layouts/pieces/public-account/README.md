@@ -37,6 +37,16 @@ Copy `${CLAUDE_SKILL_DIR}/pieces/public-account/public-account.css`. The page ne
 </main>
 ```
 
+## Words you write, words the page computes
+
+A public report is written by a person, so the demo computes only what must be true for any data.
+
+| Written by you, in the HTML | Computed from the data |
+|---|---|
+| the quotation, the missed-promise line, the island sentence, the forecast sentence, the headings and the method notes | the top line, the line naming missing figures, the figures and their findings |
+
+Mark each sentence that depends on the data with `data-written-for="<last period> <target>@<when> <interim>@<when>"`, for example `2026-09 75@2028-09 70@2026-03`. When the data's last period or either promise differs, or any figure is missing, the demo hides those sentences and says the commentary isn't written yet. It does not notice figures revised within the same period: recheck your sentences against the raw counts when you change them, and judge on the counts, not on rounded shares. The demo's test does this.
+
 ## Knobs
 
 - `--public-account-width` (68rem): the report's widest measure.
@@ -48,4 +58,4 @@ Reading order is DOM order: the question, the top line, then the three sections,
 
 ## Sample data
 
-The demo's service and county are invented. The page derives every figure from one table of calls and reached-in-time counts by district and quarter, so the panels agree. A district with a missing quarter leaves no county figure for that quarter and blocks an all-clear.
+The demo's service and county are invented. The page derives every figure from one table of calls and reached-in-time counts by district and quarter, so the panels agree. A district with a missing quarter leaves no county figure for that quarter, is named under the top line and blocks an all-clear. A chart that cannot be drawn says so in its place.

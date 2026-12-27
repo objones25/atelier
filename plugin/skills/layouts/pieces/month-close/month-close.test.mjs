@@ -71,17 +71,33 @@ test('the newest cohort is unfinished, is the closed month, and is the new accou
   assert.equal(c.cohorts.events[0].at, data.event.at);
 });
 
-test('answers name the weeks, the sizes and the date, and claim no cause', () => {
-  const c = calc(data);
-  const a = logic.answers(data, c.churn);
-  const wobble = a.wobble.text.replaceAll('\u00a0', ' ');
-  for (const part of ['8 Feb', '15 Feb', `${upper.toFixed(1)} k€`, `${churn} k€`, `${(centre * 4).toFixed(1)} k€`, 'timing']) assert.ok(wobble.includes(part), `${part} in ${wobble}`);
-  assert.equal(a.wobble.word, 'Yes, for churn.');
-  assert.equal(a.lasting.word, 'Not known yet.');
-  const lasting = a.lasting.text.replaceAll('\u00a0', ' ');
-  for (const part of ['22 Feb', `${feb.at(-1)[1]} k€`, '1 to 7 Mar', 'first month', `${data.new_accounts} new accounts`]) assert.ok(lasting.includes(part), `${part} in ${lasting}`);
-  for (const text of [wobble, lasting]) assert.ok(text.split(/\s+/).length <= 45, `${text.split(/\s+/).length} words: ${text}`);
-  assert.doesNotMatch(`${wobble} ${lasting}`, /caused by|because|due to/i);
+const written = (id) => {
+  const [, month, body] = html.match(new RegExp(`<dd id="${id}" data-written="([^"]+)">([\\s\\S]*?)</dd>`));
+  const word = body.match(/<strong>(.*?)<\/strong>/)[1];
+  return { month, word, text: body.replace(/<strong>.*?<\/strong>/, '').replaceAll('&nbsp;', ' ').replaceAll('&rsquo;', '\u2019').replace(/\s+/g, ' ').trim() };
+};
+const numbers = (text) => text.match(/\d+(\.\d+)?/g).map(Number).sort((a, b) => a - b);
+const sorted = (...n) => n.sort((a, b) => a - b);
+const day = (week) => Number(week.slice(8));
+
+test('the written answers are marked with the data month, and every number in them comes from the raw data', () => {
+  const wobble = written('wobble'), lasting = written('lasting');
+  assert.equal(wobble.month, data.month);
+  assert.equal(lasting.month, data.month);
+  const above = feb.filter(([, k]) => k > upper);
+  const [lastWeek, last] = feb.at(-1);
+  assert.equal(wobble.word, 'Yes, for churn.');
+  assert.equal(above[0][0], data.event.at);
+  assert.deepEqual(numbers(wobble.text), sorted(...above.flatMap(([w, k]) => [k, day(w)]), one(upper), churn, one(centre * 4), day(data.event.at)), wobble.text);
+  assert.equal(lasting.word, 'Not known yet.');
+  assert.ok(last < upper);
+  // monthly billing: the last first renewals at the new price fall from the 1st to the day before the event's date
+  assert.deepEqual(numbers(lasting.text), sorted(day(lastWeek), last, 1, day(data.event.at) - 1, data.new_accounts), lasting.text);
+  for (const { text } of [wobble, lasting]) assert.ok(text.split(' ').length <= 45, `${text.split(' ').length} words: ${text}`);
+  assert.match(wobble.text, /timing only/);
+  // on 4 March the accounts that joined on 1 to 4 February have finished a month
+  assert.match(lasting.text, /new accounts have not all finished a first month/);
+  assert.doesNotMatch(`${wobble.text} ${lasting.text}`, /caused by|because|due to|still in their first month/i);
 });
 
 test('the top line is the worst finding', () => {
@@ -89,17 +105,16 @@ test('the top line is the worst finding', () => {
   assert.deepEqual(v.headline(wrap(c)), { state: 'look', text: c.bridge.text });
 });
 
-const numbers = (text) => text.match(/\d+(\.\d+)?/g).map(Number).sort((a, b) => a - b);
 const said = (x) => {
   const b = calc(x).bridge;
-  return logic.say(b, { state: b.state, text: b.text }).replaceAll('\u00a0', ' ');
+  return logic.say(x, b, { state: b.state, text: b.text }).replaceAll('\u00a0', ' ');
 };
 
 test('the headline words the bridge in two sentences whose every number comes from the raw data', () => {
   const text = said(data);
   assert.deepEqual(numbers(text), [Math.abs(residual), one(d.start - d.end), churn, d.end].sort((a, b) => a - b), text);
   assert.equal(text.split(/(?<=\.) /).length, 2, text);
-  assert.match(text, /fell .*churn.*of the fall has no explanation/i);
+  assert.match(text, /^In February, .*fell .*churn.*of the fall has no explanation/i);
   const x = copy();
   x.mrr_k.end = one(d.start + d.new + d.expansion + d.contraction - churn) + 20;
   assert.match(said(x), /rose .*The drivers leave|rose .*of the rise/i);
@@ -113,7 +128,7 @@ test('the headline keeps a figure\u2019s own finding when it cannot tell, or whe
   const b = calc(x).bridge;
   assert.equal(b.state, 'cannot-tell');
   assert.equal(said(x), b.text.replaceAll('\u00a0', ' '));
-  assert.equal(logic.say(calc(data).bridge, { state: 'look', text: 'another figure' }), 'another figure');
+  assert.equal(logic.say(data, calc(data).bridge, { state: 'look', text: 'another figure' }), 'another figure');
 });
 
 test('a missing or stale latest week blocks the all-clear', () => {
@@ -124,8 +139,6 @@ test('a missing or stale latest week blocks the all-clear', () => {
     const c = calc(x);
     const quiet = { state: 'quiet', text: 'closes' };
     assert.equal(v.headline(wrap({ bridge: quiet, churn: c.churn })).state, 'cannot-tell');
-    assert.equal(logic.answers(x, c.churn).wobble.word, 'Cannot tell.');
-    assert.equal(logic.answers(x, c.churn).lasting.word, 'Cannot tell.');
   }
 });
 
@@ -163,5 +176,112 @@ test('page: printed figures match the raw data, and the top line follows a chang
     for (const [week] of data.churn_weekly.filter(([, k]) => k > upper)) assert.ok(next.includes(`${Number(week.slice(8))} Feb`), next);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0);
     assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+const open = async (browser, theme) => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  page.errors = [];
+  page.on('pageerror', (e) => page.errors.push(e.message));
+  await page.route(/fonts\.g/, (r) => r.fulfill({ body: '' }));
+  await page.goto(`${new URL('./demo.html', import.meta.url).href}?theme=${theme}&bare`);
+  return page;
+};
+
+test('page: for another month the written answers give way to the figures, and every month on the page is the data\u2019s', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await open(browser, 'paper');
+    const read = () => page.evaluate(() => {
+      const text = (s) => [...document.querySelectorAll(s)].filter((e) => e.checkVisibility()).map((e) => e.textContent).join(' | ').replaceAll('\u00a0', ' ');
+      return { h1: text('h1'), head: text('.month-close__head p'), h2: text('.month-close__lead h2'), top: text('#answer'), answers: text('.month-close__follow dd'),
+        churn: text('#churn .viz__finding'), cohort: text('#cohort .viz__finding'), bridge: text('#bridge') };
+    });
+    const march = copy();
+    march.month = '2026-03';
+    march.as_of = '4 Apr 2026';
+    march.churn_weekly.push(['2026-03-01', 8], ['2026-03-08', 8.2], ['2026-03-15', 7.9], ['2026-03-22', 8.1], ['2026-03-29', 8]);
+    march.mrr_k = { start: 603.2, new: 45, expansion: 14, contraction: -6, end: 610 };
+    await page.evaluate((x) => monthClose.draw(x), march);
+    const seen = await read();
+    assert.equal(seen.h1, 'March 2026 revenue close');
+    assert.match(seen.head, /to 31 Mar, read on 4 Apr 2026/);
+    assert.equal(seen.h2, 'Recurring revenue, February to March');
+    assert.match(seen.top, /In March, monthly recurring revenue rose/); // 610 leaves a gap, so the bridge leads
+    assert.match(seen.bridge, /End of February[\s\S]*End of March/);
+    assert.match(seen.answers, /commentary for March 2026 isn\u2019t written yet/i);
+    for (const finding of [seen.churn, seen.cohort]) assert.ok(seen.answers.includes(finding.replace(/^\W*(Look|Act|Quiet|Cannot tell) /, '').replace(/ as of .*$/, '')), `${finding} in ${seen.answers}`);
+    assert.doesNotMatch(seen.answers, /Yes, for churn|Not known yet|February week|new price/);
+    await page.evaluate((x) => monthClose.draw(x), data);
+    const back = await read();
+    assert.match(back.answers, /Yes, for churn/);
+    assert.doesNotMatch(back.answers, /written yet/);
+    assert.deepEqual(page.errors, []);
+  } finally { await browser.close(); }
+});
+
+test('page: on paper the whole sheet is light in every theme, not only the page\u2019s own box', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await open(browser, 'paper');
+    await page.emulateMedia({ media: 'print' });
+    const themes = await page.evaluate(() => ATELIER_THEMES);
+    assert.equal(themes.length, 16);
+    for (const theme of themes) {
+      const sheet = await page.evaluate((t) => {
+        document.documentElement.dataset.theme = t;
+        return [document.documentElement, document.body].map((e) => { const s = getComputedStyle(e); return `${e.tagName} ${s.colorScheme} ${s.backgroundColor} ${s.backgroundImage}`; });
+      }, theme);
+      assert.deepEqual(sheet, ['HTML light rgb(255, 255, 255) none', 'BODY light rgb(255, 255, 255) none'], theme);
+    }
+  } finally { await browser.close(); }
+});
+
+test('a month with no weekly rows is missing churn, not zero', () => {
+  const x = copy();
+  x.month = '2026-03';
+  const c = calc(x);
+  assert.equal(c.bridge.rows.find((r) => r.label === 'Churn').value, null);
+  assert.equal(c.bridge.state, 'cannot-tell');
+  assert.equal(c.churn.state, 'cannot-tell');
+});
+
+test('page: missing weeks are said, written answers wait for figures that can tell, and the headline always has its month', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await open(browser, 'paper');
+    const draw = async (x) => {
+      await page.evaluate((d) => monthClose.draw(d), x);
+      return page.evaluate(() => {
+        const text = (s) => [...document.querySelectorAll(s)].filter((e) => e.checkVisibility()).map((e) => e.textContent).join(' | ').replaceAll('\u00a0', ' ');
+        return { top: text('#answer'), answers: text('.month-close__follow dd'), bridge: text('#bridge') };
+      });
+    };
+    const noRows = copy();
+    noRows.month = '2026-03';
+    const missing = await draw(noRows);
+    assert.match(missing.bridge, /weekly figures missing for March/i);
+    assert.doesNotMatch(missing.top, /Quiet|Nothing needs you/);
+
+    const gap = copy();
+    gap.churn_weekly.at(-1)[1] = null;
+    for (const x of [gap, { ...copy(), churn_stale: true }]) {
+      const seen = await draw(x);
+      assert.doesNotMatch(seen.answers, /Yes, for churn|Not known yet/);
+      assert.match(seen.answers, /held back/);
+      assert.doesNotMatch(seen.answers, /written yet/);
+    }
+
+    // a correction the figures can still judge is the writer's to make
+    const corrected = copy();
+    corrected.mrr_k.end = 604;
+    assert.match((await draw(corrected)).answers, /Yes, for churn/);
+
+    const march = copy();
+    march.month = '2026-03';
+    march.churn_weekly.push(['2026-03-01', 8], ['2026-03-08', 8.2], ['2026-03-15', 7.9], ['2026-03-22', 8.1], ['2026-03-29', 8]);
+    march.mrr_k = { start: 603.2, new: 45, expansion: 14, contraction: -6, end: 616 }; // closes
+    assert.match((await draw(march)).top, /March/);
+    assert.deepEqual(page.errors, []);
   } finally { await browser.close(); }
 });

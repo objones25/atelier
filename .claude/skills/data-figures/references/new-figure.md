@@ -24,7 +24,13 @@ Write down, and have someone with a statistics brief challenge: the estimator, t
 - With no published example, compare with an independent implementation and say so in the test name. A test that repeats the algorithm proves nothing.
 - Test the boundary cases by hand: the rule one short of firing, an event and a censoring at the same time, a value exactly on a limit, a residual just over the tolerance.
 
+- Test the drawing, not only the numbers. Read positions off the rendered marks and compare them with the axis ticks' own positions. Then break the drawing and watch the test fail: bars at half length and lines drawn upside down once passed every test.
+- Compare floats on a boundary with a tolerance decided in one place: 12.4 - 12.1 is not 0.3.
+- Test calendar arithmetic across 29 February, month ends and midnight.
+
 ## Shared parts
+
+- `v.places(size)` gives the decimals that keep the smallest quantity that matters from printing as 0.
 
 - `v.frame` for numeric or log axes, `v.finding` for the printed answer, `v.headline` for a page's top line. A change to `viz-core.js` has one owner at a time.
 - `fig.finding` is the contract that dashboards read. Stale or insufficient data is always `cannot-tell`.
