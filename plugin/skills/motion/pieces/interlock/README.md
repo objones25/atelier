@@ -10,7 +10,7 @@ Do not use it when
 
 ## Use
 
-Copy `${CLAUDE_SKILL_DIR}/pieces/interlock/interlock.js` and `interlock.css`. The page needs `tokens.css` and a theme. Load the script before the button can be pressed: until it runs, `aria-disabled` blocks nothing.
+Copy `${CLAUDE_SKILL_DIR}/pieces/interlock/interlock.js` and `interlock.css`. The page needs `tokens.css` and a theme. Load the script in `<head>`, or anywhere before the button can be pressed: until it runs, `aria-disabled` blocks nothing.
 
 ```html
 <link rel="stylesheet" href="interlock.css">
@@ -22,22 +22,23 @@ Copy `${CLAUDE_SKILL_DIR}/pieces/interlock/interlock.js` and `interlock.css`. Th
 <script src="interlock.js"></script>
 ```
 
-The button is held while it has `aria-disabled="true"`. Its clicks, Enter and Space are stopped before its own listeners, and so is form submission, both by the button and by Enter in a field when it is the form's default button. A script that calls `form.requestSubmit()` or `form.submit()` itself is not stopped, and neither is Enter in a form whose default button is some other button.
+The button is held while it has `aria-disabled="true"`. Its clicks, Enter and Space are stopped before its own listeners and any bubbling listener further up; a capture listener your page puts on an ancestor, `document` or `window` runs first and still sees them. Also stopped is form submission, both by the button and by Enter in a field when it is the form's default button. A script that calls `form.requestSubmit()` or `form.submit()` itself is not stopped, and neither is Enter in a form whose default button is some other button.
 
-The blockers are the `#id` links in the reason. A link to an id that is not there throws.
+The blockers are the `#id` links in the reason; `href="#"` is not one, and two links to one id are one blocker. A link to an id that is not there throws on load. If a blocker disappears later, the next press reports the error, announces the reason and marks the rest. The button, the reason and the blockers may be re-rendered at any time.
 
 ## Clearing
 
 - `await el.release()`: the shackle opens, the line and marks fade, then `aria-disabled` is removed. Change the reason text after it resolves.
-- Removing `aria-disabled` yourself also works, and drops the marks at once. Set it to `"true"` to hold again.
+- Removing `aria-disabled` yourself also works, and drops the marks at once. Set it to `"true"` to hold again. If you do that while `release()` is still playing, the button stays held.
 - When only some blockers clear, rewrite the reason with the links that are left.
 
 ## Behaviour
 
 - Several links: every blocker is marked, the line runs to the first one that is wholly in view, and the announcement starts with how many there are.
-- A blocker that is off screen, scrolled out of a box or hidden gets no line, and nothing scrolls for you. Following the link travels there and the mark is waiting.
-- The line keeps off text, controls, pictures and the other marks. If there is no such way, which is common on a narrow screen, only the blocker is marked. It never runs off screen.
+- A blocker that is off screen, scrolled out of a box, hidden, or covered at its middle or a corner (a sticky header, a dialog's backdrop) gets no line, and nothing scrolls for you. Following the link travels there and the mark is waiting.
+- The line keeps off text, controls, pictures, ARIA sliders, meters and the like, and the other marks. It cannot see shapes drawn only with CSS backgrounds or borders, or text inside shadow roots. If there is no such way, which is common on a narrow screen, only the blocker is marked. It never runs off screen, or out of a modal dialog the button is in. It is also left out when more than 5,000 runs of text or 1,000 controls and pictures are on screen at once, or the page holds more than 100,000 text nodes.
 - On a narrow screen another blocker's lock may move to the other side to let the line past.
+- A blocker that can take focus shows a double ring while it is focused and marked. A focus style of yours with an id in its selector wins over it.
 - The mark stays until focus or a click goes somewhere other than the control, the reason or a blocker, or the block clears.
 
 ## Knobs
@@ -53,9 +54,9 @@ The durations are this piece's own design values: 60 ms out, 100 ms held, 90 ms 
 
 The button stays focusable and `aria-describedby` ties it to the reason, which is always visible. A press announces the reason once through `role="status"` and never moves focus. The line and locks are `aria-hidden`; the reason text is their twin. The mark is an outline and a lock shape, so it does not rest on colour, and the held button is dashed.
 
-Under reduced motion, or in a theme with no motion (brutalist), there is no nudge and the line and marks appear at once. In forced colours the line, lock and outline use system colours. It works inside a scaled ancestor and follows resizes, scrolls and layout changes while the mark is up. Removing the element removes its marks and listeners.
+Under reduced motion, or in a theme with no motion (brutalist), there is no nudge and the line and marks appear at once. In forced colours the line, lock and outline use system colours. It works inside a scaled ancestor and follows resizes, scrolls and layout changes while the mark is up, including a CSS transition or animation once it ends. Removing the element removes its marks and listeners.
 
-The line is drawn inside the element, so an ancestor of it with `overflow: hidden` clips it. Text inside shadow roots is not seen by the routing.
+The line is drawn inside the element, so an ancestor of it with `overflow: hidden` clips it.
 
 ## Source
 

@@ -11,6 +11,8 @@ inter-lock [data-interlock-reason] a { color: var(--ink); text-decoration-color:
 inter-lock [data-interlock-reason] a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 [data-interlock-held] { outline: 2px solid var(--interlock-mark, var(--bad)); outline-offset: 3px; }
+/* a blocker that can take focus still shows it: a double ring, unlike the mark and unlike a plain focus ring */
+[data-interlock-held][data-interlock-held]:focus-visible { outline: 5px double var(--focus); outline-offset: 2px; }
 
 .interlock__wire { position: absolute; left: 0; top: 0; width: 10px; height: 10px; overflow: visible; pointer-events: none; z-index: 2; }
 .interlock__line { fill: none; stroke: var(--interlock-line, var(--ink)); stroke-width: var(--interlock-line-width, 1.5px); stroke-dasharray: 1; }
@@ -20,6 +22,7 @@ inter-lock [data-interlock-reason] a:focus-visible { outline: 2px solid var(--fo
 
 @media (forced-colors: active) {
   [data-interlock-held] { outline-color: CanvasText; }
+  [data-interlock-held][data-interlock-held]:focus-visible { outline-color: Highlight; }
   .interlock__line, .interlock__glyph { stroke: CanvasText; }
   .interlock__backing { fill: Canvas; }
 }

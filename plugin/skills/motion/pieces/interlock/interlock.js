@@ -10,9 +10,14 @@
   const NUDGE_PX = 3, OUT_MS = 60, HOLD_MS = 100, BACK_MS = 90, LINE_MS = 220, OPEN_MS = 160, FADE_MS = 200;
   const NUDGE_MS = OUT_MS + HOLD_MS + BACK_MS;
   const DUR_2_MS = 240, SAY_DELAY_MS = 50;
-  const TEXT_NODES_MAX = 5000, ELEMENTS_MAX = 1000;
+  const NODES_WALKED_MAX = 100000, TEXT_NODES_MAX = 5000, ELEMENTS_MAX = 1000; // the last two count what is on screen
   const STUB_PX = 10, TURN_COST_PX = 24, GUTTER_PX = 8, CLEAR_PX = 3, RING_PX = 5, GAP_PX = 6, GLYPH_W = 16, GLYPH_H = 18;
   const SVG = 'http://www.w3.org/2000/svg';
+  const BUTTONS = 'button, input[type="submit"], input[type="button"], input[type="image"]';
+  const LINKS = 'a[href^="#"]:not([href="#"])';
+  /* what takes room on screen without having words */
+  const PICTURES = 'button, input, select, textarea, img, video, audio, canvas, svg, iframe, embed, object, progress, meter, ' +
+    ['slider', 'scrollbar', 'progressbar', 'meter', 'img', 'switch', 'checkbox', 'radio'].map((role) => `[role="${role}"]`).join(', ');
 
   /* the four ways off a box: the middle of each side, and a point one stub further out */
   const sides = (r, stub) => {
@@ -67,33 +72,46 @@
     for (let p = el.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
       if (getComputedStyle(p).overflow !== 'visible' && !within(r, p.getBoundingClientRect())) return false;
     }
-    return true;
+    // nothing lies over its middle or corners: a sticky header, a dialog's backdrop
+    const x = [(r.left + r.right) / 2, r.left + 2, r.right - 2], y = [(r.top + r.bottom) / 2, r.top + 2, r.bottom - 2];
+    return [[0, 0], [1, 1], [2, 1], [1, 2], [2, 2]].every(([i, j]) => {
+      const hit = el.getRootNode().elementFromPoint(x[i], y[j]);
+      return !!hit && (el.contains(hit) || hit.contains(el));
+    });
   }
 
-  /* what a line may not run over: every line of text, control and picture on screen. null when the page is too big to say */
-  function obstacles(skip, unit) {
-    const found = [], view = viewport(), pad = CLEAR_PX * unit;
-    const add = (r) => r.width > 1 && r.height > 1 && overlaps(r, view) && found.push(grow(r, pad));
-    const skipped = (node) => skip.some((el) => el.contains(node));
-    const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  /* what a line may not run over inside root: every line of text, control and picture in view. null when there is too much to say */
+  function obstacles(root, view, skip, unit) {
+    const found = [], pad = CLEAR_PX * unit;
+    const seen = (r) => r.width > 1 && r.height > 1 && overlaps(r, view); // under 1px is visually hidden
+    const skipped = (node) => skip.some((el) => el?.contains(node));
+    const texts = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     const range = document.createRange();
     const blocks = new Map(); // one box per paragraph, so no line threads between its lines
-    for (let node, n = 0; (node = texts.nextNode());) {
+    for (let node, walked = 0, n = 0; (node = texts.nextNode());) {
+      if (++walked > NODES_WALKED_MAX) return null;
+      if (!node.data.trim() || skipped(node)) continue;
+      range.selectNodeContents(node);
+      const lines = [...range.getClientRects()].filter(seen);
+      if (!lines.length) continue;
       if (++n > TEXT_NODES_MAX) return null;
       let block = node.parentElement;
-      if (!node.data.trim() || skipped(node) || !block.checkVisibility({ visibilityProperty: true })) continue;
-      while (block !== document.body && getComputedStyle(block).display.startsWith('inline')) block = block.parentElement;
-      range.selectNodeContents(node);
-      for (const r of range.getClientRects()) {
-        if (r.width <= 1 || r.height <= 1) continue; // visually hidden text
+      if (getComputedStyle(block).visibility === 'hidden') continue;
+      while (block !== root && /^(inline|contents)/.test(getComputedStyle(block).display)) block = block.parentElement;
+      if (!block.checkVisibility()) continue;
+      for (const r of lines) {
         const was = blocks.get(block) ?? r;
         blocks.set(block, { left: Math.min(was.left, r.left), top: Math.min(was.top, r.top), right: Math.max(was.right, r.right), bottom: Math.max(was.bottom, r.bottom) });
       }
     }
-    for (const r of blocks.values()) add({ ...r, width: r.right - r.left, height: r.bottom - r.top });
-    const things = document.body.querySelectorAll('button, input, select, textarea, img, video, canvas, svg');
-    if (things.length > ELEMENTS_MAX) return null;
-    for (const el of things) if (!skipped(el) && el.checkVisibility({ visibilityProperty: true })) add(el.getBoundingClientRect());
+    for (const r of blocks.values()) found.push(grow(r, pad));
+    let n = 0;
+    for (const el of root.querySelectorAll(PICTURES)) {
+      const r = el.getBoundingClientRect();
+      if (!seen(r) || skipped(el) || !el.checkVisibility({ visibilityProperty: true })) continue;
+      if (++n > ELEMENTS_MAX) return null;
+      found.push(grow(r, pad));
+    }
     return found;
   }
 
@@ -121,15 +139,18 @@
 
   let uid = 0;
   class InterLock extends HTMLElement {
+    constructor() {
+      super();
+      this.anims = [];
+      /* from the first moment, before the page has finished parsing. Capture, on the ancestor: runs before the button's
+         own listeners, and Enter in a field arrives here as a click too */
+      this.addEventListener('click', (e) => this.onClick(e), true);
+    }
+
     connectedCallback() {
       if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', () => this.isConnected && this.connectedCallback(), { once: true }); return; }
       this.disconnectedCallback();
-      this.reason = this.querySelector('[data-interlock-reason]');
-      this.control = [...this.querySelectorAll('button, input[type="submit"], input[type="button"]')].find((el) => !this.reason?.contains(el));
       if (!this.control || !this.reason) throw new TypeError('<inter-lock> needs a <button> and an element with data-interlock-reason');
-      this.reason.id ||= `interlock-reason-${++uid}`;
-      const described = this.control.getAttribute('aria-describedby')?.split(/\s+/) ?? [];
-      if (!described.includes(this.reason.id)) this.control.setAttribute('aria-describedby', [...described, this.reason.id].join(' '));
       if (!this.wire) {
         // the line leaves its little box on purpose
         this.wire = make('svg', { class: 'interlock__wire', 'aria-hidden': 'true', focusable: 'false', 'data-qa-overflow': '' });
@@ -139,29 +160,52 @@
         this.status.setAttribute('role', 'status'); // in the page before its text changes
       }
       this.wire.style.display = 'none';
-      this.append(this.wire, this.status);
-      this.anims = [];
-
-      this.life = new AbortController();
-      // capture, on the ancestor: runs before the button's own listeners, and Enter in a field arrives here as a click too
-      this.addEventListener('click', (e) => this.onClick(e), { capture: true, signal: this.life.signal });
-      this.watch = new MutationObserver((records) => {
-        if (records.some((r) => r.target === this.control && r.attributeName === 'aria-disabled') && !this.held) this.unmark();
-        else if (this.marks && records.some((r) => this.reason.contains(r.target) && r.attributeName !== 'aria-disabled')) { this.unmark(); if (this.held) this.mark(0); }
-      });
-      this.watch.observe(this.control, { attributeFilter: ['aria-disabled'] });
-      this.watch.observe(this.reason, { childList: true, subtree: true, characterData: true });
-      this.blockers(); // a link to nothing should fail on load, not on the first press
+      this.tidy();
+      this.watch = new MutationObserver((records) => this.changed(records));
+      this.watch.observe(this, { subtree: true, childList: true, characterData: true, attributeFilter: ['aria-disabled', 'href'] });
+      const { found, missing } = this.resolve();
+      for (const el of found) el.removeAttribute('data-interlock-held'); // copied along with re-serialised markup
+      if (missing.length) throw this.dead(missing); // a link to nothing should fail on load, not on the first press
     }
 
     disconnectedCallback() {
       this.unmark();
-      this.life?.abort();
       this.watch?.disconnect();
-      clearTimeout(this.saying);
+      this.hush();
     }
 
-    get held() { return this.control.getAttribute('aria-disabled') === 'true'; }
+    /* looked up each time: the page may re-render them */
+    get reason() { return this.querySelector('[data-interlock-reason]'); }
+    get control() { const reason = this.reason; return [...this.querySelectorAll(BUTTONS)].find((el) => !reason?.contains(el)); }
+    get held() { return this.control?.getAttribute('aria-disabled') === 'true'; }
+
+    /* one wire and one status of our own, and the button described by the reason that is there now */
+    tidy() {
+      for (const copy of this.querySelectorAll(':scope > .interlock__wire, :scope > .interlock__status')) if (copy !== this.wire && copy !== this.status) copy.remove();
+      for (const own of [this.wire, this.status]) if (own.parentNode !== this) this.append(own);
+      const { control, reason } = this;
+      if (!control || !reason) return;
+      reason.id ||= `interlock-reason-${++uid}`;
+      const had = control.getAttribute('aria-describedby')?.split(/\s+/) ?? [];
+      if (!had.includes(reason.id)) control.setAttribute('aria-describedby', [...had.filter((id) => id !== this.described), reason.id].join(' '));
+      this.described = reason.id;
+    }
+
+    changed(records) {
+      const own = (node) => node === this.wire || node === this.status;
+      const theirs = records.filter((r) => !this.wire.contains(r.target) && !this.status.contains(r.target) &&
+        !(r.type === 'childList' && [...r.addedNodes, ...r.removedNodes].every(own)));
+      if (!theirs.length) return;
+      this.tidy();
+      if (this.releasing && this.held && theirs.some((r) => r.attributeName === 'aria-disabled')) this.reheld = true;
+      if (!this.held) { this.hush(); this.unmark(); }
+      else if (this.marks && !this.releasing && theirs.some((r) => r.attributeName !== 'aria-disabled')) { this.unmark(); this.mark(0); }
+    }
+
+    hush() {
+      clearTimeout(this.saying);
+      if (this.status) this.status.textContent = '';
+    }
 
     /* what multiplies the design durations: 0 is no motion */
     get pace() {
@@ -171,32 +215,40 @@
       return Number.isFinite(ms) ? ms / DUR_2_MS : 1;
     }
 
-    blockers() {
-      const root = this.getRootNode();
-      return [...this.reason.querySelectorAll('a[href^="#"]')].map((link) => {
-        const id = decodeURIComponent(link.getAttribute('href').slice(1));
-        const target = root.getElementById(id);
-        if (!target) throw new Error(`interlock: no element with id "${id}" (linked from the reason)`);
-        return target;
-      });
+    /* the #links in the reason: what each points at, and the ids that point at nothing */
+    resolve() {
+      const root = this.getRootNode(), found = new Set(), missing = [];
+      const ids = new Set([...(this.reason?.querySelectorAll(LINKS) ?? [])].map((link) => link.getAttribute('href').slice(1)));
+      for (const id of ids) {
+        // as a browser follows a fragment: as written, then percent-decoded
+        const target = root.getElementById(id) ?? root.getElementById(id.replace(/(%[\da-f]{2})+/gi, (run) => new URLSearchParams(`a=${run}`).get('a')));
+        if (target) found.add(target);
+        else missing.push(id);
+      }
+      return { count: ids.size, found: [...found], missing };
     }
 
+    dead(missing) { return new Error(`interlock: no element with id "${missing.join('", "')}" (linked from the reason)`); }
+
     onClick(e) {
-      if (!this.held) return;
-      if (this.control.contains(e.target)) {
+      const button = e.target.closest(BUTTONS), reason = this.reason;
+      if (button && this.contains(button) && !reason?.contains(button)) { // decided by what was clicked, not by what was here at load
+        if (button.getAttribute('aria-disabled') !== 'true') return;
         e.preventDefault();
         e.stopImmediatePropagation();
-        this.press();
-      } else if (e.target.closest('a[href^="#"]') && this.reason.contains(e.target) && !this.marks) this.mark(0); // the link travels; the mark is waiting
+        if (this.wire && this.isConnected) this.press();
+      } else if (this.wire && this.held && !this.marks && reason?.contains(e.target) && e.target.closest(LINKS)) this.mark(0); // the link travels; the mark is waiting
     }
 
     press() {
-      if (this.releasing || this.anims.some((a) => a.playState === 'running')) return;
-      const pace = this.pace, n = this.blockers().length;
-      this.status.textContent = '';
-      clearTimeout(this.saying);
-      const words = this.reason.textContent.replace(/\s+/g, ' ').trim();
-      this.saying = setTimeout(() => { this.status.textContent = n > 1 ? `${n} things are holding this. ${words}` : words; }, SAY_DELAY_MS);
+      if (this.anims.some((a) => a.playState === 'running')) return;
+      const pace = this.pace, { count, missing } = this.resolve();
+      this.hush();
+      const words = (this.reason?.textContent ?? '').replace(/\s+/g, ' ').trim();
+      this.saying = setTimeout(() => { this.status.textContent = count > 1 ? `${count} things are holding this. ${words}` : words; }, SAY_DELAY_MS);
+      // a blocker the page has just removed: say so, and still mark the rest
+      if (missing.length) reportError(this.dead(missing));
+      if (this.marks) this.draw(); // puts back a mark the page wrote over
       this.anims = [];
       if (pace) {
         const easing = getComputedStyle(this).getPropertyValue('--ease-out').trim() || 'ease-out';
@@ -210,22 +262,23 @@
 
     /* marks the blockers; pace 0 puts everything there at once */
     mark(pace) {
-      const marks = this.blockers();
+      const marks = this.resolve().found;
       if (!marks.length) return;
       this.marks = marks;
-      for (const el of marks) el.setAttribute('data-interlock-held', '');
       this.shown = new AbortController();
       const signal = this.shown.signal;
       const later = () => { this.raf ||= requestAnimationFrame(() => { this.raf = 0; this.draw(); }); };
       document.addEventListener('scroll', later, { capture: true, passive: true, signal });
       addEventListener('resize', later, { signal });
+      // a blocker that moves by transition or animation is only in place when it ends
+      for (const type of ['transitionend', 'transitioncancel', 'animationend']) document.addEventListener(type, later, { capture: true, signal });
       this.sizes = new ResizeObserver(later);
-      for (const el of [document.body, this, ...marks]) this.sizes.observe(el);
+      for (const el of [document.body, this]) this.sizes.observe(el);
       this.shifts = new MutationObserver((records) => records.some((r) => !this.contains(r.target)) && later());
       this.shifts.observe(document.body, { subtree: true, childList: true, attributeFilter: ['style', 'class', 'hidden', 'open', 'data-theme'] });
       /* focus or a click somewhere else lifts the mark; capture, so it goes before another lock marks the same blocker.
          Not focusout: following the link drops focus on the body, and that is not leaving */
-      const leave = (e) => { if (![this, ...marks].some((el) => e.composedPath().includes(el))) this.unmark(); };
+      const leave = (e) => { if (![this, ...this.marks].some((el) => e.composedPath().includes(el))) this.unmark(); };
       document.addEventListener('focusin', leave, { capture: true, signal });
       document.addEventListener('click', leave, { capture: true, signal });
       this.draw();
@@ -243,21 +296,32 @@
     }
 
     draw() {
+      const { control: button, reason } = this;
+      if (!button || !reason) return;
+      // the blockers as they are now: the page may have re-rendered one
+      const marks = this.resolve().found;
+      for (const el of this.marks) if (!marks.includes(el)) el.removeAttribute('data-interlock-held');
+      this.marks = marks;
+      for (const el of marks) { el.setAttribute('data-interlock-held', ''); this.sizes.observe(el); }
       this.wire.style.display = '';
       const at = this.wire.getBoundingClientRect();
       const unit = at.width / 10; // the wire is 10px wide, so this is the scale of every ancestor
       const locks = [...this.wire.querySelectorAll('.interlock__glyph')];
-      while (locks.length < this.marks.length) locks.push(this.wire.appendChild(glyph()));
+      while (locks.length > marks.length) locks.pop().remove();
+      while (locks.length < marks.length) locks.push(this.wire.appendChild(glyph()));
       this.line.removeAttribute('d');
+      // inside a modal dialog there is nothing to see, or to avoid, outside it
+      const dialog = button.closest('dialog:modal'), screen = viewport(), box = dialog?.getBoundingClientRect();
+      const view = box ? { left: Math.max(box.left, screen.left), top: Math.max(box.top, screen.top), right: Math.min(box.right, screen.right), bottom: Math.min(box.bottom, screen.bottom) } : screen;
       const local = ([x, y]) => `${((x - at.left) / unit).toFixed(2)} ${((y - at.top) / unit).toFixed(2)}`;
       const seen = this.marks.map((el) => el.isConnected && inSight(el));
-      const walls = seen.includes(true) ? obstacles([this.wire, this.status, this.control], unit) : null;
+      const walls = seen.includes(true) ? obstacles(dialog ?? document.body, view, [this.wire, this.status, button], unit) : null;
       const boxes = this.marks.map((el) => el.getBoundingClientRect());
       const first = seen.indexOf(true);
-      const control = this.control.getBoundingClientRect(), placed = [];
+      const control = button.getBoundingClientRect(), placed = [];
       const free = (i) => {
         const taken = [...(walls ?? []), ...boxes.filter((_, k) => seen[k]), ...placed, control];
-        return seats(boxes[i], unit).filter((s) => within(s, viewport()) && !taken.some((r) => overlaps(s, r)));
+        return seats(boxes[i], unit).filter((s) => within(s, view) && !taken.some((r) => overlaps(s, r)));
       };
       const sit = (i, seat) => {
         seat ??= { left: boxes[i].right - (GLYPH_W * unit) / 2, top: boxes[i].top - (GLYPH_H * unit) / 2 };
@@ -273,12 +337,12 @@
       if (walls && !this.hasAttribute('no-line')) {
         const rings = boxes.filter((_, k) => seen[k]).map((r) => grow(r, RING_PX * unit));
         const solid = [...walls, ...rings];
-        let found = route(control, open, [...solid, ...placed.map((r) => grow(r, CLEAR_PX * unit))], viewport(), unit);
+        let found = route(control, open, [...solid, ...placed.map((r) => grow(r, CLEAR_PX * unit))], view, unit);
         if (!found && placed.length) {
           // no way past the other locks (a narrow screen): the line goes first and they move out of its way
           placed.length = 0;
-          const wide = seats(boxes[first], unit).filter((s) => within(s, viewport()) && ![...solid, control].some((r) => overlaps(s, r)));
-          found = route(control, wide, solid, viewport(), unit);
+          const wide = seats(boxes[first], unit).filter((s) => within(s, view) && ![...solid, control].some((r) => overlaps(s, r)));
+          found = route(control, wide, solid, view, unit);
           const legs = found?.points.slice(1).map((p, k) => [found.points[k], p]) ?? [];
           const taken = found ? [wide[found.target]] : [];
           this.marks.forEach((_, i) => {
@@ -319,7 +383,9 @@
     }
 
     async clear() {
-      const pace = this.pace;
+      const pace = this.pace, button = this.control;
+      this.reheld = false;
+      this.hush();
       if (this.marks && pace) {
         for (const a of this.anims) a.cancel();
         const fade = { duration: FADE_MS * pace, delay: OPEN_MS * pace, fill: 'forwards' };
@@ -331,8 +397,10 @@
         // a cancel (focus left, the element went) rejects these; the release still stands
         await Promise.allSettled(this.anims.map((a) => a.finished));
       }
+      this.changed(this.watch?.takeRecords() ?? []);
       this.unmark();
-      this.control.removeAttribute('aria-disabled');
+      // held again, or swapped for another button, while it was clearing: the page's last word stands
+      if (!this.reheld && button === this.control) button?.removeAttribute('aria-disabled');
     }
   }
   customElements.define('inter-lock', InterLock);
