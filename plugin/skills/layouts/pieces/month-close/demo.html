@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Month close · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="../../../dataviz/assets/viz-core.css">
+  <link rel="stylesheet" href="../../../evidence/pieces/bridge-chart/bridge-chart.css">
+  <link rel="stylesheet" href="../../../evidence/pieces/control-chart/control-chart.css">
+  <link rel="stylesheet" href="../../../evidence/pieces/cohort-grid/cohort-grid.css">
+  <link rel="stylesheet" href="month-close.css">
+  <!-- the theme switcher and backdrop are the demo's, not the page's: they stay off paper -->
+  <style>@media print { html, body { background: Canvas !important; color-scheme: light; } body > nav { display: none !important; } @page { margin: 12mm; } }</style>
+</head>
+<body>
+<main class="month-close">
+  <header class="month-close__head">
+    <h1>February 2026 revenue close</h1>
+    <p>Sample data. Monthly recurring revenue to 28 Feb, read on 4 Mar 2026.</p>
+  </header>
+  <section class="month-close__answer" aria-label="Answer">
+    <div class="month-close__top" id="answer" aria-live="polite"></div>
+    <dl class="month-close__follow">
+      <div><dt>Is it more than the usual wobble?</dt><dd id="wobble"></dd></div>
+      <div><dt>Will it last?</dt><dd id="lasting"></dd></div>
+    </dl>
+  </section>
+  <section class="month-close__lead" aria-labelledby="h-bridge">
+    <h2 id="h-bridge">Recurring revenue, January to February</h2>
+    <div id="bridge"></div>
+  </section>
+  <div class="month-close__support">
+    <section aria-labelledby="h-churn">
+      <h2 id="h-churn">Churn by week</h2>
+      <div id="churn"></div>
+    </section>
+    <section aria-labelledby="h-cohort">
+      <h2 id="h-cohort">Customers still paying, by joining month</h2>
+      <div id="cohort"></div>
+    </section>
+  </div>
+</main>
+<script type="application/json" id="month-close-data">
+{
+  "month": "2026-02",
+  "as_of": "4 Mar 2026",
+  "event": { "at": "2026-02-08", "text": "new list price" },
+  "mrr_k": { "start": 612.4, "new": 31.6, "expansion": 14.2, "contraction": -6.9, "end": 603.2 },
+  "new_accounts": 268,
+  "churn_weekly": [
+    ["2025-08-03", 7.6], ["2025-08-10", 8.9], ["2025-08-17", 7.2], ["2025-08-24", 8.4], ["2025-08-31", 9.3],
+    ["2025-09-07", 7.9], ["2025-09-14", 6.8], ["2025-09-21", 8.1], ["2025-09-28", 9], ["2025-10-05", 7.4],
+    ["2025-10-12", 8.6], ["2025-10-19", 7.7], ["2025-10-26", 9.4], ["2025-11-02", 8.2], ["2025-11-09", 7],
+    ["2025-11-16", 8.8], ["2025-11-23", 8], ["2025-11-30", 7.3], ["2025-12-07", 9.1], ["2025-12-14", 8.5],
+    ["2025-12-21", 10.2], ["2025-12-28", 7.1], ["2026-01-04", 6.9], ["2026-01-11", 8.3], ["2026-01-18", 9.2],
+    ["2026-01-25", 7.8], ["2026-02-01", 8.4], ["2026-02-08", 14.1], ["2026-02-15", 12.8], ["2026-02-22", 9.5]
+  ],
+  "cohorts": [
+    { "start": "2025-09-01", "size": 286, "retained": [286, 266, 253, 244, 237, 215] },
+    { "start": "2025-10-01", "size": 312, "retained": [312, 290, 276, 267, 243] },
+    { "start": "2025-11-01", "size": 298, "retained": [298, 275, 262, 237] },
+    { "start": "2025-12-01", "size": 251, "retained": [251, 233, 210] },
+    { "start": "2026-01-01", "size": 334, "retained": [334, 281] },
+    { "start": "2026-02-01", "size": 268, "retained": [268, { "value": 260, "incomplete": true }] }
+  ]
+}
+</script>
+<script src="../../../dataviz/assets/viz-core.js"></script>
+<script src="../../../evidence/pieces/bridge-chart/bridge-chart.js"></script>
+<script src="../../../evidence/pieces/control-chart/control-chart.js"></script>
+<script src="../../../evidence/pieces/cohort-grid/cohort-grid.js"></script>
+<script id="month-close-logic">
+const monthClose = (() => {
+  const v = globalThis.atelierViz;
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const date = (iso) => new Date(`${iso}T00:00:00Z`);
+  const short = (d) => `${d.getUTCDate()}\u00a0${MONTHS[d.getUTCMonth()]}`;
+  const tenth = (x) => Math.round(x * 10) / 10;
+  const inMonth = (d) => d.churn_weekly.filter(([week]) => week.startsWith(d.month));
+  const money = (x) => v.formatter({ unit: 'k€', digits: 1 })(x).replaceAll(' ', '\u00a0');
+
+  /* the three figures' arguments. The bridge's churn step is summed from the weeks the chart draws */
+  const figures = (d) => {
+    const churn = inMonth(d).some(([, k]) => k === null) ? null : tenth(inMonth(d).reduce((a, [, k]) => a + k, 0));
+    const before = d.churn_weekly.filter(([week]) => week < d.month);
+    const m = d.mrr_k;
+    return {
+      bridge: [{
+        start: { label: 'End of January', value: m.start },
+        steps: [
+          { label: 'New business', value: m.new, note: `${d.new_accounts} new accounts` },
+          { label: 'Expansion', value: m.expansion },
+          { label: 'Contraction', value: m.contraction },
+          { label: 'Churn', value: churn === null ? null : -churn, note: 'Weekly figures below' },
+        ],
+        end: { label: 'End of February', value: m.end },
+      }, { unit: 'k€', digits: 1, layout: 'columns', asOf: d.as_of }],
+      churn: [d.churn_weekly.map(([week, value]) => ({ at: short(date(week)), value })),
+        { unit: 'k€', digits: 1, height: 260, asOf: d.as_of, stale: Boolean(d.churn_stale), baseline: [short(date(before[0][0])), short(date(before.at(-1)[0]))] }],
+      cohorts: [d.cohorts, { period: 'month', measure: 'on', events: [{ at: d.event.at, text: `${d.event.text}, ${short(date(d.event.at))}` }], asOf: d.as_of }],
+    };
+  };
+
+  /* r: the churn chart's limits. The two questions the top line does not answer */
+  const answers = (d, r) => {
+    if (r.state === 'cannot-tell') {
+      const cannot = { word: 'Cannot tell.', text: r.text };
+      return { wobble: cannot, lasting: cannot };
+    }
+    const weeks = inMonth(d), seg = r.segments[0];
+    const upper = seg.upper[0];
+    const above = weeks.filter(([, k]) => k > upper);
+    const total = tenth(weeks.reduce((a, [, k]) => a + k, 0));
+    const usual = `February’s churn was ${money(total)}; ${weeks.length === 4 ? 'four' : weeks.length} usual weeks come to ${money(seg.centre * weeks.length)}.`;
+    if (!above.length) {
+      return {
+        wobble: { word: 'Not for churn.', text: `No February week is above the ${money(upper)} upper limit. ${usual}` },
+        lasting: { word: 'Nothing unusual to follow.', text: `February’s ${d.new_accounts} new accounts have not finished their first month.` },
+      };
+    }
+    const event = date(d.event.at);
+    const timing = above[0][0] === d.event.at ? ` The ${d.event.text} began ${short(event)}: timing only.` : '';
+    const [lastWeek, last] = weeks.at(-1);
+    // monthly billing: everyone has renewed once by the day before the event's date next month
+    const from = new Date(Date.UTC(event.getUTCFullYear(), event.getUTCMonth() + 1, 1));
+    const to = new Date(Date.UTC(event.getUTCFullYear(), event.getUTCMonth() + 1, event.getUTCDate() - 1));
+    const now = last > upper
+      ? `The week of ${short(date(lastWeek))}, ${money(last)}, is still above the limit.`
+      : `The week of ${short(date(lastWeek))}, ${money(last)}, is back inside the limits, and one week settles nothing.`;
+    return {
+      wobble: { word: 'Yes, for churn.', text: `${above.map(([w, k]) => `${money(k)} in the week of ${short(date(w))}`).join(' and ')}, above the ${money(upper)} upper limit. ${usual}${timing}` },
+      lasting: { word: 'Not known yet.', text: `${now} Accounts renewing ${from.getUTCDate()} to ${short(to)} have yet to meet the new price. February’s ${d.new_accounts}\u00a0new accounts are still in their first month.` },
+    };
+  };
+  /* the bridge's finding in words for the reader, from its own rows. Anything else, a bridge that
+     cannot tell included, keeps the figure's words */
+  const say = (b, found) => {
+    if (b.state === 'cannot-tell' || found.text !== b.text) return found.text;
+    const end = b.rows.at(-1).value, change = tenth(end - b.rows[0].value), gap = b.residual;
+    const most = b.rows.filter((r) => r.kind === 'step').sort((x, y) => Math.abs(y.value) - Math.abs(x.value))[0];
+    const way = change < 0 ? 'fall' : 'rise';
+    const moved = change ? `${change < 0 ? 'fell' : 'rose'} ${money(Math.abs(change))} to ${money(end)}` : `held at ${money(end)}`;
+    const rest = b.state === 'quiet' ? 'The drivers account for all of it.'
+      : Math.sign(gap) === Math.sign(change) && Math.abs(gap) <= Math.abs(change) ? `${money(Math.abs(gap))} of the ${way} has no explanation.`
+      : `The drivers leave ${money(Math.abs(gap))} unexplained.`;
+    return `Monthly recurring revenue ${moved}, and ${most.label.toLowerCase()}, ${money(Math.abs(most.value))} ${most.value < 0 ? 'lost' : 'added'}, moved it most. ${rest}`;
+  };
+  return { figures, answers, say };
+})();
+</script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const slots = ['bridge', 'churn', 'cohort'].map($);
+  // the worst finding leads, and names the panel it came from
+  let bridge; // the bridge's arithmetic, for the figure draw() last made
+  const lead = () => {
+    const found = slots.map((slot) => slot.firstElementChild);
+    const top = atelierViz.headline(found);
+    const from = slots[found.findIndex((f) => f.finding.text === top.text)];
+    $('answer').textContent = '';
+    const line = atelierViz.finding($('answer'), { ...top, text: monthClose.say(bridge, top) });
+    if (!from) return;
+    const a = document.createElement('a');
+    a.className = 'month-close__from';
+    a.href = `#${from.id}`;
+    a.textContent = `From: ${from.closest('section').querySelector('h2').textContent}`;
+    line.append(' ', a);
+  };
+  const draw = (d) => {
+    const f = monthClose.figures(d);
+    bridge = atelierViz.bridge(...f.bridge);
+    $('bridge').replaceChildren(atelierViz.bridgeChart(...f.bridge));
+    $('churn').replaceChildren(atelierViz.controlChart(...f.churn));
+    $('cohort').replaceChildren(atelierViz.cohortGrid(...f.cohorts));
+    const a = monthClose.answers(d, atelierViz.controlLimits(...f.churn));
+    for (const id of ['wobble', 'lasting']) {
+      const word = document.createElement('strong');
+      word.textContent = a[id].word;
+      $(id).replaceChildren(word, a[id].text);
+    }
+    lead();
+  };
+  draw(JSON.parse($('month-close-data').textContent));
+  // a figure redrawn while the page is open moves the top line with it
+  const watch = new MutationObserver(lead);
+  for (const slot of slots) watch.observe(slot, { childList: true });
+})();
+</script>
+</body>
+</html>

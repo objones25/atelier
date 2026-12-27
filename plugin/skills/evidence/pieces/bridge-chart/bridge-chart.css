@@ -55,6 +55,8 @@
   .bridge[data-noted] .bridge__label { grid-column: 1 / -1; }
   .bridge[data-noted] .bridge__axis .bridge__track { grid-column: 1; }
   .bridge[data-noted] .bridge__link { display: none; }
+  .bridge[data-noted] .bridge__witness { top: 0; bottom: 0; }
+  .bridge[data-noted] .bridge__dim::before { inset: -0.55rem 0; }
 }
 
 @container (min-width: 34rem) {

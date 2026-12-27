@@ -182,3 +182,23 @@ test('bars and the gap are drawn where the axis ticks put their values, in rows 
     }
   } finally { await browser.close(); }
 });
+
+test('stacked with notes, nothing drawn for the gap crosses a label or note', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 800 } });
+    await page.setContent('<!doctype html><meta charset="utf-8"><div id="slot"></div>');
+    for (const f of ['../../../foundations/assets/tokens.css', '../../../dataviz/assets/viz-core.css', './bridge-chart.css']) await page.addStyleTag({ path: fileURLToPath(new URL(f, import.meta.url)) });
+    for (const f of FILES) await page.addScriptTag({ path: fileURLToPath(new URL(f, import.meta.url)) });
+    await page.evaluate((d) => document.getElementById('slot').append(atelierViz.bridgeChart(d)), { ...obr, end: { ...obr.end, value: 170, note: 'as published' } });
+    const hits = await page.evaluate(() => {
+      const texts = [...document.querySelectorAll('.bridge__label')].map((n) => n.getBoundingClientRect());
+      const dim = document.querySelector('.bridge__dim');
+      const inset = getComputedStyle(dim, '::before'), at = dim.getBoundingClientRect();
+      const boxes = [...document.querySelectorAll('.bridge__witness, .bridge__arrow')].map((n) => n.getBoundingClientRect());
+      if (inset.display !== 'none') boxes.push({ top: at.top + parseFloat(inset.top), bottom: at.bottom - parseFloat(inset.bottom) });
+      return boxes.flatMap((b) => texts.filter((t) => b.top < t.bottom - 0.5 && b.bottom > t.top + 0.5).map((t) => `${Math.round(b.top)}..${Math.round(b.bottom)} over ${Math.round(t.top)}..${Math.round(t.bottom)}`));
+    });
+    assert.deepEqual(hits, []);
+  } finally { await browser.close(); }
+});

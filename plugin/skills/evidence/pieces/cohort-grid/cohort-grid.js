@@ -229,6 +229,7 @@
       if (!calendar) v.html('span', { class: 'cohort-grid__start-note' }, note, ` 100% at ${period} 0.`);
       overflow();
       showLine();
+      fitNames();
     };
     /* columns rest whole: the box ends on a column edge and scrolling snaps to one, so that no number is
        ever half hidden and read as another number */
@@ -248,6 +249,16 @@
       scroll.style.maxWidth = `${end - (moving[rest].offsetLeft - frozen)}px`;
       scroll.style.scrollPaddingLeft = `${frozen}px`;
     };
+    /* a name the scroll edge would cut is left out; the legend still has it */
+    const fitNames = () => {
+      const box = scroll.getBoundingClientRect();
+      const left = Math.max(box.left, ...[...table.querySelectorAll('thead tr:last-child th')].filter((c) => getComputedStyle(c).position === 'sticky').map((c) => c.getBoundingClientRect().right));
+      for (const label of table.querySelectorAll('.cohort-grid__label')) {
+        const r = label.getBoundingClientRect();
+        label.style.visibility = r.left < left - 1 || r.right > box.right + 1 ? 'hidden' : '';
+      }
+    };
+    scroll.addEventListener('scroll', fitNames, { passive: true });
     // by date, start with the first line in view and columns on both sides of it
     const showLine = () => {
       const line = table.dataset.view === 'calendar' && table.querySelector('.cohort-grid__labels .is-event');
@@ -260,6 +271,7 @@
       overflow();
       // the first layout is the first time there is anything to scroll; later resizes keep the reader's place
       if (!placed && scroll.clientWidth) { placed = true; showLine(); }
+      fitNames();
     }).observe(fig);
     draw(view);
 

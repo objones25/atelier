@@ -377,3 +377,28 @@ test('scaled, twice on one page, resized and removed: each keeps its own view an
     assert.equal(await page.evaluate(() => window.timers), 0, 'the piece starts no timers');
   });
 });
+
+test('at 390 an event name is shown whole or not at all, wherever the grid rests', async () => {
+  await onPage(390, async (page) => {
+    await page.evaluate(() => {
+      document.body.style.margin = '0 33px';
+      const weeks = ['2026-03-02', '2026-03-09', '2026-03-16', '2026-03-23', '2026-03-30', '2026-04-06', '2026-04-13', '2026-04-20'];
+      document.body.append(atelierViz.cohortGrid(weeks.map((start, i) => ({ start, size: 10, retained: [10, 5, 4, 3, 2, 2, 1, 1].slice(0, 8 - i) })),
+        { period: 'week', measure: 'on', events: [{ at: '2026-04-01', text: 'new list price for annual plans' }] }));
+    });
+    const cut = () => page.evaluate(() => {
+      const box = document.querySelector('.cohort-grid__scroll').getBoundingClientRect();
+      const frozen = Math.max(...[...document.querySelectorAll('.cohort-grid__table thead tr:last-child th')].filter((c) => getComputedStyle(c).position === 'sticky').map((c) => c.getBoundingClientRect().right));
+      return [...document.querySelectorAll('.cohort-grid__label')].filter((l) => getComputedStyle(l).visibility === 'visible')
+        .map((l) => l.getBoundingClientRect()).filter((r) => r.left < frozen - 1 || r.right > box.right + 1).map((r) => [r.left - frozen, r.right - box.right]);
+    });
+    for (const view of ['Age', 'Calendar date']) {
+      await page.getByRole('button', { name: view }).click();
+      for (const x of [null, 0, 75, 150, 9999]) {
+        if (x !== null) await page.evaluate((left) => { document.querySelector('.cohort-grid__scroll').scrollLeft = left; }, x);
+        await page.waitForTimeout(200);
+        assert.deepEqual(await cut(), [], `${view} at ${x ?? 'opening'}`);
+      }
+    }
+  });
+});
