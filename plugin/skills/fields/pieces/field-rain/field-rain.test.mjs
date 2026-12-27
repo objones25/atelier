@@ -21,9 +21,10 @@ test('no streak runs through the text in a service row', async () => {
         return { x: r.x, y: r.y, width: r.width, height: r.height };
       });
       const withRain = await page.screenshot({ clip });
-      await text.evaluate((el) => { el.parentElement.canvas.style.visibility = 'hidden'; });
+      // opacity, not visibility: on Linux a hidden canvas switches the text to subpixel antialiasing, which differs on every glyph edge
+      await text.evaluate((el) => { el.parentElement.canvas.style.opacity = '0'; });
       assert.ok(withRain.equals(await page.screenshot({ clip })), `rain shows through "${await text.textContent()}"`);
-      await text.evaluate((el) => { el.parentElement.canvas.style.visibility = ''; });
+      await text.evaluate((el) => { el.parentElement.canvas.style.opacity = ''; });
     }
   } finally { await browser.close(); }
 });

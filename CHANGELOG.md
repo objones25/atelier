@@ -12,9 +12,14 @@ Three dataviz pieces for time drawn to scale. A test of eight pages built with t
 - `threshold-curve`: a quantity over time against a limit, with the windows where it is met shaded and written out as times. It takes the same `from`, `to`, `now` and `scale` as `lane-timeline`, so the two stack on one axis.
 - `string-timetable`: a two-way graphical timetable with stops spaced by distance. Times are minutes or `"HH:MM"`.
 
+### Fixed
+
+- `fit-headline` fills its line on Linux. Chromium there widens text in steps of about 3px as the size grows, and the fit stopped up to 3px short of the box; it now bisects to the largest size that fits.
+
 ### Development
 
 - `npm test` also runs every piece and kit test under `plugin/skills/` (720 tests in all). Before, CI ran none of them.
+- The `field-rain` test hides the canvas with `opacity` rather than `visibility`, because on Linux a hidden canvas changes how the text is antialiased. The `type` test holds macOS to within 2px of the box and, on other systems, checks that a font 0.5% larger overflows.
 
 ## 1.1.1, 2026-12-26
 

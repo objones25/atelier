@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import { chromium } from 'playwright';
 
+const SMOOTH_WIDTHS = process.platform === 'darwin';
 const THEMES = readdirSync(new URL('../../foundations/assets/themes', import.meta.url)).map((f) => f.replace('.css', ''));
 const demo = (p, q = '') => new URL(`../pieces/${p}/demo.html${q}`, import.meta.url).href;
 const browser = await chromium.launch();
@@ -21,11 +22,16 @@ for (const theme of THEMES) {
     await page.setViewportSize({ width, height: 860 });
     await page.waitForTimeout(150);
     const lines = await page.$$eval('fit-headline:not([data-wrapped])', (els) => els.map((el) => ({
-      box: el.clientWidth, text: el.firstElementChild.getBoundingClientRect().width, max: el.hasAttribute('data-capped'), words: el.textContent })));
+      box: el.clientWidth, text: el.firstElementChild.getBoundingClientRect().width, max: el.hasAttribute('data-capped'), words: el.textContent,
+      // the width a font 0.5% larger would take: on Linux text width grows in steps of about 3px, so "under 2px short" can be out of reach
+      grown: (() => { const size = el.style.fontSize; el.style.fontSize = `${parseFloat(size) * 1.005}px`;
+        const w = el.firstElementChild.getBoundingClientRect().width; el.style.fontSize = size; return w; })() })));
     assert.ok(lines.length, 'no fitted lines');
     for (const l of lines) {
       assert.ok(l.text <= l.box + 0.5, `${theme} ${width}: "${l.words}" overflows ${l.text} > ${l.box}`);
-      if (!l.max) assert.ok(l.box - l.text < 2, `${theme} ${width}: "${l.words}" short by ${l.box - l.text}px`);
+      // macOS widths are smooth, so a line fills its box to within 2px; elsewhere the next size up must overflow
+      if (!l.max) assert.ok(l.box - l.text < 2 || (!SMOOTH_WIDTHS && l.grown > l.box),
+        `${theme} ${width}: "${l.words}" short by ${l.box - l.text}px, and 0.5% larger is ${l.grown}px in ${l.box}px`);
     }
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${theme} ${width}: fit page scrolls sideways`);
   }
