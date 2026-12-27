@@ -2,7 +2,9 @@
 
 Each entry is a drop of ink whose area is its amount. Every later drop pushes the earlier ones outward without changing their area, so the newest is a clean round spot and the older ones are squeezed into bent bands around it. Use it where the story is who took part and in what order: a feature page, a sponsors page, a year in review, a list of contributors. Don't use it to compare amounts precisely, because bent bands cannot be compared by eye (use a bar list), or on a dashboard people read every day, where the entrance gets in the way.
 
-The key beside the drawing lists every label, amount and date. It is part of the piece: pointing at or focusing a row outlines its band, and pointing at or tapping a band marks its row. The label on the drawing names the newest entry, and follows whichever band is marked. It sits on the drop when the drop can hold it, and otherwise clear of all ink with a thin leader to the drop. The key reads down one column and then the next, oldest first.
+The key beside the drawing lists every label, amount and date. It is part of the piece: pointing at or focusing a row outlines its band, and pointing at or tapping a band marks its row. A finger marks by tapping, so a swipe across the drawing scrolls the page. The label on the drawing names the newest entry, and follows whichever band is marked. It sits on the drop when the drop can hold it, and otherwise clear of all ink with a thin leader to the drop. The key reads down one column and then the next, oldest first.
+
+A tiny share may be too small to see: a drop much smaller than the rest can be under a pixel wide. It is still in the key, and marking it shows its label with a leader ending on the spot.
 
 ## Use
 
@@ -24,9 +26,10 @@ Copy `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/atelier.js`, `${CLAUDE_SKI
 
 ## Knobs
 
-- `drops` (property or JSON attribute, 1 to 2,000 entries, oldest first): `label` (text), `value` (number above 0), and optionally `group` and `date` (text, shown as written). Bad input throws a `TypeError`.
+- `drops` (property or JSON attribute, 1 to 2,000 entries, oldest first): `label` (text), `value` (number above 0), and optionally `group` and `date` (text, shown as written). Bad input, including JSON that does not parse, throws a `TypeError`. Setting `drops` again plays the entrance again, and a focused key row stays on the same entry.
 - At most 24 drops are drawn. With more, the oldest are summed into one "Earlier" drop (in `--line-strong`), and each of them is still listed for screen readers.
-- `prefix` and `unit` go before and after every amount. `label` names the drawing for screen readers. `seed` (default 7) moves the small jitter around each group's source point. `speed="0"` or `paused` shows the last frame.
+- `prefix` and `unit` go before and after every amount. `label` names the drawing for screen readers. `seed` (default 7) moves the small jitter around each group's source point. `speed="0"`, or `paused` before the entrance starts, shows the last frame. The entrance always ends within 4.5 s, so a low `speed` slows it only that far.
+- `pause-button` adds one button: it pauses and plays the entrance, and afterwards replays it.
 - `--field-marbled-height` (default `min(32rem, 92vw + 4.5rem)`), `--field-marbled-edge` (the outline between drops, `--bg`; set it to the panel's colour on a panel), `--field-intensity` 1.
 
 Drops take `--viz-1` to `--viz-6` by group, lighter for every second and third drop of a group. Past six groups the hues repeat, and the key still names the group.
@@ -36,10 +39,12 @@ The drawing is scaled to fit its box whole, above a strip kept free for the labe
 ## Accessibility and motion
 
 - The canvas, the label and its leader are `aria-hidden`. The key is real text and buttons: Tab moves through it and marks each band. A hidden sentence gives the count, the total and the newest entry.
-- A marked band has a heavy outline and the others fade, so it does not rest on colour. In forced colours all drops are `Canvas` with `CanvasText` outlines, and the marked one is filled `Highlight`.
+- A marked band has a heavy outline and the others fade, so it does not rest on colour. Parts of a band thinner than about 1px get no outline. In forced colours all drops are `Canvas` with `CanvasText` outlines, and the marked one is filled `Highlight`.
 - Entrance, once: older drops land 120 ms apart (closer when there are many, so they finish by 2.4 s), everything holds for 400 ms, then the newest spreads over 900 ms and its label appears. Then nothing moves. These timings are our own. While drops move the canvas is drawn at 1.25 pixels per CSS pixel to save GPU time; the resting frame is drawn at full resolution.
-- Reduced motion, brutalist and `paused` show the last frame.
-- The shape needs WebGL. Without it the element reports an error and the key still shows.
+- Reduced motion, also when turned on part way, brutalist, and `paused` from the start show the last frame.
+- The shape needs WebGL. Without it the element reports an error, the drawing's box is removed and the key still shows.
+- On a right-to-left page amounts keep their own order. A long name wraps in the key and is cut at three lines in the label on the drawing.
+- A copy made with `cloneNode` builds its own drawing and key. It has the data only if `drops` was given as an attribute.
 
 ## Source
 

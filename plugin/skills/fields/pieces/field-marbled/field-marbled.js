@@ -12,6 +12,9 @@
   const MOVING_PX = 1.25; // canvas pixels per CSS pixel while drops move; the resting frame gets all of them
   // entrance, in seconds: our own timings
   const OLDER_END_S = 2.4, OLDER_GAP_S = 0.12, OLDER_SPREAD_S = 0.6, HOLD_S = 0.4, NEWEST_S = 0.9;
+  const LINE_LOOP_MIN_PX = 8; // shorter loops of the marked outline are specks
+  // the base stops its loop after 5 s of running and counts at most 0.25 s a frame: finish inside that
+  const ENTRANCE_MAX_S = 4.5, LAST_RAN_S = 4.7;
   const TINTS = [1, 0.74, 0.87]; // share of the group hue, so two drops of one group differ
 
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -157,9 +160,14 @@
       }
       const deepest = discs.map(() => -1);
       owner.forEach((i, at) => { if (i >= 0 && (deepest[i] < 0 || depth[at] > depth[deepest[i]])) deepest[i] = at; });
-      const anchors = deepest.map((at, i) => at < 0 ? discs[i]
+      // a drop too thin to hold a cell: its centre, pushed by every later drop as the ink was
+      const pushed = (i) => {
+        const [x, y] = discs.slice(i + 1).reduce((p, later) => FieldMarbled.spread(p, later), [discs[i].x, discs[i].y]);
+        return { x, y };
+      };
+      const anchors = deepest.map((at, i) => at < 0 ? pushed(i)
         : { x: (at % cols + 0.5) * CELL_PX, y: (Math.floor(at / cols) + 0.5) * CELL_PX });
-      return { stage, cols, rows, owner, sum, anchors };
+      return { stage, cols, rows, owner, sum, anchors, lines: [] };
     }
 
     /* top-left of drop i's label: on the drop if the drop can hold it, else the nearest spot clear of all ink,
@@ -195,8 +203,93 @@
       return { ...best, leader: { x1: clamp(a.x, best.x, best.x + tag.w), y1: clamp(a.y, best.y, best.y + tag.h), x2: a.x, y2: a.y } };
     }
 
+    /* who covers each px of the stage, with two empty px all round */
+    static sample(discs, stage) {
+      const cols = Math.ceil(stage.w) + 4, rows = Math.ceil(stage.h) + 4;
+      const owner = new Int8Array(cols * rows).fill(-1);
+      for (let y = 2; y < rows - 2; y++) {
+        for (let x = 2; x < cols - 2; x++) owner[y * cols + x] = FieldMarbled.owner(x - 1.5, y - 1.5, discs);
+      }
+      return { cols, rows, owner };
+    }
+
+    /* the edge of drop i as SVG path data: its px smoothed, then traced (marching squares).
+       Parts thinner than the smoothing drop out, so a sliver gets no dashes or doubled lines. */
+    static outline(discs, i, stage, { cols, rows, owner } = FieldMarbled.sample(discs, stage)) {
+      // only the drop's own box is worth smoothing and tracing
+      let x0 = cols, y0 = rows, x1 = 0, y1 = 0;
+      for (let at = 0; at < owner.length; at++) {
+        if (owner[at] !== i) continue;
+        const x = at % cols, y = (at - x) / cols;
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+      // two passes of a 3x3 mean: one alone leaves so few levels that the traced line steps
+      let smooth = Float32Array.from(owner, (o) => o === i);
+      for (let pass = 0; pass < 2; pass++) {
+        const next = new Float32Array(cols * rows);
+        for (let y = Math.max(1, y0 - 2); y <= Math.min(rows - 2, y1 + 2); y++) {
+          for (let x = Math.max(1, x0 - 2); x <= Math.min(cols - 2, x1 + 2); x++) {
+            let sum = 0;
+            for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) sum += smooth[(y + v) * cols + x + u];
+            next[y * cols + x] = sum / 9;
+          }
+        }
+        smooth = next;
+      }
+      // a crossing is named by the grid edge it lies on, so the two cells that share it agree
+      const points = new Map(), segments = [], parent = new Map();
+      const root = (k) => {
+        while (parent.get(k) !== k) { parent.set(k, parent.get(parent.get(k))); k = parent.get(k); }
+        return k;
+      };
+      const cross = (a, b) => {
+        const key = a * 2 + (b - a === 1 ? 0 : 1);
+        if (!points.has(key)) {
+          let t = (0.5 - smooth[a]) / (smooth[b] - smooth[a]);
+          // where the unsmoothed px differ too, halve down to the drop's true edge, or the line steps
+          const starts = owner[a] === i;
+          if (starts !== (owner[b] === i)) {
+            let lo = 0, hi = 1;
+            for (let n = 0; n < 6; n++) {
+              const mid = (lo + hi) / 2;
+              const here = FieldMarbled.owner(a % cols - 1.5 + (b - a === 1 ? mid : 0), Math.floor(a / cols) - 1.5 + (b - a === 1 ? 0 : mid), discs) === i;
+              if (here === starts) lo = mid; else hi = mid;
+            }
+            t = (lo + hi) / 2;
+          }
+          const x = a % cols - 1.5, y = Math.floor(a / cols) - 1.5;
+          points.set(key, b - a === 1 ? [x + t, y] : [x, y + t]);
+          parent.set(key, key);
+        }
+        return key;
+      };
+      for (let y = Math.max(0, y0 - 3); y <= Math.min(rows - 2, y1 + 2); y++) {
+        for (let x = Math.max(0, x0 - 3); x <= Math.min(cols - 2, x1 + 2); x++) {
+          const at = y * cols + x;
+          const up = smooth[at] > 0.5;
+          if (up === smooth[at + 1] > 0.5 && up === smooth[at + cols] > 0.5 && up === smooth[at + cols + 1] > 0.5) continue;
+          const sides = [[at, at + 1], [at + 1, at + cols + 1], [at + cols, at + cols + 1], [at, at + cols]]
+            .filter(([a, b]) => (smooth[a] > 0.5) !== (smooth[b] > 0.5)).map(([a, b]) => cross(a, b));
+          for (let n = 0; n + 1 < sides.length; n += 2) {
+            segments.push([sides[n], sides[n + 1]]);
+            parent.set(root(sides[n]), root(sides[n + 1]));
+          }
+        }
+      }
+      const length = new Map();
+      for (const [a, b] of segments) {
+        const [x1, y1] = points.get(a), [x2, y2] = points.get(b);
+        length.set(root(a), (length.get(root(a)) ?? 0) + Math.hypot(x2 - x1, y2 - y1));
+      }
+      const say = (k) => points.get(k).map((v) => v.toFixed(2)).join(' ');
+      return segments.filter(([a]) => length.get(root(a)) >= LINE_LOOP_MIN_PX).map(([a, b]) => `M${say(a)}L${say(b)}`).join('');
+    }
+
     get fragment() {
-      return `uniform vec3 drop[${DRAWN_MAX}], fill[${DRAWN_MAX}], edge, line; uniform float count, mark;
+      return `uniform vec3 drop[${DRAWN_MAX}], fill[${DRAWN_MAX}], edge; uniform float count;
       // colour and number (from 1; 0 is bare paper) of the drop covering p: undo the drops, newest first
       vec4 at(vec2 p){
         for (int i = 0; i < ${DRAWN_MAX}; i++) {
@@ -210,7 +303,6 @@
         return vec4(0.0);
       }
       float differ(float a, float b){ return step(0.5, abs(a - b)); }
-      float marked(vec2 p){ return 1.0 - differ(at(p).a, mark + 1.0); }
       void main(){
         vec2 p = vec2(gl_FragCoord.x, size.y - gl_FragCoord.y) / px;
         vec4 a = at(p + vec2(0.55, 0.2)), b = at(p + vec2(-0.2, 0.55)), c = at(p + vec2(-0.55, -0.2)), d = at(p + vec2(0.2, -0.55));
@@ -218,15 +310,15 @@
           + vec4(c.rgb, 1.0) * min(c.a, 1.0) + vec4(d.rgb, 1.0) * min(d.a, 1.0)) / 4.0;
         float cut = differ(a.a, b.a) + differ(b.a, c.a) + differ(c.a, d.a) + differ(d.a, a.a);
         ink = mix(ink, vec4(edge, 1.0), min(1.0, cut * 0.45));
-        if (mark >= 0.0) {
-          float m = marked(p + vec2(2.0, 0.0)) + marked(p - vec2(2.0, 0.0)) + marked(p + vec2(0.0, 2.0)) + marked(p - vec2(0.0, 2.0));
-          if (m > 0.5 && m < 3.5) ink = vec4(line, 1.0);
-        }
         gl_FragColor = ink;
       }`;
     }
 
     setup() {
+      // a clone arrives with its original's children; the base has just given it a canvas of its own
+      for (const old of this.querySelectorAll(':scope > .field__canvas, :scope > .field__pause, :scope > .field-marbled__stage, :scope > .field-marbled__key, :scope > .field-marbled__summary')) {
+        if (old !== this.canvas) old.remove();
+      }
       this.marked = -1;
       this.hover = this.focused = null;
       // the key comes first: it still says everything when WebGL is missing
@@ -241,9 +333,11 @@
       };
       this.lead = svg('svg', 'field-marbled__lead');
       this.lead.append(svg('line', 'field-marbled__lead-under'), svg('line', 'field-marbled__lead-line'), svg('circle', 'field-marbled__lead-dot'));
-      this.stage.append(this.lead, this.tag);
+      this.outline = svg('svg', 'field-marbled__outline');
+      this.outline.append(svg('path', 'field-marbled__outline-path'));
+      this.stage.append(this.outline, this.lead, this.tag);
       this.key = make('ol', 'field-marbled__key');
-      this.summary = make('p', 'field__sr');
+      this.summary = make('p', 'field__sr field-marbled__summary');
       this.append(this.stage, this.key, this.summary);
 
       const point = (e) => {
@@ -254,8 +348,9 @@
         this.hover = i < 0 ? null : i;
         this.mark();
       };
-      this.stage.addEventListener('pointermove', point);
-      this.stage.addEventListener('pointerdown', point);
+      // a finger marks by tapping: the start of a swipe that scrolls the page must mark nothing
+      this.stage.addEventListener('pointermove', (e) => { if (e.pointerType !== 'touch') point(e); });
+      this.stage.addEventListener('click', point);
       // a finger lifting also "leaves"; its mark stays until the next tap
       this.stage.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') { this.hover = null; this.mark(); } });
       const row = (e) => { const b = e.target.closest('button'); return b ? Number(b.dataset.i) : null; };
@@ -271,38 +366,104 @@
         delete this.drops;
         this.drops = early;
       } else this.describe();
-      super.setup();
+      try {
+        super.setup();
+      } catch (error) {
+        this.stage.hidden = true; // no WebGL: no empty box above the key
+        throw error;
+      }
     }
 
     get drops() { return this.list ?? null; }
 
     set drops(value) {
       if (value !== null) FieldMarbled.check(value);
+      const held = this.held();
       this.list = value;
-      this.done = false;
-      this.started_ms = null;
+      this.restart();
       this.describe();
+      this.refresh();
+      this.hold(held);
+    }
+
+    /* the entrance, and the base's 5 s count, from the start */
+    restart() {
+      this.done = this.resume = false;
+      this.started_ms = null;
+      this.at_s = this.ran_s = 0;
+      this.clear();
+    }
+
+    replay() {
+      this.restart();
+      this.paused = false;
       this.refresh();
     }
 
-    get still() { return super.still || this.done; }
+    /* nothing is labelled while drops move */
+    clear() {
+      if (!this.tag?.hasAttribute('data-on')) return; // called on every moving frame: write only when something shows
+      this.tag.removeAttribute('data-on');
+      this.lead.removeAttribute('data-on');
+      this.outline.firstChild.setAttribute('d', '');
+    }
+
+    /* the entry whose key row has focus, before the rows are rebuilt */
+    held() {
+      const row = this.getRootNode().activeElement;
+      if (!this.key?.contains(row)) return null;
+      const i = Number(row.dataset.i);
+      return { ...this.entries[i], i };
+    }
+
+    /* focus the same entry again: by name, date and group, the nearest if several; else the row in its place */
+    hold(was) {
+      if (!was || !this.entries) return;
+      const same = this.entries.map((d, i) => ({ d, i }))
+        .filter(({ d }) => d.label === was.label && d.date === was.date && d.group === was.group)
+        .sort((a, b) => Math.abs(a.i - was.i) - Math.abs(b.i - was.i))[0];
+      const gone = this.list.slice(0, this.entries[0].merged ?? 0).some((d) => d.label === was.label && d.date === was.date);
+      const i = same ? same.i : gone ? 0 : Math.min(was.i, this.entries.length - 1);
+      this.key.querySelectorAll('button')[i].focus({ preventScroll: true });
+    }
+
+    /* one button throughout, so focus stays put: pause, play, and once the entrance is over, replay.
+       Not super.control(): it would write its own words first, replacing the text under the pointer. */
+    control() {
+      if (!this.abort || !this.hasAttribute('pause-button') || this.motionless) {
+        this.button?.remove();
+        this.button = null;
+        return;
+      }
+      if (!this.button) {
+        this.button = document.createElement('button');
+        this.button.type = 'button';
+        this.button.className = 'field__pause';
+        this.button.addEventListener('click', () => { if (this.done) this.replay(); else this.paused = !this.paused; });
+        this.append(this.button);
+      }
+      const label = this.done ? 'Replay' : this.paused ? 'Play motion' : 'Pause motion';
+      if (this.button.textContent !== label) this.button.textContent = label;
+    }
 
     say(value) {
       const unit = this.getAttribute('unit');
-      return `${this.getAttribute('prefix') ?? ''}${value.toLocaleString('en-US', { maximumFractionDigits: 2 })}${unit ? `\u00a0${unit}` : ''}`;
+      // two decimals would print 0.004 as 0
+      const digits = Math.abs(value) < 1 ? { maximumSignificantDigits: 3 } : { maximumFractionDigits: 2 };
+      return `${this.getAttribute('prefix') ?? ''}${value.toLocaleString('en-US', digits)}${unit ? `\u00a0${unit}` : ''}`;
     }
 
     describe() {
       if (!this.key) return;
+      // before the rows go: removing a focused row fires focusout, which must find nothing to redraw
+      this.hover = this.focused = null;
+      this.marked = -1;
       this.key.textContent = '';
       this.summary.textContent = '';
       this.tag.textContent = '';
-      this.tag.removeAttribute('data-on');
-      this.lead.removeAttribute('data-on');
+      this.clear();
       this.map = null;
       this.shown = this.entries = null;
-      this.hover = this.focused = null; // the rows they pointed at are gone
-      this.marked = -1;
       if (!this.list) return;
       this.entries = FieldMarbled.drawn(this.list);
       this.world = FieldMarbled.layout(this.entries, this.num('seed', 7));
@@ -320,6 +481,8 @@
       });
 
       const span = (cls, text) => Object.assign(document.createElement('span'), { className: cls, textContent: text });
+      // on a right-to-left page "£90 kg" keeps its own order
+      const amount = (value) => Object.assign(span('field-marbled__amount', this.say(value)), { dir: 'auto' });
       const more = (d) => [d.date, d.group].filter(Boolean).join(' · ');
       this.entries.forEach((d, i) => {
         const li = document.createElement('li');
@@ -330,7 +493,7 @@
         const swatch = span('field-marbled__swatch', '');
         swatch.style.setProperty('--_c', `var(${this.hues[i].token})`);
         swatch.style.setProperty('--_k', `${this.hues[i].share * 100}%`);
-        button.append(swatch, span('field-marbled__name', d.label), ' ', span('field-marbled__amount', this.say(d.value)), ' ',
+        button.append(swatch, span('field-marbled__name', d.label), ' ', amount(d.value), ' ',
           span('field-marbled__more', d.merged ? `${d.merged} earlier entries` : more(d)));
         li.append(button);
         if (d.merged) {
@@ -344,7 +507,7 @@
         this.key.append(li);
       });
       const newest = this.list.at(-1);
-      this.summary.textContent = `${this.getAttribute('label') || 'Marbling'}: ${this.list.length} entries, `
+      this.summary.textContent = `${this.getAttribute('label') || 'Marbling'}: ${this.list.length} ${this.list.length === 1 ? 'entry' : 'entries'}, `
         + `${this.say(this.list.reduce((sum, d) => sum + d.value, 0))} in all. Each ink drop's area is its amount. `
         + `The key lists them oldest first; the newest is ${newest.label}, ${this.say(newest.value)}.`;
       this.label(this.entries.length - 1);
@@ -357,16 +520,25 @@
       // one part to a line: a narrow label fits in a small space
       this.tag.textContent = '';
       for (const [cls, text] of [['name', d.label], ['amount', this.say(d.value)], ['date', more]]) {
-        if (text) this.tag.append(Object.assign(document.createElement('span'), { className: `field-marbled__${cls}`, textContent: text }));
+        if (text) this.tag.append(Object.assign(document.createElement('span'), { className: `field-marbled__${cls}`, textContent: text, dir: cls === 'amount' ? 'auto' : '' }));
       }
     }
 
     attributeChangedCallback(name) {
-      if (name === 'drops') this.drops = JSON.parse(this.getAttribute(name));
-      else if (name !== 'paused' && name !== 'speed') {
-        this.describe();
+      if (name === 'drops') {
+        let list;
+        try {
+          list = JSON.parse(this.getAttribute(name));
+        } catch (error) {
+          throw new TypeError(`<field-marbled> drops is not valid JSON: ${error.message}`, { cause: error });
+        }
+        this.drops = list;
       }
+      const rebuild = ['label', 'prefix', 'unit', 'seed'].includes(name);
+      const held = rebuild ? this.held() : null;
+      if (rebuild) this.describe();
       super.attributeChangedCallback(name);
+      this.hold(held);
     }
 
     mark() {
@@ -382,7 +554,7 @@
       const rgb = (name) => atelier.rgb(this, name).slice(0, 3).map((v) => v / 255);
       const mix = (a, b, share) => a.map((v, i) => v * share + b[i] * (1 - share));
       const surface = rgb('--surface');
-      this.ink = { edge: rgb('--_field-marbled-edge'), line: rgb('--_field-marbled-line') };
+      this.edge = rgb('--_field-marbled-edge');
       const paper = rgb('--bg');
       const flat = this.forced && { fill: rgb('--_field-marbled-fill'), mark: rgb('--_field-marbled-mark') };
       // [at rest, marked, another one is marked]
@@ -395,7 +567,8 @@
       // room under the ink for the tallest label any entry can show
       let tallest = 0;
       this.entries.forEach((_, i) => { this.label(i); tallest = Math.max(tallest, this.tag.offsetHeight); });
-      this.reserve = tallest + 2 * GAP_PX + CELL_PX * 2;
+      // never more than 40% of the box, so a long name cannot squeeze the drawing away
+      this.reserve = Math.min(tallest + 2 * GAP_PX + CELL_PX * 2, this.stage.clientHeight * 0.4);
       this.map = null;
     }
 
@@ -410,6 +583,8 @@
       this.tag.style.left = `${at.x}px`;
       this.tag.style.top = `${at.y}px`;
       this.tag.setAttribute('data-on', '');
+      if (this.marked >= 0) this.map.lines[i] ??= FieldMarbled.outline(this.discs, i, stage, this.map.pixels ??= FieldMarbled.sample(this.discs, stage));
+      this.outline.firstChild.setAttribute('d', this.marked >= 0 ? this.map.lines[i] : '');
       this.lead.toggleAttribute('data-on', !!at.leader);
       if (!at.leader) return;
       const [under, line, dot] = this.lead.children;
@@ -421,29 +596,44 @@
 
     /* seconds into the entrance; Infinity is the last frame */
     elapsed_s() {
-      if (this.done || this.motionless || this.paused) return Infinity;
+      if (this.done || this.motionless) return Infinity;
+      if (this.paused) {
+        if (this.started_ms == null) return Infinity; // paused before it began: show the drawing
+        this.resume = true;
+        return this.at_s;
+      }
+      if (this.ran_s >= LAST_RAN_S) return Infinity;
       // the clock starts with the first frame on screen
       if (this.started_ms == null) {
         if (!this.raf) return 0;
         this.started_ms = performance.now();
       }
-      return (performance.now() - this.started_ms) / 1000 * this.num('speed', 1);
+      // a slow speed still has to finish
+      const end = this.steps.at(-1).at + this.steps.at(-1).dur;
+      const rate = Math.max(this.num('speed', 1), end / ENTRANCE_MAX_S);
+      if (this.resume) this.started_ms = performance.now() - this.at_s / rate * 1000;
+      this.resume = false;
+      this.at_s = (performance.now() - this.started_ms) / 1000 * rate;
+      return this.at_s;
     }
 
     draw() {
       if (!this.entries || !this.w) return;
       if (this.paints?.length !== this.entries.length) this.colors();
       const stage = { w: this.stage.clientWidth, h: this.stage.clientHeight };
+      if (!stage.w) return;
       this.discs = FieldMarbled.fit(this.world, this.box, stage, this.reserve);
       const t = this.elapsed_s();
       this.shown = this.discs.map((d, i) => ({ ...d, r: FieldMarbled.radiusAt(d.r, this.steps[i], t) }));
 
       const last = this.steps.at(-1);
       if (t >= last.at + last.dur) {
+        const ended = !this.done;
         this.done = true;
         this.stop();
         this.point(stage);
-      }
+        if (ended) this.control();
+      } else this.clear();
 
       if (!this.program) return;
       const ratio = this.done ? this.fullPx : Math.min(this.fullPx, MOVING_PX);
@@ -462,9 +652,7 @@
         this.uniform(`fill[${i}]`, ...this.paints[j][this.marked < 0 ? 0 : j === this.marked ? 1 : 2]);
       }
       this.uniform('count', n);
-      this.uniform('mark', this.marked < 0 ? -1 : n - 1 - this.marked);
-      this.uniform('edge', ...this.ink.edge);
-      this.uniform('line', ...this.ink.line);
+      this.uniform('edge', ...this.edge);
       // the canvas lies under the whole element; shade only the stage, where the ink is
       const px = this.px;
       this.gl.enable(this.gl.SCISSOR_TEST);
@@ -476,8 +664,7 @@
   AtelierField.define('field-marbled', FieldMarbled, `    display: flex; flex-wrap: wrap; align-content: flex-start; align-items: center; gap: var(--space-3) var(--space-5);
     --_field-intensity: var(--field-intensity, 1);
     --_field-marbled-edge: var(--field-marbled-edge, var(--bg));
-    --_field-marbled-line: var(--ink);
-    &:where([data-forced]) { --_field-marbled-edge: CanvasText; --_field-marbled-line: CanvasText; --_field-marbled-fill: Canvas; --_field-marbled-mark: Highlight; }
+    &:where([data-forced]) { --_field-marbled-edge: CanvasText; --_field-marbled-fill: Canvas; --_field-marbled-mark: Highlight; }
     & > :where(:not([class^='field'])) { flex: 0 0 100%; }
     /* order: the element can upgrade before its own children are parsed, so they may follow these two in the source */
     & > .field-marbled__stage { order: 1; position: relative; flex: 1 1 20rem; min-width: 0; height: var(--field-marbled-height, min(32rem, calc(92vw + 4.5rem))); touch-action: manipulation; }
@@ -485,18 +672,24 @@
       columns: 2 12rem; column-gap: var(--space-3); }
     & .field-marbled__key > li { break-inside: avoid; }
     & .field-marbled__row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-content: center; align-items: baseline; column-gap: var(--space-2);
-      width: 100%; min-height: 32px; padding: var(--space-1) var(--space-2); text-align: left; cursor: pointer; font: inherit; color: var(--ink);
+      width: 100%; min-height: 32px; padding: var(--space-1) var(--space-2); text-align: start; cursor: pointer; font: inherit; color: var(--ink);
       background: transparent; border: var(--border-w) solid transparent; border-radius: var(--radius-control); corner-shape: var(--corner-shape-control); }
     & [data-mark] > .field-marbled__row { background: var(--surface-2); border-color: var(--ink); }
     & .field-marbled__row:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
     & .field-marbled__swatch { width: 0.75em; height: 0.75em; border: 1px solid var(--ink); background: color-mix(in srgb, var(--_c) var(--_k), var(--surface)); }
+    & .field-marbled__name, & .field-marbled__more { min-width: 0; overflow-wrap: anywhere; }
     & .field-marbled__amount { white-space: nowrap; font-variant-numeric: tabular-nums; }
     & .field-marbled__more { grid-column: 2 / -1; color: var(--ink-2); font-size: var(--text-xs); }
-    & .field-marbled__tag { position: absolute; left: 0; top: 0; box-sizing: border-box; width: max-content; max-width: 100%; display: grid; justify-items: center;
+    & .field-marbled__tag { position: absolute; left: 0; top: 0; box-sizing: border-box; width: max-content; max-width: min(100%, 16rem); display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center;
       padding: var(--space-1) var(--space-2); text-align: center; font-size: var(--text-s); line-height: var(--leading-tight); color: var(--ink); background: var(--surface);
       border: var(--border-w) solid var(--ink); border-radius: var(--radius-s);
       pointer-events: none; opacity: 0; transition: opacity var(--dur-2) var(--ease-out); }
     & .field-marbled__tag:empty { display: none; }
+    /* the key has the whole name */
+    & .field-marbled__tag > span { max-width: 100%; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+    & .field-marbled__outline { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+    & .field-marbled__outline-path { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+    & > .field__pause { position: static; order: 3; }
     & .field-marbled__lead { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none;
       opacity: 0; transition: opacity var(--dur-2) var(--ease-out); }
     & .field-marbled__lead-under { stroke: var(--surface); stroke-width: 3; }
@@ -505,6 +698,7 @@
     & .field-marbled__tag[data-on], & .field-marbled__lead[data-on] { opacity: 1; }
     @media (prefers-reduced-motion: reduce) { & .field-marbled__tag, & .field-marbled__lead { transition: none; } }
     @media (forced-colors: active) {
+      & .field-marbled__outline-path { stroke: CanvasText; }
       & .field-marbled__lead-under { stroke: Canvas; }
       & .field-marbled__lead-line { stroke: CanvasText; }
       & .field-marbled__lead-dot { fill: CanvasText; stroke: Canvas; }
