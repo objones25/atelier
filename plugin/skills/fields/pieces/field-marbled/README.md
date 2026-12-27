@@ -40,7 +40,7 @@ The drawing is scaled to fit its box whole, above a strip kept free for the labe
 
 - The canvas, the label and its leader are `aria-hidden`. The key is real text and buttons: Tab moves through it and marks each band. A hidden sentence gives the count, the total and the newest entry.
 - A marked band has a heavy outline and the others fade, so it does not rest on colour. Parts of a band thinner than about 2px get no outline. In forced colours all drops are `Canvas` with `CanvasText` outlines, and the marked one is filled `Highlight`.
-- Entrance, once: older drops land 120 ms apart (closer when there are many, so they finish by 2.4 s), everything holds for 400 ms, then the newest spreads over 900 ms and its label appears. Then nothing moves. These timings are our own. While drops move the canvas is drawn at 1.25 pixels per CSS pixel to save GPU time; the resting frame is drawn at full resolution.
+- Entrance, once: older drops land 120 ms apart (closer when there are many, so they finish by 2.4 s), everything holds for 400 ms, then the newest spreads over 900 ms and its label appears. Then nothing moves. These timings are our own. While drops move the canvas is drawn at 1.25 pixels per CSS pixel to save GPU time; a resting or paused frame is drawn at full resolution.
 - Reduced motion, also when turned on part way, brutalist, and `paused` from the start show the last frame.
 - The shape needs WebGL. Without it the element reports an error, the drawing's box is removed and the key still shows.
 - On a right-to-left page amounts keep their own order. A long name wraps in the key and is cut at three lines in the label on the drawing.

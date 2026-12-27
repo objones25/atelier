@@ -696,6 +696,23 @@ inPage('touch: a swipe that starts on the drawing scrolls the page and marks not
 
 /* ---- second review ---- */
 
+inPage('a frame held by Pause is drawn at full resolution, and moves on at the lower one', async () => {
+  const page = await open(many, { deviceScaleFactor: 2, reducedMotion: 'no-preference', attrs: { 'pause-button': '' } });
+  await started(page);
+  await partWay(page, 1500, 'el.button.click();');
+  await tick(page);
+  const read = () => page.evaluate(() => {
+    const el = document.getElementById('t');
+    return { done: el.done, sharp: Math.abs(el.canvas.width - el.clientWidth * el.fullPx) <= 1, full: el.fullPx };
+  });
+  const held = await read();
+  assert.ok(held.full > 1.25, `the page has no more pixels to give: ${held.full}`);
+  assert.deepEqual([held.done, held.sharp], [false, true]);
+  await page.evaluate(() => { const el = document.getElementById('t'); el.paused = false; el.draw(el.time_s); });
+  const moving = await read();
+  assert.deepEqual([moving.done, moving.sharp], [false, false]);
+});
+
 inPage('marked while paused part way: the outline and label are drawn from the drops as shown', async () => {
   const page = await open(many, { reducedMotion: 'no-preference', attrs: { 'pause-button': '' } });
   await started(page);

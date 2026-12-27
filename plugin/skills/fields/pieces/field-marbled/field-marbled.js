@@ -9,7 +9,7 @@
   const FIT_PAD_PX = 3;
   const CELL_PX = 3, GAP_PX = 4; // the label's grid, and the room it keeps from ink
   const SPOT_STEP_PX = 4;
-  const MOVING_PX = 1.25; // canvas pixels per CSS pixel while drops move; the resting frame gets all of them
+  const MOVING_PX = 1.25; // canvas pixels per CSS pixel while drops move; a resting or paused frame gets all of them
   // entrance, in seconds: our own timings
   const OLDER_END_S = 2.4, OLDER_GAP_S = 0.12, OLDER_SPREAD_S = 0.6, HOLD_S = 0.4, NEWEST_S = 0.9;
   const LINE_LOOP_MIN_PX = 8; // shorter loops of the marked outline are specks
@@ -678,7 +678,7 @@
       else this.clear();
 
       if (!this.program) return;
-      const ratio = this.done ? this.fullPx : Math.min(this.fullPx, MOVING_PX);
+      const ratio = this.done || this.paused ? this.fullPx : Math.min(this.fullPx, MOVING_PX);
       const width = Math.max(1, Math.round(this.w * ratio));
       if (this.canvas.width !== width) {
         this.px = ratio;
