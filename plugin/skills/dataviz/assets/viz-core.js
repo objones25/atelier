@@ -31,6 +31,72 @@
     const unit = 10 ** Math.floor(Math.log10(x));
     return [1, 2, 5, 10].find((m) => m * unit >= x * (1 - 1e-9)) * unit;
   };
+  /* numeric axis: at(x) is 0 to 1 from lo to hi. Bounds round out to whole ticks unless `exact`. */
+  const TICKS_LOG_MAX = 7;
+  v.scale = (min, max, { log = false, exact = false } = {}) => {
+    v.num(min, 'scale min');
+    v.num(max, 'scale max');
+    if (min > max) throw new RangeError(`scale: min ${min} is above max ${max}`);
+    if (log && min <= 0) throw new RangeError(`scale: a log axis needs values above 0, got ${min}`);
+    const tidy = (x) => +x.toPrecision(12);
+    const linear = () => {
+      const step = v.niceStep((max - min || Math.abs(max) || 1) / (exact ? 5 : 4));
+      const from = exact ? Math.ceil(min / step - 1e-9) : Math.floor(min / step + 1e-9);
+      const to = exact ? Math.floor(max / step + 1e-9) : Math.max(Math.ceil(max / step - 1e-9), from + 1);
+      return Array.from({ length: to - from + 1 }, (_, i) => tidy((from + i) * step));
+    };
+    let ticks;
+    if (log) {
+      const low = Math.floor(Math.log10(min)) - 1, high = Math.ceil(Math.log10(max)) + 1;
+      const inside = (list) => {
+        const from = list.findLastIndex((t) => t <= min * (1 + 1e-9));
+        const to = list.findIndex((t, i) => i > from && t >= max * (1 - 1e-9));
+        return exact ? list.filter((t) => t >= min * (1 - 1e-9) && t <= max * (1 + 1e-9)) : list.slice(from, to + 1);
+      };
+      const powers = Array.from({ length: high - low + 1 }, (_, i) => low + i);
+      ticks = inside(powers.flatMap((e) => [1, 2, 5].map((m) => tidy(m * 10 ** e))));
+      if (ticks.length > TICKS_LOG_MAX) {
+        const every = Math.ceil((high - low - 1) / (TICKS_LOG_MAX - 1));
+        ticks = inside(Array.from({ length: Math.ceil((high - low) / every) + 1 }, (_, i) => tidy(10 ** (low + i * every))));
+      }
+      if (ticks.length < 2) ticks = linear();
+    } else ticks = linear();
+    const lo = exact ? min : ticks[0], hi = exact ? max : ticks.at(-1);
+    const f = log ? Math.log10 : (x) => x;
+    return { lo, hi, ticks, at: (x) => (hi === lo ? 0.5 : (f(x) - f(lo)) / (f(hi) - f(lo))) };
+  };
+
+  /* ---- findings: what the figure says, and whether it can say anything ---- */
+  const STATES = { act: '■ Act', look: '▲ Look', 'cannot-tell': '? Cannot tell', quiet: '○ Quiet', info: '' }; // worst first
+  /* the one line a dashboard leads with: its worst finding */
+  v.headline = (figures) => {
+    if (!figures?.length) throw new RangeError('headline: at least one figure');
+    const found = figures.map((f, i) => {
+      if (!f.finding) throw new TypeError(`headline: figure ${i + 1} has no finding`);
+      return f.finding;
+    });
+    for (const state of ['act', 'look', 'cannot-tell']) {
+      const worst = found.find((f) => f.state === state);
+      if (worst) return { ...worst };
+    }
+    return { state: 'quiet', text: 'Nothing needs you.' };
+  };
+  /* prints the finding above the drawing and leaves it on fig.finding for a headline or a test */
+  v.finding = (fig, { state, text, asOf }) => {
+    if (!(state in STATES)) throw new RangeError(`finding: state is one of ${Object.keys(STATES).join(', ')}, got ${state}`);
+    fig.finding = asOf === undefined ? { state, text } : { state, text, asOf };
+    const p = v.html('p', { class: 'viz__finding', 'data-state': state }, fig);
+    if (STATES[state]) {
+      const [glyph, ...word] = STATES[state].split(' ');
+      const tag = v.html('span', { class: 'viz__state' }, p);
+      v.html('span', { class: 'viz__glyph', 'aria-hidden': 'true' }, tag, glyph);
+      tag.append(` ${word.join(' ')}`);
+      p.append(' ');
+    }
+    p.append(text);
+    if (asOf !== undefined) v.html('span', { class: 'viz__sub viz__asof' }, p, ` as of ${asOf}`);
+    return p;
+  };
   /* formatter: unit goes after the number; pass `format` to override everything */
   v.formatter = ({ format, unit = '', digits } = {}) => {
     const nf = new Intl.NumberFormat('en-US', { maximumFractionDigits: digits ?? 2 });
@@ -85,6 +151,33 @@
   /* stretched coordinate space for paths: x in 0..w, y in 0..h, strokes keep their pixel width */
   v.stretch = (parent, w, h, attrs) =>
     v.svg('svg', { viewBox: `0 0 ${w} ${h}`, preserveAspectRatio: 'none', width: '100%', height: '100%', overflow: 'visible', ...attrs }, parent);
+  /* A plot with numeric axes. x and y: {min, max, log?, exact?, label?, format?}.
+     Returns {svg, lines, x, y, sx, sy}: x(value) in percent, y(value) in px, `lines` a 1000-wide stretched
+     space for paths (so x there is x(value) * 10). */
+  const PAD = 8; // px above and below the data
+  v.frame = (parent, { x, y, height = 240 }) => {
+    const sx = v.scale(x.min, x.max, { exact: true, ...x }), sy = v.scale(y.min, y.max, y);
+    const fx = x.format || v.formatter(), fy = y.format || v.formatter();
+    const px = (value) => sx.at(value) * 100, py = (value) => PAD + (height - 2 * PAD) * (1 - sy.at(value));
+    const box = v.html('div', { class: 'viz-frame' }, parent);
+    if (y.label) v.html('div', { class: 'viz-frame__label', 'aria-hidden': 'true' }, box, y.label);
+    const left = v.html('div', { class: 'viz-frame__y', 'aria-hidden': 'true', style: `height:${height}px` }, box);
+    const sizer = v.html('div', { class: 'viz-frame__sizer' }, left);
+    for (const t of sy.ticks) {
+      v.html('div', {}, sizer, fy(t));
+      v.html('span', { style: `top:${py(t)}px` }, left, fy(t));
+    }
+    const svg = v.plot(box, height, { class: 'viz__plot viz-frame__plot' });
+    for (const t of sy.ticks) v.svg('line', { class: 'viz-frame__grid', x1: 0, x2: '100%', y1: py(t), y2: py(t) }, svg);
+    const lines = v.stretch(v.svg('svg', { width: '100%', height }, svg), 1000, height);
+    const foot = v.html('div', { class: 'viz-frame__x', 'aria-hidden': 'true' }, box);
+    sx.ticks.forEach((t, i) => v.html('span', {
+      style: `--at:${px(t)}`,
+      class: `${px(t) < 3 ? 'is-first' : px(t) > 97 ? 'is-last' : ''}${sx.ticks.length > 4 && i % 2 ? ' is-minor' : ''}`,
+    }, foot, fx(t)));
+    if (x.label) v.html('div', { class: 'viz-frame__label viz-frame__label--x', 'aria-hidden': 'true' }, box, x.label);
+    return { box, svg, lines, x: px, y: py, sx, sy, height };
+  };
   /* path through [x, y] points; null y breaks the line (a gap stays a gap) */
   v.path = (points) => {
     let d = '', pen = 'M';
