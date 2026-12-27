@@ -80,6 +80,40 @@
   </route-follow>
   <figcaption>An ambient loop, so it has a pause button. Under reduced motion, or in a theme with no motion, it is a still with the whole circuit flown.</figcaption>
 </figure>
+
+<h2>A shipment against its plan</h2>
+<p class="lede">Both leave the port together and drop a mark every six hours, so close marks mean slow. Sample shipment, hours since it sailed.</p>
+<figure>
+  <route-follow time-unit="h" interval="6" pause-button
+    run="[[0,0],[18,0.24],[30,0.36],[60,0.36],[84,0.7]]"
+    plan="[[0,0],[18,0.24],[30,0.36],[36,0.36],[84,0.96]]">
+    <svg viewBox="0 0 600 300">
+      <path data-route d="M30 190C110 250 190 240 270 180S430 70 570 130" fill="none"/>
+      <path class="map" data-at="0" d="M30 208V232"/>
+      <path class="map" data-at="0.36" d="M238 236V262"/>
+      <path class="map" data-at="1" d="M568 146V176"/>
+      <text data-at="0" data-place="the port" x="12" y="252">Port</text>
+      <text data-at="0.36" data-place="customs" x="238" y="284" text-anchor="middle">Customs</text>
+      <text data-at="1" data-place="the warehouse" x="594" y="198" text-anchor="end">Warehouse</text>
+    </svg>
+  </route-follow>
+  <figcaption>The outlined marker is the plan and the solid one is what happened. The long bar is the hold at customs.</figcaption>
+</figure>
+
+<h2>One run, no plan</h2>
+<p class="lede">A courier's morning from a position log, a mark every ten minutes. Sample log, minutes after 08:00.</p>
+<figure>
+  <route-follow time-unit="min" interval="10"
+    run="[[0,0],[20,0.22],[30,0.27],[55,0.27],[70,0.5],[100,0.62],[130,1]]">
+    <svg viewBox="0 0 600 220">
+      <path data-route d="M30 150C120 40 200 40 260 100S400 190 460 130S540 50 570 70" fill="none"/>
+      <text data-at="0" data-place="the depot" x="6" y="196">Depot</text>
+      <text data-at="0.27" data-place="the loading bay" x="178" y="156" text-anchor="middle">Loading bay</text>
+      <text data-at="1" data-place="the last drop" x="594" y="128" text-anchor="end">Last drop</text>
+    </svg>
+  </route-follow>
+  <figcaption>Positions logged throughout, so the spacing between marks is real. The long wait is at the loading bay.</figcaption>
+</figure>
 </main>
 <script src="route-follow.js"></script>
 <script>

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import './route-follow.js';
 
-const { table, locate, lean, describe } = globalThis.routeFollow;
+const { table, locate, lean, describe, lateness, timeline, describeRun, layoutRuns } = globalThis.routeFollow;
 const close = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) <= eps, `${a} is not ${b}`);
 const corner = [{ x: 0, y: 0 }, { x: 30, y: 0 }, { x: 30, y: 40 }];
 const circle = (r, n = 720) => Array.from({ length: n + 1 }, (_, i) => ({ x: r * Math.cos((i / n) * 2 * Math.PI), y: r * Math.sin((i / n) * 2 * Math.PI) }));
@@ -62,4 +62,161 @@ test('the words say how far, and between which places', () => {
   assert.equal(describe(0, places), 'At the start, Depot');
   assert.equal(describe(1, places), 'Arrived at Newbury');
   assert.equal(describe(0.3, []), '30% of the way');
+});
+
+// timed runs: [[time, share of route], ...]
+const plan = [[0, 0], [18, 0.24], [30, 0.36], [36, 0.36], [84, 0.96]];
+const held = [[0, 0], [18, 0.24], [30, 0.36], [60, 0.36], [84, 0.7]];
+
+test('behind: how long ago the plan reached where the run is now', () => {
+  // 0.70 is reached by the plan at 36 + (0.34 / 0.6) * 48 = 63.2
+  close(lateness(held, plan, 84), 20.8);
+});
+
+test('ahead: how long ago the run reached where the plan is now, as a negative lateness', () => {
+  close(lateness([[0, 0], [10, 0.5], [20, 1]], [[0, 0], [40, 1]], 16), -8); // plan at 0.4, run was there at 8
+});
+
+test('equal: the same share is on plan, even while both are stopped there', () => {
+  assert.equal(lateness(plan, plan, 84), 0);
+  assert.equal(lateness([[0, 0], [30, 0.36], [35, 0.36]], plan, 35), 0);
+});
+
+test('stopped: lateness grows with every hour held', () => {
+  close(lateness(held, plan, 48), 18); // plan was at 0.36 since 30
+  close(lateness(held, plan, 60), 30);
+});
+
+test('finished early or late: the two finish times are compared, however long ago that was', () => {
+  const early = [[0, 0], [30, 1]], late = [[0, 0], [50, 1]], due = [[0, 0], [40, 1]];
+  close(lateness(early, due, 30), -10);
+  close(lateness(early, due, 90), -10);
+  close(lateness(late, due, 90), 10);
+});
+
+test('a plan that has not started: ahead by the time since the run left', () => {
+  close(lateness([[0, 0], [5, 0.3]], [[10, 0], [20, 1]], 5), -5);
+  assert.equal(lateness([[0, 0], [5, 0]], [[10, 0], [20, 1]], 5), 0);
+});
+
+test('a run that has not left is late by the time since the plan left, not since the clock began', () => {
+  close(lateness([[0, 0], [8, 0]], [[0, 0], [5, 0], [15, 1]], 8), 3);
+});
+
+test('one mark every interval while moving; a stop is one mark with the time it was held', () => {
+  const t = timeline({ run: held, plan, interval: 6 });
+  assert.equal(t.now, 84);
+  assert.equal(t.interval, 6);
+  assert.deepEqual(t.actual.dots.map((d) => d.time), [0, 6, 12, 18, 24, 66, 72, 78, 84]);
+  assert.deepEqual(t.actual.stops, [{ share: 0.36, from: 30, to: 60 }]);
+  assert.deepEqual(t.plan.stops, [{ share: 0.36, from: 30, to: 36 }]);
+  close(t.late, 20.8);
+});
+
+test('now cuts both runs, and a stop still going on ends at now', () => {
+  const t = timeline({ run: held, plan, interval: 6, now: 48 });
+  close(t.actual.share, 0.36);
+  close(t.plan.share, 0.51);
+  assert.deepEqual(t.actual.stops, [{ share: 0.36, from: 30, to: 48 }]);
+  assert.ok(t.actual.dots.every((d) => d.time <= 48));
+});
+
+test('a finished run drops no more marks and arriving is not a stop', () => {
+  const t = timeline({ run: [[0, 0], [10, 1], [12, 1]], plan: [[0, 0], [40, 1]], interval: 5, now: 40 });
+  assert.deepEqual(t.actual.dots.map((d) => d.time), [0, 5, 10]);
+  assert.deepEqual(t.actual.stops, []);
+});
+
+test('with no plan there is one run and no lateness', () => {
+  const t = timeline({ run: held, interval: 6 });
+  assert.equal(t.plan, null);
+  assert.equal(t.late, null);
+});
+
+test('at most 100 marks a run: the interval is coarsened by a whole multiple', () => {
+  const t = timeline({ run: [[0, 0], [1000, 1]], interval: 1 });
+  assert.equal(t.interval, 11);
+  assert.equal(t.asked, 1);
+  assert.equal(t.actual.dots.length, 91);
+  assert.equal(timeline({ run: [[0, 0], [99, 1]], interval: 1 }).actual.dots.length, 100);
+});
+
+test('bad input is refused', () => {
+  const ok = { run: [[0, 0], [10, 1]], interval: 1 };
+  const bad = [
+    { run: null }, { run: [[0, 0]] }, { run: [[0, 0], [0, 0.5]] }, { run: [[0, 0], [10, 1.2]] }, { run: [[0, 0], [5, 0.6], [10, 0.4]] },
+    { run: [[0, 0], [NaN, 1]] }, { run: [[0, 0], ['10', 1]] }, { run: [[0, 0, 1], [10, 1]] }, { run: [[0, 0.2], [10, 1]] },
+    { plan: [[0, 0], [0, 1]] }, { interval: 0 }, { interval: undefined }, { now: -1 }, { now: NaN },
+    // nothing is known past a last checkpoint short of the end
+    { run: [[0, 0], [10, 0.5]], now: 11 }, { plan: [[0, 0], [5, 0.5]] },
+  ];
+  for (const b of bad) assert.throws(() => timeline({ ...ok, ...b }), RangeError, JSON.stringify(b));
+});
+
+const stations = [{ at: 0, name: 'the port' }, { at: 0.36, name: 'customs' }, { at: 1, name: 'the warehouse' }];
+const nb = (s) => s.replace(/\u00a0/g, ' ');
+
+test('the words say position, lateness and longest stop', () => {
+  assert.equal(nb(describeRun(timeline({ run: held, plan, interval: 6 }), stations, 'h')),
+    'At 84 h: 70% of the way, between customs and the warehouse. 20.8 h behind plan. Longest stop 30 h, at customs. Marks every 6 h.');
+  assert.equal(nb(describeRun(timeline({ run: [[0, 0], [10, 1]], plan: [[0, 0], [16, 1]], interval: 5 }), [], 'h')),
+    'At 10 h: Arrived. 6 h ahead of plan. No stops. Marks every 5 h.');
+});
+
+test('the words say when the marks were coarsened', () => {
+  assert.equal(nb(describeRun(timeline({ run: [[0, 0], [500, 0.5], [700, 0.5], [1000, 1]], interval: 1 }), [], 'min')),
+    'At 1000 min: Arrived. Longest stop 200 min, at 50% of the way. Marks every 11 min, not 1 min, to keep to 100 a run.');
+});
+
+// where the labels of a timed run go, on several shapes of route
+const cubic = (p0, p1, p2, p3, n = 80) => Array.from({ length: n + 1 }, (_, i) => {
+  const t = i / n, m = 1 - t, at = (k) => m * m * m * p0[k] + 3 * m * m * t * p1[k] + 3 * m * t * t * p2[k] + t * t * t * p3[k];
+  return { x: at(0), y: at(1) };
+});
+const turn = Array.from({ length: 41 }, (_, i) => ({ x: 470 + 60 * Math.sin((i / 40) * Math.PI), y: 150 - 60 * Math.cos((i / 40) * Math.PI) }));
+const shapes = {
+  straight: [{ x: 30, y: 150 }, { x: 570, y: 150 }],
+  'steep S': cubic([60, 270], [330, 270], [270, 30], [540, 30]),
+  'loop back': [{ x: 60, y: 90 }, ...turn, { x: 60, y: 210 }],
+  shipment: [...cubic([30, 190], [110, 250], [190, 240], [270, 180]), ...cubic([270, 180], [350, 120], [430, 70], [570, 130]).slice(1)],
+};
+const NEAR_PX = 10;
+const apart = (a, b) => Math.hypot(Math.max(0, b.x - a.x - a.width, a.x - b.x - b.width), Math.max(0, b.y - a.y - a.height, a.y - b.y - b.height));
+const overlap = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+for (const [shape, points] of Object.entries(shapes)) for (const u of [1, 1.7]) {
+  test(`labels sit by their mark or have a leader, and hit nothing: ${shape}, ${u} units a px`, () => {
+    const places = [{ x: 4, y: 284, width: 40, height: 16 }, { x: 540, y: 284, width: 56, height: 16 }];
+    const box = { x: 0, y: 0, width: 600, height: 300 };
+    const out = layoutRuns(table(points), timeline({ run: held, plan, interval: 6 }), { u, box, places, unit: 'h', measure: (w) => w.length * 6.5 * u });
+    const stops = out.sides.flatMap((side) => side.stops);
+    assert.equal(stops.length, 2);
+    assert.ok(stops.every((st) => st.label), `a hold lost its label: ${out.notes}`);
+    assert.ok(out.late, 'the lateness lost its label');
+    assert.equal(out.late.leader, null, 'the lateness has its bracket; a leader beside it is a stray line');
+    const labels = [...stops.map((st) => st.label), out.late, ...out.sides.map((side) => side.nameLabel)].filter(Boolean);
+    labels.forEach((l, i) => {
+      for (const m of out.marks) assert.ok(!overlap(l.box, m), `"${l.words}" is on a mark`);
+      for (const p of places) assert.ok(!overlap(l.box, p), `"${l.words}" is on a place`);
+      for (const other of labels.slice(i + 1)) assert.ok(!overlap(l.box, other.box), `"${l.words}" is on "${other.words}"`);
+      assert.ok(l.box.x >= 0 && l.box.y >= 0 && l.box.x + l.box.width <= 600 && l.box.y + l.box.height <= 300, `"${l.words}" is cut off`);
+    });
+    for (const st of stops) {
+      const { box: b, leader, words } = st.label;
+      if (!leader) {
+        assert.ok(apart(b, st.mark) <= NEAR_PX * u + 1e-9, `"${words}" is ${apart(b, st.mark) / u} px from its mark with no leader`);
+        for (const m of out.marks) if (m !== st.mark) assert.ok(apart(b, m) >= apart(b, st.mark) - 1e-9, `"${words}" is nearer another mark`);
+      } else {
+        assert.ok(apart({ x: leader.x1, y: leader.y1, width: 0, height: 0 }, st.mark) < 1, `the leader of "${words}" does not start at its mark`);
+        assert.ok(apart({ x: leader.x2, y: leader.y2, width: 0, height: 0 }, b) < 1, `the leader of "${words}" does not reach it`);
+      }
+    }
+  });
+}
+
+test('a hold is a lozenge along the lane, longer the longer it was held', () => {
+  const out = layoutRuns(table(shapes.straight), timeline({ run: held, plan, interval: 6 }), { u: 1, box: { x: 0, y: 0, width: 600, height: 300 }, places: [], unit: 'h', measure: (w) => w.length * 6.5 });
+  const [short, long] = ['plan', 'actual'].map((name) => out.sides.find((side) => side.name === name).stops[0]);
+  assert.ok(short.length > short.height);
+  assert.ok(long.length > short.length);
 });
