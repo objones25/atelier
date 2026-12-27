@@ -34,6 +34,8 @@ Without Claude Code, copy `tokens.css`, a theme from `plugin/skills/foundations/
 | structures | Engraved buildings: crane progress bar, facade elevation, city skyline |
 | creatures | Animated animals drawn as engraved plates |
 | evidence | Figures that work out a finding from raw data: real change or noise, which units differ, forecast record, retention, what moved a total, target pace |
+| vehicles | Road and rail vehicles as engraved plates: a subway car |
+| craft | Water, air and space craft as engraved plates: a lunar lander |
 
 ## Themes
 

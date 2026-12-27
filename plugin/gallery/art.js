@@ -1,5 +1,5 @@
 // The objects of the atlas, drawn procedurally on 2D canvases: ships, stations, comets, UFOs, asteroids, nebulae,
-// beings, satellites, lattices, helmets, settlements and lenses. Every painter draws around (0, 0) with the object's radius as 1. `light` is the
+// beings, satellites, lattices, helmets, settlements, lenses, wheels and airships. Every painter draws around (0, 0) with the object's radius as 1. `light` is the
 // unit direction toward the black hole, in canvas axes, so each thing is lit from the centre of the chart.
 const TAU = Math.PI * 2;
 
@@ -235,6 +235,36 @@ function helmet(c, rnd, light) {
   for (let i = -2; i <= 2; i++) disc(c, i * .24, .74, .035, i === 0 ? hsl(hue, 90, 70) : 'rgba(0,0,0,.5)');
 }
 
+/* ---------- vehicles: a wheel rolling on its own length of rail ---------- */
+function wheel(c, rnd, light) {
+  const hue = Math.floor(rnd() * 360), spokes = 5 + Math.floor(rnd() * 8), tyre = .14 + rnd() * .14, lean = rnd() * TAU;
+  disc(c, 0, -.08, 1, metal(c, light, hue, 10));
+  disc(c, 0, -.08, 1 - tyre, '#0b0e14');
+  c.lineCap = 'round'; c.strokeStyle = metal(c, light, hue, 30); c.lineWidth = .06 + rnd() * .05;
+  for (let i = 0; i < spokes; i++) {
+    const a = lean + i / spokes * TAU;
+    c.beginPath(); c.moveTo(0, -.08); c.lineTo(Math.cos(a) * (1.02 - tyre), -.08 + Math.sin(a) * (1.02 - tyre)); c.stroke();
+  }
+  disc(c, 0, -.08, .24, metal(c, light, hue, 40, .24));
+  disc(c, Math.cos(lean) * .12, -.08 + Math.sin(lean) * .12, .05, hsl(hue, 90, 70));
+  // the rail and a few uneven sleepers
+  c.fillStyle = metal(c, light, 215, 8, 1.2); c.fillRect(-1.25, .91, 2.5, .09);
+  c.fillStyle = hsl(28, 25, 26);
+  for (let x = -1.15; x < 1.05; x += .3 + rnd() * .18) c.fillRect(x, 1.01, .12, .1);
+}
+
+/* ---------- craft: an airship, nose toward +x ---------- */
+function airship(c, rnd, light) {
+  const hue = Math.floor(rnd() * 360), fat = .34 + rnd() * .18, ribs = 3 + Math.floor(rnd() * 4);
+  for (const s of [-1, 1]) poly(c, [[-.75, s * fat * .5], [-1.28, s * (fat + .3)], [-1.05, s * .06]], metal(c, light, hue, 45), 'rgba(0,0,0,.5)');
+  c.fillStyle = metal(c, light, hue, 14, .8); c.beginPath(); c.ellipse(0, 0, 1.18, fat, 0, 0, TAU); c.fill();
+  c.strokeStyle = 'rgba(0,0,0,.3)'; c.lineWidth = .016;
+  for (let i = 1; i <= ribs; i++) { c.beginPath(); c.ellipse(0, 0, 1.18, fat * i / (ribs + 1), 0, 0, TAU); c.stroke(); }
+  const x = -.2 + rnd() * .3;
+  poly(c, [[x - .3, fat * .93], [x + .3, fat * .93], [x + .18, fat + .17], [x - .22, fat + .17]], metal(c, light, hue, 24), 'rgba(0,0,0,.55)');
+  for (const dx of [-.14, -.02, .1]) disc(c, x + dx, fat + .07, .03, '#ffe2a0');
+}
+
 /* ---------- structures: a town on a rock of its own, each a different sort ---------- */
 const lamp = (rnd) => (rnd() > .82 ? '#9fe3ff' : '#ffd98a');
 function lights(c, rnd, x, top, w, foot, share = .5) {
@@ -461,6 +491,7 @@ export const SPRITES = {
   dart: { paint: dart, half: 1.3 }, freighter: { paint: freighter, half: 1.3 }, station: { paint: station, half: 1.15 }, cruiser: { paint: cruiser, half: 1.3 },
   comet: { paint: comet, half: 3 }, ufo: { paint: ufo, half: 1.25 }, asteroid: { paint: asteroid, half: 1.15 }, nebula: { paint: nebula, half: 1.45 },
   helmet: { paint: helmet, half: 1.45 }, settlement: { paint: settlement, half: 1.3 }, lens: { paint: lens, half: 1.45 },
+  wheel: { paint: wheel, half: 1.3 }, airship: { paint: airship, half: 1.35 },
   satellite: { paint: satellite, half: 1.35 }, probe: { paint: probe, half: 1.45 }, dyson: { paint: dyson, half: 1.1 },
 };
 export const TOWNS = SKYLINES.length;

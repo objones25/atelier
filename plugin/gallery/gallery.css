@@ -68,6 +68,7 @@ body { max-width: 92rem; margin: 0 auto; padding: 0 var(--space-5); }
 .kits { grid-area: kits; display: grid; grid-template-columns: repeat(var(--kit-columns, 6), minmax(0, 1fr)); gap: var(--space-3); }
 .dash .kit { display: flex; flex-direction: column; height: 12rem; overflow: hidden; }
 .dash .kits[data-rows="2"] .kit { height: 10rem; }
+.kit:last-child { grid-column: span var(--kit-last, 1); }
 .dash .kit:hover { border-color: var(--line-strong); }
 .kit__view { background: var(--bg); position: relative; flex: 1; min-height: 0; overflow: hidden; border-bottom: var(--frame); }
 .kit__view iframe { position: absolute; left: 0; top: 0; max-width: none; border: 0; transform-origin: 0 0; pointer-events: none; visibility: hidden; }
@@ -89,11 +90,17 @@ body { max-width: 92rem; margin: 0 auto; padding: 0 var(--space-5); }
   .dash .atlas { min-height: 0; }
   .dash__grid:not(:has(.health)) { grid-template-rows: var(--mid) auto; grid-template-areas: "atlas stage browse" "kits kits kits"; }
   .browse { contain: size; }
+  /* two rows, each tile's words on one line, so both rows stay about as tall as one tall row */
+  .dash__grid { --mid: max(34rem, 100dvh - 23rem); }
+  .dash .kits[data-rows] .kit { height: 7rem; }
+  .kit__meta { grid-template-columns: 1fr auto auto; align-items: baseline; }
+  .kit__meta button { grid-column: auto; }
 }
 @media (max-width: 62rem) {
   .stage { scroll-margin-top: var(--space-3); }
   .stage__screen { min-height: 0; aspect-ratio: 4 / 3; flex: none; }
   .stage__sum, .stage__where, .stage__files { display: none; }
   .kits { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kit:last-child { grid-column: auto; }
   .kit:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }

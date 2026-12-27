@@ -173,6 +173,7 @@ const SHOWPIECE = { // a piece per kit and its main figure
   'type': ['fit-headline', 'header.front'], 'networks': ['bundled-ring', '#ring svg'],
   'structures': ['elevation-plate', 'elevation-plate svg'], 'creatures': ['creature-dragon', '.creature__stage'],
   'evidence': ['target-path', '#co2 .viz-frame__plot'],
+  'vehicles': ['subway-car', '.creature__stage'], 'craft': ['lunar-lander', '.creature__stage'],
 };
 const TILE_W = 420, TILE_PAD = 8;
 // scale and move the frame so the figure fills the tile, and clip away the rest of the demo
@@ -228,7 +229,9 @@ const previews = kits.map((kit) => {
 const KIT_MIN_PX = 108; // a tile and its gap
 new ResizeObserver(([{ target, contentRect }]) => {
   const count = target.children.length, rows = Math.max(1, Math.ceil(count * KIT_MIN_PX / contentRect.width));
-  target.style.setProperty('--kit-columns', Math.ceil(count / rows));
+  const columns = Math.ceil(count / rows);
+  target.style.setProperty('--kit-columns', columns);
+  target.style.setProperty('--kit-last', columns * rows - count + 1); // the last tile takes what is left of its row
   target.dataset.rows = Math.min(rows, 2);
 }).observe($('.kits'));
 // after the page's own work, so the stage is first

@@ -1,0 +1,48 @@
+/* A table whose figures slide to their place on a scale. figure-walk.js sets --x (0 to 1), --col and data-form.
+   Without the script it stays an ordinary table. */
+.figure-walk {
+  --inset: var(--figure-walk-inset, 3.6rem); /* room for a label outside the first and last mark */
+  --walk: var(--figure-walk-dur, calc(var(--dur-4) * 0.8));
+  position: relative; isolation: isolate; container-type: inline-size; padding-bottom: 2rem;
+}
+.figure-walk[data-form] table { display: block; width: 100%; border: 0; }
+.figure-walk caption { display: block; text-align: left; color: var(--ink-3); font-size: var(--text-s); padding-bottom: var(--space-2); }
+.figure-walk[data-form] :is(thead, tbody) { display: block; }
+/* a scale runs left to right on any page */
+.figure-walk[data-form] :is(tr, .figure-walk__axis) { direction: ltr; }
+.figure-walk[data-form] tr { position: relative; display: block; height: 44px; border-bottom: 1px solid var(--line); }
+/* where a share of the scale falls, measured from the left of the row */
+.figure-walk[data-form] :is(td, thead th, .figure-walk__dot, .figure-walk__span, .figure-walk__tick) {
+  --plot: calc(100cqi - var(--figure-walk-name, clamp(6rem, 24cqi, 14rem))); --at: calc(var(--figure-walk-name, clamp(6rem, 24cqi, 14rem)) + var(--inset) + (var(--plot) - 2 * var(--inset)) * var(--x));
+}
+.figure-walk[data-form] :is(th, td) { padding: 0; border: 0; font-weight: inherit; text-align: left; line-height: 43px; white-space: nowrap; }
+.figure-walk[data-form] tr > :first-child { display: block; width: var(--figure-walk-name, clamp(6rem, 24cqi, 14rem)); }
+.figure-walk[data-form] tbody th { overflow: hidden; text-overflow: ellipsis; }
+.figure-walk[data-form] thead { color: var(--ink-3); font-size: var(--text-s); }
+.figure-walk[data-form] tr > :not(:first-child) { position: absolute; left: 0; top: 0; font-variant-numeric: tabular-nums; translate: calc(var(--figure-walk-name, clamp(6rem, 24cqi, 14rem)) + var(--plot) * var(--col) - 100%) 0; }
+.figure-walk[data-form] tr > :last-child { font-weight: var(--weight-strong); }
+.figure-walk[data-form] td:not(:last-child) { color: var(--ink-2); }
+.figure-walk[data-form="chart"] tr > [data-side="right"] { translate: calc(var(--at) + 10px) 0; }
+.figure-walk[data-form="chart"] tr > [data-side="left"] { translate: calc(var(--at) - 100% - 10px) 0; }
+
+.figure-walk__dot, .figure-walk__span { position: absolute; left: 0; top: 50%; translate: var(--at) 0; }
+.figure-walk__dot { width: 10px; height: 10px; margin: -5px; border: 2px solid var(--ink-2); border-radius: 50%; background: var(--bg); scale: 0; }
+.figure-walk__dot[data-last] { border: 5px solid var(--figure-walk-mark, var(--accent)); }
+.figure-walk__span { width: calc((var(--plot) - 2 * var(--inset)) * var(--w)); margin-top: -1px; border-top: 2px solid var(--line-strong); transform-origin: var(--from) 50%; scale: 0 1; }
+.figure-walk[data-form="chart"] :is(.figure-walk__dot, .figure-walk__span) { scale: 1; }
+.figure-walk[data-form="chart"] tr > [data-side="none"] { opacity: 0; } /* a dash on the scale would read as a value */
+.figure-walk__axis { position: absolute; inset: auto 0 2rem; height: calc(44px * var(--rows)); z-index: -1; opacity: 0; pointer-events: none; }
+.figure-walk__tick { position: absolute; top: 0; bottom: 0; left: var(--at); border-left: 1px solid var(--line); }
+.figure-walk__tick > span { position: absolute; top: 100%; translate: -50% 6px; color: var(--ink-3); font-size: var(--text-s); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.figure-walk[data-form="chart"] .figure-walk__axis { opacity: 1; }
+
+@container (max-width: 30rem) { .figure-walk__tick:nth-child(even) > span { display: none; } } /* every other label, or they collide */
+
+/* the scale appears, the figures walk to it, then the marks are drawn; back again in the opposite order */
+@media (prefers-reduced-motion: no-preference) {
+  .figure-walk[data-ready] tr > :not(:first-child) { transition: translate var(--walk) var(--figure-walk-ease, var(--ease-in-out)) calc(var(--walk) * 0.15), opacity var(--dur-2) var(--ease-out); }
+  .figure-walk[data-ready] .figure-walk__axis { transition: opacity var(--dur-2) var(--ease-out) calc(var(--walk) * 0.7); }
+  .figure-walk[data-ready] :is(.figure-walk__dot, .figure-walk__span) { transition: scale var(--dur-1) var(--ease-out); }
+  .figure-walk[data-ready][data-form="chart"] .figure-walk__axis { transition-delay: 0s; }
+  .figure-walk[data-ready][data-form="chart"] :is(.figure-walk__dot, .figure-walk__span) { transition: scale var(--dur-2) var(--ease-out) calc(var(--walk) * 1.05); }
+}
