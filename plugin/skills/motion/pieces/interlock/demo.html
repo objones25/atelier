@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Interlock · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="interlock.css">
+  <style>
+    body { padding: var(--space-6) var(--space-5) var(--space-8); }
+    main { max-width: 46rem; margin-inline: auto; }
+    h1 { font-size: var(--text-2xl); }
+    h2 { font-size: var(--text-l); margin: var(--space-7) 0 var(--space-2); }
+    h3 { font-size: var(--text-m); margin: var(--space-6) 0 var(--space-2); }
+    .lede { max-width: 62ch; color: var(--ink-2); }
+    .sample { font-size: var(--text-s); color: var(--ink-2); }
+    .checks { list-style: none; margin: 0; padding: 0; max-width: 30rem; }
+    .checks li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); min-height: 2.75rem; padding-inline: var(--space-2); border-bottom: var(--border-w) solid var(--line); font-size: var(--text-s); }
+    .checks li span { flex: 1 1 8rem; }
+    .fix { font: var(--text-xs)/1 var(--font-body); color: var(--ink); background: transparent; border: var(--border-w) solid var(--line-strong); border-radius: var(--radius-control); corner-shape: var(--corner-shape-control); min-height: 24px; padding: var(--space-1) var(--space-3); cursor: pointer; }
+    .fix:focus-visible, .field:focus-visible, .checks li:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+    .field-row { display: grid; gap: var(--space-1); max-width: 30rem; margin-top: var(--space-4); font-size: var(--text-s); }
+    .field { box-sizing: border-box; width: 100%; font: var(--text-m)/1.4 var(--font-body); color: var(--ink); background: var(--surface); border: var(--border-w) solid var(--line-strong); border-radius: var(--radius-control); corner-shape: var(--corner-shape-control); padding: var(--space-2) var(--space-3); }
+    .publish inter-lock { flex-direction: row-reverse; margin-top: var(--space-7); }
+    .said { min-height: 1.5em; font-size: var(--text-s); color: var(--ink-2); }
+  </style>
+</head>
+<body>
+<main>
+<h1>Why can't I publish?</h1>
+<p class="lede">The reason is printed beside the button. Press Publish and it stops short, then a line runs to what is in the way. Sample data throughout.</p>
+
+<section class="publish" data-specimen>
+  <h2>Publish "Tide tables, 2nd edition"</h2>
+  <ul class="checks">
+    <li><span>Pages proofread</span><b>done</b></li>
+    <li id="licence"><span>Licence for cover photo</span><b>missing</b><button type="button" class="fix" data-fix="licence">Attach licence</button></li>
+    <li><span>Index built</span><b>done</b></li>
+    <li id="price"><span>Price</span><b>not set</b><button type="button" class="fix" data-fix="price">Set to £12</button></li>
+  </ul>
+  <form id="book">
+    <label class="field-row">Subtitle
+      <input class="field" name="subtitle" value="South coast harbours">
+    </label>
+    <inter-lock id="publish">
+      <button type="submit" aria-disabled="true">Publish</button>
+      <p data-interlock-reason>2 things hold this: <a href="#licence">the cover photo licence</a> and <a href="#price">the price</a>.</p>
+    </inter-lock>
+  </form>
+  <p class="said" id="book-said" role="status"></p>
+</section>
+
+<section>
+  <h2>Promote build 418 to production</h2>
+  <p class="lede">A busy page can have the mark without the line (<code>no-line</code>). The failing check is further down, so the link does the travelling.</p>
+  <inter-lock id="promote" no-line>
+    <button type="button" aria-disabled="true">Promote</button>
+    <p data-interlock-reason>Held by a failing check: <a href="#smoke">smoke tests</a>.</p>
+  </inter-lock>
+  <p class="said" id="promote-said" role="status"></p>
+
+  <h3>What is in this build</h3>
+  <ul class="checks">
+    <li><span>Retry uploads that time out</span><code>a41f2c9</code></li>
+    <li><span>Show the harbour in the page title</span><code>07bd5e1</code></li>
+    <li><span>Cache tide predictions for an hour</span><code>c9e0a37</code></li>
+    <li><span>Drop the unused print stylesheet</span><code>5d12b80</code></li>
+  </ul>
+
+  <h3>Checks</h3>
+  <ul class="checks">
+    <li><span>Unit tests</span><b>passed</b></li>
+    <li><span>Type check</span><b>passed</b></li>
+    <li id="smoke"><span>Smoke tests: /tides returned 502</span><b>failed</b><button type="button" class="fix" data-fix="smoke">Run again</button></li>
+  </ul>
+
+  <h3>Delete production</h3>
+  <p class="lede">This hold is not yours to lift, so the reason says who can.</p>
+  <inter-lock>
+    <button type="button" aria-disabled="true">Delete production</button>
+    <p data-interlock-reason>Only a workspace owner can delete production. Ask one in the platform channel.</p>
+  </inter-lock>
+</section>
+</main>
+<script src="interlock.js"></script>
+<script>
+  const publish = document.getElementById('publish'), promote = document.getElementById('promote');
+  const reason = (lock) => lock.querySelector('[data-interlock-reason]');
+  const link = (id, text) => Object.assign(document.createElement('a'), { href: `#${id}`, textContent: text });
+  const open = new Map([['licence', 'the cover photo licence'], ['price', 'the price']]);
+
+  /* a fix updates the row, then the reason; the last one releases the button first, so the clearing plays */
+  async function fix(button) {
+    const id = button.dataset.fix, row = button.closest('li');
+    row.querySelector('b').textContent = { licence: 'attached', price: '£12', smoke: 'passed' }[id];
+    if (id === 'smoke') row.querySelector('span').textContent = 'Smoke tests';
+    row.tabIndex = -1;
+    row.focus(); // the button goes; focus stays on its row
+    button.remove();
+    if (id === 'smoke') {
+      await promote.release();
+      reason(promote).textContent = 'All checks passed.';
+      return;
+    }
+    open.delete(id);
+    if (open.size) reason(publish).replaceChildren('Held by ', link(...open.entries().next().value), '.');
+    else {
+      await publish.release();
+      reason(publish).textContent = 'Ready to publish.';
+    }
+  }
+  for (const b of document.querySelectorAll('[data-fix]')) b.addEventListener('click', () => fix(b));
+  document.getElementById('book').addEventListener('submit', (e) => {
+    e.preventDefault();
+    document.getElementById('book-said').textContent = 'Published. Sample only; nothing was sent.';
+  });
+  promote.querySelector('button').addEventListener('click', () => { document.getElementById('promote-said').textContent = 'Promoting build 418. Sample only.'; });
+</script>
+</body>
+</html>
