@@ -34,7 +34,8 @@ test('bad input throws', () => {
   assert.throws(() => trips([{ stop: 'A', depart: 1 }, { stop: 'Z', arrive: 2 }]), /Z/);
   assert.throws(() => trips([{ stop: 'A', arrive: 1 }, ends[1]]), /depart/);
   assert.throws(() => trips([ends[0], { stop: 'C', depart: 9 }]), /arrive/);
-  assert.throws(() => trips([{ stop: 'A', depart: '07:00' }, ends[1]]), TypeError);
+  assert.throws(() => trips([{ stop: 'A', depart: '7.00' }, ends[1]]), TypeError);
+  assert.throws(() => trips([{ stop: 'A', depart: '48:00' }, ends[1]]), TypeError);
   // a turn back is two trips
   assert.throws(() => trips([{ stop: 'A', depart: 1 }, { stop: 'C', depart: 5 }, { stop: 'B', arrive: 9 }]), /one direction/);
   assert.throws(() => v.timetableTrips([out], [stops[0]]), /two stops/);
@@ -61,4 +62,9 @@ test('the hour labels are bounded: times days apart, such as `now` in another un
   assert.throws(draw(29_800_000, 440), { name: 'RangeError', message: /20\d{3} days.*16 at most.*minutes after midnight/ });
   // so large that adding a step changes nothing
   assert.throws(draw(1e20), RangeError);
+});
+
+test('times may be "HH:MM" strings, past midnight as "25:00", mixed with minutes', () => {
+  const [t] = v.timetableTrips([{ name: 'x', calls: [{ stop: 'A', depart: '07:00' }, { stop: 'B', arrive: '7:20', depart: 445 }, { stop: 'C', arrive: '25:05' }] }], stops);
+  assert.deepEqual(t.calls.map((c) => [c.arrive, c.depart]), [[undefined, 420], [440, 445], [1505, undefined]]);
 });

@@ -46,7 +46,7 @@ Run from the repo root. First time: `npm ci && npx playwright install chromium &
 |---|---|
 | `npm run check` | Rebuilds the manifest, sweeps the forge, then checks structure, color literals, reduced motion, contrast and console errors. Screenshots go to `review/screens/` |
 | `node scripts/check.mjs --quick` | The same checks without screenshots |
-| `npm test` | Unit tests in `scripts/` and `plugin/scripts/`, plus the forge sweep |
+| `npm test` | Unit tests in `scripts/` and `plugin/scripts/`, every piece and kit test under `plugin/skills/`, plus the forge sweep |
 | `node --test scripts/plugin-paths.test.mjs` | The plugin boundary test alone |
 | `uv run --with pytest==9.2.0 pytest plugin/hooks/tests --durations=5` | Hook tests |
 | `node scripts/qa-pieces.mjs --quick --piece <names>` | Browser harness, 4 themes at 1440 and 390: seconds |

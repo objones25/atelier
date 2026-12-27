@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.2.0, 2026-12-26
+
+188 pieces in 12 kits (1.1.1 had 185).
+
+### New pieces
+
+Three dataviz pieces for time drawn to scale. A test of eight pages built with the library found that six of them drew this kind of diagram by hand.
+
+- `lane-timeline`: blocks of clock, elapsed or calendar time in named lanes on one axis, with a now line. One lane fits in a table cell, and below 576px wide it shows as a list.
+- `threshold-curve`: a quantity over time against a limit, with the windows where it is met shaded and written out as times. It takes the same `from`, `to`, `now` and `scale` as `lane-timeline`, so the two stack on one axis.
+- `string-timetable`: a two-way graphical timetable with stops spaced by distance. Times are minutes or `"HH:MM"`.
+
+### Development
+
+- `npm test` also runs every piece and kit test under `plugin/skills/` (720 tests in all). Before, CI ran none of them.
+
 ## 1.1.1, 2026-12-26
 
 ### Changed

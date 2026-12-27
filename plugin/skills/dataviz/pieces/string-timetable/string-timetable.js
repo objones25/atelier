@@ -15,6 +15,14 @@
     return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
   };
 
+  /* minutes after midnight, or "H:MM"/"HH:MM" with hours to 47 as lane-timeline and threshold-curve take them */
+  const minutes = (t, what) => {
+    if (typeof t !== 'string') return t;
+    const m = /^(\d\d?):([0-5]\d)$/.exec(t);
+    if (!m || +m[1] > 47) throw new TypeError(`${what}: expected minutes or "HH:MM" (hours 0 to 47), got ${t}`);
+    return +m[1] * 60 + +m[2];
+  };
+
   v.timetableTrips = (trips, stops) => {
     if (!Array.isArray(stops) || stops.length < 2) throw new RangeError('stringTimetable: `stops` needs at least two stops');
     stops.forEach((s, i) => {
@@ -30,7 +38,7 @@
         const stop = stops.findIndex((s) => s.name === call.stop);
         if (stop < 0) throw new RangeError(`${name}: no stop called ${call.stop}`);
         const last = i === calls.length - 1;
-        let { arrive, depart } = call;
+        let arrive = minutes(call.arrive, `${name} at ${call.stop}`), depart = minutes(call.depart, `${name} at ${call.stop}`);
         if (i === 0 && depart === undefined) throw new RangeError(`${name}: the first call needs \`depart\``);
         if (last && arrive === undefined) throw new RangeError(`${name}: the last call needs \`arrive\``);
         if (last && depart !== undefined) throw new RangeError(`${name}: the last call has \`arrive\` only`);
@@ -65,6 +73,7 @@
     const heightMin = LABEL_PX * (stops.length - 1) - (2 * AXIS_PX - LABEL_PX / 2);
     height ??= Math.max(240, stops.length * LABEL_PX);
     if (height < heightMin) throw new RangeError(`stringTimetable: ${stops.length} stops need a \`height\` of at least ${heightMin}px, got ${height}`);
+    now = minutes(now, 'stringTimetable `now`');
     if (now !== undefined) v.num(now, 'stringTimetable `now`');
     const times = trips.flatMap((t) => [t.calls[0].depart, t.calls.at(-1).arrive]).concat(now ?? []);
     const first = Math.min(...times), last = Math.max(...times);

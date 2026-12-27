@@ -22,9 +22,9 @@ document.getElementById('slot').append(atelierViz.stringTimetable([
 
 Signature: `atelierViz.stringTimetable(trips, options) -> HTMLElement`.
 
-`trips`: `[{ name, calls: [{ stop, arrive?, depart? }] }]`, 1 to 200. Times are minutes after midnight and may pass 1440 for a service that runs late. The first call needs `depart`, the last has `arrive` only, and a call between them with one of the two is a stop with no wait. Calls run one way along the line, so a turn back is a second trip. Direction comes from that order. Unknown stops and calls out of time order throw, and so does a sheet of more than 16 days from the earliest time (or `now`) to the latest, which usually means `now` and the calls are not in the same unit.
+`trips`: `[{ name, calls: [{ stop, arrive?, depart? }] }]`, 1 to 200. Times are minutes after midnight, or `"HH:MM"` strings as `lane-timeline` and `threshold-curve` take them, and may pass midnight (1440, or `"25:00"`) for a service that runs late. The two forms can be mixed. The first call needs `depart`, the last has `arrive` only, and a call between them with one of the two is a stop with no wait. Calls run one way along the line, so a turn back is a second trip. Direction comes from that order. Unknown stops and calls out of time order throw, and so does a sheet of more than 16 days from the earliest time (or `now`) to the latest, which usually means `now` and the calls are not in the same unit.
 
-Options: `stops` (`[{ name, at }]`, required, `at` is a distance or running time and must increase), `now` (draws the line and writes the next departure), `tick(min)` (formats times, default `HH:MM`), `unit` (of `at`, printed in the table headings), `title`, `height` (of the diagram in px; default 240, or 18 for each stop when that is more). An explicit `height` too small to give every stop name its own 18px row throws and names the minimum.
+Options: `stops` (`[{ name, at }]`, required, `at` is a distance or running time and must increase), `now` (minutes or `"HH:MM"`; draws the line and writes the next departure), `tick(min)` (formats times, default `HH:MM`), `unit` (of `at`, printed in the table headings), `title`, `height` (of the diagram in px; default 240, or 18 for each stop when that is more). An explicit `height` too small to give every stop name its own 18px row throws and names the minimum.
 
 ## Knobs
 
