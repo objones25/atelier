@@ -66,13 +66,16 @@
     if (text == null || text === 'off') return null;
     let t = time(text, scale);
     const wrap = scale === 'year' ? YEAR : scale === 'clock' ? DAY : 0;
-    if (wrap && t < from && t + wrap <= to) t += wrap;
-    return t >= from && t <= to ? t : null;
+    // a year axis ends where the day after its last one begins, so that end is not on it
+    const inside = (x) => x >= from && (scale === 'year' ? x < to : x <= to);
+    if (wrap && t < from && inside(t + wrap)) t += wrap;
+    return inside(t) ? t : null;
   }
 
   /* the wall clock written the way `now` is */
   function wall(scale, date = new Date()) {
-    if (scale === 'year') return `${two(date.getMonth() + 1)}-${two(date.getDate())}`;
+    // 29 February reads as the 28th, as on lane-timeline
+    if (scale === 'year') return `${two(date.getMonth() + 1)}-${two(Math.min(date.getDate(), LENGTHS[date.getMonth()]))}`;
     return scale === 'clock' ? `${two(date.getHours())}:${two(date.getMinutes())}` : null;
   }
 
@@ -96,7 +99,9 @@
     const first = pts[0][0], end = pts.at(-1)[0];
     const later = (t) => (scale === 'year' && t < first && t + YEAR <= end ? t + YEAR : t);
     const lo = from == null ? first : later(time(from, scale));
-    let hi = to == null ? end : time(to, scale, true);
+    let hi = to == null ? end + (scale === 'year' ? 1 : 0) : time(to, scale, true);
+    // 29 February has no day of its own: from it and to it is one day, not a year round
+    if (scale === 'year' && to === '02-29' && (from ?? points[0][0]) === '02-29') hi = lo + 1;
     if (scale === 'year' && hi <= lo) hi += YEAR;
     if (hi <= lo) fail('`to` must be after `from`');
     // a year-scale point is a date, so the last reading holds to the end of its day
@@ -112,8 +117,14 @@
       if (runs.at(-1)?.end === cuts[i - 1]) runs.at(-1).end = cuts[i];
       else runs.push({ start: cuts[i - 1], end: cuts[i] });
     }
+    // a reading or an end of the axis can meet the limit for that instant alone
+    for (const t of new Set([lo, ...curve.map((p) => p[0]).filter((p) => p > lo && p < hi), ...(scale === 'year' ? [] : [hi])])) {
+      if (met(valueAt(curve, t, extremes)) && !runs.some((w) => w.start <= t && t <= w.end)) runs.push({ start: t, end: t });
+    }
+    runs.sort((a, b) => a.start - b.start);
     // rounded inward: a printed window is never wider than the computed one
-    const windows = runs.map((w) => ({ start: Math.ceil(w.start - 1e-6) + 0, end: Math.floor(w.end + 1e-6) + 0 })).filter((w) => w.end > w.start);
+    const windows = runs.map((w) => ({ start: Math.ceil(w.start - 1e-6) + 0, end: Math.floor(w.end + 1e-6) + 0 }))
+      .filter((w) => w.end >= w.start && (scale !== 'year' || w.start < hi));
     return { scale, from: lo, to: hi, now: at, threshold, side, extremes, unit, points: pts, curve, windows };
   }
 
@@ -135,7 +146,7 @@
     if (!w) return `Not ${words} at any time from ${at(m.from)} to ${at(m.to)}.`;
     if (w.start === m.from && w.end === m.to) return `${Words} the whole time, ${at(m.from)} to ${at(m.to)}.`;
     const parts = m.windows.map(({ start, end }) =>
-      start === m.from ? `until ${at(end)}` : end === m.to ? `from ${at(start)}` : `from ${at(start)} to ${at(end)}`);
+      start === end ? `${m.scale === 'year' ? 'on' : 'at'} ${at(start)}` : start === m.from ? `until ${at(end)}` : end === m.to ? `from ${at(start)}` : `from ${at(start)} to ${at(end)}`);
     return `${Words} ${parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0]}.`;
   }
 
@@ -170,19 +181,30 @@
     const values = times.map((t) => valueAt(m.curve, t, m.extremes));
     const low = Math.min(...values, m.threshold), high = Math.max(...values, m.threshold);
     const step = v.niceStep((high - low || 1) / 4);
-    const bottom = Math.floor(low / step) * step, top = Math.ceil(high / step) * step || bottom + step;
+    const bottom = Math.floor(low / step) * step;
+    let top = Math.ceil(high / step) * step; // may rightly be 0
+    if (top <= bottom) top = bottom + step;
     // the top eighth stays clear for the "now" label
-    const y = (value) => 96 - ((value - bottom) / (top - bottom || 1)) * 84;
+    const y = (value) => 96 - ((value - bottom) / (top - bottom)) * 84;
 
     const name = label || 'Value';
     const fig = v.figure('threshold-curve', `${name} from ${at(m.from)} to ${endName(m, m.to)}: ${sentence(m)}`, name);
     v.html('p', { class: 'viz__sub threshold-curve__note' }, fig,
       `Shaded: ${reach(m)}, the dashed limit.${m.extremes ? ' Curve interpolated between highs and lows: approximate, not for navigation.' : ''}`);
 
+    // shading is never too thin to see: a window of one instant gets a sliver, kept on the axis
+    const shade = (w) => {
+      const width = Math.max(x(w.end) - x(w.start), 0.6);
+      return [pct(Math.max(0, Math.min((x(w.start) + x(w.end) - width) / 2, 100 - width))), pct(width)];
+    };
+
     const grid = v.html('div', { class: 'threshold-curve__grid' }, fig);
     const gutter = v.svg('svg', { class: 'threshold-curve__gutter', 'aria-hidden': 'true' }, grid);
     const svg = v.svg('svg', { class: 'threshold-curve__plot' }, grid);
-    for (const w of m.windows) v.svg('rect', { class: 'threshold-curve__window', x: pct(x(w.start)), width: pct(x(w.end) - x(w.start)), y: 0, height: '100%' }, svg);
+    for (const w of m.windows) {
+      const [left, width] = shade(w);
+      v.svg('rect', { class: 'threshold-curve__window', x: left, width, y: 0, height: '100%' }, svg);
+    }
     for (let n = 0, val = bottom; val <= top + step / 2 && n < 20; n++, val = bottom + n * step) {
       v.svg('line', { class: 'threshold-curve__rule', x1: 0, x2: '100%', y1: pct(y(val)), y2: pct(y(val)) }, svg);
       if (Math.abs(y(val) - y(m.threshold)) > 8) v.svg('text', { x: '100%', dx: -8, y: pct(y(val)), dy: '0.35em', 'text-anchor': 'end' }, gutter, fmt(val));
@@ -204,7 +226,8 @@
     v.html('span', { class: 'threshold-curve__side viz__sub', 'aria-hidden': 'true' }, grid, 'When');
     const strip = v.html('div', { class: 'threshold-curve__strip', 'aria-hidden': 'true' }, grid);
     for (const w of m.windows) {
-      const block = v.html('div', { class: 'threshold-curve__on', style: `left:${pct(x(w.start))};width:${pct(x(w.end) - x(w.start))}` }, strip);
+      const [left, width] = shade(w);
+      const block = v.html('div', { class: 'threshold-curve__on', style: `left:${left};width:${width}` }, strip);
       const times_ = v.html('span', { class: 'threshold-curve__times' }, block);
       v.html('span', {}, times_, at(w.start));
       v.html('span', { class: 'threshold-curve__dash' }, times_, '–');
@@ -231,17 +254,18 @@
 
     const span = m.to - m.from;
     const stride = m.scale === 'year' ? 1 : m.scale === 'clock' ? 10 : STEPS.elapsed.find((s) => span / s <= 200) ?? Math.ceil(span / 200);
-    // the last day of a year axis is the one before its end
-    const count = m.scale === 'year' ? span : Math.floor(span / stride) + 1;
+    // the last day of a year axis is the one before its end; the last stop of the others is the end itself
+    const count = m.scale === 'year' ? span : Math.ceil(span / stride) + 1;
+    const stop = (i) => Math.min(m.to, m.from + i * stride);
     v.scrub(fig, [{
       node: svg,
       label: `${name} over time${m.extremes ? ', interpolated' : ''}`,
       text: (i) => {
-        const t = m.from + i * stride;
+        const t = stop(i);
         const val = valueAt(m.curve, t, m.extremes);
         return `${at(t)}\n${name} ${m.extremes ? 'about ' : ''}${amount(m.unit, digits ?? 1)(val)}\n${state(val)} the ${fmt(m.threshold)} limit`;
       },
-    }], count, (i) => x(m.from + i * stride));
+    }], count, (i) => x(stop(i)));
 
     const head = ['Time', m.unit ? `${name} (${m.unit})` : name, ...(m.extremes ? ['Turn'] : [])];
     v.table(fig, head, m.points.map(([t, val], i) => {
@@ -259,9 +283,10 @@
     #queued = false;
     #fig = null;
     #stop = null;
+    #redraw = false;
 
     get points() { return this.#points ?? JSON.parse(this.getAttribute('points')); }
-    set points(value) { this.#points = value; this.attributeChangedCallback(); }
+    set points(value) { this.#points = value; this.attributeChangedCallback('points'); }
 
     connectedCallback() {
       // a property set before the element was defined would hide the accessor
@@ -285,13 +310,32 @@
       this.#stop = () => { view.disconnect(); clearInterval(timer); document.removeEventListener('visibilitychange', tick); };
     }
 
-    attributeChangedCallback() {
+    attributeChangedCallback(name) {
+      if (name !== 'now') this.#redraw = true;
       if (this.#queued || !this.isConnected) return;
       this.#queued = true; // several attributes changed together are one redraw
-      queueMicrotask(() => { this.#queued = false; this.render(); });
+      queueMicrotask(() => {
+        this.#queued = false;
+        if (this.#redraw || !this.#fig) this.render();
+        else this.#moveNow(); // a redraw would drop focus from the slider
+      });
+    }
+
+    #moveNow() {
+      try { this.#fig.setNow(this.getAttribute('now') ?? wall(this.getAttribute('scale') ?? 'clock')); }
+      catch (error) { this.#clear(); throw error; }
+    }
+
+    // bad input leaves nothing drawn, never the chart from before it
+    #clear() {
+      this.#fig = null;
+      this.replaceChildren();
     }
 
     render() {
+      this.#redraw = false;
+      const drawn = this.#fig;
+      if (drawn) this.#clear();
       const points = this.points;
       if (!points) return; // set later through the property
       const num = (name) => (this.hasAttribute(name) ? Number(this.getAttribute(name) || NaN) : undefined);

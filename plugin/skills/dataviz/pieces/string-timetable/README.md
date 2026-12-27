@@ -22,9 +22,9 @@ document.getElementById('slot').append(atelierViz.stringTimetable([
 
 Signature: `atelierViz.stringTimetable(trips, options) -> HTMLElement`.
 
-`trips`: `[{ name, calls: [{ stop, arrive?, depart? }] }]`, 1 to 200. Times are minutes after midnight and may pass 1440 for a service that runs late. The first call needs `depart`, the last has `arrive` only, and a call between them with one of the two is a stop with no wait. Calls run one way along the line, so a turn back is a second trip. Direction comes from that order. Unknown stops and calls out of time order throw.
+`trips`: `[{ name, calls: [{ stop, arrive?, depart? }] }]`, 1 to 200. Times are minutes after midnight and may pass 1440 for a service that runs late. The first call needs `depart`, the last has `arrive` only, and a call between them with one of the two is a stop with no wait. Calls run one way along the line, so a turn back is a second trip. Direction comes from that order. Unknown stops and calls out of time order throw, and so does a sheet of more than 16 days from the earliest time (or `now`) to the latest, which usually means `now` and the calls are not in the same unit.
 
-Options: `stops` (`[{ name, at }]`, required, `at` is a distance or running time and must increase), `now` (draws the line and writes the next departure), `tick(min)` (formats times, default `HH:MM`), `unit` (of `at`, printed in the table headings), `title`, `height` (of the diagram in px, default 240).
+Options: `stops` (`[{ name, at }]`, required, `at` is a distance or running time and must increase), `now` (draws the line and writes the next departure), `tick(min)` (formats times, default `HH:MM`), `unit` (of `at`, printed in the table headings), `title`, `height` (of the diagram in px; default 240, or 18 for each stop when that is more). An explicit `height` too small to give every stop name its own 18px row throws and names the minimum.
 
 ## Knobs
 
@@ -32,7 +32,7 @@ CSS: `--string-timetable-out` (viz-1), `--string-timetable-back` (viz-2), `--str
 
 ## Accessibility and motion
 
-The way back is dashed as well as a second colour. With `now`, a sentence above the chart names the next departure. One tab stop: left and right move between trips in one direction, up and down change direction, and the pointed or focused trip lists its calls while the others thin out. There is one table per direction, stops in travel order. On narrow screens the hours scroll and the stop names stay; the scroller opens with `now` in view. Nothing animates, so reduced motion shows the same chart. Forced colours draw every line in the text colour, with the dash keeping the two directions apart.
+The way back is dashed as well as a second colour. With `now`, a sentence above the chart names the next departure. One tab stop: left and right move between trips in one direction, up and down change direction, and the pointed or focused trip lists its calls while the others thin out. There is one table per direction, stops in travel order. On narrow screens the hours scroll and the stop names stay; the scroller opens with `now` in view, however long after it was built the chart is added to the page. Nothing animates, so reduced motion shows the same chart. Forced colours draw every line in the text colour, with the dash keeping the two directions apart.
 
 ## Source
 

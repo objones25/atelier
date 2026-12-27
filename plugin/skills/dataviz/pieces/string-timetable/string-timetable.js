@@ -59,14 +59,21 @@
     return all.filter((d) => d.time === soonest);
   };
 
-  v.stringTimetable = (items, { stops, now, tick = v.clock, unit, title, height = 240 } = {}) => {
+  v.stringTimetable = (items, { stops, now, tick = v.clock, unit, title, height } = {}) => {
     const trips = v.timetableTrips(items, stops);
+    // a long line grows so every stop name has a row; `spread` has this much room plus the two hour scales
+    const heightMin = LABEL_PX * (stops.length - 1) - (2 * AXIS_PX - LABEL_PX / 2);
+    height ??= Math.max(240, stops.length * LABEL_PX);
+    if (height < heightMin) throw new RangeError(`stringTimetable: ${stops.length} stops need a \`height\` of at least ${heightMin}px, got ${height}`);
     if (now !== undefined) v.num(now, 'stringTimetable `now`');
     const times = trips.flatMap((t) => [t.calls[0].depart, t.calls.at(-1).arrive]).concat(now ?? []);
     const first = Math.min(...times), last = Math.max(...times);
     const step = STEPS_MIN.find((s) => (last - first) / s <= TICKS_MAX - 2) ?? STEPS_MIN.at(-1);
     const t0 = Math.floor(first / step) * step;
     const t1 = Math.max(t0 + step, Math.ceil(last / step) * step);
+    // t1 <= t0 only when times are too large for a step to change them
+    if (!(t1 > t0 && (t1 - t0) / step <= TICKS_MAX))
+      throw new RangeError(`stringTimetable: times span ${Math.ceil((last - first) / 1440)} days, ${(TICKS_MAX * STEPS_MIN.at(-1)) / 1440} at most. Times are minutes after midnight, the same for trips and \`now\``);
     const x = (t) => ((t - t0) / (t1 - t0)) * 100;
     const pct = (t) => `${+x(t).toFixed(3)}%`;
     const km = stops.at(-1).at - stops[0].at;
@@ -151,8 +158,16 @@
       box.querySelector('[role=region]').setAttribute('aria-label', `${name}: times to ${towards[d]}`);
     });
 
-    // once it is on the page, start a narrow scroller with `now` a third of the way in
-    if (now !== undefined) queueMicrotask(() => { scroll.scrollLeft = (x(now) / 100) * scroll.scrollWidth - scroll.clientWidth / 3; });
+    // start a narrow scroller with `now` a third of the way in: right away when the figure is appended in
+    // the same tick, else once it is first laid out
+    if (now !== undefined) {
+      const showNow = () => {
+        if (!scroll.clientWidth) return false;
+        scroll.scrollLeft = (x(now) / 100) * scroll.scrollWidth - scroll.clientWidth / 3;
+        return true;
+      };
+      queueMicrotask(() => { if (!showNow()) new ResizeObserver((_, observer) => { if (showNow()) observer.disconnect(); }).observe(scroll); });
+    }
     return fig;
   };
 })(globalThis);

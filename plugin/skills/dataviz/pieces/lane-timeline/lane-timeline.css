@@ -50,11 +50,12 @@ lane-timeline[inline] .lane-timeline__text { display: none; }
 a.lane-timeline__block { border-width: 2px; }
 a.lane-timeline__block .lane-timeline__text { text-decoration: underline; text-underline-offset: 2px; }
 a.lane-timeline__block:hover { background: var(--accent-soft); }
-.lane-timeline__text { max-width: 100%; overflow: hidden; white-space: nowrap; padding: 0 3px; }
+/* above the now line and backed like its block, so the line passes behind the name */
+.lane-timeline__text { position: relative; z-index: 2; max-width: 100%; overflow: hidden; white-space: nowrap; padding: 0 3px; background: inherit; }
 .lane-timeline__block[data-kind="hatch"] .lane-timeline__text { background: var(--surface); }
 .lane-timeline__block[data-fit="key"] .lane-timeline__text { overflow: visible; padding: 0; font-family: var(--font-mono); }
 
-.lane-timeline__now { position: absolute; z-index: 2; top: 3rem; bottom: 0; left: calc(var(--_label) + (100% - var(--_label)) * var(--_at, 0)); width: 0; margin-left: -1px; border-left: 2px solid var(--lane-timeline-now, var(--accent)); pointer-events: none; }
+.lane-timeline__now { position: absolute; z-index: 1; top: 3rem; bottom: 0; left: calc(var(--_label) + (100% - var(--_label)) * var(--_at, 0)); width: 0; margin-left: -1px; border-left: 2px solid var(--lane-timeline-now, var(--accent)); pointer-events: none; }
 lane-timeline[inline] .lane-timeline__now { top: -2px; bottom: -2px; }
 .lane-timeline__now[hidden], .lane-timeline__button[hidden] { display: none; }
 

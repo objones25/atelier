@@ -45,7 +45,7 @@ One row inside a table cell, with a ruler for the column head. Cells with the sa
 | --- | --- |
 | `from`, `to` | required: the ends of the axis, in the scale's notation |
 | `scale` | `clock` (default), `elapsed` or `year` |
-| `now` | a time in the same notation, or `off`. Without it, `clock` and `year` use the reader's clock, updated once a minute; `elapsed` draws no line. A time outside the axis draws no line |
+| `now` | a time in the same notation, or `off`. Without it, `clock` and `year` use the reader's clock, updated once a minute; `elapsed` draws no line. A time outside the axis draws no line. Changing only `now` moves the line and the sentence; focus and the List view stay |
 | `inline` | no lane names, ruler, buttons or block names |
 | `ruler` | draws the axis of an element that has no list |
 | `totals` | prints each lane's summed block length under its name |
@@ -54,6 +54,10 @@ One row inside a table cell, with a ruler for the column head. Cells with the sa
 On a block: `data-start`, `data-end`, and `data-kind` = `fill` (default), `hatch` or `outline`. A linked block holds an `<a href>`; inline blocks cannot. Say the kind in the name too ("Sow", "Break") where it matters, since the list shows names only.
 
 For a key, use `<i class="lane-timeline__swatch"></i>`, with `lane-timeline__swatch--hatch` or `--outline`.
+
+A block wholly outside the axis is not drawn, counted in `totals` or named in the status sentence; it stays in the list, so switch to the list to reach its link. One that is partly outside is clipped and counts in full. Past midnight is `25:00`, not `01:00`.
+
+Attribute changes redraw in a microtask, so `from` and `to` can be set one after the other. A bad value throws and leaves the last drawing in place.
 
 Call `element.update()` after changing the list, `element.destroy()` to get the plain list back. Limits: 100 lanes, 1000 blocks. Bad input throws a `RangeError` or `TypeError`.
 
@@ -65,7 +69,7 @@ Call `element.update()` after changing the list, `element.destroy()` to get the 
 | `elapsed` | `m:ss`, minutes up to 4 digits | seconds |
 | `year` | `MM` or `MM-DD`, two digits each | days from 1 January of a 365-day year |
 
-As a `to` or `data-end`, a year value includes its month or day (`data-end="09"` runs to 30 September). A season may wrap past December (`09` to `02`), and so may the axis. 29 February sits with 1 March.
+As a `to` or `data-end`, a year value includes its month or day (`data-end="09"` runs to 30 September). A season may wrap past December (`09` to `02`), and so may the axis. 29 February sits with 1 March, except that `02-29` to `02-29` is one day. A reader's clock on 29 February shows 28 February.
 
 The script exports `globalThis.atelierLaneTimeline`:
 

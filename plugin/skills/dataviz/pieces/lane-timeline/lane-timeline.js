@@ -28,9 +28,14 @@
     return Number(m[1]) * 60 + Number(m[2]);
   }
 
+  /* a start and an end that includes its month or day, so 02-29 to 02-29 would otherwise be empty, then wrap */
+  function parsePair(start, end, scale) {
+    const a = parseTime(start, scale), b = parseTime(end, scale, 'end');
+    return [a, scale === 'year' && start === '02-29' && end === '02-29' ? a + 1 : b];
+  }
+
   function parseRange(from, to, scale = 'clock') {
-    const a = parseTime(from, scale);
-    let b = parseTime(to, scale, 'end');
+    let [a, b] = parsePair(from, to, scale);
     if (scale === 'year' && b <= a) b += YEAR;
     if (b <= a) throw new RangeError(`lane-timeline: to (${to}) must be after from (${from}); past midnight is 25:00`);
     return { from: a, to: b, span: b - a };
@@ -38,7 +43,7 @@
 
   /* the drawn parts of one block as [x0, x1] fractions of the axis: two when a season wraps round it */
   function segments(start, end, range, scale = 'clock') {
-    let a = parseTime(start, scale), b = parseTime(end, scale, 'end');
+    const [a, b] = parsePair(start, end, scale);
     const parts = [];
     if (scale === 'year') {
       const s = mod(a - range.from, YEAR), length = mod(b - a, YEAR) || YEAR;
@@ -62,7 +67,8 @@
     const wrap = scale === 'year' ? YEAR : scale === 'clock' ? DAY : 0;
     if (wrap && t < range.from && t + wrap <= range.to) t += wrap;
     else if (scale === 'year' && t > range.to) t -= wrap;
-    return t >= range.from && t <= range.to ? t : null;
+    // a year's `to` already counts its last day, so range.to is the day after
+    return t >= range.from && (scale === 'year' ? t < range.to : t <= range.to) ? t : null;
   }
 
   function timeWords(t, scale = 'clock') {
@@ -74,7 +80,7 @@
 
   function durationWords(length, scale = 'clock') {
     if (scale === 'elapsed') return timeWords(length, scale);
-    if (scale === 'year') return `${length}\u00a0days`;
+    if (scale === 'year') return `${length}\u00a0${length === 1 ? 'day' : 'days'}`;
     const h = Math.floor(length / 60), m = length % 60;
     return [h && `${h}\u00a0h`, (m || !h) && `${m}\u00a0min`].filter(Boolean).join(' ');
   }
@@ -115,6 +121,7 @@
     for (const lane of lanes) {
       const waiting = [];
       for (const block of lane.blocks) {
+        if (block.parts?.length === 0) continue; // wholly off the axis: not drawn, so not said
         const inside = year ? mod(now - block.start, YEAR) < (mod(block.end - block.start, YEAR) || YEAR) : now >= block.start && now < block.end;
         if (inside) on.push({ ...block, lane: lane.name });
         else if (until(block) > 0) waiting.push(block);
@@ -154,7 +161,22 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => this.isConnected && this.update(), { once: true });
       else this.update();
     }
-    attributeChangedCallback() { if (this._drawn) this.update(); }
+    /* one redraw for all the attributes set in a task: from and to pass through ranges that are not valid */
+    attributeChangedCallback(name) {
+      if (!this.isConnected || document.readyState === 'loading') return;
+      if (!this._changed) {
+        this._changed = new Set();
+        queueMicrotask(() => {
+          const changed = this._changed;
+          this._changed = null;
+          if (!this.isConnected) return;
+          // only a redraw of the now line keeps focus and the List view
+          if (this._drawn && changed.size === 1 && changed.has('now')) this._now();
+          else this.update();
+        });
+      }
+      this._changed.add(name);
+    }
     disconnectedCallback() { this.destroy(); }
 
     destroy() {
@@ -171,17 +193,11 @@
 
     /* redraw: call after changing the list */
     update() {
-      this.destroy();
       const scale = this.getAttribute('scale') || 'clock';
       const range = parseRange(this.getAttribute('from'), this.getAttribute('to'), scale);
       const inline = this.hasAttribute('inline'), rulerOnly = this.hasAttribute('ruler');
-      const list = this.querySelector(':scope > ol');
+      const list = this.querySelector(':scope > ol:not(.lane-timeline__keys)');
       if (!list && !rulerOnly) throw new TypeError('lane-timeline: expected an <ol> of lanes, or the ruler attribute');
-      this._drawn = [];
-      this._off = [];
-      this._state = { scale, range, inline, rulerOnly, list, pressed: false, width: -1 };
-      const add = (node) => { this._drawn.push(node); return node; };
-
       // one unnamed lane may be written without the outer list
       const items = list ? [...list.children] : [];
       const flat = items.length && items[0].hasAttribute('data-start');
@@ -203,7 +219,13 @@
           return { item, name: nameOf(item), kind, link, parts, start: a, end: b, length, when: `${timeWords(a, scale)} to ${timeWords(last, scale)}` };
         }),
       }));
-      this._state.lanes = lanes;
+      if (!rulerOnly) nowAt(this.getAttribute('now'), range, scale); // throws on a bad value
+
+      this.destroy();
+      this._drawn = [];
+      this._off = [];
+      this._state = { scale, range, inline, rulerOnly, list, lanes, pressed: false, width: -1 };
+      const add = (node) => { this._drawn.push(node); return node; };
 
       if (list) {
         list.classList.add('lane-timeline__list');
@@ -225,7 +247,7 @@
         if (!inline) {
           const name = el('span', 'name', row, lane.name);
           name.setAttribute('aria-hidden', 'true');
-          if (this.hasAttribute('totals')) el('span', 'total', name, durationWords(lane.blocks.reduce((n, b) => n + b.length, 0), scale));
+          if (this.hasAttribute('totals')) el('span', 'total', name, durationWords(lane.blocks.reduce((n, b) => n + (b.parts.length && b.length), 0), scale));
         }
         const track = el('span', 'track', row);
         const rows = pack(lane.blocks.map((b) => b.parts));
@@ -290,9 +312,9 @@
       off.push(() => document.fonts?.removeEventListener('loadingdone', refit));
       const unsubscribe = g.atelier?.onTheme(refit);
       if (unsubscribe) off.push(unsubscribe);
-      if (s.rulerOnly || s.scale === 'elapsed' || this.hasAttribute('now')) return;
+      if (s.rulerOnly || s.scale === 'elapsed') return;
       let seen = true;
-      const wake = () => { if (seen && !document.hidden) this._now(); };
+      const wake = () => { if (seen && !document.hidden && !this.hasAttribute('now')) this._now(); };
       const view = new IntersectionObserver((entries) => { seen = entries.at(-1).isIntersecting; wake(); });
       view.observe(this);
       document.addEventListener('visibilitychange', wake);
@@ -316,10 +338,16 @@
         }
       }
       this.toggleAttribute('data-now', now !== null);
+      this._jump();
       if (!s.status) return;
       const say = (b, when) => `${b.name} (${b.lane}${when ? `, ${timeWords(b.start, s.scale)}` : ''})`;
       const { on, next } = now === null ? { on: [], next: [] } : onAndNext(s.lanes, now, s.scale);
       s.status.textContent = now === null ? '' : `At ${timeWords(now, s.scale)}. On now: ${on.map((b) => say(b)).join(', ') || 'nothing'}. Next: ${next.map((b) => say(b, true)).join(', ') || 'nothing'}.`;
+    }
+
+    _jump() {
+      const s = this._state;
+      if (s.jump) s.jump.hidden = s.scroll.scrollWidth <= s.scroll.clientWidth + 1 || s.at === null || this.dataset.view === 'list';
     }
 
     _view() {
@@ -373,7 +401,7 @@
 
       if (!s.jump) return;
       const over = s.scroll.scrollWidth > s.scroll.clientWidth + 1;
-      s.jump.hidden = !over || s.at === null || this.dataset.view === 'list';
+      this._jump();
       if (over) {
         s.scroll.tabIndex = 0;
         s.scroll.setAttribute('role', 'region');

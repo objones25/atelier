@@ -104,3 +104,28 @@ test('on now and next, per lane', () => {
   // a wrapped season is on in January
   assert.equal(onAndNext([{ name: 'Kale', blocks: [{ name: 'Pick', start: 304, end: 59 }] }], 10, 'year').on.length, 1);
 });
+
+test('a block from 02-29 to 02-29 is one day, not a whole year', () => {
+  const year = parseRange('01', '12', 'year');
+  assert.deepEqual(segments('02-29', '02-29', year, 'year'), [[59 / 365, 60 / 365]]);
+  assert.deepEqual(parseRange('02-29', '02-29', 'year'), { from: 59, to: 60, span: 1 });
+});
+
+test('a wall clock on 29 February reads as 28 February', () => {
+  assert.equal(nowAt(null, parseRange('01', '12', 'year'), 'year', new Date(2028, 1, 29)), 58);
+});
+
+test('the day after a year axis ends draws no now line', () => {
+  assert.equal(nowAt('04-01', parseRange('01', '03', 'year'), 'year'), null);
+  assert.equal(nowAt('03-31', parseRange('01', '03', 'year'), 'year'), 89);
+  assert.equal(nowAt('05-01', parseRange('09', '04', 'year'), 'year'), null, 'across New Year');
+});
+
+test('one day is singular', () => {
+  assert.equal(durationWords(1, 'year'), '1\u00a0day');
+});
+
+test('a block wholly off the axis is never named as next', () => {
+  const lanes = [{ name: 'A', blocks: [{ name: 'Late', start: 660, end: 720, parts: [] }] }];
+  assert.deepEqual(onAndNext(lanes, 540, 'clock'), { on: [], next: [] });
+});

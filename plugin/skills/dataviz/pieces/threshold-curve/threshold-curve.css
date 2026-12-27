@@ -28,8 +28,8 @@ threshold-curve { display: block; }
   .threshold-curve__times { flex-direction: row; gap: 0.25ch; }
   .threshold-curve__dash { display: inline; }
 }
-/* below 36rem lane-timeline shows its list, so there is no column to line up with */
-@container threshold-curve (max-width: 36rem) {
+/* below 576px, whatever the root font size, lane-timeline shows its list, so there is no column to line up with */
+@container threshold-curve (max-width: 575.98px) {
   .threshold-curve__grid { grid-template-columns: var(--threshold-curve-label, 4.5rem) minmax(0, 1fr); }
   .threshold-curve__odd { display: none; }
 }

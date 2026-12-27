@@ -55,3 +55,10 @@ test('next departure: the soonest at or after now, from any stop but a trip end,
 test('times are minutes after midnight, and run past it', () => {
   assert.deepEqual([0, 425, 1439, 1500].map(v.clock), ['00:00', '07:05', '23:59', '01:00']);
 });
+
+test('the hour labels are bounded: times days apart, such as `now` in another unit, throw', () => {
+  const draw = (depart, now) => () => v.stringTimetable([{ name: 'x', calls: [{ stop: 'A', depart }, { stop: 'C', arrive: depart + 60 }] }], { stops, now });
+  assert.throws(draw(29_800_000, 440), { name: 'RangeError', message: /20\d{3} days.*16 at most.*minutes after midnight/ });
+  // so large that adding a step changes nothing
+  assert.throws(draw(1e20), RangeError);
+});

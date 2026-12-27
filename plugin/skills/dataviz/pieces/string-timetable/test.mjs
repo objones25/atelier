@@ -69,6 +69,44 @@ assert.ok(await inView(), 'the first trip scrolls into view on focus');
 await page.keyboard.press('End');
 assert.ok(await inView(), 'the last trip scrolls into view on focus');
 
+// a branch line of 17 stops fits without asking for a height; a height too small to hold the names says what would
+const branch = (n, height) => page.evaluate(({ n, height }) => {
+  const stops = Array.from({ length: n }, (_, i) => ({ name: `S${i}`, at: i }));
+  try {
+    const fig = atelierViz.stringTimetable([{ name: 't', calls: [{ stop: 'S0', depart: 0 }, { stop: `S${n - 1}`, arrive: 60 }] }], { stops, height });
+    document.getElementById('slot').replaceChildren(fig);
+    const tops = [...fig.querySelectorAll('.string-timetable__stop')].map((s) => s.getBoundingClientRect().top);
+    return { gap: Math.min(...tops.slice(1).map((t, i) => t - tops[i])), svg: fig.querySelector('.viz__plot').height.baseVal.value };
+  } catch (e) { return { error: e.message }; }
+}, { n, height });
+const long = await branch(17);
+assert.equal(long.error, undefined, '17 stops at the default height');
+assert.ok(long.gap >= 17.9, `names do not overlap: ${long.gap}`);
+assert.equal((await branch(3)).svg, 240 + 44, 'a short line keeps the 240px default');
+assert.equal((await branch(16, 240)).error, undefined, 'an explicit height that fits still works');
+assert.match((await branch(17, 240)).error, /17 stops need a `height` of at least 253/);
+assert.equal((await branch(17, 253)).error, undefined, 'the named minimum is enough');
+
+// appended after an await, the scroller still opens on `now`
+const late = await $(async () => {
+  const fig = atelierViz.stringTimetable([360, 720, 1080].map((t) => ({ name: `t${t}`, calls: [{ stop: 'A', depart: t }, { stop: 'B', arrive: t + 40 }] })),
+    { stops: [{ name: 'A', at: 0 }, { name: 'B', at: 9 }], now: 1090 });
+  await new Promise((r) => setTimeout(r, 20));
+  const slot = document.getElementById('slot');
+  slot.replaceChildren(fig);
+  const frames = async () => { for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame); };
+  await frames();
+  const scroll = fig.querySelector('.string-timetable__scroll');
+  const first = scroll.scrollLeft;
+  // it scrolls once: a reader's own position survives a later resize
+  scroll.scrollLeft = 0;
+  slot.style.width = '320px';
+  await frames();
+  return { first, after: scroll.scrollLeft };
+});
+assert.ok(late.first > 0, 'now is in view after a delayed append');
+assert.equal(late.after, 0, 'a resize does not move the reader');
+
 await browser.close();
 assert.deepEqual(errors, []);
 console.log('string-timetable: all checks passed');

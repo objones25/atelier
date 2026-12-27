@@ -30,13 +30,13 @@ Attributes:
 | `extremes` | points are highs and lows; interpolate a half cosine. They must alternate |
 | `unit`, `label`, `digits` | unit after each number; chart title; decimals |
 
-The year scale has 365 days, and 29 February sits with 1 March, so daily points cannot list both.
+The year scale has 365 days, and 29 February sits with 1 March, so daily points cannot list both. `from="02-29" to="02-29"` is one day, and on a wall clock of 29 February the now line reads 28 Feb. Without `to`, the axis includes the last point's day.
 
-Window ends are rounded inward to the minute, second or day, so a printed window is never wider than the computed one. Bad input throws and nothing is drawn.
+Window ends are rounded inward to the minute, second or day, so a printed window is never wider than the computed one. A reading that only touches the limit is a window of that instant ("at 12:00", "on 2 Mar"), shaded as a sliver. Bad input, at first draw or on a later change, throws and leaves nothing drawn. A change of `now` alone moves the line without redrawing, so focus stays put.
 
 ### Stacking with lanes
 
-These attributes read the same way on `lane-timeline`. Give this chart and the lanes above or below it the same `from`, `to`, `now` and `scale`, and the same width. The time axis starts `--threshold-curve-label` from the left edge and ends at the right edge, which defaults to `--lane-timeline-label` (8rem). Under 36rem wide it is 4.5rem, where the lanes show as a list.
+These attributes read the same way on `lane-timeline`. Give this chart and the lanes above or below it the same `from`, `to`, `now` and `scale`, and the same width. The time axis starts `--threshold-curve-label` from the left edge and ends at the right edge, which defaults to `--lane-timeline-label` (8rem). Under 576px wide it is 4.5rem, where the lanes show as a list.
 
 ## Knobs
 
