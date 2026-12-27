@@ -17,3 +17,18 @@ Dev only. Run each prompt in a fresh session with the skill and again without it
 | 3 with / without | 0 / 0 | definition-list / none | 0 / 0 | yes / yes |
 
 The automated checks don't separate the runs: Sonnet repairs the 3.71:1 muted color and adds reduced-motion rules without the skill. The difference shows in the screenshots: with the skill, both page 1 and page 3 were built around one subject-specific moment (loaves that brown per batch with seven-segment timers; type set backwards as in the press), while the baselines were a form grid and a plain textured hero. So the skill earns its place through page-direction plus the pieces, not through its contrast rules, which a hook now enforces anyway. Run 3 with the skill has an axe definition-list violation; its page has no literal `<dl>`, so the source is unknown (not traced). Not tested: Haiku; whether the 1-with page was overwritten mid-run by another agent's script (its content matches its agent's report).
+
+## Blind comparison briefs, written 2026-12-27
+
+For the fields and motion expansion. Fixed before any new piece was proposed, and not to be edited afterwards. Run each on the same model with the plugin from `main` and from the branch. None names a piece, kit or effect. Add only the output path to the text.
+
+| # | Brief |
+|---|---|
+| B1 | Build a one-page site for a sourdough bakery that sells out most mornings. Show what is baking today, when each batch comes out and what is left. |
+| B2 | Build a page for a regional blood bank that shows current stock by blood type, what came in and went out today, and which types need donors this week. |
+| B3 | Build a landing page for a small company that tunes and restores pianos, including how a restoration goes from arrival to return. |
+| B4 | Build a page where a city's residents can see last night's storm: when it passed, where the power went out and how the repair is going. |
+| B5 | Build an internal page for a warehouse shift handover: what moved during the shift, what is stuck and what the next shift should do first. |
+| B6 | Build a feature article page about a seed vault: what is stored, how long seeds stay alive and how a sample is checked. |
+
+Each page is one self-contained HTML file with invented data labelled as sample.
