@@ -17,8 +17,8 @@
     .shipped .broke { border-left: 3px solid var(--ink); padding-left: var(--space-2); }
     /* by calendar date on a wide screen: the grid fills the page and each note sits under its week */
     @media (min-width: 72rem) {
-      #weekly .cohort-grid__table { --_first: 16ch; --_col: 14.5ch; }
-      #weekly .cohort-grid:has([data-view='calendar'][aria-pressed='true']) .shipped { display: grid; grid-template-columns: 16ch repeat(8, 14.5ch); }
+      #weekly .cohort-grid__table { --_first: 16ch; --_col: 13.75ch; }
+      #weekly .cohort-grid:has([data-view='calendar'][aria-pressed='true']) .shipped { display: grid; grid-template-columns: 16ch repeat(8, 13.75ch); }
       #weekly .cohort-grid:has([data-view='calendar'][aria-pressed='true']) .shipped li { grid-column: calc(var(--week) + 2); grid-row: 1; padding-inline: var(--space-2); border-bottom: 0; border-top: var(--border-w) solid var(--line-strong); }
       #weekly .cohort-grid:has([data-view='calendar'][aria-pressed='true']) .shipped .broke { border-left: 3px solid var(--ink); }
     }
