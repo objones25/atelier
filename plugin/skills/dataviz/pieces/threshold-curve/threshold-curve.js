@@ -97,7 +97,8 @@
       if ((pts[i - 1][1] - pts[i - 2][1]) * (pts[i][1] - pts[i - 1][1]) >= 0) fail(`with extremes, highs and lows must alternate: see point ${i}`);
     }
     const first = pts[0][0], end = pts.at(-1)[0];
-    const later = (t) => (scale === 'year' && t < first && t + YEAR <= end ? t + YEAR : t);
+    const period = scale === 'year' ? YEAR : scale === 'clock' ? DAY : 0;
+    const later = (t) => (t < first && t + period <= end ? t + period : t);
     const lo = from == null ? first : later(time(from, scale));
     let hi = to == null ? end + (scale === 'year' ? 1 : 0) : time(to, scale, true);
     // 29 February has no day of its own: from it and to it is one day, not a year round
@@ -212,11 +213,22 @@
       const [left, width] = shade(w);
       v.svg('rect', { class: 'threshold-curve__window', x: left, width, y: 0, height: '100%' }, svg);
     }
+    const ticked = [];
     for (let n = 0, val = bottom; val <= top + step / 2 && n < 20; n++, val = bottom + n * step) {
       v.svg('line', { class: 'threshold-curve__rule', x1: 0, x2: '100%', y1: pct(y(val)), y2: pct(y(val)) }, svg);
-      if (Math.abs(y(val) - y(m.threshold)) > 8) v.svg('text', { x: '100%', dx: -8, y: pct(y(val)), dy: '0.35em', 'text-anchor': 'end' }, gutter, fmt(val));
+      if (Math.abs(y(val) - y(m.threshold)) > 8) ticked.push(v.svg('text', { x: '100%', dx: -8, y: pct(y(val)), dy: '0.35em', 'text-anchor': 'end' }, gutter, fmt(val)));
     }
-    v.svg('text', { class: 'threshold-curve__limit-text', x: '100%', dx: -8, y: pct(y(m.threshold)), dy: '0.35em', 'text-anchor': 'end' }, gutter, fmt(m.threshold));
+    const limit = v.svg('text', { class: 'threshold-curve__limit-text', x: '100%', dx: -8, y: pct(y(m.threshold)), dy: '0.35em', 'text-anchor': 'end' }, gutter, fmt(m.threshold));
+    // only layout knows whether a tick label touches the limit's: it depends on the height and the font
+    const clear = () => {
+      const a = limit.getBBox();
+      for (const text of ticked) {
+        const b = text.getBBox();
+        text.setAttribute('visibility', b.y < a.y + a.height && a.y < b.y + b.height ? 'hidden' : 'visible');
+      }
+    };
+    new ResizeObserver(clear).observe(gutter);
+    document.fonts.ready.then(clear);
     const paint = v.stretch(svg, 1000, 100);
     const line = (keep) => v.path(times.flatMap((t, i) => (keep(t) ? [[x(t) * 10, y(values[i])]] : [])));
     v.svg('path', { class: 'threshold-curve__curve', d: line((t) => !ahead(m, t)) }, paint);

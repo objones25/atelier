@@ -21,7 +21,8 @@
         <b class="shift-desk__time"></b>
         <span></span>
       </div>
-      <div class="shift-desk__line" role="status"></div>
+      <div class="shift-desk__line"><div></div><a></a></div>
+      <p class="shift-desk__said" role="status"></p>
     </header>
     <section class="shift-desk__bank" id="sd-bank" aria-labelledby="sd-bank-h">
       <h2 id="sd-bank-h">Freezers and plant</h2>
@@ -30,12 +31,14 @@
     <section class="shift-desk__now" id="sd-now" aria-labelledby="sd-now-h" tabindex="-1">
       <h2 id="sd-now-h">Time left</h2>
       <p class="shift-desk__left"></p>
-      <threshold-curve now="off" side="below" scale="clock" digits="1"></threshold-curve>
+      <threshold-curve now="off" scale="clock" digits="1"></threshold-curve>
+      <p class="shift-desk__held"></p>
       <p class="shift-desk__group"></p>
     </section>
     <section class="shift-desk__why" id="sd-why" aria-labelledby="sd-why-h">
       <h2 id="sd-why-h">Loop 2 signals since the pump change</h2>
       <div></div>
+      <p class="shift-desk__held"></p>
     </section>
     <section class="shift-desk__log" id="sd-log" aria-label="Shift log">
       <receipt-log heading="Shift log, sample"></receipt-log>
@@ -44,7 +47,7 @@
 </main>
 <script type="application/json" id="shift-data">
 {
-  "date": "2026-12-27", "zone": "UTC", "from": "01:40", "start": "02:40", "end": "02:50", "group": "Loop 2", "watch": "b2", "slopeOver_min": 10, "curveTo": "03:30",
+  "date": "2026-12-27", "zone": "UTC", "from": "01:40", "start": "02:40", "end": "02:50", "group": "Loop 2", "watch": "b2", "slopeOver_min": 10,
   "events": [{ "at": "02:05", "label": "Pump P1 to P2" }],
   "trends": ["flow", "return", "discharge", "b2"],
   "readings": [
@@ -68,7 +71,7 @@
     { "id": "mains", "name": "Mains load", "unit": "kW", "normal": [8, 14], "alarm": [null, 18], "knots": [["01:40", 11.2], ["02:50", 11.2]] }
   ],
   "log": [
-    { "at": "22:00", "text": "Night shift starts" },
+    { "at": "22:00", "day": -1, "text": "Night shift starts" },
     { "at": "00:15", "text": "LN2 fill, tank to 70 %" },
     { "at": "02:05", "text": "Loop 2 pump P1 to P2" },
     { "at": "02:06", "text": "Loop 2 flow left normal", "kind": "warn", "series": "flow", "crossed": "normal" },
@@ -94,9 +97,13 @@
   const D = JSON.parse(document.getElementById('shift-data').textContent);
   const v = atelierViz;
   const $ = (s) => document.querySelector(s);
-  const mins = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
-  const hm = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  /* data times are HH:MM from midnight of "date", "24:05" being the next day; minutes never wrap */
+  const mins = (t) => Number(t.slice(0, -3)) * 60 + Number(t.slice(-2));
+  const clock = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; // for the charts
+  const hm = (m) => clock(m % 1440); // for reading
   const from = mins(D.from), start = mins(D.start), run_s = (mins(D.end) - start) * 60;
+  // how far ahead a forecast counts, and how far the curve runs past the crossing
+  const HORIZON_min = 60, PAST_min = 15;
   const midnight = Date.parse(`${D.date}T00:00:00Z`);
   const amount = (x, unit) => v.formatter({ unit })(x).replace(' ', '\u00a0');
   const past = (band, x) => !!band && ((band[0] !== null && x < band[0]) || (band[1] !== null && x > band[1]));
@@ -106,7 +113,7 @@
   /* the sample feed: what reading r said at minute t */
   const valueAt = (r, t) => {
     const i = r.knots.findIndex(([x]) => mins(x) >= t), [b, y1] = r.knots[i], [a, y0] = r.knots[i - 1] ?? r.knots[i];
-    const y = mins(b) > t ? y0 + ((y1 - y0) * (t - mins(a))) / (mins(b) - mins(a)) : y1;
+    const y = mins(b) > t && i > 0 ? y0 + ((y1 - y0) * (t - mins(a))) / (mins(b) - mins(a)) : y1;
     return Math.round((y + (r.ripple?.[(t - from) % r.ripple.length] ?? 0)) * 10) / 10;
   };
   const heard = (r, t) => (r.lastAt ? Math.min(t, mins(r.lastAt)) : t);
@@ -117,28 +124,37 @@
     for (let m = t; m >= from && past(band, valueAt(r, m)); m--) at = m;
     return at;
   };
-  /* what is in alarm now, oldest first; a silent reading is not known to be */
+  const short = (r) => r.name.replace(' air', '');
+  /* every reading last seen past an alarm limit, oldest first; a silent one is not said to still be there */
   const alarms = (t) => {
-    const found = D.readings.filter((r) => !silent(r, t) && past(r.alarm, valueAt(r, t)))
-      .map((r) => ({ r, since: outSince(r.alarm, r, t) })).sort((a, b) => a.since - b.since);
-    return { state: found.length ? 'act' : 'quiet', text: found.map(({ r, since }) => `${r.name} in alarm since ${hm(since)}.`).join(' ') };
+    const found = D.readings.filter((r) => past(r.alarm, valueAt(r, heard(r, t))))
+      .map((r) => ({ r, since: outSince(r.alarm, r, heard(r, t)) })).sort((a, b) => a.since - b.since);
+    return { state: found.length ? 'act' : 'quiet', text: found.map(({ r, since }) =>
+      silent(r, t) ? `${r.name} silent since ${hm(heard(r, t))}, last read in alarm.` : `${r.name} in alarm since ${hm(since)}.`).join(' ') };
   };
+  /* the other silent sensors, those that stopped together named together */
+  const unheard = (t) => {
+    const at = new Map();
+    for (const r of D.readings.filter((r) => silent(r, t) && !past(r.alarm, valueAt(r, heard(r, t))))) {
+      at.set(heard(r, t), [...(at.get(heard(r, t)) ?? []), short(r)]);
+    }
+    return { state: at.size ? 'cannot-tell' : 'quiet', text: [...at].map(([m, names]) => `${names.join(', ')} silent since ${hm(m)}.`).join(' ') };
+  };
+  /* each live reading in range that reaches an alarm limit within the horizon, on a straight line, soonest first */
+  const forecasts = (t) => D.readings.filter((r) => r.alarm && !silent(r, t) && !past(r.alarm, valueAt(r, t))).flatMap((r) => {
+    const value = valueAt(r, t), rate = (value - valueAt(r, t - D.slopeOver_min)) / D.slopeOver_min;
+    const limit = r.alarm[rate > 0 ? 1 : 0];
+    if (!rate || limit === null || (limit - value) / rate > HORIZON_min) return [];
+    const min = Math.max(1, Math.floor((limit - value) / rate));
+    return [{ r, value, rate, limit, min, when: hm(t + min) }];
+  }).sort((a, b) => a.min - b.min);
 
   /* what the time-left panel finds; the curve piece has no finding of its own */
   const timeLeft = (t) => {
-    const value = valueAt(watch, t), limit = watch.alarm[1];
-    const rate = (value - valueAt(watch, t - D.slopeOver_min)) / D.slopeOver_min;
-    const min = rate > 0 && value < limit ? Math.floor((limit - value) / rate) : null;
-    const when = min === null ? null : hm(Math.floor(t + (limit - value) / rate));
-    const quiet = group.filter((r) => silent(r, t));
-    const parts = [];
-    let state = 'quiet';
-    if (value > limit) state = 'act'; // named with the other alarms
-    else if (min !== null && min <= 60) { state = 'act'; parts.push(`${watch.name} reaches its ${amount(limit, watch.unit)} alarm in about ${min}\u00a0min (${when}).`); }
-    else if (past(watch.normal, value)) { state = 'look'; parts.push(`${watch.name} outside normal since ${hm(outSince(watch.normal, watch, t))}.`); }
-    else if (quiet.length) state = 'cannot-tell';
-    for (const r of quiet) parts.push(`${r.name.replace(' air', '')} silent since ${hm(heard(r, t))}.`);
-    return { value, limit, rate, min, when, quiet, finding: { state, text: parts.join(' ') || `${D.group} freezers are not heading for an alarm.`, asOf: `${hm(t)} ${D.zone}` } };
+    const all = forecasts(t), [next, ...more] = all;
+    const text = next ? `${next.r.name} reaches its ${amount(next.limit, next.r.unit)} alarm in about ${next.min}\u00a0min (${next.when})${more.length ? `, and ${more.length} more within ${HORIZON_min}\u00a0min` : ''}.`
+      : `No live reading in range is heading for an alarm within ${HORIZON_min}\u00a0min.`;
+    return { next, more, finding: { state: next ? 'act' : 'quiet', text, asOf: `${hm(t)} ${D.zone}` } };
   };
 
   const bank = $('limit-bank'), curve = $('threshold-curve'), log = $('receipt-log'), why = $('#sd-why > div');
@@ -155,77 +171,111 @@
     return t;
   };
 
-  // a panel is not redrawn under a reader's focus; it catches up when focus leaves
-  const stale = new Set();
-  const redraw = (host, draw) => {
-    if (!host.contains(document.activeElement)) return draw();
+  // a panel is not redrawn under a reader's focus; it says it is held, and catches up when focus leaves
+  const stale = new Set(), drawn = new Map();
+  const redraw = (host, t, draw) => {
+    const note = host.closest('section').querySelector('.shift-desk__held');
+    if (!host.contains(document.activeElement)) { note.textContent = ''; drawn.set(host, t); return draw(); }
+    note.textContent = drawn.get(host) === t ? '' : `Chart held at ${hm(drawn.get(host))} while you are in it.`;
     if (stale.has(host)) return;
     stale.add(host);
-    host.addEventListener('focusout', () => setTimeout(() => { stale.delete(host); if (minute !== null) drawMinute(minute); }), { once: true });
+    host.addEventListener('focusout', () => setTimeout(() => { stale.delete(host); drawMinute(minute); }), { once: true });
   };
 
   function drawMinute(t) {
-    const now = timeLeft(t);
-    $('#sd-now').querySelector('.shift-desk__left').replaceChildren();
+    const now = timeLeft(t), f = now.next;
     const left = $('.shift-desk__left');
+    left.replaceChildren();
     left.finding = now.finding;
-    const big = v.html('b', {}, left, now.min === null ? (now.value > now.limit ? 'Now' : 'No limit ahead') : String(now.min));
-    if (now.min !== null) v.html('small', {}, big, '\u00a0min');
-    v.html('span', {}, left, now.min === null ? `${watch.name}, ${amount(now.value, watch.unit)}` : `until ${watch.name} reaches ${amount(now.limit, watch.unit)}, about ${now.when}, if it keeps rising ${amount(+now.rate.toFixed(2), watch.unit)} a minute as in the last ${D.slopeOver_min}\u00a0min`);
+    const limited = D.readings.filter((r) => r.alarm), unforecast = limited.filter((r) => silent(r, t)).length;
+    const unknown = unforecast === limited.length; // nothing with a limit reports, so "none" would be a guess
+    const big = v.html('b', {}, left, f ? String(f.min) : unknown ? 'Not known' : `None within ${HORIZON_min}\u00a0min`);
+    if (f) v.html('small', {}, big, '\u00a0min');
+    else if (!unknown && unforecast) {
+      big.append(',');
+      v.html('small', { class: 'shift-desk__uncovered' }, big, ` ${unforecast} silent not covered`);
+    }
+    v.html('span', {}, left, f
+      ? `until ${f.r.name} reaches ${amount(f.limit, f.r.unit)}, about ${f.when}, if it keeps ${f.rate > 0 ? 'rising' : 'falling'} ${amount(+Math.abs(f.rate).toPrecision(2), f.r.unit)} a minute as in the last ${D.slopeOver_min}\u00a0min.`
+        + (now.more.length ? ` Then ${now.more.map((m) => `${short(m.r)} in ${m.min}\u00a0min`).join(', ')}.` : '')
+      : unknown ? `All ${limited.length} sensors with alarm limits are silent.`
+        : `No live reading in range is heading for an alarm limit, on the last ${D.slopeOver_min}\u00a0min.`);
 
-    redraw(curve, () => {
-      const times = [];
-      for (let m = from; m < t; m += 5) times.push(m);
-      const end = mins(D.curveTo);
-      curve.points = [...times, t].map((m) => [hm(m), valueAt(watch, m)]).concat([[D.curveTo, Math.round((now.value + Math.max(0, now.rate) * (end - t)) * 100) / 100]]);
-      curve.setAttribute('now', hm(t));
-      curve.setAttribute('projected-from', hm(t));
+    // the forecast reading; with none, the watched one, or another that still reports
+    const r = f?.r ?? [watch, ...group, ...D.readings].find((r) => r.alarm && !silent(r, t)) ?? watch;
+    const limit = f?.limit ?? r.alarm[1] ?? r.alarm[0], last = heard(r, t);
+    redraw(curve, t, () => {
+      const points = [];
+      for (let m = from; m < last; m += 5) points.push([m, valueAt(r, m)]);
+      points.push([last, valueAt(r, last)]);
+      if (f) points.push([t + f.min, limit], [t + f.min + PAST_min, Math.round((limit + f.rate * PAST_min) * 1000) / 1000]);
+      curve.hidden = points.length < 2; // a sensor silent since before the window has no line
+      if (curve.hidden) return;
+      for (const [name, value] of Object.entries({
+        threshold: limit, side: limit === r.alarm[1] ? 'below' : 'above', unit: r.unit, from: D.from, to: clock(points.at(-1)[0]), now: clock(last),
+        label: `${r.name}: readings to ${hm(last)}${f ? ', then a straight-line projection' : ''}`,
+      })) curve.setAttribute(name, value);
+      if (f) curve.setAttribute('projected-from', clock(t)); else curve.removeAttribute('projected-from');
+      curve.points = points.map(([m, value]) => [clock(m), value]);
     });
 
-    const reporting = group.length - now.quiet.length;
-    $('.shift-desk__group').textContent = `${D.group} freezers: ${reporting} of ${group.length} reporting. ` + (now.quiet.length
-      ? `${now.quiet.map((r) => `${r.name} last read ${amount(valueAt(r, heard(r, t)), r.unit)} at ${hm(heard(r, t))}`).join('; ')}, and nothing is known about it since. It shares the loop.`
+    const quiet = group.filter((r) => silent(r, t)), one = quiet.length === 1;
+    $('.shift-desk__group').textContent = `${D.group} freezers: ${group.length - quiet.length} of ${group.length} reporting. ` + (quiet.length
+      ? `${quiet.map((r) => `${r.name} last read ${amount(valueAt(r, heard(r, t)), r.unit)} at ${hm(heard(r, t))}`).join('; ')}, and nothing is known about ${one ? 'it' : 'them'} since. ${one ? 'It shares' : 'They share'} the loop.`
       : 'All of them share the loop.');
 
-    redraw(why, () => {
-      const times = Array.from({ length: t - from + 1 }, (_, i) => from + i);
-      why.replaceChildren(v.signalStack(D.trends.map((id) => {
-        const r = byId[id];
-        return { name: r.name, unit: r.unit, normal: r.normal, times: times.map(hm), values: times.map((m) => valueAt(r, m)) };
-      }), { zone: D.zone, gapAfter: 2, from: D.from, to: D.curveTo, now: hm(t), events: D.events }));
+    redraw(why, t, () => {
+      why.replaceChildren(v.signalStack(D.trends.map((id) => byId[id]).filter((r) => heard(r, t) >= from).map((r) => {
+        const times = Array.from({ length: heard(r, t) - from + 1 }, (_, i) => from + i);
+        return { name: r.name, unit: r.unit, normal: r.normal, times: times.map(clock), values: times.map((m) => valueAt(r, m)) };
+      }), { zone: D.zone, gapAfter: 2, from: D.from, to: clock(t + HORIZON_min), now: clock(t), events: D.events.filter((e) => mins(e.at) <= t) }));
     });
   }
+
+  const WORDS = { act: 'Act.', look: 'Look.', 'cannot-tell': 'Cannot tell.' };
 
   /* what is in alarm, then what is about to be, then who is silent */
   function drawLine() {
     const t = start + Math.floor(elapsed_s / 60);
     const left = $('.shift-desk__left');
-    const figures = [{ finding: alarms(t) }, left, bank.querySelector('figure'), why.querySelector('figure')];
-    const names = [['sd-bank', 'Freezers and plant'], ['sd-now', 'Time left'], ['sd-bank', 'Freezers and plant'], ['sd-why', 'Loop 2 signals']];
+    const own = [{ finding: alarms(t) }, left, { finding: unheard(t) }];
+    const figures = [...own, bank.querySelector('figure'), why.querySelector('figure')];
+    const names = [['sd-bank', 'Freezers and plant'], ['sd-now', 'Time left'], ['sd-bank', 'Freezers and plant'], ['sd-bank', 'Freezers and plant'], ['sd-why', 'Loop 2 signals']];
     const head = v.headline(figures);
-    const line = $('.shift-desk__line');
     const i = figures.findIndex((f) => f.finding.text === head.text);
-    // the alarms lead; the forecast and the silent sensor follow them
-    const text = i === 0 ? `${head.text} ${left.finding.text}` : head.text;
+    const mine = own.filter((f) => f.finding.state !== 'quiet').map((f) => f.finding.text);
+    const text = (i < own.length ? mine : [head.text, ...mine]).join(' ') || head.text;
+
+    const line = $('.shift-desk__line'), [shown, link] = line.children;
     const key = `${head.state} ${text}`;
-    if (line.dataset.key === key) return; // a status region repeats whatever is rewritten
-    line.dataset.key = key;
-    line.replaceChildren();
-    v.finding(line, { state: head.state, text });
-    if (i >= 0) v.html('a', { href: `#${names[i][0]}` }, line, `From: ${names[i][1]}`);
+    if (shown.dataset.key !== key) {
+      shown.dataset.key = key;
+      shown.replaceChildren();
+      v.finding(shown, { state: head.state, text });
+    }
+    // the link stays one element, so focus on it survives the minute
+    const [id, panel] = names[i] ?? names[0];
+    if (link.getAttribute('href') !== `#${id}`) link.href = `#${id}`;
+    if (link.textContent !== `From: ${panel}`) link.textContent = `From: ${panel}`;
+
+    // spoken without countdowns, so it changes only when the state or a name does
+    const { next } = timeLeft(t);
+    const say = [WORDS[head.state], own[0].finding.text, next && `${next.r.name} is heading for its alarm.`, own[2].finding.text].filter(Boolean).join(' ')
+      || head.text;
+    const said = $('.shift-desk__said');
+    if (said.textContent !== say) said.textContent = say;
   }
 
   function show() {
     const t = feed();
     bank.clock = now_ms; // setting it redraws the bank at once
     $('.shift-desk__time').textContent = hm(t);
-    $('.shift-desk__clock span').textContent = `${D.zone}, ${D.date}, sample data, ${elapsed_s >= run_s ? 'clock stopped. Reload to replay' : 'simulated clock'}`;
+    $('.shift-desk__clock span').textContent = `${D.zone}, ${new Date(midnight + t * 60000).toISOString().slice(0, 10)}, sample data, ${elapsed_s >= run_s ? 'clock stopped. Reload to replay' : 'simulated clock'}`;
     if (t !== minute) { minute = t; drawMinute(t); }
     for (; logged < D.log.length; logged++) {
-      const { at, text, kind } = D.log[logged];
-      // a night shift crosses midnight: hours before it sort after the simulated day
-      if (mins(at) < 720 && mins(at) > t) break;
-      log.push({ text, right: at, kind });
+      const { at, day = 0, text, kind } = D.log[logged];
+      if (mins(at) + day * 1440 > t) break;
+      log.push({ text, right: hm(mins(at)), kind });
     }
     drawLine();
   }
@@ -234,11 +284,6 @@
   bank.clock = now_ms;
   bank.setAttribute('zone', D.zone);
   bank.readings = readings;
-  curve.setAttribute('threshold', watch.alarm[1]);
-  curve.setAttribute('unit', watch.unit);
-  curve.setAttribute('from', D.from);
-  curve.setAttribute('to', D.curveTo);
-  curve.setAttribute('label', `${watch.name}: readings to now, then a straight-line projection`);
   show();
 
   let timer = setInterval(() => {

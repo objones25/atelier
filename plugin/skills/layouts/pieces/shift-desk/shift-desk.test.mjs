@@ -11,7 +11,7 @@ const BLOCK = /(<script type="application\/json" id="shift-data">)([\s\S]*?)(<\/
 const DATA = JSON.parse(HTML.match(BLOCK)[2]);
 
 const mins = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
-const hm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+const hm = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 const by = (id) => DATA.readings.find((r) => r.id === id);
 const at = (r, t) => {
   const k = r.knots, i = k.findIndex(([x]) => mins(x) >= t);
@@ -22,13 +22,12 @@ const at = (r, t) => {
 const past = (band, x) => !!band && ((band[0] !== null && x < band[0]) || (band[1] !== null && x > band[1]));
 const firstPast = (r, key) => { for (let t = mins(DATA.from); t <= mins(DATA.end); t++) if (past(r[key], at(r, t))) return hm(t); };
 const stateAt = (r, t) => (r.lastAt && t - mins(r.lastAt) > 1 ? 'stale' : past(r.alarm, at(r, t)) ? 'alarm' : past(r.normal, at(r, t)) ? 'outside' : 'in');
-const left = (t) => {
-  const r = by('b2'), rate = (at(r, t) - at(r, t - 10)) / 10;
-  const to = (r.alarm[1] - at(r, t)) / rate;
-  return { min: Math.floor(to), when: hm(Math.floor(t + to)) };
-};
-const EVENING = 12 * 60; // a log time at or after noon belongs to the evening before
-const happened = (t) => DATA.log.filter((l) => mins(l.at) >= EVENING || mins(l.at) <= t).length;
+/* the soonest alarm limit any live reading is heading for within the hour, on a 10 minute slope */
+const left = (t) => DATA.readings.filter((r) => r.alarm && !['stale', 'alarm'].includes(stateAt(r, t))).map((r) => {
+  const rate = (at(r, t) - at(r, t - 10)) / 10, lim = r.alarm[rate > 0 ? 1 : 0];
+  return { r, to: rate && lim !== null ? (lim - at(r, t)) / rate : Infinity };
+}).filter((f) => f.to <= 60).map(({ r, to }) => ({ r, min: Math.max(1, Math.floor(to)), when: hm(t + Math.max(1, Math.floor(to))) })).sort((a, b) => a.min - b.min)[0];
+const happened = (t) => DATA.log.filter((l) => mins(l.at) + 1440 * (l.day ?? 0) <= t).length;
 const firstOfRun = (r, key, t) => { let m = t; while (past(r[key], at(r, m - 1))) m--; return hm(m); };
 const inAlarm = (t) => DATA.readings.filter((r) => stateAt(r, t) === 'alarm').map((r) => `${r.name} in alarm since ${firstOfRun(r, 'alarm', t)}`);
 const plain = (s) => s.replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
@@ -65,7 +64,7 @@ test('the top line says what, since when and how long, and links to the panel it
   const { page, errors, text } = await open();
   const now = mins(DATA.start), line = await text(top), l = left(now);
   assert.equal(await stateOf(page, top), 'act');
-  assert.ok(line.includes(`Freezer B2`) && line.includes(`about ${l.min} min`) && line.includes(l.when), line);
+  assert.ok(line.includes(`${l.r.name} reaches`) && line.includes(`about ${l.min} min`) && line.includes(l.when), line);
   const order = [inAlarm(now)[0], `about ${l.min} min`, 'B3 silent'].map((s) => line.indexOf(s));
   assert.ok(order[0] >= 0 && order[0] < order[1] && order[1] < order[2], `${order}: ${line}`);
   assert.doesNotMatch(line, /low since/);
@@ -108,11 +107,11 @@ test('the bank prints the data: counts, values, and the silent sensor as stale',
 
 test('time left, the group line and the signal lags agree with the data and with each other', async () => {
   const { page, text } = await open();
-  const now = mins(DATA.start), b2 = by('b2'), b3 = by('b3');
-  const chart = await text('#sd-now .threshold-curve__says');
-  assert.ok(chart.includes(`until a projected ${left(now).when}`), chart);
-  assert.ok((await text('#sd-now .viz__data tbody tr:last-child')).startsWith(`${DATA.curveTo}, projected`));
-  assert.ok(chart.includes(`At ${DATA.start}: ${at(b2, now)} °C`), chart);
+  const now = mins(DATA.start), b3 = by('b3');
+  const chart = await text('#sd-now .threshold-curve__says'), l = left(now);
+  assert.ok(chart.includes(`until a projected ${l.when}`), chart);
+  assert.ok((await text('#sd-now .viz__data tbody tr:last-child')).startsWith(`${hm(now + l.min + 15)}, projected`));
+  assert.ok(chart.includes(`At ${DATA.start}: ${at(l.r, now)} ${l.r.unit}`), chart);
   const group = await text('.shift-desk__group');
   const loop = DATA.readings.filter((r) => r.loop2);
   assert.ok(group.includes(`${loop.filter((r) => stateAt(r, now) !== 'stale').length} of ${loop.length} reporting`), group);
@@ -191,4 +190,136 @@ test('at 1440 no row\'s limits wrap, in the widest-set themes either', async () 
     assert.deepEqual(wrapped, [], theme);
     await page.close();
   }
+});
+
+const edit = (change) => { const d = structuredClone(DATA); change(d, (id) => d.readings.find((r) => r.id === id)); return d; };
+const flat = (d) => { for (const r of d.readings) { r.knots = [[d.from, r.knots[0][1]], [d.end, r.knots[0][1]]]; delete r.ripple; } d.log = []; };
+const seek = (page, s) => page.evaluate((x) => new Promise((done) => { window.shiftDesk.seek(x); setTimeout(done, 30); }), s);
+const panel = '.shift-desk__left', line = '.shift-desk__head .viz__finding';
+const lastRow = (text) => text('#sd-now .viz__data tbody tr:last-child');
+
+test('every reading with an alarm limit is forecast; the soonest leads, upper or lower limit', async () => {
+  const rising = await open(edit((d, r) => { flat(d); r('b1').knots = [[d.from, -77], ['02:30', -77], ['02:40', -67], [d.end, -67]]; }));
+  assert.match(await rising.text(line), /Freezer B1 air reaches its -65 °C alarm in about 2 min \(02:42\)/);
+  assert.match(await rising.text(panel), /^2 min.*Freezer B1 air.*rising/);
+  assert.match(await rising.text('#sd-now .threshold-curve__says'), /until a projected 02:42/);
+  await rising.page.close();
+  const falling = await open(edit((d, r) => { flat(d); r('o2').knots = [[d.from, 20], ['02:30', 20], ['02:40', 19], [d.end, 19]]; }));
+  assert.match(await falling.text(line), /LN2 room oxygen reaches its 18% alarm in about 10 min \(02:50\)/);
+  assert.match(await falling.text(panel), /falling/);
+  assert.match(await falling.text('#sd-now .threshold-curve__says'), /At or above 18% until a projected 02:50/);
+  assert.deepEqual(falling.errors, []);
+  await falling.page.close();
+  const none = await open(edit(flat));
+  assert.match(await none.text(panel), /^None within 60 min/);
+  assert.doesNotMatch(await none.text(line), /reaches/);
+  assert.doesNotMatch(await none.text(panel), /No limit ahead/);
+  await none.page.close();
+});
+
+test('a silent sensor gets no countdown and nothing is drawn past its last reading', async () => {
+  const { page, errors, text } = await open(edit((d) => { for (const r of d.readings) r.lastAt = '02:00'; d.log = []; }));
+  for (const s of [0, 600]) {
+    await seek(page, s);
+    assert.doesNotMatch(await text(line), /reaches|in about/);
+    assert.match(await text(panel), /^Not known.*17 sensors with alarm limits are silent/);
+    assert.match(await lastRow(text), /^02:00(?!, projected)/);
+    assert.doesNotMatch(await text('#sd-now .threshold-curve__says'), /projected|At 02:[1-5]/);
+    const read = await page.evaluate(() => [...document.querySelectorAll('#sd-why .viz__data tbody tr th, #sd-why .viz__data tbody tr td:first-child')].map((c) => c.textContent).filter((t) => /^\d\d:\d\d$/.test(t)).sort().at(-1));
+    assert.equal(read, '02:00');
+  }
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('every silent sensor is named, and one last read in alarm ranks with the alarms', async () => {
+  const { page, text } = await open(edit((d, r) => { flat(d); r('o2').knots = [[d.from, 17], [d.end, 17]]; r('o2').lastAt = '02:10'; r('rh').lastAt = '02:20'; r('a1').lastAt = '02:20'; }));
+  const said = await text(line);
+  assert.equal(await stateOf(page, top), 'act');
+  assert.ok(said.includes('LN2 room oxygen silent since 02:10, last read in alarm.'), said);
+  assert.ok(said.includes('Freezer A1, Store humidity silent since 02:20.'), said);
+  assert.ok(said.includes('Freezer B3 silent since 02:27.'), said);
+  assert.ok(said.indexOf('oxygen') < said.indexOf('Store humidity'), said);
+  assert.doesNotMatch(said, /oxygen in alarm/);
+  await page.close();
+});
+
+test('a shift across midnight keeps drawing, agreeing and turns the date', async () => {
+  const shift = (t) => { const m = mins(t) + 1275; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+  const { page, errors, text } = await open(edit((d) => {
+    for (const k of ['from', 'start', 'end']) d[k] = shift(d[k]);
+    d.events[0].at = shift(d.events[0].at);
+    for (const r of d.readings) { r.knots = r.knots.map(([t, v]) => [shift(t), v]); if (r.lastAt) r.lastAt = shift(r.lastAt); }
+    d.log = [];
+  }));
+  assert.match(await text('.shift-desk__clock'), /2026-12-27/);
+  for (const s of [240, 300, 360, 600]) {
+    await seek(page, s);
+    const when = (await text(panel)).match(/about (\d\d:\d\d)/)[1];
+    assert.ok((await text(line)).includes(`(${when})`), when);
+    assert.ok((await text('#sd-now .threshold-curve__says')).includes(`projected ${when}`), when);
+    assert.ok((await text('#sd-why .viz__finding')).includes(`as of ${await text('.shift-desk__time')}`));
+  }
+  assert.equal(await text('.shift-desk__time'), '00:05');
+  assert.match(await text('.shift-desk__clock'), /2026-12-28/);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('the panel and the curve print the same time at every minute', async () => {
+  const { page, text } = await open();
+  for (let s = 0; s <= 600; s += 60) {
+    await seek(page, s);
+    const when = (await text(panel)).match(/about (\d\d:\d\d)/)[1];
+    assert.ok((await text('#sd-now .threshold-curve__says')).includes(`projected ${when}`), `${s}: ${when}`);
+  }
+  await page.close();
+});
+
+test('focus stays on the top line link when the minute changes', async () => {
+  const { page } = await open();
+  await page.focus('.shift-desk__head a');
+  await seek(page, 360);
+  assert.equal(await page.evaluate(() => document.activeElement === document.querySelector('.shift-desk__head a')), true);
+  await page.close();
+});
+
+test('a chart held under focus says from when, and drops the note once it catches up', async () => {
+  for (const [host, inside] of [['#sd-now', '#sd-now [role=slider]'], ['#sd-why', '#sd-why [tabindex]']]) {
+    const { page, text } = await open();
+    await page.focus(inside);
+    await page.evaluate((s) => { window.kept = document.querySelector(s); }, inside);
+    await seek(page, 600);
+    assert.equal(await page.evaluate(() => window.kept.isConnected && document.activeElement === window.kept), true, host);
+    assert.equal(await text(`${host} .shift-desk__held`), `Chart held at ${DATA.start} while you are in it.`);
+    await page.evaluate(() => document.activeElement.blur());
+    await page.waitForFunction((h) => document.querySelector(`${h} .shift-desk__held`).textContent === '', host, { timeout: 2000 });
+    await page.close();
+  }
+});
+
+test('the status region speaks when the state or a name changes, not when a countdown ticks', async () => {
+  const { page, text } = await open(edit((d, r) => { flat(d); r('o2').knots = [[d.from, 20.8], ['02:30', 20.8], [d.end, 18.4]]; }));
+  assert.equal(await page.evaluate(() => document.querySelectorAll('.shift-desk__head [role=status]').length), 1);
+  const said = await text('.shift-desk__head [role=status]');
+  assert.match(said, /LN2 room oxygen/);
+  assert.doesNotMatch(said, /\d+ min/);
+  await page.evaluate(() => { window.changes = 0; new MutationObserver((m) => { window.changes += m.length; }).observe(document.querySelector('.shift-desk__head [role=status]'), { subtree: true, childList: true, characterData: true }); });
+  const before_ = await text(panel);
+  for (const s of [1, 2, 60, 120]) await seek(page, s);
+  assert.notEqual(await text(panel), before_);
+  assert.equal(await page.evaluate(() => window.changes), 0);
+  await page.close();
+});
+
+test('the large words never say none without saying how many it does not cover', async () => {
+  const some = await open(edit((d, r) => { flat(d); r('o2').lastAt = '02:00'; }));
+  assert.match(plain(await some.page.textContent('.shift-desk__left b')), /^None within 60 min, 2 silent not covered$/);
+  await some.page.close();
+  const none = await open(edit((d) => { flat(d); for (const r of d.readings) r.lastAt = '02:00'; }));
+  assert.equal(plain(await none.page.textContent('.shift-desk__left b')), 'Not known');
+  await none.page.close();
+  const all = await open(edit((d, r) => { flat(d); delete r('b3').lastAt; }));
+  assert.equal(plain(await all.page.textContent('.shift-desk__left b')), 'None within 60 min');
+  await all.page.close();
 });

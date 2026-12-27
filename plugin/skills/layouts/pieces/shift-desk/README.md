@@ -15,21 +15,24 @@ Copy `${CLAUDE_SKILL_DIR}/pieces/shift-desk/shift-desk.css`. The page needs `tok
   <div class="shift-desk__areas">
     <header class="shift-desk__head">
       <div class="shift-desk__clock"><h1>Sample store, night desk</h1><b class="shift-desk__time">02:40</b><span>UTC, sample data</span></div>
-      <div class="shift-desk__line" role="status"><!-- atelierViz.finding(line, atelierViz.headline(figures)) and a link to the panel --></div>
+      <div class="shift-desk__line"><!-- atelierViz.finding(line, atelierViz.headline(figures)) and a link to the panel --></div>
+      <p class="shift-desk__said" role="status"><!-- the same without countdowns, read out --></p>
     </header>
     <section class="shift-desk__bank"><h2>Freezers and plant</h2><!-- limit-bank sort="attention" --></section>
-    <section class="shift-desk__now"><h2>Time left</h2><p class="shift-desk__left"><b>39 min</b><span>until Freezer B2 reaches its alarm</span></p><!-- threshold-curve --><p class="shift-desk__group"><!-- who is not reporting --></p></section>
+    <section class="shift-desk__now"><h2>Time left</h2><p class="shift-desk__left"><b>39 min</b><span>until Freezer B2 reaches its alarm</span></p><!-- threshold-curve --><p class="shift-desk__held"></p><p class="shift-desk__group"><!-- who is not reporting --></p></section>
     <section class="shift-desk__why"><h2>Signals behind it</h2><!-- signal-stack --></section>
     <section class="shift-desk__log" aria-label="Shift log"><!-- receipt-log --></section>
   </div>
 </main>
 ```
 
-The demo's script does three things the CSS does not, and a real page needs them too:
+The demo's script does these things the CSS does not, and a real page needs them too:
 
-- `threshold-curve` has no finding, so the page works one out for the time-left panel: a straight line from the last 10 minutes to the alarm limit, stated as an assumption beside the number. It is not a forecast.
-- A silent sensor in the watched group is named in the top line and under the chart, and keeps the finding from being quiet.
-- A panel is not redrawn while it has keyboard focus. It catches up when focus leaves.
+- `threshold-curve` has no finding, so the page works one out for the time-left panel. Every live reading with an alarm limit is extended on a straight line from its last 10 minutes, and the soonest to reach a limit within 60 minutes leads. It is not a forecast. The lead can change from one reading to the next when two are close.
+- With nothing to forecast the panel says how many silent sensors that leaves out, or "Not known" when all with limits are silent.
+- A silent sensor gets no countdown, nothing is drawn past its last reading, and the top line names it. One last read past an alarm limit ranks with the alarms.
+- A chart is not redrawn while it has keyboard focus. The panel says from when it is held, and it catches up when focus leaves.
+- Times in the data block are `HH:MM` counted from midnight of `date`, so `24:05` is five past midnight the next day. A log entry from the evening before takes `"day": -1`.
 
 ## Knobs
 
@@ -38,6 +41,6 @@ The demo's script does three things the CSS does not, and a real page needs them
 
 ## Accessibility and motion
 
-DOM order is the top line, the board, time left, signals, log, which is also the stacked order. From 79rem the board takes the left column and the rest stack beside it. The top line is a status region, so it is read out when it changes, which is at least once a minute while time is counting down. The layout itself does not animate. `receipt-log` prints new lines and stops doing so under reduced motion.
+DOM order is the top line, the board, time left, signals, log, which is also the stacked order. From 79rem the board takes the left column and the rest stack beside it. The status region is a second, visually hidden copy of the top line without countdowns, so it is read out when the state or a named reading changes, not each minute. The layout itself does not animate. `receipt-log` prints new lines and stops doing so under reduced motion.
 
 The demo runs a simulated clock from 02:40 to 02:50 and then holds. All its data is sample data.

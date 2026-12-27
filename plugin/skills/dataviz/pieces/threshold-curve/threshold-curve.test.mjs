@@ -323,6 +323,13 @@ test('hand case: an end past projectedFrom is worded as projected, one before it
   assert.throws(() => T.model({ ...RISE, projectedFrom: 'soon' }), /threshold-curve/);
 });
 
+test('hand case: past midnight projectedFrom "00:00" is read as now is', () => {
+  const o = { points: [['23:00', 1], ['24:00', 2], ['25:00', 3]], threshold: 2.5, side: 'below' };
+  const m = T.model({ ...o, projectedFrom: '00:00', now: '00:00' });
+  assert.equal(m.projected, m.now);
+  assert.equal(T.sentence(m), T.sentence(T.model({ ...o, projectedFrom: '24:00' })));
+});
+
 test('drawn: from projected-from the line is dashed, and the strip and table say projected', async () => {
   const browser = await chromium.launch();
   try {
@@ -358,3 +365,25 @@ test('drawn: from projected-from the line is dashed, and the strip and table say
     assert.doesNotMatch(plain.all, /projected/);
   } finally { await browser.close(); }
 });
+
+test("in a browser: a tick label that would touch the limit's is left out, and its gridline kept", () => inBrowser(async (page, put, errors) => {
+  await put(`<threshold-curve unit="°C" threshold="32" side="below" now="off" style="--threshold-curve-height:7rem" points='[["06:00",22],["07:00",33.8]]'></threshold-curve>`);
+  const read = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
+    const limit = document.querySelector('.threshold-curve__limit-text').getBoundingClientRect();
+    const ticks = [...document.querySelectorAll('.threshold-curve__gutter text:not(.threshold-curve__limit-text)')];
+    const shown = ticks.filter((t) => getComputedStyle(t).visibility !== 'hidden');
+    done({
+      touching: shown.filter((t) => { const b = t.getBoundingClientRect(); return b.top < limit.bottom && limit.top < b.bottom; }).map((t) => t.textContent),
+      shown: shown.map((t) => t.textContent.replace('\u00a0', ' ')),
+      rules: document.querySelectorAll('.threshold-curve__plot .threshold-curve__rule').length,
+    });
+  }))));
+  const small = await read();
+  assert.deepEqual(small.touching, []);
+  assert.ok(!small.shown.includes('30 °C') && small.shown.includes('25 °C'), String(small.shown));
+  assert.equal(small.rules, 4);
+  // with room for both, it comes back
+  await page.locator('threshold-curve').evaluate((n) => n.style.setProperty('--threshold-curve-height', '20rem'));
+  assert.ok((await read()).shown.includes('30 °C'));
+  assert.deepEqual(errors, []);
+}));
