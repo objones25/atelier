@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Control chart · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="../../../dataviz/assets/viz-core.css">
+  <link rel="stylesheet" href="../../../dataviz/assets/demo.css">
+  <link rel="stylesheet" href="control-chart.css">
+</head>
+<body>
+<main class="demo">
+<h1>Control chart</h1>
+<p>Is this week different, or is it the usual scatter? The limits come from a baseline of the data's own week-to-week movement. All figures on this page are sample data.</p>
+<div class="panel" id="build" style="max-width: 52rem"></div>
+<h2>Share of parcels delivered late</h2>
+<p>A p-chart: each week has its own limits, wider when fewer parcels went out. Here nothing is flagged.</p>
+<div class="panel" id="late" style="max-width: 44rem"></div>
+<h2>Filling line, with a specification</h2>
+<p>New limits from the day the nozzle was changed. The specification says what the customer requires, which is a separate question from what the line does.</p>
+<div class="panel" id="fill" style="max-width: 44rem"></div>
+</main>
+<script src="../../../dataviz/assets/viz-core.js"></script>
+<script src="control-chart.js"></script>
+<script>
+// sample data only, written by hand or from a seeded generator
+const $ = (id) => document.getElementById(id);
+const V = atelierViz;
+const day = (start, i) => new Date(Date.UTC(2026, start[0], start[1] + 7 * i)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const build = [11.6, 12.1, 11.4, 11.9, 12.4, 11.7, 11.2, 12.0, 11.8, 12.3, 11.5, 11.9, 12.2, 11.6, 11.3, 12.1, 11.8, 12.0, 11.4, 11.9, 11.7, 14.6, 11.6, 11.9, 12.1, 12.4, 12.2, 12.6, 12.3, 12.5, 12.9, 12.4, 12.7];
+$('build').append(V.controlChart(build.map((value, i) => ({ at: day([4, 4], i), value })), {
+  title: 'Median CI build time, weekly', unit: 'min', digits: 1, baseline: [day([4, 4], 0), day([4, 4], 19)],
+}));
+const sent = [412, 398, 450, 371, 405, 433, 390, 610, 388, 402, 366, 421, 397, 240, 409, 415, 383, 428, 401, 394, 407, 372];
+const late = [33, 29, 41, 28, 36, 30, 34, 47, 27, 36, 31, 29, 35, 23, 30, 38, 26, 33, 37, 28, 32, 31];
+$('late').append(V.controlChart(sent.map((n, i) => ({ at: day([6, 6], i), n, count: late[i] })), { chart: 'p', title: 'Late deliveries', height: 200 }));
+const fill = [503.1, 502.4, 503.8, 502.9, 503.5, 502.2, 503.0, 503.6, 502.7, 503.3, 502.5, 503.2, 500.4, 501.2, 500.1, 500.9, 500.5, 501.4, 499.8, 500.7, 501.0, 500.3, 498.6, 500.8, 500.2, 501.1, 500.6, 500.0, 500.9, 500.4, 501.3, 500.5];
+const at = (i) => `#${201 + i}`;
+$('fill').append(V.controlChart(fill.map((value, i) => ({ at: at(i), value })), {
+  title: 'Fill weight by batch', unit: 'g', digits: 1, spec: { lo: 499, hi: 505 }, rebase: [{ at: at(12), reason: 'nozzle changed and line re-zeroed' }], height: 220,
+}));
+</script>
+</body>
+</html>

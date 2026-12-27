@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Cohort grid · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="../../../dataviz/assets/viz-core.css">
+  <link rel="stylesheet" href="../../../dataviz/assets/demo.css">
+  <link rel="stylesheet" href="cohort-grid.css">
+</head>
+<body>
+<main class="demo">
+<h1>Cohort grid</h1>
+<p>Weekly signup cohorts of a meal-planning app. By age the checkout outage is a staircase; switch to calendar date and it stands as one line through every cohort. All figures on this page are sample data.</p>
+<div class="panel" id="weekly" style="max-width: 56rem"></div>
+<h2>Revenue retention</h2>
+<p>Monthly recurring revenue from each month's new accounts. Upgrades can carry a cohort above where it started.</p>
+<div class="panel" id="revenue" style="max-width: 40rem"></div>
+<h2>Too early to compare</h2>
+<p>A product two days old.</p>
+<div class="panel" id="early" style="max-width: 24rem"></div>
+</main>
+<script src="../../../dataviz/assets/viz-core.js"></script>
+<script src="cohort-grid.js"></script>
+<script>
+// sample data only, from a seeded generator
+const $ = (id) => document.getElementById(id);
+let seed = 41;
+const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const starts = ['2026-10-05', '2026-10-12', '2026-10-19', '2026-10-26', '2026-11-02', '2026-11-09', '2026-11-16', '2026-11-23'];
+const curve = [1, 0.58, 0.47, 0.41, 0.37, 0.35, 0.33, 0.32];
+const outageWeek = 4; // the week of 2 November
+const weekly = starts.map((start, i) => {
+  const size = 420 + Math.round(rnd() * 260);
+  const retained = curve.slice(0, 8 - i).map((share, k) => {
+    if (!k) return size;
+    const n = Math.round(size * share * (0.96 + rnd() * 0.08) * (i + k === outageWeek ? 0.62 : 1));
+    // the data was pulled on Thursday 26 November, so the latest week is still running
+    return i + k === 7 ? { value: Math.round(n * 0.7), incomplete: true } : n;
+  });
+  return { start, size, retained };
+});
+$('weekly').append(atelierViz.cohortGrid(weekly, { period: 'week', measure: 'on', title: 'Active in week N after signup', events: [{ at: '2026-11-04', text: 'checkout outage' }], asOf: '26 Nov 2026' }));
+$('revenue').append(atelierViz.cohortGrid([
+  { start: '2026-07-01', size: 12400, retained: [12400, 12900, 13300, 13100, 14050, { value: 13800, incomplete: true }] },
+  { start: '2026-08-01', size: 9800, retained: [9800, 9300, 9650, 10100, { value: 9900, incomplete: true }] },
+  { start: '2026-09-01', size: 15100, retained: [15100, 13900, 13500, { value: 13100, incomplete: true }] },
+  { start: '2026-10-01', size: 11200, retained: [11200, 11500, { value: 11400, incomplete: true }] },
+], { period: 'month', measure: 'on', basis: 'revenue', title: 'Net revenue retention, EUR' }));
+$('early').append(atelierViz.cohortGrid([
+  { start: '2026-12-25', size: 84, retained: [84, 31] },
+  { start: '2026-12-26', size: 67, retained: [67, { value: 9, incomplete: true }] },
+], { period: 'day', measure: 'on or after', title: 'First two days' }));
+</script>
+</body>
+</html>

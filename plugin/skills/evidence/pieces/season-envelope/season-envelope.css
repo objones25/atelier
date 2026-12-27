@@ -1,0 +1,42 @@
+/* room for the staff's dots and year names when the latest point is late in the season */
+.season-envelope .viz-frame { padding-right: var(--season-envelope-gutter, 2.75rem); }
+/* the month row replaces the frame's numeric one */
+.season-envelope .viz-frame__x:not(.season-envelope__months) { display: none; }
+.season-envelope__outer { fill: var(--season-envelope-band, color-mix(in oklch, var(--ink) 11%, transparent)); }
+.season-envelope__inner { fill: var(--season-envelope-core, color-mix(in oklch, var(--ink) 16%, transparent)); }
+.season-envelope__median, .season-envelope__current { fill: none; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+.season-envelope__median { stroke: var(--ink-2); stroke-width: 1px; stroke-dasharray: 4 3; stroke-linecap: butt; }
+.season-envelope__current { stroke: var(--season-envelope-current, var(--accent)); stroke-width: 2.5px; }
+.season-envelope__now { fill: var(--season-envelope-current, var(--accent)); stroke: var(--viz-surface, var(--surface)); stroke-width: 1.5px; }
+/* the staff is the cursor, and the line under the plot reads it out, so no tooltip over the finding */
+.season-envelope .viz__tip { display: none; }
+.season-envelope .viz__cursor { opacity: 0; }
+.season-envelope__staff { pointer-events: none; }
+.season-envelope__back { fill: var(--viz-surface, var(--surface)); }
+.season-envelope__spine { stroke: var(--ink); stroke-width: 1.5px; }
+.season-envelope__dot { fill: var(--season-envelope-dot, var(--ink)); }
+.season-envelope__mark { fill: var(--season-envelope-current, var(--accent)); stroke: var(--ink); stroke-width: 1px; }
+.viz .season-envelope__staff text { paint-order: stroke; stroke: var(--viz-surface, var(--surface)); stroke-width: 3px; stroke-linejoin: round; fill: var(--ink-2); }
+.viz .season-envelope__staff .season-envelope__value { fill: var(--ink); font-weight: var(--weight-strong); }
+.season-envelope__staff-note { margin: var(--space-2) 0 0; color: var(--ink-2); }
+.season-envelope__rule { margin: var(--space-1) 0 0; }
+.season-envelope__swatch { width: 14px; height: 9px; flex: none; }
+.season-envelope__swatch--current { height: 3px; background: var(--season-envelope-current, var(--accent)); }
+.season-envelope__swatch--median { height: 0; border-top: 1px dashed var(--ink-2); }
+.season-envelope__swatch--inner { background: var(--season-envelope-core, color-mix(in oklch, var(--ink) 25%, transparent)); }
+.season-envelope__swatch--outer { background: var(--season-envelope-band, color-mix(in oklch, var(--ink) 11%, transparent)); }
+.season-envelope__swatch--dot { width: 5px; height: 5px; border-radius: 50%; background: var(--season-envelope-dot, var(--ink)); }
+@media (forced-colors: active) {
+  .season-envelope__outer, .season-envelope__inner { fill: none; stroke: GrayText; vector-effect: non-scaling-stroke; }
+  .season-envelope__median, .season-envelope__spine { stroke: CanvasText; }
+  .season-envelope__dot { fill: CanvasText; }
+  .season-envelope__current { stroke: Highlight; }
+  .season-envelope__now, .season-envelope__mark { fill: Highlight; stroke: CanvasText; }
+  .season-envelope__back { fill: Canvas; }
+  .viz .season-envelope__staff text { fill: CanvasText; stroke: Canvas; }
+  .season-envelope__swatch { forced-color-adjust: none; background: CanvasText; border-color: CanvasText; }
+  .season-envelope__swatch--current { background: Highlight; }
+  .season-envelope__swatch--inner { background: GrayText; }
+  .season-envelope__swatch--outer { background: transparent; border: 1px solid GrayText; }
+  .season-envelope__swatch--median { background: transparent; }
+}

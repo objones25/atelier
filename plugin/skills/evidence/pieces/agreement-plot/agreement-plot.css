@@ -1,0 +1,22 @@
+/* agreement plot. Knobs: --agreement-plot-corridor (acceptable band), --agreement-plot-limit (limits), --agreement-plot-over. */
+.agreement-plot__corridor { fill: var(--agreement-plot-corridor, color-mix(in oklch, var(--ink) 11%, transparent)); }
+.agreement-plot__zero { stroke: var(--line-strong); stroke-width: 1px; }
+.agreement-plot__limit { stroke: var(--agreement-plot-limit, var(--ink)); stroke-width: 2px; }
+.agreement-plot__bias { stroke: var(--agreement-plot-limit, var(--ink)); stroke-width: 1.25px; stroke-dasharray: 6 4; }
+.agreement-plot__span { fill: var(--agreement-plot-limit, var(--ink)); }
+.agreement-plot__over { fill: var(--agreement-plot-over, var(--accent)); stroke: var(--ink); stroke-width: 1px; }
+.agreement-plot__dot { fill: var(--ink-2); stroke: var(--viz-surface, var(--surface)); stroke-width: 1px; }
+.agreement-plot__dot--out { fill: var(--viz-surface, var(--surface)); stroke: var(--ink); stroke-width: 1.75px; }
+.agreement-plot svg .agreement-plot__label { fill: var(--ink); paint-order: stroke; stroke: var(--viz-surface, var(--surface)); stroke-width: 3px; }
+@media (forced-colors: active) {
+  .agreement-plot__corridor { fill: none; stroke: GrayText; stroke-dasharray: 2 3; }
+  .agreement-plot__zero { stroke: GrayText; }
+  .agreement-plot__limit, .agreement-plot__bias { stroke: CanvasText; }
+  .agreement-plot__span, .agreement-plot__dot { fill: CanvasText; stroke: Canvas; }
+  .agreement-plot__over { fill: CanvasText; stroke: CanvasText; }
+  .agreement-plot__dot--out { fill: Canvas; stroke: CanvasText; }
+  .agreement-plot svg text, .agreement-plot svg .agreement-plot__label { fill: CanvasText; stroke: none; }
+}
+/* the zero line and the corridor are the references; gridlines would run through the limit labels */
+.agreement-plot .viz-frame__grid { display: none; }
+.agreement-plot__caption { max-width: 65ch; margin: var(--space-2) 0 0; }

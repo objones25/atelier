@@ -1,0 +1,35 @@
+/* target path. Load after viz-core.css. */
+.target-path { container-type: inline-size; }
+/* the gutter the shortfall is dimensioned in: a mono character is about 0.62em */
+.target-path__plot { padding-right: calc(var(--target-path-chars, 0) * var(--text-m) * 0.62 + 1.5rem); }
+.target-path__actual { fill: none; stroke: var(--target-path-actual, var(--ink)); stroke-width: 3px; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.target-path__required { fill: none; stroke: var(--target-path-required, var(--accent)); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.target-path__continued { fill: none; stroke: var(--ink-2); stroke-width: 2px; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
+.target-path__dot { fill: var(--target-path-actual, var(--ink)); }
+.target-path__dot.is-latest { stroke: var(--viz-surface, var(--surface)); stroke-width: 1.5px; }
+.target-path__goal { fill: var(--viz-surface, var(--surface)); stroke: var(--target-path-required, var(--accent)); stroke-width: 2.5px; }
+.target-path__flag { fill: var(--target-path-required, var(--accent)); stroke: var(--target-path-required, var(--accent)); stroke-width: 1.5px; }
+.target-path__milestone { fill: var(--viz-surface, var(--surface)); stroke: var(--ink-2); stroke-width: 1.5px; }
+.target-path svg .target-path__unsure { fill: var(--ink-2); paint-order: stroke; stroke: var(--viz-surface, var(--surface)); stroke-width: 4px; }
+.target-path__dim > path { fill: none; stroke: var(--ink); stroke-width: 1.25px; }
+.target-path__dim > .target-path__arrow { fill: var(--ink); stroke: none; }
+.target-path svg .target-path__dim-text { fill: var(--ink); font-size: var(--text-m); font-weight: var(--weight-strong); }
+
+.target-path svg .target-path__why { fill: var(--ink-2); }
+
+.target-path__swatch { display: inline-block; width: 1.25rem; border-top: 3px solid var(--target-path-actual, var(--ink)); }
+.target-path__swatch--target { width: 0.5rem; height: 0.5rem; border: 2.5px solid var(--target-path-required, var(--accent)); border-radius: 50%; }
+.target-path__swatch--required { border-top: 2px solid var(--target-path-required, var(--accent)); }
+.target-path__swatch--continued { border-top: 2px dashed var(--ink-2); }
+.target-path__swatch--milestone { width: 0.5rem; height: 0.5rem; border: 1.5px solid var(--ink-2); rotate: 45deg; }
+
+@media (forced-colors: active) {
+  .target-path__actual, .target-path__continued, .target-path__milestone, .target-path__dim > path, .target-path__flag { stroke: CanvasText; }
+  .target-path__required, .target-path__goal { stroke: Highlight; }
+  .target-path__dot, .target-path__flag, .target-path__dim > .target-path__arrow { fill: CanvasText; }
+  .target-path__goal, .target-path__milestone { fill: Canvas; }
+  .target-path svg :is(.target-path__unsure, .target-path__dim-text, .target-path__why) { fill: CanvasText; }
+  .target-path svg .target-path__unsure { stroke: Canvas; }
+  .target-path__swatch { border-color: CanvasText; forced-color-adjust: none; }
+  .target-path__swatch--required, .target-path__swatch--target { border-color: Highlight; }
+}

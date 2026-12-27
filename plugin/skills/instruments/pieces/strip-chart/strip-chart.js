@@ -1,7 +1,10 @@
 /* <strip-chart label="Fridge 2" unit="°C" min="0" max="10" seconds="60">. el.push(4.2) records, el.mark('door open') annotates.
+   expires="seconds" says how old a sample may get before the source counts as silent.
    Needs ../../assets/instrument.js and strip-chart.css. */
 (function () {
   const SAMPLES_MAX = 3000, MARKS_MAX = 40;
+  // without `expires`: silent after this many median intervals, never sooner than the floor (timer jitter, throttled tabs)
+  const INTERVALS_MISSED = 5, INTERVALS_SEEN = 20, SILENT_MIN_ms = 5000, TIMEOUT_MAX_ms = 2 ** 31 - 1;
   const add = (tag, cls, parent) => { const n = document.createElement(tag); n.className = cls; parent.append(n); return n; };
 
   class StripChart extends HTMLElement {
@@ -45,15 +48,29 @@
       document.addEventListener('visibilitychange', this.onVisibility);
       this.offTheme = window.atelier?.onTheme(() => { this.run(); this.draw(); });
       this.run();
+      this.show();
     }
     disconnectedCallback() {
       this.stop();
+      clearTimeout(this.expiry);
       this.observer.disconnect();
       this.resizer.disconnect();
       document.removeEventListener('visibilitychange', this.onVisibility);
       this.offTheme?.();
     }
     span_ms() { return (Number(this.getAttribute('seconds')) || 60) * 1000; }
+    // how long after a sample the source counts as silent; unknown (Infinity) until there is an interval to judge by
+    expires_ms() {
+      const given = this.getAttribute('expires');
+      if (given !== null) {
+        if (!(Number(given) > 0)) throw new RangeError(`strip-chart: expires is a number of seconds above 0, got "${given}"`);
+        return Number(given) * 1000;
+      }
+      const recent = this.samples.slice(-INTERVALS_SEEN - 1);
+      if (recent.length < 2) return Infinity;
+      const gaps = recent.slice(1).map(([t], i) => t - recent[i][0]).sort((a, b) => a - b);
+      return Math.max(SILENT_MIN_ms, INTERVALS_MISSED * gaps[gaps.length >> 1]);
+    }
     push(value, at_ms = performance.now()) {
       if (!Number.isFinite(value)) throw new RangeError(`strip-chart: ${value} is not a number`);
       this.samples.push([at_ms, value]);
@@ -62,9 +79,17 @@
       this.show();
     }
     show() {
+      clearTimeout(this.expiry);
       const last = this.samples[this.samples.length - 1];
-      if (!last) return;
-      const text = `${+last[1].toFixed(2)} ${this.getAttribute('unit') || ''}`;
+      if (!last || this.held !== null) return; // paused: the reading stays as it was
+      const limit_ms = this.expires_ms(), age_ms = performance.now() - last[0], silent = age_ms > limit_ms;
+      const value = +last[1].toFixed(2), unit = this.getAttribute('unit') || '';
+      const text = silent
+        ? `no signal since ${new Date(Date.now() - age_ms).toTimeString().slice(0, 8)}, last\u00a0${value}${unit && `\u00a0${unit}`}`
+        : `${value} ${unit}`;
+      if (!silent && limit_ms < Infinity) this.expiry = setTimeout(() => this.show(), Math.min(TIMEOUT_MAX_ms, limit_ms - age_ms + 1));
+      if (silent !== this.silent) { this.silent = silent; this.tabled_ms = 0; }
+      this.latest.classList.toggle('strip-chart__value--silent', silent);
       if (text !== this.latest.textContent) {
         this.latest.textContent = text;
         this.twin.say(`${this.getAttribute('label') || 'Signal'} ${text}`);
@@ -87,6 +112,7 @@
         const range = values.length ? [Math.min(...values), Math.max(...values)].map((v) => +v.toFixed(2)) : ['', ''];
         row([`${Math.round((i + 1) * slice / 1000)} to ${Math.round(i * slice / 1000)}`, ...range, marks]);
       }
+      if (this.silent) table.createCaption().textContent = this.latest.textContent;
       this.table.replaceChildren(table);
     }
     mark(text, at_ms = performance.now()) {
@@ -151,10 +177,17 @@
       g.lineWidth = 1.8;
       g.lineJoin = 'round';
       g.beginPath();
-      seen.forEach(([t, v], i) => (i ? g.lineTo(x(t), y(v)) : g.moveTo(x(t), y(v))));
-      const last = y(seen[seen.length - 1][1]);
-      g.lineTo(nib, last);
+      const limit_ms = this.expires_ms();
+      seen.forEach(([t, v], i) => {
+        if (i && t - seen[i - 1][0] <= limit_ms) return g.lineTo(x(t), y(v));
+        g.moveTo(x(t) - 1, y(v)); g.lineTo(x(t), y(v)); // a tick, so a lone sample still shows
+      });
+      const [last_ms, last_value] = seen[seen.length - 1], last = y(last_value);
+      // the pen runs on only while the source is known to be alive
+      const live = limit_ms < Infinity && now - last_ms <= limit_ms;
+      if (live) g.lineTo(nib, last);
       g.stroke();
+      if (!live) return;
       // pen arm and nib
       g.beginPath(); g.moveTo(nib, last); g.lineTo(w, last - 5); g.lineTo(w, last + 5); g.fill();
     }

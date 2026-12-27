@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Signal stack · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="../../assets/viz-core.css">
+  <link rel="stylesheet" href="../../assets/demo.css">
+  <link rel="stylesheet" href="signal-stack.css">
+</head>
+<body>
+<main class="demo">
+<h1>Signal stack</h1>
+<p>A checkout service on one morning. Pick an event and each row marks when it first left its normal range. All figures on this page are sample data.</p>
+<div class="panel" id="checkout"></div>
+<h2>A freezer whose logger dropped out</h2>
+<p>Two rows stayed in range. The third went silent after the door opened, so the figure cannot tell.</p>
+<div class="panel" id="freezer" style="max-width: 48rem"></div>
+</main>
+<script src="../../assets/viz-core.js"></script>
+<script src="signal-stack.js"></script>
+<script>
+// sample data only, from a seeded generator
+const $ = (id) => document.getElementById(id);
+let seed = 11;
+const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const hm = (t) => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+/* readings every `every` minutes; base(t) plus a little noise, one decimal at most */
+const series = (from, to, every, base, noise, digits = 0) => {
+  const times = [], values = [];
+  for (let t = from; t <= to; t += every) { times.push(hm(t)); values.push(+(base(t) + (rnd() - 0.5) * noise).toFixed(digits)); }
+  return { times, values };
+};
+const M = (h, m) => h * 60 + m;
+// 0 before a, rising to 1 over `up` minutes, falling back from b over `down`
+const bump = (a, up, b, down) => (t) => Math.max(0, Math.min(1, (t - a) / up, 1 - (t - b) / down));
+const errors = bump(M(9, 16), 5, M(9, 39), 8), slow = bump(M(9, 18), 8, M(9, 40), 10), pool = bump(M(9, 15), 4, M(9, 38), 5), queue = bump(M(9, 24), 12, M(9, 44), 14);
+const depth = series(M(9, 0), M(10, 0), 1, (t) => 14 + 190 * queue(t), 8);
+depth.values = depth.values.map((x, i) => (i >= 26 && i <= 33 ? null : x));
+$('checkout').append(atelierViz.signalStack([
+  { name: 'Error rate', unit: '%', normal: [0, 0.5], ...series(M(9, 0), M(10, 0), 1, (t) => 0.2 + 3.4 * errors(t), 0.16, 2) },
+  { name: 'p95 latency', unit: 'ms', normal: [150, 400], ...series(M(9, 0), M(10, 0), 1, (t) => 265 + 940 * slow(t), 45) },
+  { name: 'DB connections', unit: '', normal: [20, 80], gapAfter: 5, ...series(M(9, 0), M(10, 0), 2, (t) => 46 + 52 * pool(t), 6) },
+  { name: 'Queue depth', unit: 'jobs', normal: [0, 50], ...depth },
+  { name: 'CPU', unit: '%', normal: [10, 70], gapAfter: 7, ...series(M(9, 0), M(10, 0), 5, () => 41, 9) },
+], { zone: 'UTC', gapAfter: 3, events: [{ at: '09:14', label: 'Deploy 412' }, { at: '09:38', label: 'Rollback' }] }));
+
+const logger = series(M(2, 0), M(5, 0), 5, (t) => -19.5 + 1.2 * bump(M(3, 10), 10, M(3, 20), 30)(t), 0.4, 1);
+const probe = series(M(2, 0), M(5, 0), 10, (t) => -18.8 + 0.5 * bump(M(3, 10), 30, M(3, 40), 30)(t), 0.3, 1);
+const current = series(M(2, 0), M(3, 15), 5, () => 3.1, 0.3, 1);
+$('freezer').append(atelierViz.signalStack([
+  { name: 'Air probe', unit: '°C', normal: [-22, -16], ...logger },
+  { name: 'Core probe', unit: '°C', normal: [-22, -17], gapAfter: 15, ...probe },
+  { name: 'Compressor draw', unit: 'A', normal: [0, 4.5], ...current },
+], { zone: 'CET', gapAfter: 8, events: [{ at: '03:10', label: 'Door opened' }], to: '05:00' }));
+</script>
+</body>
+</html>

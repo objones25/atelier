@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Agreement plot · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="../../../dataviz/assets/viz-core.css">
+  <link rel="stylesheet" href="../../../dataviz/assets/demo.css">
+  <link rel="stylesheet" href="agreement-plot.css">
+</head>
+<body>
+<main class="demo">
+<h1>Agreement plot</h1>
+<p>Can the new way of measuring stand in for the old one? Decide how far apart two readings may be, then see whether the limits of agreement stay inside that.</p>
+<div class="panel" id="flow" style="max-width: 46rem"></div>
+<h2>Too few pairs to say</h2>
+<div class="panel" id="scale" style="max-width: 34rem"></div>
+</main>
+<script src="../../../dataviz/assets/viz-core.js"></script>
+<script src="agreement-plot.js"></script>
+<script>
+// sample data: a seeded generator standing in for paired readings
+let seed = 11;
+const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const noise = () => rnd() + rnd() + rnd() + rnd() - 2; // roughly normal, SD 0.58
+const pairs = Array.from({ length: 46 }, () => {
+  const truth = 36.2 + rnd() * 3.4;
+  return [+(truth + 0.12 + noise() * 0.32).toFixed(2), +(truth + noise() * 0.1).toFixed(2)];
+});
+document.getElementById('flow').append(atelierViz.agreementPlot(pairs, {
+  names: ['ear', 'oral'], unit: '°C', acceptable: [-0.3, 0.3], digits: 2, height: 340,
+  title: 'Ear thermometer against oral (sample)',
+}));
+document.getElementById('scale').append(atelierViz.agreementPlot(
+  [[12.1, 12.4], [18.6, 18.2], [25.3, 25.9], [31.0, 30.6], [44.8, 45.9], [52.2, 51.4]],
+  { names: ['load cell', 'bench scale'], unit: 'kg', acceptable: [-0.5, 0.5], height: 220, title: 'Load cell against bench scale (sample)' }));
+</script>
+</body>
+</html>

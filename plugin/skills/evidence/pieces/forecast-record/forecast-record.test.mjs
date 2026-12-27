@@ -1,0 +1,155 @@
+// Run: node --test plugin/skills/evidence/pieces/forecast-record/forecast-record.test.mjs
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+for (const f of ['../../../dataviz/assets/viz-core.js', './forecast-record.js']) await import(f);
+const v = globalThis.atelierViz;
+const close = (a, b, say) => assert.ok(a !== null && a !== undefined && Math.abs(a - b) < 1e-9, `${say ?? ''} expected ${b}, got ${a}`);
+
+const actuals = [10, 12, 11, 15, 14, 18].map((value, i) => ({ t: i + 1, value }));
+const f = (issued, target, value) => ({ issued, target, value, horizon: target - issued === 1 ? 'one ahead' : 'two ahead' });
+const forecasts = [f(1, 2, 11), f(1, 3, 12), f(2, 3, 13), f(2, 4, 13), f(3, 4, 12), f(3, 5, 12), f(5, 6, 15), f(5, 7, 16)];
+
+test('a hand table with several issue dates: mean error, mean absolute error and n per horizon, beside the last value known at issue', () => {
+  const { horizons: [one, two], state } = v.forecastScores({ actuals, forecasts });
+  assert.equal(one.horizon, 'one ahead');
+  assert.equal(one.n, 4); close(one.meanError, 1.25); close(one.meanAbsError, 2.25);
+  assert.equal(one.naiveN, 4); close(one.naiveMeanError, 2.25); close(one.naiveMeanAbsError, 2.75);
+  assert.equal(two.n, 3); assert.equal(two.pending, 1); close(two.meanError, 1); close(two.meanAbsError, 5 / 3);
+  close(two.naiveMeanAbsError, 7 / 3);
+  assert.equal(state, 'info');
+});
+
+test('the naive forecast uses only what was published by the issue date', () => {
+  const late = actuals.map((a) => ({ ...a, published: a.t + 1 }));
+  const { rows } = v.forecastScores({ actuals: late, forecasts });
+  assert.equal(rows[0].naive, null, 'nothing was published by period 1');
+  assert.equal(rows[2].naive, 10);
+});
+
+// outturn minus forecast, https://obr.uk/forecast-evaluation-report-june-2026/ table 3.2 (the five-year column was a scenario)
+test('OBR table 3.2, real GDP growth 2024-25: differences +0.3 one year ahead and -0.6 two years ahead (https://obr.uk/forecast-evaluation-report-june-2026/)', () => {
+  const { rows, horizons, state } = v.forecastScores({
+    actuals: [{ t: '2025-03', value: 1.5, published: '2026-06' }],
+    forecasts: [
+      { issued: '2023-03', target: '2025-03', value: 2.1, horizon: '2 years ahead' },
+      { issued: '2024-03', target: '2025-03', value: 1.2, horizon: '1 year ahead' },
+    ],
+  });
+  close(rows[0].error, -0.6); close(rows[1].error, 0.3);
+  assert.deepEqual(horizons.map((h) => [h.horizon, h.n]), [['1 year ahead', 1], ['2 years ahead', 1]]);
+  assert.equal(state, 'cannot-tell', 'one outcome per horizon is too few for a mean');
+});
+
+// guide +/- 2% and reported revenue, $bn:
+// https://nvidianews.nvidia.com/news/nvidia-announces-financial-results-for-fourth-quarter-and-fiscal-2026 and the four releases before it
+test('NVIDIA revenue guidance: errors 1.1, 1.7, 3.0, 3.1 and none inside the band; the open quarter is not yet known (https://nvidianews.nvidia.com/news/nvidia-announces-financial-results-for-fourth-quarter-and-fiscal-2026)', () => {
+  const guide = [43, 45, 54, 65, 78].map((value, i) => ({ issued: i, target: i + 1, value, lo: value * 0.98, hi: value * 1.02, horizon: 'next quarter' }));
+  const { rows, horizons: [h] } = v.forecastScores({ actuals: [44.1, 46.7, 57, 68.1].map((value, i) => ({ t: i + 1, value })), forecasts: guide });
+  [1.1, 1.7, 3, 3.1].forEach((e, i) => close(rows[i].error, e));
+  assert.equal(rows[4].error, null);
+  assert.equal(h.n, 4); assert.equal(h.pending, 1); assert.equal(h.ranged, 4); assert.equal(h.inside, 0); close(h.meanError, 2.225);
+});
+
+test('a range without a point is scored at its midpoint; an outcome on an end is inside', () => {
+  const { rows, horizons: [h], note } = v.forecastScores({ actuals: [{ t: 2, value: 8 }, { t: 3, value: 20 }], forecasts: [
+    { issued: 1, target: 2, lo: 4, hi: 8, horizon: 'a' }, { issued: 2, target: 3, lo: 4, hi: 8, horizon: 'a' }] });
+  assert.equal(rows[0].forecast, 6); assert.equal(rows[0].inside, true); assert.equal(rows[1].inside, false);
+  assert.equal(h.inside, 1);
+  assert.match(note, /midpoint/);
+});
+
+test('a horizon with nothing scored says not yet known, and nothing scored at all cannot be told', () => {
+  const r = v.forecastScores({ actuals: [{ t: 1, value: 5 }, { t: 2, value: null }], forecasts: [{ issued: 1, target: 2, value: 6, horizon: 'one ahead' }] });
+  assert.equal(r.horizons[0].meanError, null); assert.equal(r.horizons[0].pending, 1);
+  assert.equal(r.state, 'cannot-tell'); assert.match(r.text, /not yet known/);
+});
+
+test('asOf hides later publications, and a missing expected outcome is stale', () => {
+  assert.equal(v.forecastScores({ actuals, forecasts }, { asOf: 3 }).horizons[0].n, 2);
+  const stale = v.forecastScores({ actuals, forecasts }, { expected: 8 });
+  assert.equal(stale.state, 'cannot-tell'); assert.match(stale.text, /6.*8/);
+});
+
+test('the finding leads with the longest scored horizon in one sentence; sign, naive and the scored actual go to the note', () => {
+  const { text, note, picked, horizons } = v.forecastScores({ actuals, forecasts }, { scored: 'first estimate', unit: 'k' });
+  assert.equal(picked, 'two ahead');
+  assert.equal(text, 'Two ahead, outcomes averaged 1.0 k above the forecast (3 scored); the typical miss was 1.7 k, against 2.3 k for repeating the last known value.');
+  assert.equal(horizons[0].text, 'One ahead, outcomes averaged 1.3 k above the forecast (4 scored); the typical miss was 2.3 k, against 2.8 k for repeating the last known value.');
+  assert.match(note, /outcome minus forecast/); assert.match(note, /above/); assert.match(note, /last value known at issue/); assert.match(note, /first estimate/);
+  assert.doesNotMatch(text + note, /biased|tends? to/i);
+});
+
+test('a longer horizon with nothing scored is not the one led with', () => {
+  const r = v.forecastScores({ actuals, forecasts: [...forecasts, { issued: 5, target: 12, value: 1, horizon: 'seven ahead' }] });
+  assert.equal(r.picked, 'two ahead');
+});
+
+test('bad input is refused, naming the row and the reason', () => {
+  const one = { issued: 1, target: 2, value: 11, horizon: 'a' };
+  const bad = (forecasts, why, a = actuals) => assert.throws(() => v.forecastScores({ actuals: a, forecasts }), why);
+  bad([{ ...one, value: NaN }], /forecast row 1: value/);
+  bad([one, { ...one, target: 3, value: undefined, lo: 5, hi: 4 }], /forecast row 2: lo 5 is above hi 4/);
+  bad([one, one], /forecast row 2: repeats/);
+  bad([{ ...one, horizon: undefined }], /forecast row 1: .*horizon/);
+  bad([{ ...one, issued: 3 }], /forecast row 1: .*after/);
+  bad([{ ...one, issued: 'March' }], /forecast row 1: issued/);
+  bad([{ ...one, issued: '2024-01' }], /forecast row 1: .*mix/);
+  bad([one], /actual row 2: repeats/, [{ t: 1, value: 1 }, { t: 1, value: 2 }]);
+  bad([], /at least one/);
+});
+
+test('beyond the cap, whole issue dates are thinned, the latest is kept and the hidden count is given', () => {
+  const rows = Array.from({ length: 100 }, (_, i) => ({ issuedAt: Math.floor(i / 2), i }));
+  const { drawn, hidden } = v.forecastThin(rows, 20);
+  assert.ok(drawn.length <= 20 && drawn.length >= 10);
+  assert.equal(hidden, 100 - drawn.length);
+  assert.ok(drawn.some((r) => r.issuedAt === 49));
+  for (const r of drawn) assert.equal(drawn.filter((d) => d.issuedAt === r.issuedAt).length, 2);
+  assert.equal(v.forecastThin(rows.map((r) => ({ ...r, issuedAt: 0 })), 20).drawn.length, 20, 'one huge issue is still capped');
+  assert.equal(v.forecastThin(rows.slice(0, 5), 20).hidden, 0);
+});
+
+test('one horizon is drawn at a time; a date steps the outcome only as far as it was known, then the miss', async () => {
+  const browser = await chromium.launch();
+  try {
+    for (const reducedMotion of ['no-preference', 'reduce']) {
+      const page = await browser.newPage({ reducedMotion });
+      await page.setContent('<!doctype html><style>:root{--dur-3:200ms;--dur-4:400ms}</style><body></body>');
+      await page.addStyleTag({ path: fileURLToPath(new URL('./forecast-record.css', import.meta.url)) });
+      for (const file of ['../../../dataviz/assets/viz-core.js', './forecast-record.js']) await page.addScriptTag({ path: fileURLToPath(new URL(file, import.meta.url)) });
+      await page.evaluate(([actuals, forecasts]) => document.body.append(atelierViz.forecastRecord({ actuals, forecasts }, { scored: 'x', max: 2 })), [actuals, forecasts]);
+      const points = (sel) => page.locator(sel).evaluate((p) => (p.getAttribute('d').match(/[ML]/g) || []).length);
+      const dots = page.locator('.forecast-record__dot'), misses = page.locator('.forecast-record__miss');
+      const finding = page.locator('.viz__finding');
+      assert.match(await finding.innerText(), /^Two ahead/);
+      assert.match(await page.locator('figure').innerText(), /2 of 4 forecasts at this horizon are not drawn/);
+      assert.equal(await dots.count(), 2);
+      assert.equal(await points('.forecast-record__actual'), 6);
+
+      await page.getByRole('radio', { name: 'one ahead' }).check();
+      assert.match(await finding.innerText(), /^One ahead/);
+      assert.equal(await finding.count(), 1);
+      await page.getByRole('radio', { name: 'two ahead' }).check();
+
+      const slider = page.locator('input[type=range]'), all = page.getByRole('button', { name: 'All dates' });
+      assert.equal(await all.getAttribute('aria-pressed'), 'true');
+      await slider.focus();
+      await page.keyboard.press('ArrowRight'); // the first press lands on the first date
+      assert.match(await slider.getAttribute('aria-valuetext'), /Issued 1/);
+      await page.keyboard.press('ArrowRight'); // second issue date: period 2
+      assert.match(await slider.getAttribute('aria-valuetext'), /Issued 2/);
+      assert.equal(await all.getAttribute('aria-pressed'), 'false');
+      assert.equal(await points('.forecast-record__actual'), 2, 'the outcome stops at period 2');
+      assert.equal(await misses.count(), 1);
+      const opacity = Number(await page.locator('.forecast-record__later').first().evaluate((e) => getComputedStyle(e).opacity));
+      assert.equal(opacity, reducedMotion === 'reduce' ? 1 : 0);
+      assert.match(await page.locator('output').innerText(), /for 4: forecast 13\.0, outcome 15\.0, 2\.0 above/);
+
+      await all.click();
+      assert.equal(await points('.forecast-record__actual'), 6);
+      await page.close();
+    }
+  } finally { await browser.close(); }
+});

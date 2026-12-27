@@ -1,0 +1,60 @@
+/* signal stack. Load after viz-core.css. Knobs: --signal-stack-row, --signal-stack-label. */
+.signal-stack { container-type: inline-size; }
+.signal-stack__events { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-2); }
+.signal-stack__event { font: inherit; font-size: var(--text-xs); padding: var(--space-1) var(--space-3); background: transparent; color: var(--ink); border: var(--border-w) solid var(--line-strong); border-radius: var(--radius-control); corner-shape: var(--corner-shape-control); cursor: pointer; }
+.signal-stack__event[aria-pressed='true'] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.signal-stack__event:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.signal-stack__row { display: grid; grid-template-columns: var(--signal-stack-label, 13rem) minmax(0, 1fr); column-gap: var(--space-4); }
+.signal-stack__row + .signal-stack__row { border-top: var(--border-w) solid var(--line); }
+.signal-stack__row--tags + .signal-stack__row { border-top: 0; }
+.signal-stack__tags { position: relative; height: 1.5em; font: var(--text-xs) var(--font-mono); margin-left: var(--_ends); }
+.signal-stack__tags span { position: absolute; translate: -50% 0; font-weight: var(--weight-strong); }
+.signal-stack { --_ends: 2.75rem; }
+.signal-stack__head { display: flex; flex-direction: column; justify-content: center; min-width: 0; padding-block: var(--space-1); line-height: 1.3; }
+.signal-stack__name { font-size: var(--text-s); font-weight: var(--weight-strong); }
+.signal-stack__exit { display: flex; flex-direction: column; font-size: var(--text-xs); }
+.signal-stack__exit b { font: var(--weight-strong) var(--text-m) var(--font-mono); white-space: nowrap; }
+.signal-stack__exit .viz__sub { color: var(--ink-2); }
+.signal-stack__reading { color: var(--ink-3); white-space: normal; }
+.signal-stack__box { display: grid; grid-template-columns: var(--_ends) minmax(0, 1fr); min-height: var(--signal-stack-row, 5.25rem); }
+.signal-stack__ends { position: relative; color: var(--ink-3); }
+.signal-stack__ends span { position: absolute; right: var(--space-2); translate: 0 -50%; }
+/* sized by the row: an svg in percent of an auto row falls back to 150px */
+.signal-stack__plot { align-self: stretch; height: auto; contain: size; touch-action: pan-y; }
+.signal-stack__band { fill: var(--surface-2); }
+.signal-stack__gap { opacity: 0.6; }
+.signal-stack__line { fill: none; stroke: var(--ink-2); stroke-width: 1.5px; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.signal-stack__line--out { stroke: var(--warn); stroke-width: 3.5px; }
+.signal-stack__rule { stroke: var(--ink-3); stroke-width: 1px; stroke-dasharray: 2 4; }
+.signal-stack__rule--pin { stroke: var(--signal-stack-pin, var(--accent)); stroke-width: 2px; stroke-dasharray: none; }
+.signal-stack__now { stroke: var(--line-strong); stroke-width: 1px; }
+.signal-stack__dim, .signal-stack__exit-line { stroke: var(--ink); stroke-width: 2px; }
+.signal-stack__exit-line { stroke-width: 1px; }
+.signal-stack__exit-dot { fill: var(--ink); stroke: var(--viz-surface, var(--surface)); stroke-width: 1.5px; }
+.signal-stack .signal-stack__lag { fill: var(--ink); font: 700 var(--text-l) var(--font-mono); dominant-baseline: central; paint-order: stroke; stroke: var(--viz-surface, var(--surface)); stroke-width: 5px; }
+.signal-stack .signal-stack__gap-text { fill: var(--ink-2); paint-order: stroke; stroke: var(--viz-surface, var(--surface)); stroke-width: 3px; }
+.signal-stack__axis { grid-column: 2; margin-left: var(--_ends); }
+.signal-stack__zone { align-self: center; }
+.signal-stack__note { margin: var(--space-2) 0 0; }
+/* every row is read in its own words and in the row heads, so the floating tip would only cover the plots */
+.signal-stack .viz__tip { display: none; }
+@container (max-width: 34rem) {
+  .signal-stack__row { grid-template-columns: minmax(0, 1fr); }
+  .signal-stack__row--tags > span:first-child { display: none; }
+  .signal-stack__head { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-3); padding-bottom: 0; }
+  .signal-stack__head > .signal-stack__exit { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-2); }
+  .signal-stack__head > .viz__sub { text-align: right; }
+  .signal-stack__reading { display: none; }
+  .signal-stack__head:has(~ .signal-stack__box:focus-within) .signal-stack__reading { display: block; }
+  .signal-stack__zone { order: 2; }
+  .signal-stack__axis { grid-column: 1; }
+}
+@container (max-width: 34rem) { .signal-stack__axis .is-minor { display: none; } }
+@media (forced-colors: active) {
+  .signal-stack__band { fill: none; stroke: GrayText; stroke-dasharray: 1 3; }
+  .signal-stack :is(.signal-stack__line, .signal-stack__rule, .signal-stack__now, .signal-stack__dim, .signal-stack__exit-line) { stroke: CanvasText; }
+  .signal-stack__rule--pin { stroke-width: 3px; }
+  .signal-stack__exit-dot { fill: CanvasText; stroke: Canvas; }
+  .signal-stack .signal-stack__lag, .signal-stack .signal-stack__gap-text { fill: CanvasText; stroke: Canvas; }
+  .signal-stack__event[aria-pressed='true'] { forced-color-adjust: none; background: CanvasText; color: Canvas; }
+}

@@ -18,6 +18,9 @@
 <div class="grid" id="row"></div>
 <h2>As a hero</h2>
 <div class="panel" id="hero" style="--kpi-value-size: var(--text-3xl); max-width: 34rem"></div>
+<h2>How old is the number</h2>
+<p>Both readings expire after 15 minutes. The second collector stopped three hours ago, so its value stays and is not judged.</p>
+<div class="grid" id="ages"></div>
 <!-- lab -->
 <h2>v1 against v2, same data</h2>
 <p>Build time went up. v1 paints every rise green, shows no scale and no sense of what is normal.</p>
@@ -45,6 +48,12 @@ const tiles = [
 ];
 for (const t of tiles) { const box = document.createElement('div'); box.className = 'panel'; box.append(V.kpiTile(t)); $('row').append(box); }
 $('hero').append(V.kpiTile({ ...tiles[0], label: 'Median build time, main branch', previous: 7.1, period: 'the 30 days before' }));
+const ago = (min) => new Date(Date.now() - min * 60000).toISOString();
+for (const [label, read] of [['Error rate, region A', 4], ['Error rate, region B', 185]]) {
+  const box = document.createElement('div'); box.className = 'panel';
+  box.append(V.kpiTile({ label, values: [1.9, 1.7, 1.8, 1.4, 1.2, 1.1], unit: '%', good: 'down', range: [0.5, 2], asOf: ago(read), expires: 900 }));
+  $('ages').append(box);
+}
 <!-- lab -->
 $('v1').append(V.kpiTileV1({ label: 'Median build time', values: build, previous: build[0], unit: 'min' }));
 $('v2').append(V.kpiTile(tiles[0]));

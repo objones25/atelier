@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Survival steps · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="../../../dataviz/assets/viz-core.css">
+  <link rel="stylesheet" href="../../../dataviz/assets/demo.css">
+  <link rel="stylesheet" href="survival-steps.css">
+</head>
+<body>
+<main class="demo">
+<h1>Survival steps</h1>
+<p>Hours until a pump seal first leaked, on a test rig, for two materials. Units still running, or taken off the rig early, are censored rather than dropped. All figures on this page are sample data.</p>
+<div class="panel" id="seals" style="max-width: 46rem"></div>
+<h2>A pilot too small to read</h2>
+<p>Seven new hires, days until their first merged change. The figure draws what it has and gives no median.</p>
+<div class="panel" id="pilot" style="max-width: 34rem"></div>
+</main>
+<script src="../../../dataviz/assets/viz-core.js"></script>
+<script src="survival-steps.js"></script>
+<script>
+// sample data only, from a seeded generator
+const $ = (id) => document.getElementById(id);
+let seed = 17;
+const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+// exponential-ish lives, stopped at the end of the test; a few units pulled early
+const rig = (n, mean) => Array.from({ length: n }, () => {
+  const life = Math.round(-Math.log(1 - rnd()) * mean), pulled = rnd() < 0.2 ? Math.round(rnd() * 2000) : 2000;
+  return life <= pulled ? [life, true] : [pulled, false];
+});
+$('seals').append(atelierViz.survivalSteps([
+  { name: 'Nitrile', rows: rig(64, 800) },
+  { name: 'Fluorocarbon', rows: rig(58, 3600) },
+], { unit: 'h', title: 'Time to first leak', event: 'leaked', height: 300 }));
+$('pilot').append(atelierViz.survivalSteps([
+  { name: 'Pilot', rows: [[3, true], [5, true], [6, false], [9, true], [12, false], [14, true], [20, false]] },
+], { unit: 'days', title: 'Time to first merged change', height: 200 }));
+</script>
+</body>
+</html>

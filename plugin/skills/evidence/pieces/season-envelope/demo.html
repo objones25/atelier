@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Season envelope · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="../../../dataviz/assets/viz-core.css">
+  <link rel="stylesheet" href="../../../dataviz/assets/demo.css">
+  <link rel="stylesheet" href="season-envelope.css">
+</head>
+<body>
+<main class="demo">
+<h1>Season envelope</h1>
+<p>Where does this week sit among past years? The staff at the cursor carries one dot for each of them. Hover, or focus the chart and use the arrow keys. All figures on this page are sample data.</p>
+<div class="panel" id="water" style="max-width: 52rem"></div>
+<h2>Too short a history</h2>
+<p>Six past years are too few to say what is ordinary, so there are no bands. The dots still show what there is.</p>
+<div class="panel" id="shop" style="max-width: 40rem"></div>
+</main>
+<script src="../../../dataviz/assets/viz-core.js"></script>
+<script src="season-envelope.js"></script>
+<script>
+// sample data only, written by hand or from a seeded generator
+const $ = (id) => document.getElementById(id);
+const V = atelierViz;
+let seed = 11;
+const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+// one row per ISO week: 4 January is always in week 1
+const weekly = (from, to, last, at) => {
+  const rows = [];
+  for (let y = from; y <= to; y++) {
+    const dry = (rnd() - 0.5) * 16;
+    let drift = 0;
+    for (let w = 1; w <= (y === to ? last : 52); w++) {
+      drift = drift * 0.85 + (rnd() - 0.5) * 3;
+      rows.push({ date: new Date(Date.UTC(y, 0, 4 + 7 * (w - 1))).toISOString().slice(0, 10), value: +at(w, y, dry + drift).toFixed(1) });
+    }
+  }
+  return rows;
+};
+$('water').append(V.seasonEnvelope(weekly(2011, 2026, 40, (w, y, noise) => 64 + 17 * Math.cos(((w - 16) / 52) * 2 * Math.PI) + noise - (y === 2026 ? Math.max(0, w - 18) * 1.1 : 0)), { title: 'Reservoir storage, weekly', unit: '%', digits: 0 }));
+$('shop').append(V.seasonEnvelope(weekly(2020, 2026, 46, (w, y, noise) => 310 + (y - 2020) * 9 + 60 * Math.cos(((w - 50) / 52) * 2 * Math.PI) + noise * 2), { title: 'Cups sold per day, weekly average', digits: 0, height: 220 }));
+</script>
+</body>
+</html>

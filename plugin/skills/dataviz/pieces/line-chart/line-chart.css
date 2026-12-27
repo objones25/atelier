@@ -25,6 +25,19 @@
 .line-chart__x span.is-first { translate: 0 0; }
 .line-chart__x span.is-last { translate: -100% 0; }
 .line-chart__key { display: none; }
+.line-chart__line--tail { stroke-dasharray: 5 4; stroke-linecap: butt; }
+.line-chart__tail { fill: var(--line-chart-tail, color-mix(in oklch, var(--ink) 8%, transparent)); }
+.line-chart__break { stroke: var(--ink-2); stroke-width: 1.5px; }
+.line-chart__notes { grid-column: 2; font-size: var(--text-xs); color: var(--ink-2); }
+.line-chart__note { border-left: 1.5px solid var(--ink-2); padding-inline: var(--space-1); margin-top: var(--space-1); }
+.line-chart__note[style*="right"] { border-left: 0; border-right: 1.5px solid var(--ink-2); }
+.line-chart__note--tail { border: 0; text-align: right; }
+@media (forced-colors: active) {
+  .line-chart__line, .line-chart__leader, .line-chart__break { stroke: CanvasText; }
+  .line-chart__line--on, .line-chart__leader--on { stroke: Highlight; }
+  .line-chart__grid { stroke: GrayText; }
+  .line-chart__tail { fill: none; stroke: GrayText; }
+}
 @container (max-width: 34rem) { .line-chart__x .is-minor { display: none; } }
 /* narrow: numbers at the line ends, names in a key below */
 @container (max-width: 26rem) {

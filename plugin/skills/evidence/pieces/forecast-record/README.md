@@ -1,0 +1,51 @@
+# Forecast record
+
+Many past forecasts against what happened: mean error, mean absolute error and n for each horizon, beside a naive forecast (the last value known when the forecast was issued). One horizon is drawn at a time, the longest scored one first, with each miss hanging from the outcome line; the table compares horizons. A slider steps through issue dates; each step draws the outcome only as far as it was known on that date, then shows the miss. Use it in a report about forecasting quality. It is not a fan chart for one forecast looking forward.
+
+It does not split errors into causes, weigh horizons together, score probabilities (only whether an outcome fell inside a range), handle more than one revision of an actual, or test whether two forecasters differ.
+
+## Use
+
+Copy `viz-core.js` and `viz-core.css` from `${CLAUDE_PLUGIN_ROOT}/skills/dataviz/assets/`, plus `forecast-record.js` and `forecast-record.css`. The page needs the foundations `tokens.css` and a theme (or those variables mapped to its own).
+
+```html
+<link rel="stylesheet" href="viz-core.css">
+<link rel="stylesheet" href="forecast-record.css">
+<div id="slot"></div>
+<script src="viz-core.js"></script>
+<script src="forecast-record.js"></script>
+<script>
+document.getElementById('slot').append(atelierViz.forecastRecord({
+  actuals: [{ t: '2026-01', value: 41 }, { t: '2026-02', value: 39 }, { t: '2026-03', value: 44 }, { t: '2026-04', value: 46 }],
+  forecasts: [
+    { issued: '2026-01', target: '2026-02', value: 42, horizon: '1 month ahead' },
+    { issued: '2026-02', target: '2026-03', value: 40, lo: 37, hi: 43, horizon: '1 month ahead' },
+    { issued: '2026-03', target: '2026-04', value: 45, horizon: '1 month ahead' },
+  ],
+}, { scored: 'the month-end count', unit: 'k' }));
+</script>
+```
+
+Signature: `atelierViz.forecastRecord({actuals, forecasts}, options) -> HTMLElement`. The arithmetic alone is `atelierViz.forecastScores(data, options) -> {rows, horizons, picked, state, text, note, asOf}`; each horizon also has its own `text` and `state`.
+
+`actuals`: `[{ t, value, published? }]`, one per period; `value: null` is a gap. `published` (default `t`) is when the value became known. Pass the version you score against and name it in `scored`.
+
+`forecasts`: `[{ issued, target, horizon, value?, lo?, hi? }]`. `horizon` is a label such as `'1 year ahead'`. A range without `value` is scored at its midpoint. A forecast issued at or after its outcome was published is refused.
+
+Times are all numbers, or all `YYYY`, `YYYY-MM` or `YYYY-MM-DD` strings.
+
+Error is outcome minus forecast. The finding follows the picked horizon. It is `cannot-tell` when that horizon has fewer than 3 scored forecasts or when `expected` is newer than the newest outcome, and `info` otherwise.
+
+## Knobs
+
+Options: `scored` (required), `asOf` (read the record as of this date), `expected` (the newest period that should have an outcome), `max` (forecasts drawn, default 60; beyond it whole issue dates are thinned and the count is printed, scores still use all), `unit`, `digits` (one number of decimals is used throughout; by default it follows the size of the values), `format`, `title`, `height`.
+
+CSS: `--forecast-record-actual`, `--forecast-record-spine`, `--forecast-record-miss`, `--forecast-record-reveal` (delay before the miss appears).
+
+## Accessibility and motion
+
+The finding and the score table are plain text. The horizon choice is a native radio group. "All dates" is a button; the issue-date slider is a native range input (arrows, Page Up and Down, Home and End, and the first key press from "All dates" picks the date under the thumb). Each date is read out in a live region. A "Data" table lists every forecast with its outcome and both errors. Misses are vertical bars with a foot, so they do not rest on colour. The one motion is the fade that reveals the miss after a step; with reduced motion everything appears at once.
+
+## Source
+
+[OBR Forecast evaluation report, June 2026](https://obr.uk/forecast-evaluation-report-june-2026/), table 3.2, for errors by horizon; the "hedgehog" drawing as in [pv magazine on IEA solar forecasts](https://pv-magazine-usa.com/2020/07/12/has-the-international-energy-agency-finally-improved-at-forecasting-solar-growth).

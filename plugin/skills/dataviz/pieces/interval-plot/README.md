@@ -22,7 +22,18 @@ document.getElementById('slot').append(atelierViz.intervalPlot([
 
 Signature: `atelierViz.intervalPlot(rows, options) -> HTMLElement`.
 
-`rows`: `[{ label, value, lo, hi, n? }]`, 1 to 100, with `lo <= value <= hi`. Options: `interval` (required, what the whiskers are: `'95% CI'`, `'min to max'`), `baseline`, `baselineLabel`, `domain` `[a, b]`, `sort` (by value, largest first), `title`, `unit`, `digits`, `format`. The kit does not compute intervals; pass the ones your analysis produced.
+`rows`: `[{ label, value, lo, hi, n? }]`, 1 to 100, with `lo <= value <= hi`. Options: `interval` (required, what the whiskers are: `'95% CI'`, `'min to max'`), `baseline`, `baselineLabel`, `domain` `[a, b]`, `scale`, `pooled`, `sort` (by value, largest first), `title`, `unit`, `digits`, `format`. The kit does not compute intervals or pooled estimates; pass the ones your analysis produced.
+
+- `scale: 'log'` for ratios (risk, odds, hazard), so 0.5 and 2 sit the same distance from 1. Values, baseline and domain at or below 0 are refused.
+- `domain` may be narrower than the data: an interval that runs past it ends in an arrow, its numbers still printed, and an estimate outside it gets no dot. The baseline must lie inside.
+- `pooled: { label?, value, lo, hi, n?, note? }` is drawn last, under a rule, as a diamond. `note` is where heterogeneity goes; a diamond over studies that disagree misleads without it ([Cochrane Handbook, chapter 10](https://www.cochrane.org/authors/handbooks-and-manuals/handbook/current/chapter-10)).
+
+```js
+atelierViz.intervalPlot([{ label: 'Aronson 1948', value: 0.41, lo: 0.13, hi: 1.26 }], {
+  interval: '95% CI', scale: 'log', domain: [0.2, 2], baseline: 1, baselineLabel: 'no effect',
+  pooled: { value: 0.49, lo: 0.34, hi: 0.70, note: 'I² = 92.2%' },
+});
+```
 
 "Includes the baseline" describes the drawn interval. It is not a significance test between two rows.
 
@@ -40,4 +51,4 @@ Single version.
 
 ## Source
 
-Not in the research notes. The form is the common dot-and-whisker (forest) plot.
+The dot-and-whisker (forest) plot. The log axis, edge arrow and diamond follow the [metafor forest plot](https://www.metafor-project.org/doku.php/plots:forest_plot), whose BCG figures the demo and tests use.

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Bridge chart · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="../../../dataviz/assets/viz-core.css">
+  <link rel="stylesheet" href="../../../dataviz/assets/demo.css">
+  <link rel="stylesheet" href="bridge-chart.css">
+</head>
+<body>
+<main class="demo">
+<h1>Bridge chart</h1>
+<p>What moved one total to another, and how much of the move the listed steps leave unaccounted for. Both examples are sample data.</p>
+<div class="panel" id="cost" style="max-width: 46rem"></div>
+<h2>A quarter that closes</h2>
+<div class="panel" id="revenue" style="max-width: 46rem"></div>
+</main>
+<script src="../../../dataviz/assets/viz-core.js"></script>
+<script src="bridge-chart.js"></script>
+<script>
+// sample data only
+const $ = (id) => document.getElementById(id);
+$('cost').append(atelierViz.bridgeChart({
+  start: { label: 'Budget', value: 412 },
+  steps: [
+    { label: 'Extra site crew', value: 38 },
+    { label: 'Steel price', value: 21 },
+    { label: 'Scope removed', value: -44 },
+    { label: 'Weather delay', value: 17 },
+  ],
+  end: { label: 'Outturn', value: 459 },
+}, { good: 'down', unit: 'k€', title: 'Footbridge refurbishment, cost' }));
+$('revenue').append(atelierViz.bridgeChart({
+  start: { label: 'Q3 revenue', value: 2840 },
+  steps: [
+    { label: 'Volume', value: 96 },
+    { label: 'Price and mix', value: -61 },
+    { label: 'Organic', subtotal: true },
+    { label: 'Currency', value: -38 },
+    { label: 'Acquisition', value: 54 },
+  ],
+  end: { label: 'Q4 revenue', value: 2891 },
+}, { layout: 'columns', unit: '€m', title: 'Revenue, third to fourth quarter' }));
+</script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Forecast record · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="../../../dataviz/assets/viz-core.css">
+  <link rel="stylesheet" href="../../../dataviz/assets/demo.css">
+  <link rel="stylesheet" href="forecast-record.css">
+</head>
+<body>
+<main class="demo">
+<h1>Forecast record</h1>
+<p>Parcel volume at one depot, forecast one and three months ahead. Step through the issue dates to see what was known when each forecast was made. All figures on this page are sample data.</p>
+<div class="panel" id="parcels" style="max-width: 46rem"></div>
+<h2>A new model, one month in</h2>
+<p>Two forecasts issued and one outcome in: too little to judge it.</p>
+<div class="panel" id="young" style="max-width: 34rem"></div>
+</main>
+<script src="../../../dataviz/assets/viz-core.js"></script>
+<script src="forecast-record.js"></script>
+<script>
+// sample data only
+const $ = (id) => document.getElementById(id);
+const month = (i) => `2026-${String(i).padStart(2, '0')}`;
+const actuals = [41, 39, 44, 46, 45, 52, 49, 47, 55, 58, 71].map((value, i) => ({ t: month(i + 1), value }));
+// [issue month, one month ahead, three months ahead]
+const made = [[1, 42, 43], [2, 40, 45], [3, 45, 47], [4, 46, 49], [5, 48, 47], [6, 50, 56], [7, 52, 54], [8, 49, 53], [9, 56, 63], [10, 61, 66], [11, 68, 60]];
+const forecasts = made.flatMap(([at, one, three]) => [[1, one, 3], [3, three, 6]]
+  .filter(([ahead]) => at + ahead <= 12)
+  .map(([ahead, value, half]) => ({ issued: month(at), target: month(at + ahead), value, lo: value - half, hi: value + half, horizon: ahead === 1 ? '1 month ahead' : '3 months ahead' })));
+$('parcels').append(atelierViz.forecastRecord({ actuals, forecasts }, { scored: 'the month-end count', unit: 'k', title: 'Parcels handled, thousands a month' }));
+$('young').append(atelierViz.forecastRecord({
+  actuals: actuals.slice(-3),
+  forecasts: [
+    { issued: month(10), target: month(11), value: 66, horizon: '1 month ahead' },
+    { issued: month(11), target: month(12), value: 74, horizon: '1 month ahead' },
+  ],
+}, { scored: 'the month-end count', unit: 'k', title: 'Second model', height: 180 }));
+</script>
+</body>
+</html>

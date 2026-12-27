@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Limit bank · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="../../assets/viz-core.css">
+  <link rel="stylesheet" href="../../assets/demo.css">
+  <link rel="stylesheet" href="limit-bank.css">
+</head>
+<body>
+<main class="demo">
+<h1>Limit bank</h1>
+<p>Thirty readings from a fermentation line. Every row is stretched so its normal range lands on the same corridor, and anything outside sticks out of it. Sample data with a simulated clock that starts at 11:43 UTC.</p>
+<div class="panel">
+  <p style="margin-top: 0"><label><input type="checkbox" id="sort" style="accent-color: var(--accent)"> Rows that need attention first</label></p>
+  <limit-bank id="line" zone="UTC" label="Fermentation line 2"></limit-bank>
+</div>
+<h2>A cold store with one silent sensor</h2>
+<p>Everything that reports is in range, which is not enough to say that nothing needs you.</p>
+<div class="panel" id="store" style="max-width: 62rem"></div>
+</main>
+<script src="../../assets/viz-core.js"></script>
+<script src="limit-bank.js"></script>
+<script>
+// sample data only
+const base = Date.parse('2026-12-27T11:43:00Z');
+const ago = (s) => new Date(base - s * 1000).toISOString();
+/* name, unit, value, seconds since read, normal, alarm */
+const row = ([name, unit, value, age, normal, alarm, more]) => ({ name, unit, value, at: age === null ? undefined : ago(age), expiresAfter_s: 60, normal, alarm, ...more });
+const readings = [
+  ['Feed tank level', '%', 62, 4, [30, 80], [15, 92]],
+  ['Feed flow', 'L/min', 41.5, 4, [35, 50], [25, 60]],
+  ['Feed pH', 'pH', 5.6, 8, [5.2, 6], [4.8, 6.4]],
+  ['Sterilizer outlet', '°C', 121.4, 3, [121, 124], [119, null]],
+  ['Sterilizer pressure', 'bar', 2.1, 3, [2, 2.4], [1.8, 2.8]],
+  ['Fermenter 1 temperature', '°C', 30.1, 5, [29.5, 30.5], [28, 32]],
+  ['Fermenter 1 pH', 'pH', 5.1, 5, [4.8, 5.4], [4.5, 5.8]],
+  ['Fermenter 1 dissolved O2', '%', 38, 5, [30, 60], [20, null]],
+  ['Fermenter 1 agitator', 'rpm', 402, 5, [380, 420], [300, 480]],
+  ['Fermenter 1 foam', 'mm', 22, 9, [0, 60], [null, 110]],
+  ['Fermenter 2 temperature', '°C', 32.6, 6, [29.5, 30.5], [28, 32]],
+  ['Fermenter 2 pH', 'pH', 4.9, 6, [4.8, 5.4], [4.5, 5.8]],
+  ['Fermenter 2 dissolved O2', '%', 24, 6, [30, 60], [20, null]],
+  ['Fermenter 2 agitator', 'rpm', 399, 6, [380, 420], [300, 480]],
+  ['Fermenter 2 foam', 'mm', 48, 11, [0, 60], [null, 110]],
+  ['Air supply pressure', 'bar', 6.3, 2, [5.5, 7], [4.5, 8]],
+  ['Air flow', 'L/min', 118, 2, [100, 140], [80, 170]],
+  ['Exhaust CO2', '%', 3.4, 12, [2, 5], [null, 7]],
+  ['Chilled water supply', '°C', 7.2, 7, [5, 8], [3, 11]],
+  ['Chilled water return', '°C', 13.1, 252, [9, 14], [null, 17]],
+  ['Steam header', 'bar', 4.2, 5, [3.8, 4.6], [3, 5.2]],
+  ['Broth transfer pump', 'A', 7.9, 5, [5, 9], [null, 12]],
+  ['Centrifuge vibration', 'mm/s', 5.2, 3, [0, 4.5], [null, 7.1]],
+  ['Centrifuge bowl speed', 'rpm', 6480, 3, [6300, 6700], [6000, 7000]],
+  ['Harvest tank level', '%', 47, 15, [10, 85], [5, 95]],
+  ['Harvest tank temperature', '°C', 4.4, 15, [2, 6], [0, 10]],
+  ['CIP caustic concentration', '%', null, null, [1.5, 2.5], [1, 3]],
+  ['CIP return conductivity', 'mS/cm', 62, 20, [50, 80], [40, 95]],
+  ['Room temperature', '°C', 21.3, 30, [18, 24], [15, 28]],
+  ['Room differential pressure', 'Pa', 17, 30, [10, 25], [5, null]],
+].map(row);
+
+const started = Date.now();
+const clock = () => base + (Date.now() - started);
+const line = document.getElementById('line');
+line.clock = clock;
+line.readings = readings;
+document.getElementById('sort').addEventListener('change', (e) => (e.target.checked ? line.setAttribute('sort', 'attention') : line.removeAttribute('sort')));
+// the sample feed: live sensors report again, the return probe and the unfitted caustic cell stay silent
+setInterval(() => {
+  if (document.hidden) return;
+  for (const r of readings) if (r.name !== 'Chilled water return' && r.value !== null) r.at = new Date(clock() - 2000).toISOString();
+}, 5000);
+
+document.getElementById('store').append(atelierViz.limitBank([
+  ['Cold room 1', '°C', 3.1, 20, [2, 5], [0, 8]],
+  ['Cold room 2', '°C', 3.8, 25, [2, 5], [0, 8]],
+  ['Freezer A', '°C', -19.6, 15, [-22, -18], [null, -15]],
+  ['Freezer B', '°C', -20.3, 4140, [-22, -18], [null, -15]],
+  ['Humidity', '%', 71, 40, [60, 85]],
+  ['Door open time today', 'min', 12, 50, [0, 30]],
+].map((r) => ({ ...row(r), expiresAfter_s: 300 })), { now: base, zone: 'UTC', title: 'Cold store' }));
+</script>
+</body>
+</html>

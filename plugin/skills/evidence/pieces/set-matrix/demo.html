@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Set matrix · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="../../../dataviz/assets/viz-core.css">
+  <link rel="stylesheet" href="../../../dataviz/assets/demo.css">
+  <link rel="stylesheet" href="set-matrix.css">
+</head>
+<body>
+<main class="demo">
+<h1>Set matrix</h1>
+<p>Which combinations occur, and how often. The first figure opens with iOS picked; press another set name to see its company. Both examples are sample data.</p>
+<div class="panel" id="clients" style="max-width: 52rem"></div>
+<h2>A week of failed builds, one log missing</h2>
+<div class="panel" id="builds" style="max-width: 34rem"></div>
+</main>
+<script src="../../../dataviz/assets/viz-core.js"></script>
+<script src="set-matrix.js"></script>
+<script>
+// sample data only
+const $ = (id) => document.getElementById(id);
+const row = (count, ...sets) => ({ sets, count });
+$('clients').append(atelierViz.setMatrix([
+  row(412, 'Web'), row(268, 'Web', 'iOS'), row(171, 'iOS'), row(143, 'Android'),
+  row(97, 'Web', 'Android'), row(64, 'Web', 'API'), row(58, 'API'),
+  row(41, 'Web', 'iOS', 'API'), row(22, 'Web', 'iOS', 'Android'), row(12, 'iOS', 'Android'),
+  row(9, 'Web', 'iOS', 'Android', 'API'), row(4, 'Android', 'API'), row(2, 'iOS', 'API'),
+  row(87),
+], { sets: ['Web', 'iOS', 'Android', 'API'], top: 9, picked: 'iOS', noun: 'accounts', title: 'Which clients each account used this month' }));
+$('builds').append(atelierViz.setMatrix([
+  row(14, 'Linux'), row(9, 'Windows'), row(6, 'macOS', 'Windows'), row(3, 'Linux', 'macOS', 'Windows'),
+  { sets: ['macOS'], count: null }, row(0),
+], { sets: ['Linux', 'macOS', 'Windows'], noun: 'tests', title: 'Platforms each test failed on' }));
+</script>
+</body>
+</html>

@@ -16,6 +16,9 @@
 <h2>Soil moisture in the raised beds</h2>
 <p>Morning readings. The three end within two points of each other, so their labels are pushed apart and joined to their lines.</p>
 <div class="panel" id="soil" style="max-width: 24rem"></div>
+<h2>A changed definition and unfinished months</h2>
+<p>Nothing is joined across the change in how calls are counted, and the last two months may still move.</p>
+<div class="panel" id="calls"></div>
 </main>
 <script src="../../assets/viz-core.js"></script>
 <script src="line-chart.js"></script>
@@ -36,6 +39,13 @@ $('soil').append(V.lineChart([
   { name: 'Lettuce', values: [36, 33, 31, 28, 35, 33, 30] },
   { name: 'Herbs', values: [24, 23, 22, 21, 30, 29, 28] },
 ], { times: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], highlight: ['Tomatoes'], unit: '%', title: 'Soil moisture, week 50', height: 180 }));
+$('calls').append(V.lineChart([
+  { name: 'North', values: [412, 398, 405, 390, 402, 331, 322, 318, 325, 309, 296, 281] },
+  { name: 'South', values: [355, 362, 348, 351, 344, 290, 297, 284, 279, 286, 262, 241] },
+], {
+  times: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], highlight: ['North'], title: 'Emergency calls per month, sample data', height: 220,
+  breaks: [{ at: 'Jun', reason: 'Repeat calls counted once from June' }], provisionalFrom: 'Nov',
+}));
 </script>
 </body>
 </html>

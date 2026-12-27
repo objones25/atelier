@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Target path · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="../../../dataviz/assets/viz-core.css">
+  <link rel="stylesheet" href="../../../dataviz/assets/demo.css">
+  <link rel="stylesheet" href="target-path.css">
+</head>
+<body>
+<main class="demo">
+<h1>Target path</h1>
+<p>Is the pace so far enough to reach the target in time? The gap at the deadline is measured off the drawing. All figures on this page are sample data.</p>
+<div class="panel" id="co2" style="max-width: 46rem"></div>
+<h2>A target above today, being met</h2>
+<div class="panel" id="fund" style="max-width: 34rem"></div>
+<h2>A number that stopped arriving</h2>
+<p>The 2025 and 2026 audits are not in, so there is no verdict.</p>
+<div class="panel" id="leaks" style="max-width: 34rem"></div>
+</main>
+<script src="../../../dataviz/assets/viz-core.js"></script>
+<script src="target-path.js"></script>
+<script>
+// sample data only
+const $ = (id) => document.getElementById(id);
+const series = (from, values) => values.map((value, i) => ({ t: from + i, value }));
+$('co2').append(atelierViz.targetPath({
+  values: series(2015, [100, 98, 97, 93, 91, 80, 85, 82, 78, 74, 72, 69]),
+  target: { t: 2030, value: 40 },
+  milestones: [{ t: 2025, value: 70 }, { t: 2028, value: 55 }],
+}, { window: [2015, 2026], unit: 'kt', title: 'Site emissions, kt CO2e', expected: 2026 }));
+$('fund').append(atelierViz.targetPath({
+  values: series(2021, [1.1, 1.9, 2.6, 3.8, 4.7, 5.9]),
+  target: { t: 2029, value: 8 },
+}, { unit: 'm', title: 'Endowment raised', height: 200, expected: 2026 }));
+$('leaks').append(atelierViz.targetPath({
+  values: series(2019, [31, 29, 30, 27, 26, 24]),
+  target: { t: 2030, value: 15 },
+}, { unit: '%', title: 'Water lost to leaks', height: 200, expected: 2026 }));
+</script>
+</body>
+</html>

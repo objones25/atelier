@@ -30,6 +30,16 @@ Signature: `atelierViz.kpiTile(options) -> HTMLElement` (a `<figure>`).
 | `range` | `[lo, hi]` | normal band |
 | `times` | string[] | one label per value |
 | `unit`, `digits`, `format` | | number formatting; with `unit: '%'` the delta is in points |
+| `asOf` | string, `Date` or ms | when the last value was read, printed under it; an ISO date-time is shortened to local time, other strings are printed as given |
+| `expires` | number | seconds after `asOf` at which the value is stale; needs an `asOf` that `Date` can read (ISO 8601) |
+
+A stale tile keeps its value, dimmed, with a "? stale" flag and "stale, as of" under it. It drops better, worse and the normal status, from the label too, and states the change as "at the last reading". A tile left open turns stale by itself. To show a new reading, build a new tile.
+
+Each tile sets `fig.finding`, so `atelierViz.headline(tiles)` counts it, without printing a line: stale is `cannot-tell`, outside `range` is `look`, inside is `quiet`, no range is `info`.
+
+```js
+atelierViz.kpiTile({ label: 'Error rate', values: [1.4, 1.1], unit: '%', good: 'down', range: [0.5, 2], asOf: '2026-12-27T06:00:00Z', expires: 900 });
+```
 
 ## Knobs
 
@@ -37,7 +47,7 @@ CSS: `--kpi-stroke`, `--kpi-now`, `--kpi-band`, `--kpi-value-size` (raise it for
 
 ## Accessibility and motion
 
-The figure label reads value, normality and delta. The arrow follows the sign of the change; better or worse is written as a word and colored; out of range is written too. The sparkline is a slider: arrow keys move through time and announce each value. While scrubbing, by pointer or keys, the headline shows that point's value and the delta line shows its time; both return on leave. A data table is under "Data". Nothing animates, so reduced motion shows the same chart.
+The figure label reads value, normality and delta. The arrow follows the sign of the change; better or worse is written as a word and colored; out of range is written too. The sparkline is a slider: arrow keys move through time and announce each value. While scrubbing, by pointer or keys, the headline shows that point's value and the delta line shows its time; both return on leave. A data table is under "Data". Nothing animates, so reduced motion shows the same chart. Staleness is written in words and dashed outlines, not carried by the dimming alone.
 
 ## Versions
 

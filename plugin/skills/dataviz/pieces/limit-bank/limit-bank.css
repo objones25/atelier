@@ -1,0 +1,78 @@
+/* limit bank. Load after viz-core.css. Knobs: --limit-bank-corridor, --limit-bank-row. */
+limit-bank { display: block; }
+.limit-bank { container-type: inline-size; }
+.limit-bank__rows { display: grid; grid-template-columns: fit-content(19rem) minmax(16rem, 1fr) max-content max-content; column-gap: var(--space-4); }
+.limit-bank__list, .limit-bank__row { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; }
+.limit-bank__row { align-items: center; min-height: var(--limit-bank-row, 2.5rem); line-height: 1.25; }
+/* no rules between rows: the corridor runs unbroken from top to bottom */
+.limit-bank__row--head { min-height: 1.5rem; color: var(--ink-3); font-size: var(--text-xs); border-bottom: var(--border-w) solid var(--line-strong); }
+.limit-bank__row--head > span { font: inherit; }
+.limit-bank__row--head .limit-bank__scale { align-self: stretch; display: flex; align-items: center; justify-content: center; margin-inline: 33.333%; background: var(--limit-bank-corridor, var(--surface-2)); color: var(--ink-2); white-space: nowrap; }
+/* name over limits, so the plot gets the width */
+.limit-bank__row .limit-bank__name { grid-area: 1 / 1; align-self: end; }
+.limit-bank__row .limit-bank__limits { grid-area: 2 / 1; align-self: start; }
+.limit-bank__row .limit-bank__scale { grid-area: 1 / 2 / 3 / 3; }
+.limit-bank__row .limit-bank__value { grid-area: 1 / 3 / 3 / 4; }
+.limit-bank__row .limit-bank__status { grid-area: 1 / 4 / 3 / 5; }
+.limit-bank__row--head .limit-bank__limits { display: none; }
+.limit-bank__row--head > span { align-self: center; }
+.limit-bank__note { margin: 0 0 var(--space-2); }
+.limit-bank__name { font-size: var(--text-s); font-weight: var(--weight-body); }
+.limit-bank .limit-bank__limits { color: var(--ink-3); white-space: normal; } /* viz__num forbids wrapping; the two parts may */
+.limit-bank__limits > span { white-space: nowrap; }
+/* a fixed height, the row's own: an svg sized in percent of an auto row falls back to 150px */
+.limit-bank__scale { align-self: stretch; height: auto; min-height: var(--limit-bank-row, 2.5rem); contain: size; }
+.limit-bank__value { justify-self: end; font: var(--text-s) var(--font-mono); white-space: nowrap; }
+.limit-bank__status { display: flex; align-items: baseline; gap: 0.6ch; font-size: var(--text-xs); white-space: nowrap; min-width: 24ch; }
+.limit-bank__status b { font-weight: var(--weight-body); }
+.limit-bank__row[data-state='in'] .limit-bank__status b { color: var(--ink-3); }
+.limit-bank__status .viz__sub { color: var(--ink-3); }
+.limit-bank__glyph { display: inline-block; width: 1.2em; text-align: center; }
+.limit-bank__row:is([data-state='alarm'], [data-state='outside']) :is(.limit-bank__name, .limit-bank__value, .limit-bank__status b) { font-weight: var(--weight-strong); }
+.limit-bank__row:is([data-state='alarm'], [data-state='outside']) .limit-bank__value { font-size: var(--text-m); }
+.limit-bank__row[data-state='alarm'] .limit-bank__glyph { color: var(--bad); }
+.limit-bank__row[data-state='outside'] .limit-bank__glyph { color: var(--warn); }
+.limit-bank__row:is([data-state='stale'], [data-state='bad'], [data-state='no-data']) .limit-bank__value { color: var(--ink-3); }
+.limit-bank__row[data-state='bad'] .limit-bank__value { text-decoration: line-through; }
+.limit-bank__row:is([data-state='stale'], [data-state='bad'], [data-state='no-data']) .limit-bank__status .viz__sub { color: var(--ink); }
+.limit-bank__corridor { fill: var(--limit-bank-corridor, var(--surface-2)); }
+.limit-bank__track { stroke: var(--line); stroke-width: 1px; }
+.limit-bank__track--gone { stroke: var(--line-strong); stroke-dasharray: 2 4; }
+.limit-bank__limit { stroke: var(--line-strong); stroke-width: 1px; }
+.limit-bank__excess--outside { stroke: var(--warn); stroke-width: 4px; }
+.limit-bank__excess--alarm { stroke: var(--bad); stroke-width: 7px; }
+.limit-bank__pointer--in { fill: var(--ink-2); }
+.limit-bank__pointer--outside { fill: var(--warn); }
+.limit-bank__pointer--alarm { fill: var(--bad); }
+.limit-bank__pointer--stale { fill: var(--viz-surface, var(--surface)); stroke: var(--ink); stroke-width: 2px; }
+.limit-bank__pointer--bad { fill: none; stroke: var(--ink); stroke-width: 2.5px; }
+/* an off-scale arrow for a reading that is not current stays hollow or dim */
+path.limit-bank__pointer--stale { fill: var(--viz-surface, var(--surface)); }
+@container (max-width: 46rem) {
+  .limit-bank__rows, .limit-bank__list { display: block; }
+  .limit-bank__row { grid-template-columns: minmax(0, 1fr) max-content; column-gap: var(--space-3); padding-block: var(--space-1); }
+  .limit-bank__row .limit-bank__name { grid-area: 1 / 1; }
+  .limit-bank__row .limit-bank__value { grid-area: 1 / 2; }
+  .limit-bank__row .limit-bank__scale { grid-area: 2 / 1 / 3 / -1; min-height: 0; height: 1.25rem; }
+  .limit-bank__row .limit-bank__limits { grid-area: 3 / 1; }
+  .limit-bank__row .limit-bank__name, .limit-bank__row .limit-bank__limits { align-self: center; }
+  .limit-bank__row .limit-bank__status { grid-area: 3 / 2; justify-self: end; align-self: start; min-width: 0; }
+  .limit-bank__list > .limit-bank__row + .limit-bank__row { border-top: var(--border-w) solid var(--line); }
+  .limit-bank__row--head { display: block; padding: 0; }
+  .limit-bank__row--head :is(.limit-bank__name, .limit-bank__limits, .limit-bank__value, .limit-bank__status) { display: none; }
+  .limit-bank__row--head .limit-bank__scale { min-height: 1.25rem; contain: none; }
+  /* a state word and its age need a line of their own; a row in range keeps only the age on screen */
+  .limit-bank__row:not([data-state='in']) .limit-bank__status { grid-area: 4 / 1 / 5 / -1; }
+  .limit-bank__row[data-state='in'] .limit-bank__status b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+@media (forced-colors: active) {
+  .limit-bank__corridor { fill: none; }
+  .limit-bank__edge { stroke: GrayText; }
+  .limit-bank__track, .limit-bank__limit { stroke: GrayText; }
+  .limit-bank__excess, .limit-bank__excess--alarm, .limit-bank__excess--outside { stroke: CanvasText; }
+  .limit-bank__pointer--in, .limit-bank__pointer--outside, .limit-bank__pointer--alarm { fill: CanvasText; }
+  .limit-bank__pointer--stale, path.limit-bank__pointer--stale { fill: Canvas; stroke: CanvasText; }
+  .limit-bank__pointer--bad { stroke: CanvasText; }
+  .limit-bank__row--head .limit-bank__scale { border-inline: 1px solid GrayText; }
+  .limit-bank__row .limit-bank__glyph { color: CanvasText; }
+}

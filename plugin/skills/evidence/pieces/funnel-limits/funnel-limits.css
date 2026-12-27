@@ -1,0 +1,39 @@
+/* funnel limits. Knobs: --funnel-limits-line (limits), --funnel-limits-mark (units outside). */
+.funnel-limits__views { display: inline-flex; margin-bottom: var(--space-3); border: var(--border-w) solid var(--line-strong); border-radius: var(--radius-control); corner-shape: var(--corner-shape-control); overflow: hidden; }
+.funnel-limits__views button { font: inherit; font-size: var(--text-xs); padding: var(--space-1) var(--space-3); border: 0; background: transparent; color: var(--ink-2); cursor: pointer; }
+.funnel-limits__views button[aria-pressed='true'] { background: var(--ink); color: var(--bg); }
+.funnel-limits__views button:focus-visible { outline: 2px solid var(--focus); outline-offset: -3px; }
+.funnel-limits .viz-frame__plot, .funnel-limits__dots { grid-row: 1; }
+.funnel-limits__dots { grid-column: 2; position: relative; pointer-events: none; }
+.funnel-limits__dot { position: absolute; translate: -50% -50%; display: grid; place-items: center; pointer-events: auto; border-radius: 50%; transition: left var(--dur-4, 0s) var(--ease-in-out, ease-in-out); }
+.funnel-limits__dot svg { display: block; overflow: visible; }
+.funnel-limits__dot path { fill: var(--ink-3); stroke: var(--viz-surface, var(--surface)); stroke-width: 1; }
+.funnel-limits__dot--1 path { fill: var(--viz-surface, var(--surface)); stroke: var(--funnel-limits-mark, var(--ink)); stroke-width: 1.6; }
+.funnel-limits__dot--2 path { fill: var(--funnel-limits-mark, var(--accent)); stroke: var(--ink); stroke-width: 1; }
+.funnel-limits__dot--1, .funnel-limits__dot--2 { z-index: 1; }
+.funnel-limits__num { position: absolute; left: calc(100% + 1px); top: -0.5em; font: var(--weight-strong) var(--text-xs)/1 var(--font-mono); color: var(--ink); }
+.funnel-limits__limit { fill: none; stroke: var(--funnel-limits-line, var(--ink-2)); stroke-width: 1.25px; vector-effect: non-scaling-stroke; }
+.funnel-limits__limit--inner { stroke-dasharray: 5 4; }
+.funnel-limits__limits--narrow .funnel-limits__limit { stroke: var(--line-strong); stroke-dasharray: 1 4; }
+.funnel-limits__benchmark { stroke: var(--line-strong); stroke-width: 1.5px; }
+.funnel-limits__rank { display: none; grid-column: 2; justify-content: space-between; gap: var(--space-2); height: 1.8em; white-space: nowrap; }
+.funnel-limits[data-view='league'] .funnel-limits__limits, .funnel-limits[data-view='league'] .funnel-limits__labels, .funnel-limits[data-view='league'] .viz-frame__x, .funnel-limits[data-view='league'] .viz-frame__label--x { display: none; }
+.funnel-limits[data-view='league'] .funnel-limits__rank { display: flex; }
+.funnel-limits__key { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-6); margin: var(--space-2) 0 0; padding-left: 1.6em; font-size: var(--text-xs); color: var(--ink-2); }
+.funnel-limits__key li { padding-right: var(--space-2); }
+.funnel-limits__key li::marker { font-family: var(--font-mono); font-weight: var(--weight-strong); color: var(--ink); }
+@media (prefers-reduced-motion: reduce) { .funnel-limits__dot { transition: none; } }
+@media (forced-colors: active) {
+  .funnel-limits__dot path { fill: CanvasText; stroke: Canvas; }
+  .funnel-limits__dot--1 path { fill: Canvas; stroke: CanvasText; }
+  .funnel-limits__limit, .funnel-limits__limits--narrow .funnel-limits__limit, .funnel-limits__benchmark { stroke: CanvasText; }
+  .funnel-limits svg text { fill: CanvasText; }
+  .funnel-limits__views button[aria-pressed='true'] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+}
+.funnel-limits svg.viz__plot text { paint-order: stroke; stroke: var(--viz-surface, var(--surface)); stroke-width: 3px; }
+@media (forced-colors: active) { .funnel-limits svg.viz__plot text { stroke: Canvas; } }
+.funnel-limits__end { position: absolute; translate: 0 -50%; font: var(--text-xs)/1 var(--font-mono); white-space: nowrap; color: var(--ink); text-shadow: 0 0 3px var(--viz-surface, var(--surface)), 0 0 3px var(--viz-surface, var(--surface)); }
+.funnel-limits__caption { max-width: 65ch; margin: var(--space-2) 0 0; }
+/* the limit lines pass behind the names */
+.funnel-limits__end { background: var(--viz-surface, var(--surface)); padding: 0 2px; }
+@media (forced-colors: active) { .funnel-limits__end { background: Canvas; color: CanvasText; } }

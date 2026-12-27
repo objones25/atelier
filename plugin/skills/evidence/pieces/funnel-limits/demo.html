@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Funnel limits · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="../../../dataviz/assets/viz-core.css">
+  <link rel="stylesheet" href="../../../dataviz/assets/demo.css">
+  <link rel="stylesheet" href="funnel-limits.css">
+</head>
+<body>
+<main class="demo">
+<h1>Funnel limits</h1>
+<p>Small units swing more, so a league table puts them at both ends. These limits show which units differ by more than chance at their size.</p>
+<div class="panel" id="clinics" style="max-width: 46rem"></div>
+<h2>Too spread out to judge anyone</h2>
+<div class="panel" id="depots" style="max-width: 34rem"></div>
+</main>
+<script src="../../../dataviz/assets/viz-core.js"></script>
+<script src="funnel-limits.js"></script>
+<script>
+// sample data only, invented
+const rows = (list) => list.map(([name, events, n]) => ({ name, events, n }));
+document.getElementById('clinics').append(atelierViz.funnelLimits(rows([
+  ['Ashby', 4, 14], ['Bramley', 0, 18], ['Corran', 7, 41], ['Dunmore', 3, 52], ['Elstow', 9, 66], ['Fairlie', 13, 95],
+  ['Garth', 8, 104], ['Holme', 22, 131], ['Ingram', 15, 148], ['Jarrow', 14, 170], ['Kelso', 49, 196], ['Lowick', 23, 214],
+  ['Marden', 31, 240], ['Newby', 24, 262], ['Orford', 37, 301], ['Penrith', 26, 355], ['Quarry Bank', 54, 420],
+  ['Rothley', 61, 486], ['Selby', 44, 540], ['Thorne', 79, 612],
+]), { noun: 'clinics', title: 'Missed appointments by clinic (sample)', asOf: '30 November 2026', height: 340 }));
+document.getElementById('depots').append(atelierViz.funnelLimits(rows([
+  ['Depot 1', 31, 400], ['Depot 2', 88, 410], ['Depot 3', 24, 380], ['Depot 4', 71, 350], ['Depot 5', 19, 290],
+  ['Depot 6', 66, 520], ['Depot 7', 102, 480], ['Depot 8', 27, 450], ['Depot 9', 58, 300], ['Depot 10', 33, 330],
+  ['Depot 11', 21, 120], ['Depot 12', 6, 140],
+]), { noun: 'depots', title: 'Late deliveries by depot (sample)', height: 260 }));
+</script>
+</body>
+</html>
