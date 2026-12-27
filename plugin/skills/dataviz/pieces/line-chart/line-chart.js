@@ -108,12 +108,14 @@
     return xs.map((x) => [x, y(x)]);
   };
 
-  v.revisionData = (series, { times, revisions, target, every, highlight = [] } = {}) => {
+  v.revisionData = (series, { times, revisions, target, every, highlight = [], height = 260 } = {}) => {
     if (series?.length !== 1 || highlight.length) throw new TypeError('lineChart: `revisions` takes one measured series and no `highlight`');
     const measured = [...v.series(series[0].values, series[0].name)];
     if (!times?.length || measured.length !== times.length) throw new TypeError('lineChart: `times` needs one label per value');
     if (new Set(times).size !== times.length) throw new TypeError('lineChart: with `revisions`, each label in `times` may appear only once');
     if (!revisions?.length || revisions.length > 24) throw new RangeError('lineChart: 1 to 24 revisions');
+    // dates beside the line ends are GAP apart inside the plot, and there can be SHOWN of them
+    if (!(height >= SHOWN * GAP)) throw new RangeError(`lineChart: with \`revisions\`, \`height\` must be at least ${SHOWN * GAP}`);
     if (target !== undefined) v.num(target, 'target');
     if (every !== undefined && !(Number.isFinite(every?.[0]) && every[0] > 0 && typeof every[1] === 'string')) throw new TypeError("lineChart: `every` is one time step as [count, unit], e.g. [7, 'day']");
     let prev = -1;
@@ -223,8 +225,7 @@
           const free = (step) => placed
             .filter((p) => !p.beside || Math.abs(p.at - d.at) < 45)
             .sort((a, b) => step * (a.y - b.y))
-            // the slack is for dates exactly GAP apart, which differ from it by float error
-            .reduce((at, p) => (Math.abs(p.y - at) < GAP - 0.01 ? p.y + step * GAP : at), d.y);
+            .reduce((at, p) => (Math.abs(p.y - at) < GAP ? p.y + step * GAP : at), d.y);
           const onward = free(out);
           d.y = onward < PAD || onward > total - PAD ? free(-out) : onward;
           placed.push(d);
@@ -248,6 +249,8 @@
     frame.xAxis();
     const margin = v.html('div', { class: 'line-chart__margin', 'aria-hidden': 'true' }, frame.svg.parentNode);
     const numbers = v.html('ol', { class: 'viz__key line-chart__key', 'aria-hidden': 'true' }, fig);
+
+    const longest = times.reduce((a, t) => (String(t).length > a.length ? String(t) : a), '');
 
     /* u: null while the old forecast holds, else 0..1 of the move from `prev` */
     const draw = (prev = state, u = 1) => {
@@ -309,8 +312,11 @@
         v.html('span', { class: cls, style: `left:${to.at}%;top:${top}px;translate:${-to.at}% -50%${fade}` }, dates, text);
       });
       // every slot the key can ever need is filled, used or not, so a later forecast adds no line under the plot
-      for (let i = 0; i < SHOWN; i++)
-        v.html('li', i < order.length ? {} : { style: 'visibility:hidden' }, numbers, `${i + 1}. made ${(order[i] ?? newest).made}`);
+      for (let i = 0; i < SHOWN; i++) {
+        const slot = v.html('li', i < order.length ? {} : { style: 'visibility:hidden' }, numbers);
+        v.html('span', {}, slot, `${i + 1}. made ${order[i]?.made ?? longest}`);
+        v.html('span', { class: 'line-chart__widest' }, slot, `${i + 1}. made ${longest}`);
+      }
     };
     draw();
 

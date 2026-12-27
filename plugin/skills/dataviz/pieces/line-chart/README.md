@@ -55,7 +55,7 @@ chart.revise({ made: '9 Mar', values: [null, null, 70, 48, 24, 0] });
 - The chart copies the data, so reusing or changing your arrays afterwards has no effect.
 - `chart.revise(revision, measured?)`: adds a forecast, and the measured line if it has grown. Changing an earlier measured value throws, as does a `made` no later than the last one.
 
-Dates sit under each forecast's end (over it for a rising line). Forecasts that end at or near one time at different values have their dates beside their own ends instead, in the order of the ends, with a leader; below 26rem those become numbers with the dates in a key. The figure keeps its height across `revise()`, so room for four dates is held from the start, under or over the lines and, below 26rem, in the key; a later date for which no row was held goes beside its line end, and the plot keeps its height. `times` must not repeat a label.
+Dates sit under each forecast's end (over it for a rising line). Forecasts that end at or near one time at different values have their dates beside their own ends instead, in the order of the ends, with a leader; below 26rem those become numbers with the dates in a key. The lines and the key keep their height across `revise()`, so room for four dates is held from the start, under or over the lines and, below 26rem, in the key; a later date for which no row was held goes beside its line end, and the plot keeps its height. `times` must not repeat a label. On narrow screens the sentence has two lines held for it; one that grows to three moves what follows down by a line. `height` must be at least 64.
 
 `highlight` does not apply. The chart has no `chartFrame`, so `chart-notes` does not attach to it. `height` is the plot's; rows for dates under or over it are added to it.
 

@@ -471,6 +471,11 @@ test('rising and falling revisions never take height from the plot or turn the a
         for (const next of later.filter((r) => days.indexOf(r.made) > days.indexOf(revisions.at(-1).made))) {
           await revise(page, next);
           assert.deepEqual(await look(), before, `${name}, height ${height} at ${width}, after ${next.made}`);
+          const outside = await page.evaluate(() => {
+            const plot = fig.querySelector('.line-chart__plot').getBoundingClientRect();
+            return [...fig.querySelectorAll('.line-chart__made')].filter((e) => { const b = e.getBoundingClientRect(); return b.top < plot.top - 1 || b.bottom > plot.bottom + 1; }).map((e) => e.textContent);
+          });
+          assert.deepEqual(outside, [], `${name}, height ${height} at ${width}, after ${next.made}: dates outside the plot`);
         }
         await page.close();
       }
@@ -535,4 +540,42 @@ test('a few units left of billions is not finished', () => {
 test('repeated labels in `times` are refused by name', () => {
   const twice = ['Jan', 'Feb', 'Jan', 'Feb'];
   assert.throws(() => v.revisionData([{ name: 'a', values: [5, 4, n, n] }], { times: twice, revisions: [{ made: 'Jan', values: [n, n, 2, 1] }] }), /`times`.*once/);
+});
+
+/* ---- found in the third review ---- */
+test('a later, longer label adds no line to the key', async () => {
+  const names = ['May 1', 'Jun 1', 'Jul 1', 'Aug 23', 'September 24', 'September 25', 'September 26', 'September 27', 'September 28', 'September 29', 'September 30', 'September 31'];
+  const meas = names.map((_, i) => (i < 8 ? 100 - 2 * i : n));
+  const rev = (from, end) => ({ made: names[from], values: names.map((_, i) => (i > from ? Math.round(meas[from] + ((end - meas[from]) * (i - from)) / (11 - from)) : n)) });
+  for (const width of [390, 320]) {
+    const page = await build(meas.map((x, i) => (i < 1 ? x : n)), { times: names, revisions: [rev(0, 30)] }, { width, ...still });
+    const height = () => page.evaluate(() => fig.offsetHeight);
+    const seen = [await height()];
+    for (const [from, end] of [[4, 40], [5, 50], [6, 60]]) {
+      await page.evaluate(([r, m]) => fig.revise(r, m), [rev(from, end), meas.map((x, i) => (i <= from ? x : n))]);
+      seen.push(await height());
+    }
+    assert.deepEqual(seen, Array(4).fill(seen[0]), `${width}`);
+    await page.close();
+  }
+});
+
+test('a plot too low for four dates is refused at construction', async () => {
+  const build64 = (height) => () => v.revisionData([{ name: 'a', values: measured }], { ...opts, height, revisions: [first] });
+  assert.throws(build64(63), /`height`.*at least 64/);
+  assert.throws(build64(NaN), /`height`.*at least 64/);
+  assert.doesNotThrow(build64(64));
+  // the chart without revisions has its own rule for height
+  const page = await open([first]);
+  assert.equal(await page.evaluate(() => atelierViz.lineChart([{ name: 'a', values: [1, 2] }], { times: ['x', 'y'], height: 50 }).tagName), 'FIGURE');
+  await page.close();
+});
+
+test('a date placed upward clears two dates already stacked at one point', async () => {
+  const meas = [100, 90, 70, 65, 55, 15, n, n, n, n];
+  const falling = (from) => ({ made: `w${from}`, values: times.map((_, i) => (i > from && i <= 8 ? Math.round(meas[from] + ((50 - meas[from]) * (i - from)) / (8 - from)) : n)) });
+  const rising = { made: 'w5', values: [n, n, n, n, n, n, 21, 26, n, n] };
+  const page = await build(meas, { times, revisions: [falling(0), falling(1), rising], target: 0 }, { width: 390 });
+  assert.deepEqual(await overlaps(page), []);
+  await page.close();
 });
