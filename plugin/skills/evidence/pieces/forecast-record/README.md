@@ -1,6 +1,6 @@
 # Forecast record
 
-Many past forecasts against what happened: mean error, mean absolute error and n for each horizon, beside a naive forecast (the last value known when the forecast was issued, labelled "last value" in the table). One horizon is drawn at a time, the longest scored one first, with each miss hanging from the outcome line; the table compares horizons. A slider steps through issue dates; each step shows only the forecasts issued by that date and the outcome only as far as it was known then, then the miss, marked "known later". Use it in a report about forecasting quality. It is not a fan chart for one forecast looking forward.
+Many past forecasts against what happened: mean error, mean absolute error and n for each horizon, beside a naive forecast (the last value known when the forecast was issued, labelled "last value" in the table). One horizon is drawn at a time, at first the longest one with enough outcomes to judge, with each miss hanging from the outcome line; the table compares horizons. A slider steps through issue dates; each step shows only the forecasts issued by that date and the outcome only as far as it was known then, then the miss, marked "known later". Use it in a report about forecasting quality. It is not a fan chart for one forecast looking forward.
 
 It does not split errors into causes, weigh horizons together, score probabilities (only whether an outcome fell inside a range), handle more than one revision of an actual, or test whether two forecasters differ.
 
@@ -34,13 +34,32 @@ Signature: `atelierViz.forecastRecord({actuals, forecasts}, options) -> HTMLElem
 
 Times are all numbers, or all `YYYY`, `YYYY-MM` or `YYYY-MM-DD` strings. A date counts as the fraction of its year gone by, a missing month or day means the first, and a date that does not exist is refused.
 
-Error is outcome minus forecast. The finding follows the picked horizon. It is `cannot-tell` when that horizon has fewer than 3 scored forecasts or when `expected` is newer than the newest outcome, and `info` otherwise.
+Error is outcome minus forecast. The finding follows the picked horizon. It is `cannot-tell` when `expected` is newer than the newest outcome, or when that horizon has fewer than 3 scored forecasts and there is no sentence about all of them; otherwise it is `info`. The sentence about all of them already rests on at least 3 outcomes, so the same minimum is met. It is never `look`: the figure has no threshold for how far is too far.
 
 The figure fires `forecast-record:date` whenever the drawing changes, with `event.detail.issued` set to the picked issue date, or `null` for all dates, so a page can keep a list beside it in step.
 
 With `unit: '%'`, every error (mean, typical miss, per forecast) is in points (`pts`); forecasts, outcomes and ranges stay in `%`.
 
 `formatDate` `(t) => text` prints every date shown (finding, "as of", axis, readout, tooltip, table) from the `t` you passed; its spaces become no-break spaces, and longer words get fewer axis labels. Without it, `t` is printed as it is.
+
+It opens on the longest horizon with at least three scored outcomes; `horizon: '3 years ahead'` opens on that one instead. When every scored forecast at every horizon missed the same way, over at least three different outcomes, the finding starts with that count and the range of the misses. Horizons share outcomes, so it is not a count of independent tests and no probability is given.
+
+Yearly actuals need `published`, the date each value became known. Without it `t: '2022'` counts as known on 1 January 2022, and a forecast made that month for 2022 is refused:
+
+```js
+atelierViz.forecastRecord({
+  actuals: [
+    { t: '2022', value: 104, published: '2023-02' },
+    { t: '2023', value: 109, published: '2024-02' },
+  ],
+  forecasts: [
+    { issued: '2022-01', target: '2022', value: 110, horizon: '1 year ahead' },
+    { issued: '2023-01', target: '2023', value: 118, horizon: '1 year ahead' },
+  ],
+}, { scored: 'the first published figure' });
+```
+
+A comparison with the last value uses only the forecasts that had one (`pairedMeanAbsError` against `naiveMeanAbsError`), and says how many when that is not all of them. With none, there is no comparison.
 
 ## Knobs
 

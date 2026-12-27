@@ -36,6 +36,34 @@ Signature: `atelierViz.funnelLimits(rows, options) -> HTMLElement`. `atelierViz.
 - Dispersion: the mean squared z-score after pulling the lowest and highest tenth in to the 10th and 90th percentiles. Above `1 + 2 * sqrt(2 / units)` the finding is "cannot tell", the limits are drawn faint and no unit is judged. The threshold is this piece's rule of thumb, not a formal test. Pulling the tails in lowers the factor, so mild overdispersion can pass. With fewer than about ten units the trimming removes little, so a single far-out unit can be enough to withhold every verdict.
 - Also "cannot tell": one unit with a pooled benchmark, a pooled rate of 0 or 1, or units all too small for any count to be flagged.
 
+## Asking about one unit, and about the whole set
+
+`atelierViz.funnelCuts(kind, size, p, level)` gives the counts at which a unit of that size is flagged: `high` is the first count flagged above, `low` the last flagged below (-1: none). `kind` is `'proportion'` (`size` is n, `p` the rate) or `'ratio'` (`size` is the expected count, `p` the benchmark ratio). `funnelTails(kind, k, size, p)` gives the exact `atLeast` and `atMost` probabilities of a count `k`.
+
+"About 0.4 of 10 expected outside by chance" is an average. A reader usually wants the chance that at least one unit is flagged although all are alike: one minus the chance that none is. One flag at 95% among a dozen units is weak evidence.
+
+```js
+const rows = [[2, 14], [5, 41], [11, 95], [15, 131], [19, 170], [49, 196], [25, 214], [28, 240], [30, 262], [34, 301], [40, 355], [61, 540]]
+  .map(([events, n], i) => ({ name: `u${i}`, events, n }));
+const s = atelierViz.funnelStats(rows);
+const p = s.benchmark;
+
+// one unit: how many events would have flagged it at 95%?
+const { high } = atelierViz.funnelCuts(s.kind, 41, p, 95);
+console.log(`would be flagged at ${high} events, had 5`); // would be flagged at 11 events, had 5
+
+// all units: chance of at least one flag at 95% if every unit had the benchmark rate
+const none = s.units.reduce((product, u) => {
+  const cut = atelierViz.funnelCuts(s.kind, u.size, p, 95);
+  const above = atelierViz.funnelTails(s.kind, cut.high, u.size, p).atLeast;
+  const below = atelierViz.funnelTails(s.kind, cut.low, u.size, p).atMost;
+  return product * (1 - above - below);
+}, 1);
+console.log((1 - none).toFixed(3)); // 0.367
+```
+
+This treats units as independent and the benchmark as known. With a pooled benchmark, estimated from the same units, it is approximate.
+
 ## Knobs
 
 CSS: `--funnel-limits-line` (limit lines), `--funnel-limits-mark` (units outside). JS: `levels` (one or two percentages, ascending, default `[95, 99.8]`), `benchmark`, `noun` (plural, default `units`), `view` (`'league'`, the default, or `'funnel'`), `log` (log x axis, for sizes that span orders of magnitude), `height` (px, default 320), `title`, `asOf`. The piece does not judge how old the data is.

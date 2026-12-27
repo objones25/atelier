@@ -231,3 +231,11 @@ test('drawn: line, band and exit mark sit where their values and times belong on
     near(seen.dot.y, y(30), 'exit value');
   } finally { await browser.close(); }
 });
+
+test('drawn: the row label writes the silence as its own sentence, with a capital', async () => {
+  const browser = await chromium.launch();
+  try {
+    const { page } = await draw(browser, [sig('s', [1, null, null, 50])], { zone: 'UTC', gapAfter: 3, events: [{ at: '09:00', label: 'e' }] });
+    assert.match(await page.locator('.signal-stack__exit').textContent(), /out at 09:03, 50\u00a0ms\. No signal 09:00 to 09:03: may have left earlier/);
+  } finally { await browser.close(); }
+});

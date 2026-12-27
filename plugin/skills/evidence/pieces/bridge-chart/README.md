@@ -28,10 +28,17 @@ Signature: `atelierViz.bridgeChart(data, options) -> HTMLElement`. The arithmeti
 Options:
 
 - `tolerance` (default 0, plus a floating point allowance): how large a remainder still counts as closed. A remainder inside it is still stated.
+  For rounded inputs, allow half a rounding unit for each number that enters the sum (start, every step, end; not subtotals). Six figures rounded to 1k can be off by at most 6 x 0.5 = 3k, so `tolerance: 3` with values in thousands, and a remainder of 5k is real.
 - `good`: `'up'` (default) or `'down'`, overridden per step.
 - `layout`: `'rows'` (default) or `'columns'`. Columns become rows under 34rem.
 - `broken` (default true): when the steps move over less than a quarter of the total, start with a broken axis. A button switches to zero. Only all-positive bridges can break.
 - `title`, `unit`, `digits`, `format`, `asOf`.
+
+`unit` goes after the number. For a currency written before it, pass `format` instead, which then draws every value, including the axis ticks. Signs are added in front, so a step reads "+EUR 5k":
+
+```js
+atelierViz.bridgeChart(data, { format: (x) => `EUR ${x.toLocaleString('en-US')}k` });
+```
 
 The finding is `quiet` when the steps close, `look` when they do not, and `cannot-tell` with a gap. It is on `figure.finding`.
 
@@ -41,7 +48,7 @@ CSS: `--bridge-step`, `--bridge-total`, `--bridge-gap`, `--bridge-gap-fill`, `--
 
 ## Accessibility and motion
 
-Favourable steps are solid and adverse ones hatched; each value carries a sign and an arrow, and tooltips and the table say favourable or adverse in words. A broken axis is drawn with a break mark and stated in text. One tab stop; arrow keys move between rows. The "Data" table lists every row and the remainder, including when it is zero. Nothing animates.
+Favourable steps are solid and adverse ones hatched; each value carries a sign and an arrow, and tooltips and the table say favourable or adverse in words. A broken axis is drawn with a break mark and stated in text. One tab stop; arrow keys move between rows. The "Data" table lists every row and the remainder, including when it is zero. Nothing animates. In print the axis button is hidden and the note about a broken axis stays.
 
 ## Versions
 

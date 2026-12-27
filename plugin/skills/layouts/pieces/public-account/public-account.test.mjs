@@ -220,3 +220,8 @@ test('a gap in an old quarter is named and blocks the all-clear, and the pace ke
   assert.deepEqual([all.state, all.panel], ['cannot-tell', 'promise']);
   assert.match(all.text, /Stennet Isle for July to September\u00a02024/);
 });
+
+test('the record figure reads as before when every forecast has a last value to compare with', () => {
+  const { record } = run(fresh());
+  assert.equal(record.text, '1 year ahead, outcomes averaged 5.0 pts below the forecast (6 scored); the typical miss was 5.0 pts, against 1.2 pts for repeating the last known value.');
+});

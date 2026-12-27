@@ -202,3 +202,18 @@ test('stacked with notes, nothing drawn for the gap crosses a label or note', as
     assert.deepEqual(hits, []);
   } finally { await browser.close(); }
 });
+
+test('in print the axis button, which cannot be pressed, is gone and the broken-axis note stays', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.setContent('<!doctype html><meta charset="utf-8"><div id="slot"></div>');
+    await page.addStyleTag({ path: fileURLToPath(new URL('./bridge-chart.css', import.meta.url)) });
+    for (const f of FILES) await page.addScriptTag({ path: fileURLToPath(new URL(f, import.meta.url)) });
+    await page.evaluate((d) => document.getElementById('slot').append(atelierViz.bridgeChart(d)), revenue);
+    assert.equal(await page.locator('.bridge__toggle').isVisible(), true);
+    await page.emulateMedia({ media: 'print' });
+    assert.equal(await page.locator('.bridge__toggle').isVisible(), false);
+    assert.match(await page.locator('.bridge__note').textContent(), /axis is broken/);
+  } finally { await browser.close(); }
+});

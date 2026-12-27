@@ -34,12 +34,12 @@
 </header>
 <div class="panel report">
   <div id="seals"></div>
-  <aside class="report-side" aria-label="Test conditions and censoring">
+  <aside class="report-side" aria-label="Test conditions and units removed">
     <h2>Rig</h2>
     <p>Water-glycol at 6&nbsp;bar and 80&nbsp;°C, shaft at 1,450&nbsp;rpm. A leak is the first drop at the weep hole. The test stopped at 2,000&nbsp;h.</p>
     <h2>Sample</h2>
     <p>One production lot of each material, 25&nbsp;mm shaft seals: 64 nitrile, 58 fluorocarbon.</p>
-    <h2>Why units are censored</h2>
+    <h2>Why follow-up ended</h2>
     <table id="reasons">
       <thead><tr><th scope="col">Reason</th><th scope="col">Nitrile</th><th scope="col">Fluorocarbon</th></tr></thead>
       <tbody></tbody>
@@ -67,7 +67,7 @@ const seals = [
   { name: 'Nitrile', rows: rig(64, 800) },
   { name: 'Fluorocarbon', rows: rig(58, 3600) },
 ];
-$('seals').append(atelierViz.survivalSteps(seals, { unit: 'h', title: 'Time to first leak', event: 'leaked', height: 300 }));
+$('seals').append(atelierViz.survivalSteps(seals, { unit: 'h', title: 'Time to first leak', event: 'leaked', still: 'still dry', height: 300 }));
 // the reasons are counted from the same rows, so they add up to the figure's censored units
 const removed = seals.map(({ rows }) => rows.filter(([t, leaked]) => !leaked && t < 2000).length);
 [

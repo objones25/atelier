@@ -97,3 +97,4 @@
   .bridge__dim::before { display: none; }
   .bridge__witness, .bridge__link, .bridge__track, .bridge__missing { border-color: CanvasText; }
 }
+@media print { .bridge__toggle { display: none; } }

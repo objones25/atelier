@@ -186,7 +186,7 @@
     const e = r.exit;
     if (r.silent) return ['? Unknown', `no signal ${clock(m.from)} to ${clock(m.end)}`];
     if (!e) return ['', 'no normal range'];
-    if (e.status === 'exit') return ['', `out at ${clock(e.at)}, ${amount(e.value, r.unit)}${e.gap ? `. ${silent(e.gap)}: may have left earlier` : ''}`];
+    if (e.status === 'exit') return ['', `out at ${clock(e.at)}, ${amount(e.value, r.unit)}${e.gap ? `. No signal ${clock(e.gap[0])} to ${clock(e.gap[1])}: may have left earlier` : ''}`];
     if (e.status === 'already') return ['', `already outside, ${amount(e.value, r.unit)} at ${clock(e.at)}`];
     if (e.status === 'unknown') return ['? Unknown', `no exit seen, ${silent(e.gap)}`];
     return ['', `in range ${clock(since)} to ${clock(m.end)}`];

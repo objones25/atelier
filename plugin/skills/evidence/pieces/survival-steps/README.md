@@ -26,10 +26,11 @@ Signature: `atelierViz.survivalSteps(groups, options) -> HTMLElement`.
 Options:
 
 - `unit`: written after times.
-- `event`: what happened, as it reads after "56 of 64" in the finding (default `'had the event'`).
+- `event` and `still`: everyday words for what happened and for not yet, e.g. `{ event: 'cancelled', still: 'still subscribed' }`. Write `event` as it reads after "had" and after "7 of 12". With `event` set, every label uses these words: "half had cancelled by 4 months", "Share still subscribed", "Follow-up ended" for censored. `still` defaults to "not cancelled" and is refused without `event`. With neither, the labels are the statistical ones (median, at risk, censored, events).
+- A time of exactly 1 takes the singular of `second`, `minute`, `hour`, `day`, `week`, `month`, `quarter`, `year`, `cycle` or `mile` ("1 month"); any other unit is written as given.
 - `title`, `height` (plot px, default 280).
 - `direction`: `'survival'` (default) or `'incidence'`, which draws 1 − Kaplan-Meier and labels it so.
-- `thinBelow` (default 10): the curve is drawn lighter after the time when fewer than this many are still at risk, and a group that starts with fewer (never under 2) gets "cannot tell" and no median. The default comes from arithmetic: once under ten are left, one event removes more than a tenth of the height the curve has left. It is a reading aid, not a standard. 0 turns the lighter tail off.
+- `thinBelow` (default 10): the curve is drawn thinner, in the same colour, after the time when fewer than this many are still at risk, and a group that starts with fewer (never under 2) gets "cannot tell" and no median. The default comes from arithmetic: once under ten are left, one event removes more than a tenth of the height the curve has left. It is a reading aid, not a standard. 0 turns the thinner tail off.
 
 `atelierViz.kaplanMeier(rows)` is the calculation alone: `{ n, steps: [{t, atRisk, events, censored, s}], median, events, counts(t), at(t), thinFrom(k) }`.
 
@@ -49,7 +50,7 @@ CSS: `--survival-steps-1` to `--survival-steps-4`, the group colours. Groups als
 
 ## Accessibility and motion
 
-The finding states each median in words. One tab stop: the plot is a slider over the observed times, reading each group's value and number at risk. The "Data" table holds every time with its counts. Nothing animates.
+The finding states each median, or halfway point, in words. One tab stop: the plot is a slider over the observed times, reading each group's value and number at risk. The "Data" table holds every time with its counts. Nothing animates.
 
 ## Source
 

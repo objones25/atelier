@@ -28,6 +28,19 @@ Options: `zone` (required, printed with every time), `gapAfter` (minutes of sile
 
 The calculation is available without a page: `atelierViz.signalModel(signals, options)` returns the rows, their exits and the finding, and `atelierViz.signalExit(points, { at, end, gapAfter, normal })` answers one row.
 
+`signalModel` returns `{ zone, from, to, end, now, events: [{ label, at }], pin, since, rows, finding: { state, text, asOf } }`. Every time in it is in minutes after midnight (09:00 is 540). Each row is `{ name, unit, normal, log, gapAfter, points, gaps, silent, exit }`: `points` are `[minute, value | null]`, `gaps` the `[from, to]` stretches with no signal, `silent` true when nothing was read in the window. `exit` is `null` without a `normal`, else `{ status, at, lag, value, gap }`:
+
+| `status` | Meaning | `at`, `lag`, `value` | `gap` |
+|---|---|---|---|
+| `exit` | first left the range after `since` | the reading that shows it, minutes from `since`, its value | the first silence before it, or `null`; with one, `lag` is a latest time |
+| `already` | outside when the event happened | the reading's time and value, `lag` `null` | `null` |
+| `none` | covered to `end` and never left | `null` | `null` |
+| `unknown` | no exit seen, and a silence could hide one | `null` | that silence |
+
+## When nobody has given the normal ranges
+
+`normal` decides which rows count as having left, when, and so in what order. A range you chose yourself is an assumption: say on the page which ranges were assumed and why, then run `signalModel` again with another plausible range. If the order or the first row changes, say that too, and do not report the order as found.
+
 How an exit is read:
 
 - A row whose latest reading at the event is current and outside says it was already outside.

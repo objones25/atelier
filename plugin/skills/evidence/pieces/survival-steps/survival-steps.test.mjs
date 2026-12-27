@@ -110,7 +110,7 @@ test('the figure: finding, refusals, direction and intervals', async () => {
   } finally { await browser.close(); }
 });
 
-test('the thin tail is the same line, thinner and lighter, with its curve\'s hue and dash in every theme', async () => {
+test('the thin tail is the same line in the same colour, only thinner, with its curve\'s dash in every theme', async () => {
   const assets = new URL('../../../foundations/assets/', import.meta.url);
   const themes = readdirSync(new URL('themes/', assets)).map((f) => f.replace('.css', ''));
   assert.equal(themes.length, 16);
@@ -157,7 +157,7 @@ test('the thin tail is the same line, thinner and lighter, with its curve\'s hue
         main.C > 0.04 && tail.C > 0.02 && turn > 4 ? `${theme} group ${g}: hue turns ${turn.toFixed(1)} degrees` : '',
         tail.width < main.width ? '' : `${theme} group ${g}: not thinner`,
         tail.dash === main.dash ? '' : `${theme} group ${g}: dash ${tail.dash} against ${main.dash}`,
-        Math.abs(tail.L - surface.L) < Math.abs(main.L - surface.L) ? '' : `${theme} group ${g}: not lighter`,
+        Math.hypot(tail.L - main.L, tail.C - main.C) < 0.005 ? '' : `${theme} group ${g}: washed out`,
       ].filter(Boolean);
     });
     assert.deepEqual(bad, []);
@@ -288,5 +288,72 @@ test('scaled, twice on one page, resized and removed: the pointer lands on its t
     assert.ok(Math.abs(drop - 0.8) < 0.01, `after a resize the median drop sits at ${drop}`);
     await page.evaluate(() => document.body.replaceChildren());
     assert.equal(await page.evaluate(() => window.timers), 0);
+  });
+});
+
+/* a board's own case: 12 monthly and 10 annual customers */
+const MONTHLY = rows('1 1 2 3 4 4 4 6+ 8+ 10+ 12+ 12+');
+const ANNUAL = rows('6+ 8 12 12+ 12+ 12+ 12+ 12+ 12+ 12+');
+
+/* every word the figure prints or speaks */
+const words = (page, groups, o) => page.evaluate(([g, opts]) => {
+  const fig = atelierViz.survivalSteps(g, opts);
+  document.body.replaceChildren(fig);
+  const slider = fig.querySelector('[role=slider]');
+  slider.focus();
+  const all = (sel) => [...fig.querySelectorAll(sel)].map((e) => e.textContent);
+  return {
+    finding: fig.finding.text,
+    plot: all('.viz svg text, .viz-frame__y-label, .survival-steps__label'),
+    rows: all('.survival-steps__row'),
+    key: all('.survival-steps__key li'),
+    note: all('.survival-steps__note')[0],
+    head: all('.viz__data thead th'),
+    spoken: [slider.getAttribute('aria-label'), slider.getAttribute('aria-valuetext'), fig.getAttribute('aria-label')],
+    printed: fig.textContent + [...fig.querySelectorAll('[aria-label],[aria-valuetext]')].map((e) => ` ${e.getAttribute('aria-label')} ${e.getAttribute('aria-valuetext')}`).join(''),
+  };
+}, [groups, o]);
+const BOARD = [{ name: 'Monthly', rows: MONTHLY }, { name: 'Annual', rows: ANNUAL }];
+
+test('with event and still given, every printed and spoken label uses those words', async () => {
+  await onPage(async (page) => {
+    for (const direction of ['survival', 'incidence']) {
+      const got = await words(page, BOARD, { unit: 'months', event: 'cancelled', still: 'still subscribed', direction });
+      assert.equal(got.finding, 'Monthly: half had cancelled by 4 months (7 of 12 cancelled). Annual: fewer than half had cancelled by 12 months (2 of 10 cancelled).');
+      assert.doesNotMatch(got.printed, /censor|at risk|without the event|median|had the event|the event|Events|not reached/i);
+      assert.ok(got.printed.includes(direction === 'survival' ? 'Share still subscribed' : 'Share cancelled (1 − Kaplan-Meier)'), direction);
+      assert.deepEqual(got.rows.slice(0, 3), ['Still subscribed', 'Follow-up ended', 'Cancelled']);
+      assert.ok(got.key.includes('follow-up ended'));
+      assert.ok(got.key.includes('thinner: fewer than 10 still subscribed'));
+      assert.match(got.note, /Kaplan-Meier/);
+    }
+    const one = await words(page, [BOARD[0]], { unit: 'months', event: 'cancelled' });
+    assert.equal(one.finding, 'Half had cancelled by 4 months (7 of 12 cancelled).');
+    assert.ok(one.printed.includes('Share not cancelled'));
+    await assert.rejects(words(page, BOARD, { still: 'still subscribed' }), /still.*event/);
+  });
+});
+
+test('without event and still, the statistical wording is exactly as before', async () => {
+  await onPage(async (page) => {
+    const got = await words(page, BOARD, { unit: 'months' });
+    assert.equal(got.finding, 'Median time to event: Monthly 4 months (7 of 12 had the event); Annual not reached (2 of 10 had the event).');
+    assert.ok(got.printed.includes('Share without the event yet'));
+    assert.deepEqual(got.rows.slice(0, 3), ['At risk', 'Censored', 'Events']);
+    assert.deepEqual(got.key, ['censored', 'thinner: fewer than 10 at risk']);
+    assert.equal(got.note, 'Kaplan-Meier. The table counts who is still at risk at each time, and who was censored or had the event before it.');
+    assert.deepEqual(got.head, ['Group', 'Time', 'At risk', 'Events at this time', 'Censored at this time', 'Events before', 'Censored before', 'Without the event']);
+    assert.match(got.spoken[1], /Monthly: \d+%, \d+ at risk/);
+  });
+});
+
+test('exactly 1 takes the singular of a whole unit word, and leaves symbols alone', async () => {
+  await onPage(async (page) => {
+    for (const [unit, one] of [['months', '1 month'], ['days', '1 day'], ['working days', '1 working day'], ['ms', '1 ms'], ['h', '1 h'], ['hrs', '1 hrs']]) {
+      const got = await words(page, [{ name: 'a', rows: rows('1 1 21+') }], { unit, thinBelow: 0 });
+      assert.equal(got.finding, `Median time to event: a ${one} (2 of 3 had the event).`);
+      assert.ok(got.plot.includes(one.replaceAll(' ', '\u00a0').replace('working\u00a0', 'working ')), `${unit}: ${got.plot}`);
+      assert.ok(got.printed.includes(`21\u00a0${unit}`), `21 keeps ${unit}`);
+    }
   });
 });

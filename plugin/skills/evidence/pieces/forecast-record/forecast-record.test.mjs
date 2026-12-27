@@ -283,3 +283,59 @@ test('formatDate prints every date, from the t the caller passed, and never spli
     for (const piece of ['as of M&nbsp;', 'M&nbsp;01/2031 was expected', 'Issued M&nbsp;', 'aria-valuetext="Issued M&nbsp;', 'for M&nbsp;']) assert.ok(markup.includes(piece), piece);
   } finally { await browser.close(); }
 });
+
+/* made Jan 2022 to Jan 2024 for three years each; all eight that can be checked were too high */
+const planned = () => ({
+  actuals: [104, 109, 113, 119].map((value, i) => ({ t: String(2022 + i), value, published: `${2023 + i}-02` })),
+  forecasts: [[110, 125, 140], [118, 130, 145], [121, 133, 147]].flatMap((said, y) => said.map((value, k) => ({ issued: `${2022 + y}-01`, target: String(2022 + y + k), value, horizon: `${k + 1} years ahead` }))),
+});
+
+test('it opens on the longest horizon with enough outcomes, unless the caller picks one', () => {
+  const r = v.forecastScores(planned());
+  assert.deepEqual(r.horizons.map((h) => h.n), [3, 3, 2]);
+  assert.equal(r.picked, '2 years ahead');
+  const long = v.forecastScores(planned(), { horizon: '3 years ahead' });
+  assert.equal(long.picked, '3 years ahead'); assert.match(long.text, /3 years ahead, outcomes averaged/);
+  assert.throws(() => v.forecastScores(planned(), { horizon: '4 years ahead' }), (e) => e instanceof RangeError && /1 years ahead.*3 years ahead/.test(e.message));
+});
+
+test('when every scored forecast missed the same way, the finding says so first, with count and range', () => {
+  const r = v.forecastScores(planned());
+  assert.match(r.text, /^All 8 scored forecasts were too high, by 6 to 27\. 2 years ahead,/);
+  assert.equal(r.state, 'info');
+  for (const h of r.horizons) { assert.match(h.text, /^All 8 scored/); assert.equal(h.state, 'info', 'three outcome years stand behind the first sentence'); }
+  const low = planned(); low.forecasts.forEach((f) => { f.value -= 100; });
+  assert.match(v.forecastScores(low).text, /^All 8 scored forecasts were too low, by /);
+});
+
+test('an exact hit, a miss the other way, or fewer than three outcome dates says nothing about all of them', () => {
+  for (const value of [104, 90]) {
+    const d = planned(); d.forecasts[0].value = value;
+    assert.doesNotMatch(v.forecastScores(d).text, /All \d/);
+  }
+  const two = planned(); two.actuals.length = 2;
+  const r = v.forecastScores(two);
+  assert.doesNotMatch(r.text, /All \d/, 'three forecasts, but only two outcomes among them');
+  assert.equal(r.state, 'cannot-tell');
+  assert.equal(r.picked, '2 years ahead', 'none has enough: the longest with an outcome');
+});
+
+test('against the last value, both misses are taken over the forecasts that have one', () => {
+  const r = v.forecastScores(planned());
+  const two = r.horizons.find((h) => h.horizon === '2 years ahead');
+  assert.equal(two.pairedMeanAbsError, 14); // only Jan 2024 for 2025 had an earlier value: 133 said, 119 came, 104 known
+  assert.match(two.text, /the typical miss was 15\.7; on the one that can be compared, it was 14\.0, against 15\.0 for repeating the last known value\.$/);
+  assert.match(r.note, /smaller n .*can't be compared/);
+  const none = r.horizons.find((h) => h.horizon === '3 years ahead');
+  assert.equal(none.pairedMeanAbsError, null);
+  assert.doesNotMatch(none.text, /compared|repeating/);
+  const equal = v.forecastScores({ actuals: months([40, 42, 44, 46]), forecasts: monthly([38, 40, 42]) });
+  assert.doesNotMatch(equal.text + equal.note, /compared/);
+});
+
+test('whole-number misses print their range without decimals; means keep theirs', () => {
+  assert.match(v.forecastScores(planned()).text, /too high, by 6 to 27\. .*15\.7/);
+  assert.match(v.forecastScores(planned(), { unit: '%' }).text, /by 6 pts to 27 pts\./);
+  const half = planned(); half.forecasts[0].value += 0.5;
+  assert.match(v.forecastScores(half).text, /by 6\.5 to 27\.0\./);
+});

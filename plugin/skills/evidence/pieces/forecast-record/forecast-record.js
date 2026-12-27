@@ -45,7 +45,7 @@
   /* axis labels stay as far apart as their words are long; 0.028 is a character's share of the narrowest plot */
   const room = (a, b, edge) => ((edge(a) ? 1 : 0.5) * a.label.length + (edge(b) ? 1 : 0.5) * b.label.length + 1) * 0.028;
 
-  v.forecastScores = ({ actuals, forecasts } = {}, { asOf, expected, scored, unit, digits, format, formatDate } = {}) => {
+  v.forecastScores = ({ actuals, forecasts } = {}, { asOf, expected, scored, horizon: chosen, unit, digits, format, formatDate } = {}) => {
     const day = printed(formatDate);
     if (!actuals?.length || !forecasts?.length) throw new RangeError('forecastRecord: at least one actual and one forecast');
     if (actuals.length > INPUT_MAX || forecasts.length > INPUT_MAX) throw new RangeError(`forecastRecord: at most ${INPUT_MAX} rows`);
@@ -107,6 +107,7 @@
         horizon, lead: mean(all.map((r) => r.targetAt - r.issuedAt)), n: done.length, pending: all.length - done.length,
         meanError: snap(mean(done.map((r) => r.error)) ?? 0, mean(done.map((r) => Math.abs(r.error))) ?? 0), meanAbsError: mean(done.map((r) => Math.abs(r.error))),
         naiveN: naive.length, naiveMeanError: snap(mean(naive.map((r) => r.naiveError)) ?? 0, mean(naive.map((r) => Math.abs(r.naiveError))) ?? 0), naiveMeanAbsError: mean(naive.map((r) => Math.abs(r.naiveError))),
+        pairedMeanAbsError: mean(naive.map((r) => Math.abs(r.error))), // the forecasts' own misses over those same rows
         ranged: ranged.length, inside: ranged.filter((r) => r.inside).length,
       };
     }).sort((a, b) => a.lead - b.lead);
@@ -116,30 +117,49 @@
       if (!h.n) h.meanError = null;
       if (!h.naiveN) h.naiveMeanError = null;
     }
-    const fmt = precise(horizons.flatMap((h) => [h.meanAbsError ?? 0, h.naiveMeanAbsError ?? 0]), [...sorted.map((a) => a.value ?? 0), ...rows.map((r) => r.forecast)], { unit, digits, format });
+    const fmt = precise(horizons.flatMap((h) => [h.meanAbsError ?? 0, h.naiveMeanAbsError ?? 0, h.pairedMeanAbsError ?? 0]), [...sorted.map((a) => a.value ?? 0), ...rows.map((r) => r.forecast)], { unit, digits, format });
 
     const known = sorted.filter((a) => a.value !== null && a.known <= cut);
     const newest = known.at(-1);
     const stale = expected !== undefined && (!newest || newest.at < time(expected, 'forecastRecord: expected'));
+    /* every scored forecast, at every horizon, out the same way. Horizons share outcomes, so this is a count and a range, no odds;
+       it takes as many different outcomes as judging one horizon does. */
+    const misses = rows.filter((r) => r.error !== null);
+    let all = '';
+    if (new Set(misses.map((r) => r.targetAt)).size >= N_MIN && misses.every((r) => r.error * misses[0].error > 0)) {
+      const sizes = misses.map((r) => Math.abs(r.error));
+      // two single misses, not means: whole ones need no decimals
+      const size = digits === undefined && sizes.every(Number.isInteger) ? precise([], [], { unit, digits: 0, format }).size : fmt.size;
+      const [least, most] = [Math.min(...sizes), Math.max(...sizes)].map(size);
+      all = `All ${misses.length} scored forecasts were too ${misses[0].error < 0 ? 'high' : 'low'}, by ${least === most ? least : `${least} to ${most}`}. `;
+    }
     /* what one horizon's numbers say, in a sentence */
     const late = stale ? (newest ? `Newest outcome is ${day(newest.t)}; ${day(expected)} was expected. ` : `No outcome yet; ${day(expected)} was expected. `) : '';
     const sentence = (h) => {
       const name = h.horizon[0].toUpperCase() + h.horizon.slice(1);
       if (!h.n) return `${name}: not yet known, no forecast has an outcome.`;
       const side = h.meanError === 0 ? 'the same as' : `${fmt.size(h.meanError)} ${h.meanError > 0 ? 'above' : 'below'}`;
-      const over = h.naiveN < h.n ? ` (over ${h.naiveN})` : '';
+      const against = (x) => `${x}, against ${fmt.size(h.naiveMeanAbsError)} for repeating the last known value`;
+      // two means are compared only over the same forecasts
+      let typical = fmt.size(h.meanAbsError);
+      if (h.naiveN === h.n) typical = against(typical);
+      else if (h.naiveN) typical += `; on the ${h.naiveN === 1 ? 'one' : h.naiveN} that can be compared, it was ${against(fmt.size(h.pairedMeanAbsError))}`;
       const few = h.n < N_MIN ? ` Too few to judge (${N_MIN} needed).` : '';
       if (h.n === 1) return `${name}, the one scored outcome came in ${side} the forecast${h.naiveN ? `; repeating the last known value missed by ${fmt.size(h.naiveMeanAbsError)}` : ''}.${few}`;
-      return `${name}, outcomes averaged ${side} the forecast (${h.n} scored); the typical miss was ${fmt.size(h.meanAbsError)}${h.naiveN ? `, against ${fmt.size(h.naiveMeanAbsError)} for repeating the last known value${over}` : ''}.${few}`;
+      return `${name}, outcomes averaged ${side} the forecast (${h.n} scored); the typical miss was ${typical}.${few}`;
     };
-    for (const h of horizons) Object.assign(h, { text: late + sentence(h), state: stale || h.n < N_MIN ? 'cannot-tell' : 'info' });
-    // the longest horizon with an outcome leads: the misses are largest there
-    const lead = horizons.findLast((h) => h.n) ?? horizons.at(-1);
+    for (const h of horizons) Object.assign(h, { text: late + all + sentence(h), state: stale || (!all && h.n < N_MIN) ? 'cannot-tell' : 'info' });
+    // the longest horizon that can be judged leads (the misses are largest far out), else the longest with any outcome
+    const lead = chosen === undefined
+      ? horizons.findLast((h) => h.n >= N_MIN) ?? horizons.findLast((h) => h.n) ?? horizons.at(-1)
+      : horizons.find((h) => h.horizon === String(chosen));
+    if (!lead) throw new RangeError(`forecastRecord: no horizon ${chosen}; there are ${horizons.map((h) => h.horizon).join(', ')}`);
     const note = [
       'Miss and error are outcome minus forecast (+ is above it).',
       horizons.some((h) => h.naiveN) ? 'Repeating the last known value means the last value known at issue.' : '',
       rows.some((r) => r.midpoint) ? 'A range with no point is scored at its midpoint.' : '',
       scored ? `Scored against ${scored}.` : '',
+      horizons.some((h) => h.naiveN && h.naiveN < h.n) ? "A last value row with a smaller n than the row above covers different forecasts, so the two can't be compared." : '',
     ].filter(Boolean).join(' ');
     const last = known.length ? known.reduce((a, b) => (b.known > a.known ? b : a)).published : undefined;
     return { rows, horizons, actuals: known, picked: lead.horizon, state: lead.state, text: lead.text, note, format: fmt, day, asOf: asOf ?? last };
@@ -173,7 +193,7 @@
     if (!(max >= 1)) throw new RangeError('forecastRecord: max is 1 or more');
     const { rows, horizons, actuals, picked, note, format: fmt, day, asOf } = v.forecastScores(data, options);
     const fig = v.figure('forecast-record', `${title || 'Forecast record'}: forecasts against outcomes`, title);
-    let horizon = horizons.find((h) => h.horizon === picked);
+    let horizon = horizons.find((h) => h.horizon === picked); // the reader's from here on
     const find = (h) => unbroken(v.finding(fig, { state: h.state, text: h.text, asOf: asOf === undefined ? asOf : day(asOf) }), options.unit);
     let said = find(horizon);
     const ranged = horizons.some((h) => h.ranged);
