@@ -34,7 +34,8 @@
 }
 
 /* revisions: the measured line, the newest forecast and up to three older ones */
-.line-chart--revisions .line-chart__body { grid-template-columns: max-content minmax(0, 1fr) max-content; }
+/* time runs left to right on any page, and the columns and date offsets are built for that */
+.line-chart--revisions .line-chart__body { grid-template-columns: max-content minmax(0, 1fr) max-content; direction: ltr; }
 .line-chart--revisions .line-chart__y { grid-area: 1 / 1; }
 .line-chart--revisions .line-chart__plot, .line-chart__dates { grid-area: 1 / 2; min-width: 0; }
 .line-chart__dates { position: relative; pointer-events: none; }

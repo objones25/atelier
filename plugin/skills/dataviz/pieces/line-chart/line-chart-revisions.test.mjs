@@ -273,3 +273,175 @@ test('the figure keeps one height before, during and after a revision', async ()
     }
   }
 });
+
+/* ---- found in review ---- */
+const build = async (measuredValues, o, pageOptions = {}) => {
+  const page = await open([first], {}, pageOptions);
+  await page.evaluate(([m, opt]) => {
+    window.fig = atelierViz.lineChart([{ name: 'Open tasks', values: m }], opt);
+    document.getElementById('slot').replaceChildren(fig);
+  }, [measuredValues, o]);
+  return page;
+};
+const still = { motion: 'reduce' };
+
+test('the chart keeps its own copy of the data it is given', async () => {
+  const page = await open([first], {}, still);
+  const out = await page.evaluate((o) => {
+    const actual = [100, 90, 80, null, null, null, null, null, null, null];
+    const buffer = [null, null, 60, 30, 0, null, null, null, null, null];
+    const names = [...o.times];
+    const c = atelierViz.lineChart([{ name: 'Left', values: actual }], { ...o, times: names, revisions: [{ made: 'w1', values: buffer }] });
+    const tried = (f) => { try { f(); return 'accepted'; } catch (e) { return e.message; } };
+    names[0] = 'gone';
+    actual[1] = 50;
+    const rewritten = tried(() => c.revise({ made: 'w2', values: [null, null, null, 60, 0, null, null, null, null, null] }, actual));
+    buffer.splice(0, 10, null, null, null, 60, 40, 0, null, null, null, null);
+    const reused = tried(() => c.revise({ made: 'w2', values: buffer }));
+    buffer.fill(null);
+    return { rewritten, reused, rows: [...c.querySelectorAll('tbody tr')].slice(0, 4).map((r) => r.textContent) };
+  }, opts);
+  assert.match(out.rewritten, /measured history/);
+  assert.equal(out.reused, 'accepted');
+  // time, measured, made w1, made w2
+  assert.deepEqual(out.rows, ['w0100', 'w190', 'w28060', 'w33060']);
+  await page.close();
+});
+
+test('arithmetic residue still counts as reaching the target', () => {
+  const values = [n, 0.6, 0.3, 0.9 - 0.3 - 0.3 - 0.3, n, n, n, n, n, n];
+  assert.notEqual(values[3], 0);
+  assert.equal(shift([{ made: 'w0', values }], {}, [0.9, n, n, n, n, n, n, n, n, n]), 'Planned finish: w3');
+  // the measured line, and a target that rises
+  assert.equal(shift([first], { target: 0.3 }, [0.1, 0.1 + 0.2 - 1e-16, n, n, n, n, n, n, n, n]).startsWith('Finished w1'), true);
+  // a real shortfall is still one, also when the values are large next to their range
+  const near = { made: 'w0', values: [n, 1000000.5, 1000000.001, n, n, n, n, n, n, n] };
+  assert.match(shift([near], { target: 1000000 }, [1000001, n, n, n, n, n, n, n, n, n]), /does not reach/);
+});
+
+test('a finish the measured line has passed is not still called planned', () => {
+  assert.equal(shift([first], {}, [100, 90, 80, 75, 40, 20, n, n, n, n]), 'Not finished at w5; the newest forecast said w4');
+  assert.equal(shift([first], {}, [100, 90, 80, 75, 40, n, n, n, n, n]), 'Planned finish: w4'); // the time it named has not passed
+  assert.equal(shift([first, second], {}, [100, 90, 80, 75, 60, 40, 20, 5, n, n]), 'Not finished at w7; the newest forecast said w6; first planned w4');
+  assert.equal(shift([first, second], {}, [100, 90, 80, 75, 60, 40, n, n, n, n]), 'Finish now 14 days later than first planned');
+});
+
+test('two values that print the same are not reported as a change', () => {
+  const near = { made: 'w2', values: [n, n, n, 30.2, 0.1, n, n, n, n, n] };
+  assert.equal(shift([first, near], { target: undefined, format: (x) => `£${Math.round(x)}k` }), 'No change since the first forecast');
+});
+
+test('a time step must be finite', () => {
+  assert.throws(() => v.revisionData([{ name: 'a', values: measured }], { ...opts, every: [Infinity, 'day'], revisions: [first] }), /every/);
+});
+
+test('on a right-to-left page the dates stay inside the figure', async () => {
+  const page = await open(together, { target: undefined }, { style: 'direction:rtl' });
+  assert.deepEqual(await overlaps(page, '.line-chart'), []);
+  await page.close();
+});
+
+const flat = (meas, list) => list.map(([made, to, end]) => {
+  const from = +made.slice(1);
+  return { made, values: times.map((_, i) => (i > from && i <= to ? Math.round(meas[from] + ((end - meas[from]) * (i - from)) / (to - from)) : n)) };
+});
+
+test('only the dates whose ends are crowded move beside them', async () => {
+  const meas = [100, 92, 85, 78, 70, 63, 55, n, n, n];
+  const revs = flat(meas, [['w0', 5, 30], ['w2', 9, 8], ['w4', 9, 0]]);
+  for (const width of [800, 390]) {
+    const page = await build(meas, { times, revisions: revs, target: 0 }, { width });
+    assert.deepEqual(await page.locator('.line-chart__made[data-n]').allTextContents(), ['made w2', 'made w4'], `${width}`);
+    assert.deepEqual(await overlaps(page, '.line-chart'), [], `${width}`);
+    await page.close();
+  }
+});
+
+test('dates under and over their lines do not land on each other', async () => {
+  const meas = [100, 97, 92, 91, 88, 70, 70, n, n, n, n, n];
+  const all = Array.from({ length: 12 }, (_, i) => `${i + 1} Mar`);
+  const rev = (made, to, end) => { const from = all.indexOf(made); return { made, values: all.map((_, i) => (i > from && i <= to ? Math.round(meas[from] + ((end - meas[from]) * (i - from)) / (to - from)) : n)) }; };
+  for (const width of [800, 390]) {
+    const page = await build(meas, { times: all, revisions: [rev('1 Mar', 6, 100), rev('4 Mar', 11, 105), rev('5 Mar', 7, 95)] }, { width });
+    assert.deepEqual(await overlaps(page), [], `${width}`);
+    await page.close();
+  }
+});
+
+test('a revision updates what a focused slider says and shows', async () => {
+  const page = await open([first], {}, still);
+  await page.locator('[role=slider]').focus();
+  await revise(page, third);
+  const want = 'w9\nOpen tasks: not yet\nmade w3: 0';
+  assert.equal(await page.locator('[role=slider]').getAttribute('aria-valuetext'), want);
+  assert.equal(await page.locator('.viz__tip').textContent(), want);
+  await page.close();
+});
+
+test('a revision that does not change the reading under the cursor leaves the slider alone', async () => {
+  const page = await open([first], {}, still);
+  await page.locator('[role=slider]').focus();
+  for (let i = 0; i < 9; i++) await page.keyboard.press('ArrowLeft');
+  await page.evaluate(() => {
+    window.touched = 0;
+    new MutationObserver((all) => (touched += all.length)).observe(fig.querySelector('[role=slider]'), { attributeFilter: ['aria-valuetext'] });
+  });
+  await revise(page, second);
+  assert.equal(await page.evaluate(() => touched), 0);
+  await page.close();
+});
+
+test('a chart removed mid-move stops asking for frames', async () => {
+  const page = await open([first]);
+  await page.evaluate(() => {
+    window.frames_ = 0;
+    const raf = requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (f) => raf((t) => { frames_++; f(t); });
+  });
+  await revise(page, second);
+  await page.waitForTimeout(400);
+  await page.evaluate(() => fig.remove());
+  await page.waitForTimeout(100);
+  const then = await page.evaluate(() => frames_);
+  await page.waitForTimeout(200);
+  assert.equal(await page.evaluate(() => frames_), then);
+  await page.close();
+});
+
+test('reduced motion holds on a page that sets its own --dur-4', async () => {
+  const page = await open([first], {}, still);
+  await page.evaluate(() => fig.style.setProperty('--dur-4', '900ms'));
+  await revise(page, second);
+  assert.equal(await moving(page), 0);
+  await page.close();
+});
+
+test('forced colours repaint every line, dot and swatch in system colours', async () => {
+  const page = await build(measured, { times, revisions: [first, second], target: 0 });
+  const beside = await open(together, { target: undefined });
+  for (const p of [page, beside]) await p.emulateMedia({ forcedColors: 'active' });
+  const paint = (p, list) => p.evaluate((list) => list.map(([sel, prop, system]) => {
+    const probe = document.body.appendChild(document.createElement('i'));
+    probe.style.cssText = `forced-color-adjust:none;color:${system}`;
+    const want = getComputedStyle(probe).color;
+    probe.remove();
+    const got = getComputedStyle(fig.querySelector(sel))[prop];
+    return got === want ? null : `${sel} ${prop}: ${got}, not ${system}`;
+  }).filter(Boolean), list);
+  assert.deepEqual(await paint(page, [
+    ['.line-chart__measured', 'stroke', 'CanvasText'],
+    ['.line-chart__forecast--0', 'stroke', 'Highlight'],
+    ['.line-chart__forecast--1', 'stroke', 'CanvasText'],
+    ['.line-chart__grid', 'stroke', 'GrayText'],
+    ['.line-chart__dot--start', 'fill', 'CanvasText'],
+    ['.line-chart__dot--end', 'fill', 'Highlight'],
+    ['.line-chart__swatch--measured', 'borderTopColor', 'CanvasText'],
+    ['.line-chart__swatch--newest', 'borderTopColor', 'Highlight'],
+  ]), []);
+  assert.deepEqual(await paint(beside, [
+    ['.line-chart__leader:not(.line-chart__leader--on)', 'stroke', 'CanvasText'],
+    ['.line-chart__leader--on', 'stroke', 'Highlight'],
+  ]), []);
+  await page.close();
+  await beside.close();
+});
