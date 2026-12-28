@@ -1,7 +1,7 @@
 // Stills, frame strips and frame times for the creatures kit, and before/after sheets of two runs.
 //   node scripts/creature-stills.mjs [name ...] --out <dir> [--theme paper,nocturne,riso] [--root <plugin dir>]
 //   node scripts/creature-stills.mjs --compare <dirA> <dirB> [--out <dir>]     (default <dirB>/compare)
-// Names are piece folders (creature-trex, or just trex); the default is every creature.
+// Names are piece folders of any kit in KITS (subway-car; creature-trex, or just trex); the default is every creature.
 import { readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { loadavg } from 'node:os';
@@ -19,6 +19,16 @@ const WIDTH_px = 720, FRAME_s = 1 / 60, MID_s = 1.5, STRIP = 8, STRIP_s = 2.4, W
 export const creatureNames = (root) => readdirSync(join(root, 'skills/creatures/pieces'))
   .filter((d) => d.startsWith('creature-')).sort();
 
+/* the kits whose pieces are models on the creatures runtime */
+const KITS = ['creatures', 'vehicles', 'craft', 'scifi'];
+export function findModel(root, given) {
+  for (const name of [given, `creature-${given}`]) {
+    const kit = KITS.find((k) => existsSync(join(root, 'skills', k, 'pieces', name, 'demo.html')));
+    if (kit) return { kit, name };
+  }
+  throw new Error(`no model ${given}`);
+}
+
 /* A browser and a server for `root`. `gpu` draws on the real GPU (for times that mean something);
    without it Chromium draws in software, which gives the same pixels from run to run. */
 export async function openStudio({ root = PLUGIN, gpu = false } = {}) {
@@ -35,7 +45,7 @@ export async function openStudio({ root = PLUGIN, gpu = false } = {}) {
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    await page.goto(`${base}/skills/creatures/pieces/${name}/demo.html?bare&theme=${theme}`, { waitUntil: 'load' });
+    await page.goto(`${base}/skills/${findModel(root, name).kit}/pieces/${name}/demo.html?bare&theme=${theme}`, { waitUntil: 'load' });
     await page.waitForFunction((n) => customElements.get(n), name, { timeout: 10000 });
     await page.evaluate(([n, width]) => {
       const box = document.createElement('div');
@@ -176,15 +186,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const themes = values.theme?.split(',') ?? THEMES;
   for (const t of themes) if (!existsSync(join(root, `skills/foundations/assets/themes/${t}.css`))) throw new Error(`no theme ${t}`);
   const all = creatureNames(root);
-  const pick = (given) => given.length ? given.map((n) => {
-    const name = n.startsWith('creature-') ? n : `creature-${n}`;
-    if (!all.includes(name)) throw new Error(`no creature ${n}`);
-    return name;
-  }) : all;
+  const pick = (given) => given.length ? given.map((n) => findModel(root, n).name) : all;
   if (values.compare) {
     if (positionals.length !== 2) throw new Error('--compare takes two folders: before, then after');
     const [a, b] = positionals.map((d) => resolve(d));
-    await compare(all, themes, a, b, resolve(values.out ?? join(b, 'compare')));
+    const models = [...all, ...KITS.slice(1).flatMap((k) => readdirSync(join(root, 'skills', k, 'pieces')))];
+    await compare(models, themes, a, b, resolve(values.out ?? join(b, 'compare')));
   } else {
     if (!values.out) throw new Error('--out <dir> says where the pictures go');
     await render(pick(positionals), themes, root, resolve(values.out));
