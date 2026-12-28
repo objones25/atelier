@@ -32,3 +32,25 @@ For the fields and motion expansion. Fixed before any new piece was proposed, an
 | B6 | Build a feature article page about a seed vault: what is stored, how long seeds stay alive and how a sample is checked. |
 
 Each page is one self-contained HTML file with invented data labelled as sample.
+
+### Results, 2026-12-27: not passed
+
+Twelve fresh subagents on one model built each brief once with 1.4.0 and once with 1.5.0. The owner chose from six unlabelled pairs in random order and on random sides, before the key was opened.
+
+| Brief | Preferred | New piece on the 1.5.0 page |
+|---|---|---|
+| B1 bakery | 1.5.0 | none |
+| B2 blood bank | 1.5.0 | none |
+| B3 pianos | 1.5.0 | none |
+| B4 storm | 1.4.0 | `field-contour` with `arrival` |
+| B5 warehouse | 1.5.0 | none |
+| B6 seed vault | 1.4.0 | `line-chart` with `revisions` |
+
+- Preference: 4 of 6, against a target of at least 4. Choosing at random gives 4 or more 34% of the time.
+- Pages using a new piece: 2 of 6, against a target of at least 4. Not met, so the test did not pass.
+- Every preferred 1.5.0 page used no new piece, and both that used one lost. The preference is therefore no evidence for the new pieces.
+- `node scripts/grade-eval.mjs`: 0 contrast failures, 0 serious axe violations and 0 console errors on all twelve.
+- `field-marbled`, `interlock` and `route-follow` with `run` were not used by any page.
+- Builders asked for clock-time labels on `arrival` lines, which now show elapsed time only, and for a threshold line on `line-chart` that is not worded as a finish date.
+
+These briefs have now been used. Test a follow-up on new ones.
