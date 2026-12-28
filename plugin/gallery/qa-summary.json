@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-27",
+  "date": "2026-12-28",
   "pages": 214,
   "themes": [
     "affiche",
@@ -24,6 +24,6 @@
   "byKind": {},
   "release": {
     "since": "v1.4.0",
-    "rerunPages": 70
+    "rerunPages": 49
   }
 }
