@@ -1,8 +1,8 @@
 # Changelog
 
-## 1.5.0, 2026-12-27
+## 1.6.0, 2026-12-27
 
-196 pieces in 14 kits (1.4.0 had 194).
+211 pieces in 15 kits (1.5.0 had 209).
 
 Motion that comes from the subject and tells the reader something. The research, with sources, is in `research/motion-from-life.md`.
 
@@ -22,6 +22,42 @@ Existing uses of these pieces are unchanged.
 ### Changed
 
 - The fields' shared base turns motion off or on when the reduced-motion setting changes while the page is open, and hides its canvas while the WebGL context is lost.
+
+## 1.5.0, 2026-12-27
+
+209 pieces in 15 kits (1.4.0 had 194 in 14).
+
+### New kit: evidence
+
+Ten figures that take raw data, do the arithmetic and print what it supports in words, or say that it cannot be told. Ask "is this change real or noise", "which sites are really different" or "will we hit the target" and there is now a figure for the answer.
+
+- `control-chart`: whether a change is more than ordinary noise, and the run that shows it.
+- `funnel-limits`: which units differ by more than chance, given their size.
+- `season-envelope`: where this week sits among past years.
+- `survival-steps`: how long until something happens, when some cases have not had it yet.
+- `cohort-grid`: whether newer customers stay longer, and what hit every cohort on one date.
+- `bridge-chart`: what moved a total, with any unexplained remainder shown as its own gap.
+- `forecast-record`: how good past forecasts were, beside a naive one.
+- `target-path`: whether the pace so far is enough to reach a target by its date.
+- `agreement-plot`: whether a new way of measuring can replace the old one.
+- `set-matrix`: which combinations occur together, and how often.
+
+### New pieces and options
+
+- `signal-stack`: up to eight unlike signals on one clock, showing which left its normal range first and how long after an event.
+- `limit-bank`: many readings against their own limits, showing which need you and whether each is current.
+- Three layouts: `shift-desk` for one person watching a night shift, `month-close` for a period-end review, `public-account` for a report on whether a public body keeps a promise.
+- `interval-plot` draws ratios on a log axis, with arrows for intervals that leave it and a pooled row. `line-chart` marks breaks in a series and provisional values. `kpi-tile` says when its value is stale. `threshold-curve` dashes a projection after `projected-from`, with times that carry on past midnight.
+- The chart core has numeric axes, a shared cursor and a printed finding, and `atelierViz.headline` picks the one line a page should lead with.
+
+### Changed
+
+- The gallery dashboard works out its rows of kit tiles from their number, and the last tile takes whatever is left of its row.
+
+### Fixed
+
+- `strip-chart` no longer draws a live line when its source has stopped sending. It says since when there has been no signal, and `expires` sets how long that takes.
+- `threshold-curve` hides a tick label that would touch the limit's own label.
 
 ## 1.4.0, 2026-12-27
 

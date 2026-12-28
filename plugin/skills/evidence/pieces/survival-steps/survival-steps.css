@@ -1,0 +1,31 @@
+.survival-steps__g0 { --_c: var(--survival-steps-1, var(--accent)); --_dash: none; --_edge: solid; }
+.survival-steps__g1 { --_c: var(--survival-steps-2, var(--ink)); --_dash: 7 4; --_edge: dashed; }
+.survival-steps__g2 { --_c: var(--survival-steps-3, var(--ink-2)); --_dash: 2 3; --_edge: dotted; }
+.survival-steps__g3 { --_c: var(--survival-steps-4, var(--ink-3)); --_dash: 10 3 2 3; --_edge: double; }
+.survival-steps__line { fill: none; stroke: var(--_c); stroke-width: 2.5px; stroke-dasharray: var(--_dash); vector-effect: non-scaling-stroke; }
+.survival-steps__censor { stroke: var(--_c); stroke-width: 1.5px; }
+/* thinner only: a washed-out tail is most of the curve for a group of a dozen */
+.survival-steps__line.survival-steps__line--thin { stroke-width: 1.25px; }
+.survival-steps__band { fill: color-mix(in oklch, var(--_c) 14%, transparent); stroke: none; }
+/* the rule and its drops answer the question, so they are the darkest marks */
+.survival-steps__rule { stroke: var(--ink); stroke-width: 1px; }
+.survival-steps__drop { stroke: var(--ink); stroke-width: 1.5px; stroke-dasharray: var(--_dash); }
+.survival-steps__out { stroke: var(--ink); stroke-width: 2px; }
+.survival-steps__dot { fill: var(--ink); stroke: var(--viz-surface, var(--surface)); stroke-width: 1.5px; }
+.viz svg text.survival-steps__label { fill: var(--ink); font-weight: var(--weight-strong); stroke: var(--viz-surface, var(--surface)); stroke-width: 3px; paint-order: stroke; }
+.survival-steps__name { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); font-size: var(--text-xs); font-weight: var(--weight-strong); }
+.survival-steps__swatch { width: 1.5rem; border-top: 3px var(--_edge) var(--_c); }
+.survival-steps__row { grid-column: 1; padding-right: var(--space-2); color: var(--ink-3); font-size: var(--text-xs); text-align: right; white-space: nowrap; }
+.viz-frame__x.survival-steps__cells { height: 1.5em; color: var(--ink-2); }
+.survival-steps__cells span { top: 0; }
+.survival-steps__key i { display: inline-block; flex: none; }
+.survival-steps__mark-censor { width: 0; height: 0.8em; border-left: 2px solid var(--ink-2); }
+.survival-steps__mark-thin { width: 1.5rem; border-top: 1.25px solid var(--ink-2); }
+.survival-steps__mark-band { width: 1rem; height: 0.8em; background: color-mix(in oklch, var(--ink) 14%, transparent); }
+.survival-steps__note { margin: var(--space-2) 0 0; max-width: 65ch; }
+@media (forced-colors: active) {
+  .survival-steps__line, .survival-steps__censor, .survival-steps__rule, .survival-steps__drop, .survival-steps__out { stroke: CanvasText; }
+  .survival-steps__band { fill: none; stroke: GrayText; vector-effect: non-scaling-stroke; }
+  .survival-steps__dot { fill: CanvasText; stroke: Canvas; }
+  .viz svg text.survival-steps__label { fill: CanvasText; stroke: Canvas; }
+}

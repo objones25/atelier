@@ -12,7 +12,7 @@ Custom elements with no dependencies and no build step. They read only atelier t
 | split-flap | a few status rows that change rarely | `el.value = [rows]` | `${CLAUDE_SKILL_DIR}/pieces/split-flap/` |
 | digit-readout | one number read from across the room | `el.value = 42` | `${CLAUDE_SKILL_DIR}/pieces/digit-readout/` |
 | dial-gauge | a bounded value with named zones | `el.value = 37.2` | `${CLAUDE_SKILL_DIR}/pieces/dial-gauge/` |
-| strip-chart | a live signal and what happened when | `el.push(v)`, `el.mark(text)` | `${CLAUDE_SKILL_DIR}/pieces/strip-chart/` |
+| strip-chart | a live signal and what happened when; a silent source is shown as stopped (`expires` sets how long that takes) | `el.push(v)`, `el.mark(text)` | `${CLAUDE_SKILL_DIR}/pieces/strip-chart/` |
 | receipt-log | a run itemized with a total | `el.push({text, right, kind})` | `${CLAUDE_SKILL_DIR}/pieces/receipt-log/` |
 | punch-card | booleans in two dimensions | `el.value`, `change` event | `${CLAUDE_SKILL_DIR}/pieces/punch-card/` |
 | flight-strip | a job queue with bays and reordering | `el.jobs`, `el.move(id, bay)` | `${CLAUDE_SKILL_DIR}/pieces/flight-strip/` |

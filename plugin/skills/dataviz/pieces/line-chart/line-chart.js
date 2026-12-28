@@ -1,11 +1,13 @@
 /* line chart: several series over the same times, each named at the end of its line.
    Needs viz-core.js.
-   atelierViz.lineChart([{name, values}], {times, highlight?, title?, unit?, digits?, format?, height?}) -> <figure>
+   atelierViz.lineChart([{name, values}], {times, highlight?, title?, unit?, digits?, format?, height?,
+     breaks?: [{at, reason}], provisionalFrom?, provisionalAs?: 'provisional' | 'estimate' | 'modelled'}) -> <figure>
    With `revisions: [{made, values}]` (and `target?`, `every?`): one measured series and the forecasts made of it;
    the figure then has revise({made, values}, measured?). */
 (function (g) {
   const v = g.atelierViz;
   const GAP = 16, PAD = 8; // px between label centres; px above and below the data
+  const WORDS = ['provisional', 'estimate', 'modelled'];
 
   /* vertical scale over [min, max] rounded out to whole ticks; y is in px from the top */
   v.scaleY = (min, max, height) => {
@@ -108,8 +110,9 @@
     return xs.map((x) => [x, y(x)]);
   };
 
-  v.revisionData = (series, { times, revisions, target, every, highlight = [], height = 260 } = {}) => {
+  v.revisionData = (series, { times, revisions, target, every, highlight = [], height = 260, breaks = [], provisionalFrom } = {}) => {
     if (series?.length !== 1 || highlight.length) throw new TypeError('lineChart: `revisions` takes one measured series and no `highlight`');
+    if (breaks.length || provisionalFrom !== undefined) throw new TypeError('lineChart: `revisions` does not take `breaks` or `provisionalFrom`');
     const measured = [...v.series(series[0].values, series[0].name)];
     if (!times?.length || measured.length !== times.length) throw new TypeError('lineChart: `times` needs one label per value');
     if (new Set(times).size !== times.length) throw new TypeError('lineChart: with `revisions`, each label in `times` may appear only once');
@@ -379,14 +382,39 @@
 
   v.lineChart = (series, options = {}) => {
     if (options.revisions) return revisionChart(series, options);
-    const { times, highlight = [], title, unit, digits, format, height = 260 } = options;
+    const { times, highlight = [], title, unit, digits, format, height = 260, breaks = [], provisionalFrom, provisionalAs = 'provisional' } = options;
     if (!series?.length || series.length > 12) throw new RangeError('lineChart: 1 to 12 series');
     if (!times?.length || series.some((s) => s.values.length !== times.length)) throw new TypeError('lineChart: `times` needs one label per value in every series');
     for (const name of highlight) if (!series.some((s) => s.name === name)) throw new RangeError(`lineChart: no series called ${name}`);
+    const index = (at) => {
+      const i = times.indexOf(at);
+      if (i < 0) throw new RangeError(`lineChart: no time called ${at}`);
+      return i;
+    };
+    const cuts = breaks.map(({ at, reason }) => {
+      const i = index(at);
+      if (i === 0) throw new RangeError(`lineChart: a break at the first time, ${at}, parts nothing`);
+      if (!reason) throw new TypeError(`lineChart: the break at ${at} needs a reason`);
+      return { i, at, reason };
+    });
+    if (!WORDS.includes(provisionalAs)) throw new RangeError(`lineChart: provisionalAs is one of ${WORDS.join(', ')}, got ${provisionalAs}`);
+    const tail = provisionalFrom === undefined ? Infinity : index(provisionalFrom); // first point that may still change
+    const when = (i) => `${times[i]}${i >= tail ? ` (${provisionalAs})` : ''}${cuts.filter((c) => c.i === i).map((c) => `, break before: ${c.reason}`).join('')}`;
+    const said = [...cuts.map((c) => `Break at ${c.at}: ${c.reason}`), ...(tail < times.length ? [`${provisionalAs} from ${provisionalFrom}`] : [])];
     const fmt = v.formatter({ unit, digits, format });
     const layout = v.lineLayout(series, height);
-    const fig = v.figure('line-chart', `${title || `${series.length} series`}: ${times[0]} to ${times.at(-1)}`, title);
+    const fig = v.figure('line-chart', [`${title || `${series.length} series`}: ${times[0]} to ${times.at(-1)}`, ...said].join('. '), title);
     const frame = v.timeFrame(fig, { times, scale: layout, height: layout.height, fmt });
+
+    const cutAt = (i) => cuts.some((c) => c.i === i);
+    const between = (i) => frame.x(i - 0.5);
+    // the dashed tail starts at the last final point, unless a break stands between them
+    const from = tail === Infinity ? times.length : tail === 0 || cutAt(tail) ? tail : tail - 1;
+    if (from < times.length) {
+      const start = tail === 0 ? 0 : between(tail); // no final value sits on the edge
+      v.svg('rect', { class: 'line-chart__tail', x: `${start}%`, y: 0, width: `${100 - start}%`, height: layout.height }, frame.svg);
+    }
+    for (const c of cuts) v.svg('line', { class: 'line-chart__break', x1: `${between(c.i)}%`, x2: `${between(c.i)}%`, y1: 0, y2: layout.height }, frame.svg);
 
     const lines = v.stretch(v.svg('svg', { width: '100%', height: layout.height }, frame.svg), 1000, layout.height);
     let neutral = 0;
@@ -394,21 +422,32 @@
     [...series.keys()].sort((a, b) => highlight.includes(series[a].name) - highlight.includes(series[b].name)).forEach((i) => {
       const s = series[i];
       const on = highlight.includes(s.name);
-      v.svg('path', {
-        class: `line-chart__line ${on ? 'line-chart__line--on' : `line-chart__line--${neutral++ % 3}`}`,
-        d: v.path(s.values.map((val, k) => [frame.x(k) * 10, val === null ? null : layout.y(val)])),
-      }, lines);
+      const look = `line-chart__line ${on ? 'line-chart__line--on' : `line-chart__line--${neutral++ % 3}`}`;
+      // a null y lifts the pen, which is how a break stays unjoined
+      const draw = (cls, lo, hi) => {
+        const points = s.values.slice(lo, hi).flatMap((val, j) => {
+          const k = lo + j, point = [frame.x(k) * 10, val === null ? null : layout.y(val)];
+          return j && cutAt(k) ? [[0, null], point] : [point];
+        });
+        if (points.length) v.svg('path', { class: cls, d: v.path(points) }, lines);
+      };
+      draw(look, 0, tail);
+      if (from < times.length) draw(`${look} line-chart__line--tail`, from, times.length);
     });
     frame.ends(series.map((s, i) => ({ name: s.name, ...layout.ends[i], on: highlight.includes(s.name), value: fmt(s.values.at(-1)) })));
+    if (said.length) {
+      // under the time axis, each reason against the x of its rule
+      const notes = v.html('div', { class: 'line-chart__notes' }, frame.svg.parentNode);
+      for (const c of cuts) {
+        const at = between(c.i);
+        v.html('div', { class: 'line-chart__note', style: at > 50 ? `margin-right:${100 - at}%;text-align:right` : `margin-left:${at}%` }, notes, c.reason);
+      }
+      if (from < times.length) v.html('div', { class: 'line-chart__note line-chart__note--tail' }, notes, `Shaded: ${provisionalAs} from ${provisionalFrom}`);
+    }
 
-    v.scrub(fig, [{ node: frame.svg, label: `${title || 'Values'} over time`, text: (i) => [times[i], ...series.map((s) => `${s.name}: ${fmt(s.values[i])}`)].join('\n') }], times.length, frame.x);
-    v.table(fig, ['Time', ...series.map((s) => s.name)], times.map((t, i) => [t, ...series.map((s) => fmt(s.values[i]))]));
+    v.scrub(fig, [{ node: frame.svg, label: `${title || 'Values'} over time`, text: (i) => [when(i), ...series.map((s) => `${s.name}: ${fmt(s.values[i])}`)].join('\n') }], times.length, frame.x);
+    v.table(fig, ['Time', ...series.map((s) => s.name)], times.map((t, i) => [when(i), ...series.map((s) => fmt(s.values[i]))]));
 
-    const index = (at) => {
-      const i = times.indexOf(at);
-      if (i < 0) throw new RangeError(`lineChart: no time called ${at}`);
-      return i;
-    };
     /* what chart-notes attaches to */
     fig.chartFrame = {
       svg: frame.svg,

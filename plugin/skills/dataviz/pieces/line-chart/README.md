@@ -22,7 +22,10 @@ document.getElementById('slot').append(atelierViz.lineChart([
 
 Signature: `atelierViz.lineChart(series, options) -> HTMLElement`.
 
-`series`: `[{ name, values }]`. `null` is a gap, but every series needs a value at the last time, where its name sits. Options: `times` (required, one label per value), `highlight`, `title`, `unit`, `digits` (by default two decimals, and two significant digits under 1), `format`, `height` (px, default 260, grows so all names fit).
+`series`: `[{ name, values }]`. `null` is a gap, but every series needs a value at the last time, where its name sits. Options: `times` (required, one label per value), `highlight`, `title`, `unit`, `digits` (by default two decimals, and two significant digits under 1), `format`, `height` (px, default 260, grows so all names fit), `breaks`, `provisionalFrom`, `provisionalAs`.
+
+- `breaks: [{ at, reason }]` for a change of method, source or definition between the time before `at` and `at`. A rule is drawn there with the reason under the axis, and no line is joined across it ([UK Government Analysis Function](https://analysisfunction.civilservice.gov.uk/policy-store/data-visualisation-charts/)).
+- `provisionalFrom: time` marks that point and every later one as not final: dashed lines over a shaded tail, with `provisionalAs` (`'provisional'`, the default, `'estimate'` or `'modelled'`) written under the axis, in the tooltip and in the table.
 
 ## Forecasts that were re-estimated
 
@@ -57,15 +60,15 @@ chart.revise({ made: '9 Mar', values: [null, null, 70, 48, 24, 0] });
 
 Dates sit under each forecast's end (over it for a rising line). Forecasts that end at or near one time at different values have their dates beside their own ends instead, in the order of the ends, with a leader; below 26rem those become numbers with the dates in a key. The lines and the key keep their height across `revise()`, so room for four dates is held from the start, under or over the lines and, below 26rem, in the key; a later date for which no row was held goes beside its line end, and the plot keeps its height. `times` must not repeat a label. On narrow screens the sentence has two lines held for it; one that grows to three moves what follows down by a line. `height` must be at least 64.
 
-`highlight` does not apply. The chart has no `chartFrame`, so `chart-notes` does not attach to it. `height` is the plot's; rows for dates under or over it are added to it.
+`highlight`, `breaks` and `provisionalFrom` do not apply, and throw. The chart has no `chartFrame`, so `chart-notes` does not attach to it. `height` is the plot's; rows for dates under or over it are added to it.
 
 ## Knobs
 
-CSS: `--line-chart-stroke` (highlighted, or the newest forecast), `--line-chart-muted` (the rest), `--line-chart-measured` (the measured line when there are `revisions`).
+CSS: `--line-chart-stroke` (highlighted, or the newest forecast), `--line-chart-muted` (the rest), `--line-chart-tail` (shading behind the provisional tail), `--line-chart-measured` (the measured line when there are `revisions`).
 
 ## Accessibility and motion
 
-One tab stop. The plot is a slider: left and right (or down and up), Page Up, Page Down, Home and End move a cursor, and each position reads out the time and every series. A "Data" table holds all values. Highlighted lines are thicker and their names bold. Under 26rem the names become numbers with a key below. Without `revisions` nothing animates.
+One tab stop. The plot is a slider: left and right (or down and up), Page Up, Page Down, Home and End move a cursor, and each position reads out the time and every series. A "Data" table holds all values. Highlighted lines are thicker and their names bold. Break reasons and the provisional word are in the figure's label, the tooltip and the table. Under 26rem the names become numbers with a key below. Without `revisions` nothing animates.
 
 With `revisions`, the change is a visible sentence, the slider reads the measured value and each drawn forecast, and the Data table has every revision, including those no longer drawn. Nothing moves on load. On `revise()` the old forecast stays 250 ms (our design value), then the new one moves off it over `--dur-4` with `--ease-in-out`, matched by time, while the older lines step down; a second call finishes the first. The new date and sentence are announced once. Reduced motion, and themes with no motion, show the result at once.
 

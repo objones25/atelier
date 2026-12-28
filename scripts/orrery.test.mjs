@@ -67,7 +67,7 @@ test('each kit has its own sort of object, the same every time, with variety ins
   const families = {
     foundations: ['blackhole'], layouts: ['gas', 'storm', 'rocky', 'ice', 'ringed', 'ocean', 'dune'], components: ['dart', 'freighter', 'station', 'cruiser'],
     motion: ['comet', 'ufo'], dataviz: ['star'], networks: ['dyson'], fields: ['nebula'], materials: ['asteroid'], type: ['jelly', 'watcher', 'tesseract'], instruments: ['satellite', 'probe'],
-    creatures: ['helmet'], structures: ['settlement'], vehicles: ['wheel'], craft: ['airship'],
+    creatures: ['helmet'], structures: ['settlement'], evidence: ['lens'], vehicles: ['wheel'], craft: ['airship'],
   };
   for (const [name, family] of Object.entries(families)) {
     const make = () => Array.from({ length: 12 }, (_, i) => thingFor(`${name}-piece-${i}`, name, i));

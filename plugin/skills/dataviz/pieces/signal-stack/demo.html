@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Signal stack · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="../../assets/viz-core.css">
+  <link rel="stylesheet" href="../../assets/demo.css">
+  <link rel="stylesheet" href="signal-stack.css">
+  <style>
+    .incident { max-width: 86rem; padding-top: var(--space-4); }
+    .incident header h1 { margin: 0; font-size: var(--text-xl); }
+    .incident header p { margin: var(--space-1) 0 var(--space-3); }
+    .incident__body { display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: var(--space-5); align-items: start; }
+    .incident__notes h2 { margin: 0 0 var(--space-2); font-size: var(--text-m); }
+    .incident__notes ol { margin: 0; padding: 0; list-style: none; font-size: var(--text-s); line-height: 1.4; }
+    .incident__notes li { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); column-gap: var(--space-2); padding-block: var(--space-2); border-top: var(--border-w) solid var(--line); }
+    .incident__notes time { grid-row: 1 / 3; font: var(--text-xs)/1.7 var(--font-mono); }
+    .incident__notes small { color: var(--ink-3); font-size: var(--text-xs); }
+    @media (max-width: 68rem) { .incident__body { grid-template-columns: minmax(0, 1fr); } }
+  </style>
+</head>
+<body>
+<main class="demo incident">
+<header>
+  <h1>Checkout incident, 27 December</h1>
+  <p>What each signal did, beside what people wrote at the time. Sample data.</p>
+</header>
+<div class="incident__body">
+  <div class="panel" id="checkout"></div>
+  <aside class="incident__notes" aria-labelledby="notes">
+    <h2 id="notes">Timeline notes, UTC</h2>
+    <ol>
+      <li><time>09:14</time> Deploy 412 rolled out to all checkout pods. <small>release bot</small></li>
+      <li><time>09:19</time> Paged on error rate. Looking at the checkout dashboard. <small>on-call</small></li>
+      <li><time>09:23</time> Support has reports of payments timing out. <small>support</small></li>
+      <li><time>09:27</time> Queue depth has stopped updating. Restarting the metrics agent. <small>on-call</small></li>
+      <li><time>09:34</time> Queue metrics back: 171 jobs waiting. <small>on-call</small></li>
+      <li><time>09:38</time> Rolling back 412. <small>on-call</small></li>
+      <li><time>09:51</time> Error rate and latency look ordinary again. Queue still draining. <small>on-call</small></li>
+      <li><time>10:00</time> Holding the next deploy until the connection pool settings have been read through. <small>team lead</small></li>
+    </ol>
+  </aside>
+</div>
+<h2>A freezer whose logger dropped out</h2>
+<p>Two rows stayed in range. The third went silent after the door opened, so the figure cannot tell.</p>
+<div class="panel" id="freezer" style="max-width: 48rem"></div>
+</main>
+<script src="../../assets/viz-core.js"></script>
+<script src="signal-stack.js"></script>
+<script>
+// sample data only, from a seeded generator
+const $ = (id) => document.getElementById(id);
+let seed = 11;
+const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const hm = (t) => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+/* readings every `every` minutes; base(t) plus a little noise, one decimal at most */
+const series = (from, to, every, base, noise, digits = 0) => {
+  const times = [], values = [];
+  for (let t = from; t <= to; t += every) { times.push(hm(t)); values.push(+(base(t) + (rnd() - 0.5) * noise).toFixed(digits)); }
+  return { times, values };
+};
+const M = (h, m) => h * 60 + m;
+// 0 before a, rising to 1 over `up` minutes, falling back from b over `down`
+const bump = (a, up, b, down) => (t) => Math.max(0, Math.min(1, (t - a) / up, 1 - (t - b) / down));
+const errors = bump(M(9, 16), 5, M(9, 39), 8), slow = bump(M(9, 18), 8, M(9, 40), 10), pool = bump(M(9, 15), 4, M(9, 38), 5), queue = bump(M(9, 24), 12, M(9, 44), 14);
+const depth = series(M(9, 0), M(10, 0), 1, (t) => 14 + 190 * queue(t), 8);
+depth.values = depth.values.map((x, i) => (i >= 26 && i <= 33 ? null : x));
+$('checkout').append(atelierViz.signalStack([
+  { name: 'Error rate', unit: '%', normal: [0, 0.5], ...series(M(9, 0), M(10, 0), 1, (t) => 0.2 + 3.4 * errors(t), 0.16, 2) },
+  { name: 'p95 latency', unit: 'ms', normal: [150, 400], ...series(M(9, 0), M(10, 0), 1, (t) => 265 + 940 * slow(t), 45) },
+  { name: 'DB connections', unit: '', normal: [20, 80], gapAfter: 5, ...series(M(9, 0), M(10, 0), 2, (t) => 46 + 52 * pool(t), 6) },
+  { name: 'Queue depth', unit: 'jobs', normal: [0, 50], ...depth },
+  { name: 'CPU', unit: '%', normal: [10, 70], gapAfter: 7, ...series(M(9, 0), M(10, 0), 5, () => 41, 9) },
+], { zone: 'UTC', gapAfter: 3, events: [{ at: '09:14', label: 'Deploy 412' }, { at: '09:38', label: 'Rollback' }] }));
+
+const logger = series(M(2, 0), M(5, 0), 5, (t) => -19.5 + 1.2 * bump(M(3, 10), 10, M(3, 20), 30)(t), 0.4, 1);
+const probe = series(M(2, 0), M(5, 0), 10, (t) => -18.8 + 0.5 * bump(M(3, 10), 30, M(3, 40), 30)(t), 0.3, 1);
+const current = series(M(2, 0), M(3, 15), 5, () => 3.1, 0.3, 1);
+$('freezer').append(atelierViz.signalStack([
+  { name: 'Air probe', unit: '°C', normal: [-22, -16], ...logger },
+  { name: 'Core probe', unit: '°C', normal: [-22, -17], gapAfter: 15, ...probe },
+  { name: 'Compressor draw', unit: 'A', normal: [0, 4.5], ...current },
+], { zone: 'CET', gapAfter: 8, events: [{ at: '03:10', label: 'Door opened' }], to: '05:00' }));
+</script>
+</body>
+</html>

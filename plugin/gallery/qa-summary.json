@@ -1,6 +1,6 @@
 {
-  "date": "2026-12-27",
-  "pages": 201,
+  "date": "2026-12-28",
+  "pages": 214,
   "themes": [
     "affiche",
     "almanac",
@@ -19,11 +19,11 @@
     "riso",
     "swiss"
   ],
-  "loads": 18090,
+  "loads": 19260,
   "failures": 0,
   "byKind": {},
   "release": {
     "since": "v1.4.0",
-    "rerunPages": 20
+    "rerunPages": 49
   }
 }

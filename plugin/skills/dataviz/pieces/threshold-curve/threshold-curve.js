@@ -79,7 +79,7 @@
     return scale === 'clock' ? `${two(date.getHours())}:${two(date.getMinutes())}` : null;
   }
 
-  function model({ points, scale = 'clock', threshold, side = 'above', from, to, now, extremes = false, unit = '' } = {}) {
+  function model({ points, scale = 'clock', threshold, side = 'above', from, to, now, extremes = false, unit = '', projectedFrom } = {}) {
     if (!Array.isArray(points) || points.length < 2 || points.length > POINTS_MAX) fail(`points: expected 2 to ${POINTS_MAX} [time, value] pairs`);
     if (!Number.isFinite(threshold)) fail(`threshold: expected a finite number, got ${threshold}`, TypeError);
     if (side !== 'above' && side !== 'below') fail(`side is above or below, not ${side}`);
@@ -97,7 +97,8 @@
       if ((pts[i - 1][1] - pts[i - 2][1]) * (pts[i][1] - pts[i - 1][1]) >= 0) fail(`with extremes, highs and lows must alternate: see point ${i}`);
     }
     const first = pts[0][0], end = pts.at(-1)[0];
-    const later = (t) => (scale === 'year' && t < first && t + YEAR <= end ? t + YEAR : t);
+    const period = scale === 'year' ? YEAR : scale === 'clock' ? DAY : 0;
+    const later = (t) => (t < first && t + period <= end ? t + period : t);
     const lo = from == null ? first : later(time(from, scale));
     let hi = to == null ? end + (scale === 'year' ? 1 : 0) : time(to, scale, true);
     // 29 February has no day of its own: from it and to it is one day, not a year round
@@ -108,6 +109,8 @@
     const curve = scale === 'year' && hi > end && hi <= end + 1 ? [...pts, [hi, pts.at(-1)[1]]] : pts;
     if (lo < first || hi > curve.at(-1)[0]) fail('points must cover the whole of `from` to `to`; the curve is not extended past the data');
     const at = place(now, scale, lo, hi);
+    // points after this time are a projection, not readings
+    const projected = projectedFrom == null ? null : later(time(projectedFrom, scale));
 
     const met = (x) => (side === 'above' ? x >= threshold : x <= threshold);
     const cuts = [lo, ...[...crossings(curve, threshold, extremes), ...curve.map((p) => p[0])].filter((t) => t > lo && t < hi), hi].sort((a, b) => a - b);
@@ -125,7 +128,7 @@
     // rounded inward: a printed window is never wider than the computed one
     const windows = runs.map((w) => ({ start: Math.ceil(w.start - 1e-6) + 0, end: Math.floor(w.end + 1e-6) + 0 }))
       .filter((w) => w.end >= w.start && (scale !== 'year' || w.start < hi));
-    return { scale, from: lo, to: hi, now: at, threshold, side, extremes, unit, points: pts, curve, windows };
+    return { scale, from: lo, to: hi, now: at, threshold, side, extremes, unit, points: pts, curve, windows, projected };
   }
 
   // a number and its unit never split across lines
@@ -133,13 +136,23 @@
     const format = v.formatter({ unit, digits });
     return (x) => format(x).replace(' ', '\u00a0');
   };
+  // a reading short of the limit takes as many decimals as it needs not to print as the limit
+  const reading = (m, value, digits = 1) => {
+    let d = digits;
+    while (d < 10 && value !== m.threshold && amount(m.unit, d)(value) === amount(m.unit, d)(m.threshold)) d++;
+    return amount(m.unit, d)(value);
+  };
   const reach = (m) => `at or ${m.side} ${amount(m.unit)(m.threshold)}`;
 
   // a year axis ends after its last day, so that end is named for the day before
   const endName = (m, t) => clock(m.scale === 'year' && t === m.to ? t - 1 : t, m.scale);
 
+  const ahead = (m, t) => m.projected !== null && t > m.projected;
+  // an end that rests on the projection is never worded as a fact
+  const stated = (m, t) => `${ahead(m, t) ? 'a projected ' : ''}${endName(m, t)}`;
+
   function sentence(m) {
-    const at = (t) => endName(m, t);
+    const at = (t) => stated(m, t);
     const words = reach(m);
     const Words = `At${words.slice(2)}`;
     const [w] = m.windows;
@@ -177,7 +190,8 @@
     const samples = 240;
     // drawn samples, plus every high, low and data point in view so peaks are not shaved
     const times = [...Array.from({ length: samples + 1 }, (_, i) => m.from + ((m.to - m.from) * i) / samples),
-      ...m.points.map((p) => p[0]).filter((t) => t > m.from && t < m.to)].sort((a, b) => a - b);
+      ...m.points.map((p) => p[0]).filter((t) => t > m.from && t < m.to),
+      ...(ahead(m, m.to) && m.projected > m.from ? [m.projected] : [])].sort((a, b) => a - b);
     const values = times.map((t) => valueAt(m.curve, t, m.extremes));
     const low = Math.min(...values, m.threshold), high = Math.max(...values, m.threshold);
     const step = v.niceStep((high - low || 1) / 4);
@@ -190,7 +204,7 @@
     const name = label || 'Value';
     const fig = v.figure('threshold-curve', `${name} from ${at(m.from)} to ${endName(m, m.to)}: ${sentence(m)}`, name);
     v.html('p', { class: 'viz__sub threshold-curve__note' }, fig,
-      `Shaded: ${reach(m)}, the dashed limit.${m.extremes ? ' Curve interpolated between highs and lows: approximate, not for navigation.' : ''}`);
+      `Shaded: ${reach(m)}, the dashed limit.${m.extremes ? ' Curve interpolated between highs and lows: approximate, not for navigation.' : ''}${ahead(m, m.to) ? ` Dashed curve after ${at(m.projected)}: projected, not readings.` : ''}`);
 
     // shading is never too thin to see: a window of one instant gets a sliver, kept on the axis
     const shade = (w) => {
@@ -205,13 +219,26 @@
       const [left, width] = shade(w);
       v.svg('rect', { class: 'threshold-curve__window', x: left, width, y: 0, height: '100%' }, svg);
     }
+    const ticked = [];
     for (let n = 0, val = bottom; val <= top + step / 2 && n < 20; n++, val = bottom + n * step) {
       v.svg('line', { class: 'threshold-curve__rule', x1: 0, x2: '100%', y1: pct(y(val)), y2: pct(y(val)) }, svg);
-      if (Math.abs(y(val) - y(m.threshold)) > 8) v.svg('text', { x: '100%', dx: -8, y: pct(y(val)), dy: '0.35em', 'text-anchor': 'end' }, gutter, fmt(val));
+      if (Math.abs(y(val) - y(m.threshold)) > 8) ticked.push(v.svg('text', { x: '100%', dx: -8, y: pct(y(val)), dy: '0.35em', 'text-anchor': 'end' }, gutter, fmt(val)));
     }
-    v.svg('text', { class: 'threshold-curve__limit-text', x: '100%', dx: -8, y: pct(y(m.threshold)), dy: '0.35em', 'text-anchor': 'end' }, gutter, fmt(m.threshold));
+    const limit = v.svg('text', { class: 'threshold-curve__limit-text', x: '100%', dx: -8, y: pct(y(m.threshold)), dy: '0.35em', 'text-anchor': 'end' }, gutter, fmt(m.threshold));
+    // only layout knows whether a tick label touches the limit's: it depends on the height and the font
+    const clear = () => {
+      const a = limit.getBBox();
+      for (const text of ticked) {
+        const b = text.getBBox();
+        text.setAttribute('visibility', b.y < a.y + a.height && a.y < b.y + b.height ? 'hidden' : 'visible');
+      }
+    };
+    new ResizeObserver(clear).observe(gutter);
+    document.fonts.ready.then(clear);
     const paint = v.stretch(svg, 1000, 100);
-    v.svg('path', { class: 'threshold-curve__curve', d: v.path(times.map((t, i) => [x(t) * 10, y(values[i])])) }, paint);
+    const line = (keep) => v.path(times.flatMap((t, i) => (keep(t) ? [[x(t) * 10, y(values[i])]] : [])));
+    v.svg('path', { class: 'threshold-curve__curve', d: line((t) => !ahead(m, t)) }, paint);
+    if (ahead(m, m.to)) v.svg('path', { class: 'threshold-curve__curve threshold-curve__curve--projected', d: line((t) => t >= m.projected) }, paint);
     v.svg('line', { class: 'threshold-curve__limit', x1: 0, x2: '100%', y1: pct(y(m.threshold)), y2: pct(y(m.threshold)) }, svg);
 
     const axis = v.svg('svg', { class: 'threshold-curve__axis', 'aria-hidden': 'true' }, grid);
@@ -229,9 +256,9 @@
       const [left, width] = shade(w);
       const block = v.html('div', { class: 'threshold-curve__on', style: `left:${left};width:${width}` }, strip);
       const times_ = v.html('span', { class: 'threshold-curve__times' }, block);
-      v.html('span', {}, times_, at(w.start));
+      v.html('span', {}, times_, `${ahead(m, w.start) ? 'projected ' : ''}${at(w.start)}`);
       v.html('span', { class: 'threshold-curve__dash' }, times_, '–');
-      v.html('span', {}, times_, endName(m, w.end));
+      v.html('span', {}, times_, `${ahead(m, w.end) ? 'projected ' : ''}${endName(m, w.end)}`);
     }
 
     const met = (val) => (m.side === 'above' ? val >= m.threshold : val <= m.threshold);
@@ -247,7 +274,7 @@
       for (const node of [svg, over]) v.svg('line', { class: 'threshold-curve__now', x1: pct(x(t)), x2: pct(x(t)), y1: 0, y2: '100%' }, node);
       v.svg('text', { class: 'threshold-curve__now-text', x: pct(x(t)), dx: x(t) > 92 ? -4 : 4, y: 11, 'text-anchor': x(t) > 92 ? 'end' : 'start' }, svg, `now ${at(t)}`);
       const val = valueAt(m.curve, t, m.extremes);
-      nowWords.textContent = ` At ${at(t)}: ${m.extremes ? 'about ' : ''}${amount(m.unit, digits ?? 1)(val)}, ${state(val)} the limit.`;
+      nowWords.textContent = ` At ${at(t)}: ${m.extremes ? 'about ' : ''}${reading(m, val, digits)}, ${state(val)} the limit.`;
     };
     setNow(m.now);
     fig.setNow = (text) => setNow(place(text, m.scale, m.from, m.to));
@@ -263,19 +290,19 @@
       text: (i) => {
         const t = stop(i);
         const val = valueAt(m.curve, t, m.extremes);
-        return `${at(t)}\n${name} ${m.extremes ? 'about ' : ''}${amount(m.unit, digits ?? 1)(val)}\n${state(val)} the ${fmt(m.threshold)} limit`;
+        return `${at(t)}${ahead(m, t) ? ', projected' : ''}\n${name} ${m.extremes ? 'about ' : ''}${reading(m, val, digits)}\n${state(val)} the ${fmt(m.threshold)} limit`;
       },
     }], count, (i) => x(stop(i)));
 
     const head = ['Time', m.unit ? `${name} (${m.unit})` : name, ...(m.extremes ? ['Turn'] : [])];
     v.table(fig, head, m.points.map(([t, val], i) => {
       const other = m.points[i ? i - 1 : 1][1];
-      return [at(t), String(val), ...(m.extremes ? [val > other ? 'high' : 'low'] : [])];
+      return [`${at(t)}${ahead(m, t) ? ', projected' : ''}`, String(val), ...(m.extremes ? [val > other ? 'high' : 'low'] : [])];
     }));
     return fig;
   }
 
-  const ATTRS = ['points', 'from', 'to', 'now', 'scale', 'threshold', 'side', 'extremes', 'unit', 'label', 'digits'];
+  const ATTRS = ['points', 'from', 'to', 'now', 'scale', 'threshold', 'side', 'extremes', 'unit', 'label', 'digits', 'projected-from'];
 
   class ThresholdCurve extends HTMLElement {
     static observedAttributes = ATTRS;
@@ -342,7 +369,7 @@
       const attr = (name) => this.getAttribute(name) ?? undefined;
       const m = model({
         points, scale: attr('scale'), threshold: num('threshold'), side: attr('side'),
-        from: attr('from'), to: attr('to'), now: attr('now') ?? wall(attr('scale') ?? 'clock'), extremes: this.hasAttribute('extremes'), unit: attr('unit'),
+        from: attr('from'), to: attr('to'), now: attr('now') ?? wall(attr('scale') ?? 'clock'), extremes: this.hasAttribute('extremes'), unit: attr('unit'), projectedFrom: attr('projected-from'),
       });
       this.#fig = draw(m, attr('label'), num('digits'));
       this.replaceChildren(this.#fig);

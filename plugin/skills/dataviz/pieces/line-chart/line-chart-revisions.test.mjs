@@ -579,3 +579,10 @@ test('a date placed upward clears two dates already stacked at one point', async
   assert.deepEqual(await overlaps(page), []);
   await page.close();
 });
+
+test('breaks and a provisional tail are refused with revisions, not dropped', () => {
+  const build = (o) => v.revisionData([{ name: 'Work left', values: measured }], { ...opts, revisions: [first], ...o });
+  assert.throws(() => build({ breaks: [{ at: 'w2', reason: 'recounted' }] }), /breaks/);
+  assert.throws(() => build({ provisionalFrom: 'w3' }), /provisionalFrom/);
+  build({ breaks: [] });
+});

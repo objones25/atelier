@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Bridge chart · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="../../../dataviz/assets/viz-core.css">
+  <link rel="stylesheet" href="../../../dataviz/assets/demo.css">
+  <link rel="stylesheet" href="bridge-chart.css">
+  <style>
+    .statement { max-width: 76rem; }
+    .statement h1 { margin-bottom: var(--space-2); }
+    .statement__sign { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 0 var(--space-7); margin-top: var(--space-5); }
+    .statement__sign h2 { font-size: var(--text-m); margin: var(--space-4) 0 var(--space-2); }
+    .statement__sign p { margin: 0; font-size: var(--text-s); }
+    @media (min-width: 64rem) { #closing { --bridge-label: 24rem; } }
+  </style>
+</head>
+<body>
+<main class="demo statement">
+<h1>Footbridge refurbishment: closing statement</h1>
+<p>Contract sum to amount paid, one variation order per line. Sample data.</p>
+<div id="closing"></div>
+<div class="statement__sign">
+  <section>
+    <h2>Before this is signed</h2>
+    <p>15 k€ has been paid that no variation order covers. Match it to invoices and raise an order for it, or dispute it with the contractor.</p>
+  </section>
+  <section>
+    <h2>How the amounts are taken</h2>
+    <p>All amounts exclude VAT. Variation orders count at their approved value, payments at invoice value, up to 28 November.</p>
+  </section>
+</div>
+<h2>A quarter that closes</h2>
+<p>Sample data.</p>
+<div id="revenue" style="max-width: 46rem"></div>
+</main>
+<script src="../../../dataviz/assets/viz-core.js"></script>
+<script src="bridge-chart.js"></script>
+<script>
+// sample data only
+const $ = (id) => document.getElementById(id);
+$('closing').append(atelierViz.bridgeChart({
+  start: { label: 'Contract sum', value: 412, note: 'Signed 4 March' },
+  steps: [
+    { label: 'Extra site crew', value: 38, note: 'VO-03, second shift for the deck pour, 12 May' },
+    { label: 'Steel price', value: 21, note: 'VO-05, index adjustment under clause 7.2, 30 June' },
+    { label: 'Scope removed', value: -44, note: 'VO-06, parapet repainting deferred, 18 July' },
+    { label: 'Weather delay', value: 17, note: 'VO-09, eleven days of standstill, 2 October' },
+  ],
+  end: { label: 'Paid', value: 459, note: '31 invoices to 28 November' },
+}, { good: 'down', unit: 'k€' }));
+$('revenue').append(atelierViz.bridgeChart({
+  start: { label: 'Q3 revenue', value: 2840 },
+  steps: [
+    { label: 'Volume', value: 96 },
+    { label: 'Price and mix', value: -61 },
+    { label: 'Organic', subtotal: true },
+    { label: 'Currency', value: -38 },
+    { label: 'Acquisition', value: 54 },
+  ],
+  end: { label: 'Q4 revenue', value: 2891 },
+}, { layout: 'columns', unit: '€m', title: 'Revenue, third to fourth quarter' }));
+</script>
+</body>
+</html>
