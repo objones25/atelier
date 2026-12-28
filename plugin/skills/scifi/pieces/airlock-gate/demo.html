@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Airlock gate · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <script src="../../../creatures/assets/creature-geom.js"></script>
+  <script src="../../../creatures/assets/creature-base.js"></script>
+  <script src="../../../creatures/assets/machine-geom.js"></script>
+  <script src="airlock-gate.js"></script>
+  <style>
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); line-height: var(--leading); }
+    main { max-width: 68rem; margin: 0 auto; padding: var(--space-6) var(--space-5) var(--space-8); display: grid; gap: var(--space-8); grid-template-columns: minmax(0, 1fr); }
+    h1, h2 { font-family: var(--font-display); font-weight: var(--weight-display); line-height: var(--leading-tight); letter-spacing: var(--tracking-display); margin: 0 0 var(--space-3); text-wrap: balance; }
+    h1 { font-size: var(--text-2xl); } h2 { font-size: var(--text-xl); }
+    p { color: var(--ink-2); max-width: 36rem; margin: 0 0 var(--space-3); }
+    airlock-gate { max-width: 50rem; --creature-line: 4.2; } /* the stroke spacing a wider stage would get */
+    .states { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0 0 var(--space-4); border: 0; padding: 0; }
+    .states legend { font-size: var(--text-s); color: var(--ink-2); padding: 0; margin-bottom: var(--space-2); }
+    .states button { font: var(--text-s) var(--font-body); color: var(--ink); background: var(--surface); border: var(--border-w) solid var(--line-strong); border-radius: var(--radius-control); corner-shape: var(--corner-shape-control); padding: var(--space-1) var(--space-3); cursor: pointer; }
+    .states button[aria-pressed="true"] { border-color: var(--ink); background: var(--surface-2); }
+    .states button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+    .second airlock-gate { max-width: 36rem; }
+  </style>
+</head>
+<body><main>
+  <section>
+    <h1>Deploy <span style="white-space: nowrap">v4.2.0</span> to production</h1>
+    <p>Sample data. The release leaves the airlock only when every check has passed and the pipeline reports the outer door open.</p>
+    <fieldset class="states"><legend>Send a sample reading</legend></fieldset>
+    <airlock-gate id="deploy"></airlock-gate>
+  </section>
+  <section class="second">
+    <h2>Data export waiting for a second approver</h2>
+    <p>Sample data. A customer asked for a copy of their records; one person has approved, a second has not.</p>
+    <airlock-gate id="export"></airlock-gate>
+  </section>
+</main>
+<script>
+  const NAMES = ['build', 'unit tests', 'integration tests', 'lint', 'type check', 'bundle size', 'database migration', 'staging smoke test',
+    'accessibility', 'licence scan', 'secret scan', 'rollback plan', 'on-call sign-off', 'change ticket', 'security review', 'load test'];
+  const checks = (passed, failed = []) => NAMES.map((label, i) => ({ label, state: failed.includes(i) ? 'failed' : i < passed ? 'passed' : 'pending' }));
+  const release = (more) => ({ label: 'v4.2.0 to production', ...more });
+  const STATES = {
+    'Waiting': release({ phase: 'waiting', inner: 'open', outer: 'shut', checks: checks(0) }),
+    'Checking, 14 of 16': release({ phase: 'checking', inner: 'shut', outer: 'shut', checks: checks(14) }),
+    'Passed': release({ phase: 'passed', inner: 'shut', outer: 'open', checks: checks(16) }),
+    'Rejected': release({ phase: 'rejected', inner: 'open', outer: 'shut', checks: checks(14, [14]) }),
+    'Both doors open': release({ phase: 'checking', inner: 'open', outer: 'open', checks: checks(14) }),
+    'Old reading': release({ phase: 'checking', inner: 'shut', outer: 'shut', checks: checks(9), as_of: '2026-01-05T09:30:00Z' }),
+    'No data': null,
+  };
+  customElements.whenDefined('airlock-gate').then(() => {
+    const deploy = document.getElementById('deploy'), box = document.querySelector('.states');
+    const show = (name) => {
+      deploy.data = STATES[name];
+      for (const b of box.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.textContent === name));
+    };
+    for (const name of Object.keys(STATES)) {
+      const b = box.appendChild(document.createElement('button'));
+      b.type = 'button'; b.textContent = name; b.addEventListener('click', () => show(name));
+    }
+    show('Checking, 14 of 16');
+    document.getElementById('export').data = {
+      label: 'Export request 881', phase: 'waiting', inner: 'open', outer: 'shut',
+      checks: [{ label: 'first approver', state: 'passed' }, { label: 'second approver', state: 'pending' }],
+    };
+  });
+</script>
+</body>
+</html>

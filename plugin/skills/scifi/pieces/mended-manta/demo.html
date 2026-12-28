@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Mended manta · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <script src="../../../creatures/assets/creature-geom.js"></script>
+  <script src="../../../creatures/assets/machine-geom.js"></script>
+  <script src="../../../creatures/assets/creature-base.js"></script>
+  <script src="mended-manta.js"></script>
+  <style>
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); line-height: var(--leading); }
+    main { max-width: 76rem; margin: 0 auto; padding: var(--space-6) var(--space-5) var(--space-8); display: grid; gap: var(--space-8); grid-template-columns: minmax(0, 1fr); }
+    h1, h2 { font-family: var(--font-display); font-weight: var(--weight-display); line-height: var(--leading-tight); letter-spacing: var(--tracking-display); margin: 0 0 var(--space-3); text-wrap: balance; }
+    h1 { font-size: var(--text-3xl); overflow-wrap: anywhere; } h2 { font-size: var(--text-xl); }
+    p { color: var(--ink-2); max-width: 34rem; margin: 0 0 var(--space-3); }
+    .hero { display: grid; gap: var(--space-5); grid-template-columns: minmax(0, 1fr); align-items: center; }
+    @media (min-width: 900px) { .hero { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); } }
+    .hero mended-manta, .status mended-manta { max-width: 44rem; width: 100%; }
+    .track { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-1) var(--space-4); margin: 0 0 var(--space-3); font-variant-numeric: tabular-nums; }
+    .track dt { color: var(--ink-2); white-space: nowrap; } .track dd { margin: 0; }
+    .status { max-width: 34rem; width: 100%; justify-self: center; text-align: center; border-top: var(--border-w) solid var(--line); padding-top: var(--space-6); }
+    .status p { margin-inline: auto; }
+    .status h2 { margin-top: var(--space-5); }
+    .status h2 span { color: var(--good); }
+    .status .creature__caption { text-align: left; }
+  </style>
+</head>
+<body><main>
+  <section class="hero">
+    <div>
+      <h1>Migration telemetry</h1>
+      <p>Tag MR-07 reports depth and stroke rate each time it surfaces. Sample data.</p>
+      <dl class="track">
+        <dt>Depth</dt><dd>41&nbsp;m</dd>
+        <dt>Stroke rate</dt><dd>0.27&nbsp;Hz</dd>
+        <dt>Speed</dt><dd>0.36&nbsp;body lengths a second</dd>
+      </dl>
+    </div>
+    <mended-manta></mended-manta>
+  </section>
+  <section class="status">
+    <mended-manta></mended-manta>
+    <h2><span aria-hidden="true">●</span> Search index is back in formation</h2>
+    <p>Restored from the rebuilt replica at 09:14. Both copies have answered every query since. Sample status.</p>
+  </section>
+</main></body>
+</html>
