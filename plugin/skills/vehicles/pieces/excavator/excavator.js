@@ -1,7 +1,7 @@
 /* <crawler-excavator>: a 20 t crawler excavator digging a trench and piling the spoil. Three cylinder lengths, the swing
    angle and the travel distance are its state; every joint angle is worked out from the lengths through the pins.
    Hover, focus or "Track back" tucks the arm and tracks away from the trench. `progress` (0 to 1) sets the job.
-   Needs atelier.js, then ../../../creatures/assets/creature-geom.js, machine-geom.js, vehicle-geom.js and creature-base.js.
+   Needs atelier.js, then ../../../creatures/assets/creature-geom.js, machine-geom.js, vehicle-geom.js, creature-base.js and turntable.js.
    Dimensions from Cat's 320 technical specifications
    (https://www.zeppelin.cz/fileadmin/helios_files/JPG/ToM/HEXMD/320/320-07E_AEXQ2214-05_Tech_Specs.pdf); pins and
    outlines are estimated from its side view (p.4). Widths across the machine, ram closed lengths, the boom ram's
@@ -189,6 +189,16 @@
   const HEAP = world({ swing: DUMP_deg }, [DUMP_x + 0.05, 0, Z.arm]);
   const heapSize = (p) => { const r = 1.95 * Math.cbrt(Math.max(p, 0.03)); return { r, h: r * 0.66 }; };
 
+  const left = new Map();
+  function thrown(i, born, depth_) {
+    const key = `${i} ${depth_}`;
+    if (!left.has(key)) {
+      if (left.size > 2000) left.clear(); /* a page that keeps changing `progress` must not keep every pose */
+      const then = { ...posed(born, 0, depth_), t: born };
+      left.set(key, { then, ...pins(then) });
+    }
+    return left.get(key);
+  }
   /* the lumps in the air: each a function of the clock, so nothing is stored */
   function falling(now, progress) {
     const at = now.t % CYCLE_s, out = [];
@@ -199,14 +209,16 @@
     if (now.w > 0 || at < 13.9 || at > 17) return out;
     const p = done(now, progress), { r, h } = heapSize(p), mid = DUMP_x + 0.05;
     const part = (k) => k - Math.floor(k); /* golden-ratio steps: mixed, and the same every time */
-    for (let i = 0; i < 150; i++) {
-      const born = 13.9 + i * 0.0117 + 0.07 * part(i * 0.414), age = at - born;
+    for (let i = 0; i < 320; i++) {
+      /* many at once when the bucket opens, fewer as it empties */
+      const born = 13.9 + 1.9 * (i / 320) ** 2.4 + 0.05 * part(i * 0.414), age = at - born;
       if (age < 0) continue;
-      const then = { ...posed(born, 0, progress ?? DUG), t: born }, { tip, T } = pins(then);
+      /* where lump i left the bucket never changes: the pose and its pins are worked out once */
+      const { then, tip, T } = thrown(i, born, progress ?? DUG);
       const k = 0.65 + 0.35 * part(i * 0.732), x = T[0] + (tip[0] - T[0]) * k + (part(i * 0.271) - 0.5) * 0.35;
       const z = Z.arm + (part(i * 0.618) - 0.5) * 0.8, y = T[1] + (tip[1] - T[1]) * k - 0.15 - 4.9 * age * age;
       if (y < h * Math.max(0.05, 1 - Math.hypot(x - mid, z - Z.arm) / r)) continue;
-      out.push({ at: world(then, [x, y, z]), r: 0.026 + 0.12 * part(i * 0.618 + 0.1) ** 3 });
+      out.push({ at: world(then, [x, y, z]), r: 0.047 + 0.14 * part(i * 0.618 + 0.1) ** 3 });
     }
     return out;
   }
@@ -237,10 +249,10 @@
 
   const shift = (mesh, from, [dx, dy, dz]) => { for (let i = from; i < mesh.v.length; i += 10) { mesh.v[i] += dx; mesh.v[i + 1] += dy; mesh.v[i + 2] += dz; } };
   /* appends a copy of `from`, turned `deg` about its own z and then moved (C.append copies the whole of `to`) */
-  function stamp(to, from, dx = 0, dy = 0, dz = 0, deg = 0) {
+  function stamp(to, from, dx = 0, dy = 0, dz = 0, deg = 0, k = 1) {
     const base = to.v.length / 10, [c, s] = dir(deg), v = from.v;
     for (let i = 0; i < v.length; i += 10) {
-      to.v.push(v[i] * c - v[i + 1] * s + dx, v[i] * s + v[i + 1] * c + dy, v[i + 2] + dz,
+      to.v.push((v[i] * c - v[i + 1] * s) * k + dx, (v[i] * s + v[i + 1] * c) * k + dy, v[i + 2] * k + dz,
         v[i + 3] * c - v[i + 4] * s, v[i + 3] * s + v[i + 4] * c, v[i + 5], v[i + 6], v[i + 7], v[i + 8], v[i + 9]);
     }
     for (const n of from.i) to.i.push(n + base);
@@ -258,8 +270,8 @@
     C.turn(mesh, [0, 0, 0], [0, 0, 1], deg, from / 10);
     shift(mesh, from, [at[0], at[1], 0]);
   }
-  const slab = (mesh, outline, z0, z1, material = METAL) => C.prism(mesh, outline, z1 - z0, { at: [0, 0, (z0 + z1) / 2], material });
-  const box = (mesh, x0, x1, y0, y1, z0, z1, material = METAL) => C.box(mesh, { at: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], size: [x1 - x0, y1 - y0, z1 - z0], material });
+  const slab = (mesh, outline, z0, z1, material = METAL) => C.prism(mesh, outline, Math.abs(z1 - z0), { at: [0, 0, (z0 + z1) / 2], material });
+  const box = (mesh, x0, x1, y0, y1, z0, z1, material = METAL) => C.box(mesh, { at: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], size: [x1 - x0, y1 - y0, Math.abs(z1 - z0)], material });
   const rod = (mesh, p, q, r = 0.012, material = INK) => C.bar(mesh, p, q, r, material);
   const trace = (mesh, pts, z, r, material, closed) => pts.forEach(([x, y], i) => {
     if (!closed && i === pts.length - 1) return;
@@ -274,7 +286,7 @@
   }
   const hose = (mesh, pts, z, r = 0.03) => pts.slice(1).forEach(([x, y], i) => C.spar(mesh, [pts[i][0], pts[i][1], z], [x, y, z], r, r, DARK));
 
-  const disc = (mesh, x, y, z, r, thick, material) => C.prism(mesh, Array.from({ length: 18 }, (_, i) => [x + r * Math.cos(i * TAU / 18), y + r * Math.sin(i * TAU / 18)]), thick, { at: [0, 0, z], material });
+  const disc = (mesh, x, y, z, r, thick, material) => C.prism(mesh, Array.from({ length: 14 }, (_, i) => [x + r * Math.cos(i * TAU / 14), y + r * Math.sin(i * TAU / 14)]), thick, { at: [0, 0, z], material });
 
   const shoeShape = (mesh) => {
     /* plate, then grouser; local -y is out of the loop's left, so turning by deg puts it outward */
@@ -329,45 +341,61 @@
     const back = face.map(([x, z]) => [x === -2.23 ? x : x + thick, x === -2.23 ? z - Math.sign(z) * thick : z * (1 - thick / CW)]);
     storey(mesh, [...face, ...back.reverse()], y0, y1, material);
   }
-  /* a plate standing on the near side, with a ruled gap round it: strokes run along its longer side */
-  function panel(mesh, x0, x1, y0, y1, weight) {
-    box(mesh, x0, x1, y0, y1, -CW - 0.022, -CW);
-    trace(mesh, [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], -CW - 0.026, weight, INK, true);
+  /* a plate standing on one side (-1 the near one), with a ruled gap round it */
+  function panel(mesh, side, x0, x1, y0, y1, weight, material = PALE) {
+    box(mesh, x0, x1, y0, y1, side * CW, side * (CW + 0.022), material);
+    trace(mesh, [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], side * (CW + 0.026), weight, DARK, true);
   }
-  function rail(mesh, z, posts, top) {
-    for (const [x, y] of posts) rod(mesh, [x, y, z], [x, top, z], 0.014);
-    for (const y of [top, top - 0.24]) rod(mesh, [posts[0][0], y, z], [posts.at(-1)[0], y, z], y === top ? 0.02 : 0.011);
+  const BAY = [[-2.23, 1.24], [-0.49, 1.24], [-0.49, 2.16], [-0.81, 2.18], [-1.03, 2.43], [-2.23, 2.44]];
+  /* one flank: bare sheet metal, so that its doors, louvres and latches read as shapes and not as ruling */
+  function flank(mesh, side) {
+    const z = (out) => side * (CW + out);
+    slab(mesh, BAY, z(0), z(0.006), PALE);
+    box(mesh, -2.23, -0.49, 1.24, 1.34, z(0), z(0.014), DARK);
+    panel(mesh, side, -1.02, -0.55, 1.4, 2.08, 0.022);
+    panel(mesh, side, -1.42, -1.1, 1.4, 2.3, 0.009);
+    panel(mesh, side, -2.17, -1.48, 1.4, 1.62, 0.016, METAL);
+    panel(mesh, side, -2.17, -1.48, 1.69, 2.3, 0.012);
+    for (const [y, tall, from, to] of [[2.19, 0.06, -2.09, -1.58], [2.05, 0.085, -2.09, -1.55], [1.91, 0.045, -2.04, -1.55], [1.8, 0.075, -2.09, -1.63]]) box(mesh, from, to, y - tall / 2, y + tall / 2, z(0.02), z(0.032), DARK);
+    for (const [x, y] of [[-0.64, 1.72], [-1.17, 1.74], [-1.55, 1.5]]) box(mesh, x - 0.035, x + 0.035, y - 0.075, y + 0.075, z(0.02), z(0.04), DARK);
   }
   function house(mesh) {
     box(mesh, -2.23, 1.32, 1.05, 1.24, -CW, CW); /* deck skirt */
-    rod(mesh, [-2.2, 1.12, -CW - 0.008], [1.3, 1.12, -CW - 0.008], 0.01);
+    for (const side of [-1, 1]) rod(mesh, [-2.2, 1.12, side * (CW + 0.008)], [1.3, 1.12, side * (CW + 0.008)], 0.01);
     /* the counterweight: a casting of its own, upright strokes, a dark undercut and a bare shoulder */
     storey(mesh, [[-2.23, -CW + 0.05], ...rearArc().map(([x, z]) => [x + 0.1, z * 0.96]), [-2.23, CW - 0.05]], 1.05, 2.3);
     shell(mesh, 1.05, 1.15, 0.004, 0.12, DARK);
     shell(mesh, 1.15, 2.14, 0, 0.14, METAL);
     shell(mesh, 2.14, 2.27, 0.004, 0.14, PALE);
     storey(mesh, [[-2.23, -CW + 0.13], ...rearArc().map(([x, z]) => [x + 0.2, z * 0.9]), [-2.23, CW - 0.13]], 2.3, 2.43);
-    rod(mesh, [-2.235, 1.06, -CW - 0.03], [-2.235, 2.3, -CW - 0.03], 0.03, DARK);
+    for (const side of [-1, 1]) {
+      rod(mesh, [-2.235, 1.06, side * (CW + 0.03)], [-2.235, 2.3, side * (CW + 0.03)], 0.03, DARK);
+      /* lamps and a lifting eye on the casting's rear face, inside the tail swing radius */
+      box(mesh, -2.8, -2.76, 1.62, 1.78, side * 0.5, side * 0.72, DARK);
+      box(mesh, -2.805, -2.8, 1.66, 1.74, side * 0.54, side * 0.68, PALE);
+    }
+    box(mesh, -2.82, -2.78, 1.2, 1.32, -0.12, 0.12, DARK);
     /* engine bay: its roof steps down behind the cab, and the hood over the engine steps up */
-    slab(mesh, [[-2.23, 1.24], [-0.49, 1.24], [-0.49, 2.16], [-0.81, 2.18], [-1.03, 2.43], [-2.23, 2.44]], -CW, CW);
+    slab(mesh, BAY, -CW, CW);
     box(mesh, -2.14, -1.2, 2.43, 2.56, -0.95, 0.8);
     box(mesh, -2.04, -1.72, 2.56, 2.62, -0.7, 0.2);
-    rod(mesh, [-2.14, 2.44, -0.96], [-1.2, 2.44, -0.96], 0.018, DARK);
-    box(mesh, -2.2, -1.06, 2.34, 2.42, -CW - 0.01, -CW, PALE); /* the bare highlight on the upper shoulder */
-    panel(mesh, -1.02, -0.55, 1.3, 2.08, 0.022);
-    panel(mesh, -1.42, -1.1, 1.3, 2.3, 0.009);
-    panel(mesh, -2.17, -1.48, 1.3, 1.6, 0.016);
-    panel(mesh, -2.17, -1.48, 1.66, 2.3, 0.012);
-    for (const [y, tall, from, to] of [[2.2, 0.045, -2.11, -1.56], [2.08, 0.075, -2.11, -1.53], [1.98, 0.035, -2.06, -1.53], [1.84, 0.085, -2.11, -1.62], [1.73, 0.03, -2.11, -1.53]]) box(mesh, from, to, y - tall / 2, y + tall / 2, -CW - 0.032, -CW - 0.02, DARK);
-    for (const [x, y] of [[-0.64, 1.7], [-1.17, 1.72], [-1.55, 1.45]]) box(mesh, x - 0.035, x + 0.035, y - 0.07, y + 0.07, -CW - 0.036, -CW - 0.02, DARK);
-    /* right side, beside the boom: tank and tool box */
-    slab(mesh, [[-0.49, 1.24], [1.2, 1.24], [1.2, 1.7], [0.9, 2.02], [-0.49, 2.02]], 0.36, CW);
-    /* handrails on their posts, the mirror, stack and the one accent: the beacon */
-    rail(mesh, -CW + 0.06, [[-0.58, 2.16], [-0.84, 2.19], [-1.1, 2.43]], 2.9);
-    rail(mesh, CW - 0.06, [[0.86, 2.02], [0.2, 2.02], [-0.5, 2.02], [-1.12, 2.43], [-1.7, 2.43], [-2.2, 2.43]], 2.84);
-    rod(mesh, [-1.1, 2.7, -CW + 0.06], [-1.02, 2.72, -CW - 0.14], 0.018, DARK);
-    box(mesh, -1.06, -0.98, 2.54, 2.84, -CW - 0.24, -CW - 0.12, DARK);
-    box(mesh, -0.98, -0.965, 2.58, 2.8, -CW - 0.22, -CW - 0.14, PALE);
+    for (const z of [-0.96, 0.81]) rod(mesh, [-2.14, 2.44, z], [-1.2, 2.44, z], 0.018, DARK);
+    for (const side of [-1, 1]) flank(mesh, side);
+    /* right side, beside the boom: tank and tool box, its own doors and two steps up */
+    const TANK = [[-0.49, 1.24], [1.2, 1.24], [1.2, 1.7], [0.9, 2.02], [-0.49, 2.02]];
+    slab(mesh, TANK, 0.36, CW);
+    slab(mesh, TANK, CW, CW + 0.006, PALE);
+    panel(mesh, 1, -0.4, 0.3, 1.36, 1.94, 0.014);
+    for (const [x, y] of [[0.42, 1.36], [0.72, 1.62]]) box(mesh, x, x + 0.34, y, y + 0.05, CW, CW + 0.12, DARK);
+    /* the short handrail by the cab, as the drawing has it: a sloped stay and one upright */
+    const rz = -CW + 0.06;
+    rod(mesh, [-0.7, 2.18, rz], [-1.05, 2.93, rz], 0.022);
+    rod(mesh, [-1.05, 2.43, rz], [-1.05, 2.93, rz], 0.018);
+    rod(mesh, [-0.855, 2.51, rz], [-1.05, 2.51, rz], 0.012);
+    /* the mirror, its glass toward us; then the stack and the one accent: the beacon */
+    rod(mesh, [-1.05, 2.72, rz], [-1.08, 2.7, -CW - 0.24], 0.024, DARK);
+    box(mesh, -1.17, -0.99, 2.46, 2.8, -CW - 0.3, -CW - 0.22, DARK);
+    box(mesh, -1.12, -1.04, 2.52, 2.74, -CW - 0.306, -CW - 0.3, PALE);
     C.spar(mesh, [-1.81, 2.6, 0.55], [-1.81, 2.8, 0.55], 0.11, 0.09, DARK);
     C.spar(mesh, [-1.81, 2.78, 0.55], [-1.66, 2.83, 0.55], 0.08, 0.08, DARK);
     C.spar(mesh, [-0.3, 2.95, -0.62], [-0.3, 2.99, -0.62], 0.1, 0.1, DARK);
@@ -378,6 +406,14 @@
   function cab(mesh) {
     slab(mesh, CAB, -CW, -0.4);
     const face = -CW - 0.012;
+    slab(mesh, CAB, -CW - 0.006, -CW, PALE);
+    box(mesh, -0.49, 1.3, 1.24, 1.38, -CW - 0.008, -CW, DARK);
+    /* the far side and the back, seen when the machine is turned: a window each and a seam */
+    const inner = [[1.14, 1.72], [1.02, 2.8], [-0.28, 2.8], [-0.34, 1.72]];
+    slab(mesh, inner, -0.4, -0.388, GLASS);
+    trace(mesh, inner, -0.382, 0.024, DARK, true);
+    trace(mesh, CAB, -0.396, 0.012, DARK, false);
+    box(mesh, -0.5, -0.49, 2.2, 2.52, -1.2, -0.56, GLASS);
     for (const pane of [[[1.17, 2.12], [1.02, 2.82], [0.28, 2.82], [0.28, 2.09]], [[1.22, 1.5], [1.18, 2.04], [0.28, 2.01], [0.28, 1.5]], [[0.18, 1.62], [0.18, 2.82], [-0.3, 2.82], [-0.34, 2.3]]]) {
       slab(mesh, pane, face, -CW, GLASS);
       trace(mesh, pane, face - 0.006, 0.024, DARK, true);
@@ -390,7 +426,7 @@
       for (const z of [z0, z1]) rod(mesh, [a[0], a[1], z], [b[0], b[1], z], 0.022, DARK);
       for (const [x, y] of [a, b]) rod(mesh, [x, y, z0], [x, y, z1], 0.022, DARK);
     }
-    trace(mesh, CAB, -CW - 0.004, 0.014, INK, false);
+    trace(mesh, CAB, -CW - 0.009, 0.014, DARK, false);
     box(mesh, 1.0, 1.2, 2.93, 2.99, -1.2, -1.0, DARK); /* work light */
   }
 
@@ -404,9 +440,9 @@
       trace(mesh, BOOM_TOP.slice(1, -1).map(([u, v]) => at([u, v - 0.09])), side, 0.012, INK, false);
       trace(mesh, BOOM_BOTTOM.slice(1, -1).map(([u, v]) => at([u, v + 0.06])), side, 0.01, INK, false);
     }
-    for (const [u, a, b] of [[1.62, 0.86, 1.4], [3.55, 0.55, 1.05]]) rod(mesh, [...at([u, a]), z - 0.216], [...at([u + 0.1, b]), z - 0.216], 0.011);
+    for (const side of [z - 0.216, z + 0.216]) for (const [u, a, b] of [[1.62, 0.86, 1.4], [3.55, 0.55, 1.05]]) rod(mesh, [...at([u, a]), side], [...at([u + 0.1, b]), side], 0.011);
     member(mesh, at(STICK_BASE), p.theta, [[-0.34, -0.27], [0.2, -0.33], [0.13, 0.08], [-0.06, 0.1]], 0.24, z);
-    for (const side of [z - 0.14, z + 0.14]) hose(mesh, [[1.0, 1.2], [1.75, 1.58], [2.5, 1.62], [3.1, 1.52], [3.45, 1.37]].map(at), side);
+    for (const side of [z - 0.14, z + 0.14]) hose(mesh, [[1.0, 1.2], [1.75, 1.66], [2.5, 1.74], [3.1, 1.62], [3.45, 1.37]].map(at), side, 0.036);
     pin(mesh, F, z - 0.3, z + 0.3, 0.17);
     pin(mesh, at(BOOM_PIN), Z.boomRam - 0.09, 2 * z - Z.boomRam + 0.09, 0.15);
     pin(mesh, at(STICK_BASE), z - 0.17, z + 0.17, 0.09);
@@ -417,13 +453,13 @@
     const z = Z.arm, at = (q) => cw_frame(p.S, p.phi, q), flip = (o) => o.map(([u, v]) => [u, -v]);
     member(mesh, p.S, p.phi, flip(STICK).reverse(), 0.32, z);
     for (const side of [z - 0.164, z + 0.164]) trace(mesh, [[-0.5, -0.36], [-0.02, -0.52], [0.36, -0.51], [1.4, -0.31], [2.6, -0.1]].map(at), side, 0.011, INK, false);
-    rod(mesh, [...at([1.15, -0.4]), z - 0.166], [...at([1.0, 0.1]), z - 0.166], 0.01);
+    for (const side of [z - 0.166, z + 0.166]) rod(mesh, [...at([1.15, -0.4]), side], [...at([1.0, 0.1]), side], 0.01);
     member(mesh, at(BUCKET_BASE), p.phi, [[-0.14, -0.07], [0.02, -0.11], [0.3, 0.12], [-0.12, 0.14]], 0.22, z);
     member(mesh, p.G, p.phi, [[-0.14, 0.03], [0.14, 0.03], [0.05, -0.1], [-0.05, -0.1]], 0.34, z);
     /* the bucket ram's hoses: a slack loop from the boom's nose, then clipped along the stick */
-    const nose = up_frame(F, p.theta, [4.7, 0.62]), a = at([0.05, 0.19]), mid = [(nose[0] + a[0]) / 2, Math.max(nose[1], a[1]) + 0.16];
+    const nose = up_frame(F, p.theta, [4.7, 0.62]), a = at([0.05, 0.19]), mid = [(nose[0] + a[0]) / 2, Math.max(nose[1], a[1]) + 0.34];
     const curve = [0, 0.2, 0.4, 0.6, 0.8, 1].map((t) => [0, 1].map((i) => (1 - t) ** 2 * nose[i] + 2 * t * (1 - t) * mid[i] + t * t * a[i]));
-    for (const side of [z - 0.18, z + 0.18]) hose(mesh, [...curve, at([0.4, 0.02]), at([0.56, -0.3]), at([0.62, -0.6])], side, 0.017);
+    for (const side of [z - 0.18, z + 0.18]) hose(mesh, [...curve, at([0.4, 0.02]), at([0.56, -0.3]), at([0.62, -0.6])], side, 0.03);
     pin(mesh, p.S, z - 0.27, z + 0.27, 0.14);
     pin(mesh, p.stickRod, z - 0.19, z + 0.19, 0.09);
     pin(mesh, p.bucketBase, z - 0.15, z + 0.15, 0.08);
@@ -466,19 +502,21 @@
     const at = (m) => [p[0] + (q[0] - p[0]) * m / long, p[1] + (q[1] - p[1]) * m / long, z];
     C.spar(mesh, at(shape.closed_m - shape.bore_m), at(long - shape.bore_m * 0.5), shape.bore_m * 0.36, shape.bore_m * 0.36, METAL);
   }
-  /* a broken clod: a turned lump pushed out of true; the smallest are dark crumbs */
-  function lump(mesh, at, r, i = 0) {
+  /* a broken clod: a turned lump pushed out of true */
+  function lump(mesh, at, r, i = 0, segments = 6) {
     const from = mesh.v.length, odd = (k) => Math.sin(i * 12.9898 + k * 78.233);
-    C.lathe(mesh, [[0, 0], [r, r * (0.5 + 0.3 * odd(1)), 1], [r * (0.55 + 0.2 * odd(2)), r * 1.4, 1], [0, r * 1.6]], { segments: r < 0.075 ? 4 : 6, material: r < 0.075 ? DARK : METAL });
+    C.lathe(mesh, [[0, 0], [r, r * (0.5 + 0.3 * odd(1)), 1], [r * (0.55 + 0.2 * odd(2)), r * 1.4, 1], [0, r * 1.6]], { segments, material: METAL });
     for (let k = from; k < mesh.v.length; k += 10) {
       const bend = 1 + 0.34 * Math.sin(mesh.v[k] * 37 / r * 0.13 + mesh.v[k + 2] * 53 / r * 0.11 + i);
       mesh.v[k] *= bend * (1 + 0.4 * odd(3)); mesh.v[k + 2] *= bend; mesh.v[k + 1] *= 0.75 + 0.2 * odd(4);
     }
-    if (r >= 0.075) soil(mesh, from, r * 0.9, 0.12);
+    soil(mesh, from, r * 0.9, 0.12);
     C.turn(mesh, [0, 0, 0], [0, 1, 0], i * 137, from / 10);
     C.turn(mesh, [0, 0, 0], [1, 0, 0], 25 * odd(5), from / 10);
     shift(mesh, from, [at[0], at[1] - r, at[2]]);
   }
+  /* a few shapes built once, then stamped at any size: the stream is a hundred of them every frame */
+  const clod = (mesh, [x, y, z], r, i) => stamp(mesh, once(`clod${i % 7}`, 0, (m) => lump(m, [0, 0, 0], 1, i % 7, 4)), x, y, z, 0, r);
   function heap(mesh, p) {
     const { r, h } = heapSize(p), from = mesh.v.length;
     C.lathe(mesh, [[r, 0], [r * 0.7, h * 0.36], [r * 0.4, h * 0.73], [r * 0.14, h * 0.96], [0, h]], { segments: 22 });
@@ -508,38 +546,78 @@
     for (const [x, y, z] of corners) mesh.v.push(x, y, z, n[0], n[1], n[2], x, y, 0, material);
     mesh.i.push(base, base + 1, base + 2, base, base + 2, base + 3);
   }
-  /* a wall from lip point a down to lip point b: engraved strokes running down it, then ink that thickens
-     toward the foot until it is solid */
+  /* a wall from lip point a down to lip point b: topsoil, a ruled subsoil, broken gravel and black at the foot,
+     with stones and roots standing out of it. Layer edges follow the place along the wall, so they join up */
   function wall(mesh, a, b, n, deep, seed) {
-    const long = Math.hypot(b[0] - a[0], b[1] - a[1]), count = Math.max(1, Math.round(long / 0.1));
+    const long = Math.hypot(b[0] - a[0], b[1] - a[1]);
     const at = (t, y, off = 0) => [a[0] + (b[0] - a[0]) * t + n[0] * off, y, a[1] + (b[1] - a[1]) * t + n[2] * off];
-    const base = mesh.v.length / 10;
-    for (const [t, y] of [[0, 0], [1, 0], [1, -1], [0, -1]]) mesh.v.push(...at(t, y), ...n, y, t * long, 0, METAL);
-    mesh.i.push(base, base + 1, base + 2, base, base + 2, base + 3);
-    quad(mesh, [at(0, -1), at(1, -1), at(1, -deep), at(0, -deep)], n, DARK);
+    const along = (t) => (a[0] + (b[0] - a[0]) * t) * 1.3 + (a[1] + (b[1] - a[1]) * t) * 1.7;
     const odd = (i, k) => Math.abs(Math.sin(seed * 12.9898 + i * 78.233 + k * 37.719));
-    for (let i = 0; i < count; i++) {
-      const t = (i + 0.3 + 0.4 * odd(i, 1)) / count, top = -0.12 - 0.42 * odd(i, 2), wide = (0.022 + 0.03 * odd(i, 3)) / long;
-      quad(mesh, [at(t, top, 0.012), at(t, top, 0.012), at(t + wide, -1, 0.012), at(t - wide, -1, 0.012)], n, DARK);
+    const edges = [() => 0, (w) => -0.17 - 0.05 * Math.sin(w * 2.3) - 0.03 * Math.sin(w * 5.9), (w) => -0.5 - 0.09 * Math.sin(w * 1.4 + 1) - 0.03 * Math.sin(w * 4.7), () => -0.95, () => -deep];
+    const look = [[CLODS, 0.09, 0.28], [METAL], [CLODS, 0.15, 0.5], [DARK]];
+    look.forEach(([material, size, pale], layer) => {
+      const base = mesh.v.length / 10;
+      for (let k = 0; k <= 4; k++) for (const edge of [edges[layer], edges[layer + 1]]) {
+        const t = k / 4, y = edge(along(t)), run = along(t) * 0.5;
+        const uv = material === CLODS ? [(run + y * 0.3) / size, y / size, pale] : [run * 2, y, 0];
+        mesh.v.push(...at(t, y), ...n, ...uv, material);
+      }
+      for (let k = 0; k < 4; k++) { const i = base + k * 2; mesh.i.push(i, i + 1, i + 3, i, i + 3, i + 2); }
+      /* the bed line: a ragged seam, thick and thin */
+      if (layer) for (let k = 0; k < 4; k++) {
+        const t0 = k / 4, t1 = (k + 0.55 + 0.45 * odd(k, layer)) / 4, thick = 0.008 + 0.03 * odd(k, layer + 3);
+        const y0 = edges[layer](along(t0)), y1 = edges[layer](along(t1));
+        quad(mesh, [at(t0, y0 + 0.004, 0.008), at(t1, y1 + 0.004, 0.008), at(t1, y1 - thick * 0.3, 0.008), at(t0, y0 - thick, 0.008)], n, DARK);
+      }
+    });
+    /* stones bedded in it: a dark socket and a lit face, no two alike */
+    for (let i = 0, many = Math.round(long * 2.4 + odd(0, 5)); i < many; i++) {
+      const t = 0.1 + 0.8 * odd(i, 1), y = -0.24 - 0.55 * odd(i, 2), r = 0.035 + 0.075 * odd(i, 3) ** 2;
+      for (const [grow, off, material] of [[1.28, 0.016, DARK], [1, 0.024, PALE]]) {
+        const from = mesh.v.length / 10, ring = Array.from({ length: 7 }, (_, k) => {
+          const g = k * TAU / 7, out = r * grow * (0.7 + 0.55 * odd(i * 7 + k, 4));
+          return at(t + Math.cos(g) * out * 1.3 / long, y + Math.sin(g) * out * 0.75 - (grow > 1 ? r * 0.12 : 0), off);
+        });
+        for (const q of ring) mesh.v.push(...q, ...n, q[0], q[1], 0, material);
+        for (let k = 1; k < 6; k++) mesh.i.push(from, from + k, from + k + 1);
+      }
+    }
+    /* roots hanging out of the topsoil, crooked and forked */
+    if (seed % 3 !== 1) {
+      let t = 0.15 + 0.7 * odd(1, 8), y = -0.04;
+      for (let k = 0; k < 4; k++) {
+        const t1 = t + (odd(k, 9) - 0.5) * 0.2 / long, y1 = y - 0.07 - 0.08 * odd(k, 10);
+        rod(mesh, at(t, y, 0.035), at(t1, y1, 0.035), 0.016 - k * 0.003, DARK);
+        if (k === 1) rod(mesh, at(t1, y1, 0.035), at(t1 + 0.14 / long, y1 - 0.11, 0.035), 0.007, DARK);
+        t = t1; y = y1;
+      }
     }
   }
   function trench(mesh, p) {
     const { near, far } = lips(p), deep = depth(p) + 0.55, last = far.length - 1;
+    const lip = (a, b) => rod(mesh, [a[0], 0, a[1]], [b[0], 0, b[1]], 0.013, DARK);
+    const corner = ([x, z]) => rod(mesh, [x, 0, z], [x, -0.95, z], 0.022, DARK);
     for (let i = 0; i < last; i++) {
       wall(mesh, far[i], far[i + 1], [0, 0, -1], deep, i);
+      wall(mesh, near[i], near[i + 1], [0, 0, 1], deep, i + 17);
       quad(mesh, [[near[i][0], -deep, near[i][1]], [near[i + 1][0], -deep, near[i + 1][1]], [far[i + 1][0], -deep, far[i + 1][1]], [far[i][0], -deep, far[i][1]]], [0, 1, 0], DARK);
-      rod(mesh, [far[i][0], 0, far[i][1]], [far[i + 1][0], 0, far[i + 1][1]], 0.022, INK);
-      rod(mesh, [near[i][0], 0, near[i][1]], [near[i + 1][0], 0, near[i + 1][1]], 0.032, INK);
+      lip(far[i], far[i + 1]);
+      lip(near[i], near[i + 1]);
     }
     for (const [i, way] of [[0, 1], [last, -1]]) {
-      wall(mesh, near[i], far[i], [way, 0, 0], deep, i + 3);
-      rod(mesh, [near[i][0], 0, near[i][1]], [far[i][0], 0, far[i][1]], 0.026, INK);
+      /* the end walls in two halves, so each gets its own stones */
+      const mid = [near[i][0], 0];
+      wall(mesh, near[i], mid, [way, 0, 0], deep, i + 3);
+      wall(mesh, mid, far[i], [way, 0, 0], deep, i + 6);
+      lip(near[i], far[i]);
+      corner(near[i]);
+      corner(far[i]);
     }
     /* clods thrown out in heaps of their own, mostly on the far lip */
     C.row(9, { jitter: 0.95, seed: 14 }).forEach((k, g) => {
       const side = g % 3 === 1 ? -1 : 1, x = near[0][0] - 0.2 + k * (far[last][0] - near[0][0] + 0.4);
       for (let j = 0, many = 1 + ((g * 5) % 6); j < many; j++) {
-        const odd = (g * 7 + j * 3) * 0.618, r = 0.05 + 0.11 * (odd % 1) ** 1.4 / (1 + j * 0.3);
+        const odd = (g * 7 + j * 3) * 0.618, r = 0.06 + 0.11 * (odd % 1) ** 1.4 / (1 + j * 0.3);
         lump(mesh, [x + (j ? Math.sin(g + j * 2.4) * 0.34 : 0), r * 0.8, side * (1.34 + r + (j ? Math.abs(Math.sin(j * 1.7 + g)) * 0.3 : 0))], r, g * 8 + j);
       }
     });
@@ -547,11 +625,14 @@
 
   /* the ground: two strips either side of the cut and a sheet beyond each end. Its uv drives the shader's fade,
      laid across the screen so that the drawing and the shadow are gone before the canvas edge */
-  function ground(mesh, now, progress = null) {
-    const { near, far } = lips(done(now, progress)), s = now.s, [c, sn] = dir(VIEW.yaw);
-    const vertex = ([x, z]) => mesh.v.push(x, 0, z, 0, 1, 0, 0.86 * ((x - VIEW.at[0]) * c - (z - VIEW.at[2]) * sn) / (VIEW.span[0] / 2), z / 9, 0, 10) / 10 - 1;
+  function ground(mesh, now, progress = null, turn = 0) {
+    const { near, far } = lips(done(now, progress)), s = now.s, view = framing(turn, s), [c, sn] = dir(view.yaw + turn);
+    const vertex = ([x, z]) => {
+      const dx = x - view.at[0], dz = z - view.at[2];
+      return mesh.v.push(x, 0, z, 0, 1, 0, 0.86 * (dx * c - dz * sn) / (view.span[0] / 2), (dx * sn + dz * c) / 9, 0, 10) / 10 - 1;
+    };
     const sheet = (a, b, d, e) => { const [i, j, k, l] = [a, b, d, e].map(vertex); mesh.i.push(i, j, k, i, k, l); };
-    const X0 = -12, X1 = 18, Zf = 9, move = ([x, z]) => [x - s, z], N = near.map(move), F_ = far.map(move), last = N.length - 1;
+    const X0 = -18, X1 = 24, Zf = 18, move = ([x, z]) => [x - s, z], N = near.map(move), F_ = far.map(move), last = N.length - 1;
     sheet([X0, -Zf], [N[0][0], -Zf], [N[0][0], Zf], [X0, Zf]);
     for (let i = 0; i < last; i++) {
       sheet([N[i][0], -Zf], [N[i + 1][0], -Zf], N[i + 1], N[i]);
@@ -588,27 +669,40 @@
     arm('load', (m) => bucketSoil(m, p, full));
     if (now.swing) C.turn(mesh, [0, 0, 0], [0, 1, 0], -now.swing, top);
     if (now.bare) return mesh;
-    part('soil', () => falling(now, progress).forEach((l, i) => lump(mesh, l.at, l.r, i)));
+    part('soil', () => falling(now, progress).forEach((l, i) => clod(mesh, l.at, l.r, i)));
     part('heap', () => stamp(mesh, once('heap', amount, (m) => heap(m, amount)), -now.s));
     part('trench', () => stamp(mesh, once('trench', amount, (m) => trench(m, amount)), -now.s));
     return mesh;
   }
 
-  function describe(now, progress = null) {
+  const SIDES = ['right', 'front right', 'front', 'front left', 'left', 'rear left', 'rear', 'rear right'];
+  const describe = (now, progress = null, turn = 0) => `${doing(now, progress)} Seen from the ${C.turntable.viewedFrom(SIDES, VIEW.yaw + turn)}.`;
+  function doing(now, progress) {
     const pct = `${Math.round(done(now, progress) * 100)} percent of the job dug and piled`;
     const boom_deg = Math.round(angleOf('boom', now.boom));
     if (Math.abs(now.v) > 0.05) return `Excavator tracking ${now.v < 0 ? 'back from' : 'up to'} its trench at ${(Math.abs(now.v) * 3.6).toFixed(1)} km/h, arm tucked; ${pct}.`;
     if (now.w > 0) return `Excavator ${now.w < 1 ? 'moving its arm' : 'standing with its arm tucked'}, boom at ${boom_deg} degrees; ${pct}.`;
     const at = now.t % CYCLE_s;
-    const doing = at < 8 ? 'digging its trench' : at < 13.4 ? 'swinging a full bucket' : at < 16.4 ? 'dumping onto the spoil heap' : 'swinging back with an empty bucket';
-    return `Excavator ${doing}, boom at ${boom_deg} degrees; ${pct}.`;
+    const task = at < 8 ? 'digging its trench' : at < 13.4 ? 'swinging a full bucket' : at < 16.4 ? 'dumping onto the spoil heap' : 'swinging back with an empty bucket';
+    return `Excavator ${task}, boom at ${boom_deg} degrees; ${pct}.`;
   }
 
   const VIEW = { yaw: 196, pitch: 17, at: [3.02, 1.56, 0], span: [11.9, 7.6], radius: 11, ground: false };
+  /* turned or tracked away, the camera steps back to hold the arm and the site: this far at most */
+  const WIDE = { at: [4.5, 2.6, 0], width_m: 16.3 };
+  /* the view for a `turn` in degrees and `s` metres of travel: VIEW itself at rest, eased out to WIDE */
+  function framing(turn, s) {
+    const off = Math.abs(((turn + 180) % 360 + 360) % 360 - 180);
+    const k = smooth(Math.min(1, Math.max(off / 45, Math.abs(s) / 1.5)));
+    if (!k) return VIEW;
+    const mix = (a, b) => a + (b - a) * k, grow = mix(VIEW.span[0], WIDE.width_m) / VIEW.span[0];
+    return { ...VIEW, at: VIEW.at.map((a, i) => mix(a, WIDE.at[i])), span: VIEW.span.map((w) => w * grow) };
+  }
 
   C.excavator = {
+    framing,
     BOOM_m, STICK_m, TIP_m, GAUGE_m, SHOE_m, WHEELBASE_m, SHOES, ROLLERS, CARRIERS, RAMS, LIMITS, CYCLE_s, SWING_RPM, TRAVEL_ms, Z, VIEW,
-    HEAP, ground, lengthOf, angleOf, stickTip, tipAt, pins, rest, still, transport, advance, load, done, falling, shoe, world, model, describe, parseProgress,
+    framing, HEAP, ground, lengthOf, angleOf, stickTip, tipAt, pins, rest, still, transport, advance, load, done, falling, shoe, world, model, describe, parseProgress,
   };
   if (!C.AtelierCreature) return;
 
@@ -616,7 +710,7 @@
     static observedAttributes = [...C.AtelierCreature.observedAttributes, 'progress'];
     get animal() { return '20 tonne crawler excavator'; }
     get action() { return 'Track back'; }
-    get view() { return VIEW; }
+    get view() { return framing(this.turn, this.work?.s ?? 0); }
     get progress() { return parseProgress(this.getAttribute('progress')); }
 
     reset() { this.work = rest(this.progress); }
@@ -626,11 +720,11 @@
       const p = this.progress;
       /* a changed attribute moves the arm and the site at once, even when paused */
       if (p !== this.drawn) { this.drawn = p; Object.assign(this.work, posed(this.work.t, this.work.w, p ?? DUG)); }
-      ground(mesh, this.work, p);
+      ground(mesh, this.work, p, this.turn);
       model(mesh, this.work, p);
       return { scroll: this.work.s };
     }
-    describe() { return describe(this.work, this.progress); }
+    describe() { return describe(this.work, this.progress, this.turn); }
   }
-  C.AtelierCreature.define('crawler-excavator', Excavator);
+  C.AtelierCreature.define('crawler-excavator', C.turntable(Excavator, { sides: SIDES, reset: 'Rest view' }));
 })();

@@ -8,6 +8,7 @@
   <script src="../../../creatures/assets/machine-geom.js"></script>
   <script src="../../../creatures/assets/vehicle-geom.js"></script>
   <script src="../../../creatures/assets/creature-base.js"></script>
+  <script src="../../../creatures/assets/turntable.js"></script>
   <script src="excavator.js"></script>
   <style>
     body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); line-height: var(--leading); }
@@ -18,6 +19,7 @@
     .hero { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
     .empty { width: 100%; max-width: 44rem; justify-self: center; text-align: center; border-top: var(--border-w) solid var(--line); padding-top: var(--space-6); }
     .empty p { margin-inline: auto; }
+    .empty p a { color: color-mix(in oklch, var(--accent) 70%, var(--ink)); }
     .empty h2 { margin-top: var(--space-5); }
     .empty .creature__caption { text-align: left; }
   </style>
@@ -33,7 +35,7 @@
   <section class="empty">
     <crawler-excavator></crawler-excavator>
     <h2>We dug where this page should be</h2>
-    <p>Error 404. There is nothing at this address in this sample site. Check the link, or go back to the start.</p>
+    <p>Error 404. There is nothing at this address in this sample site. Check the link, or <a href="#">go back to the start</a>.</p>
   </section>
 </main></body>
 </html>

@@ -279,3 +279,84 @@ test('the tracks move with the distance travelled and only with it', () => {
   assert.notDeepEqual(tracks(b), first);
   assert.deepEqual(tracks(a), first);
 });
+
+test('only a short handrail by the cab stands on the engine deck, as the Cat 320 side drawing shows', () => {
+  const { mesh, marks } = build(m.rest()), high = points(mesh, marks.house).filter((q) => q[1] > 2.75);
+  const behind = high.filter((q) => q[0] < -1.2 && !(q[0] > -1.95 && q[2] > 0.4 && q[2] < 0.7)); /* the exhaust stack */
+  assert.equal(behind.length, 0, `${behind.length} vertices stand over the engine deck`);
+  assert.ok(high.some((q) => Math.abs(q[0] + 1.05) < 0.08 && q[1] > 2.88 && q[1] < 2.96), 'no rail top at (-1.05, 2.93)');
+});
+
+test('the falling soil is a full stream that thins out, with no specks', () => {
+  const at = (t) => m.falling(run(m.rest(), t), null);
+  for (const t of [14.4, 14.8, 15.4]) for (const l of at(t)) assert.ok(l.r >= 0.045, `a ${l.r} m speck at ${t} s`);
+  assert.ok(at(14.8).length >= 60, `${at(14.8).length} lumps`);
+  assert.ok(at(15.9).length < at(14.8).length / 2, `${at(15.9).length} lumps late against ${at(14.8).length}`);
+  const { mesh, marks } = build(run(m.rest(), 14.8));
+  for (let i = marks.soil[0]; i < marks.soil[1]; i++) assert.notEqual(mesh.v[i * 10 + 9], 8, 'a black lump');
+});
+
+test('the trench has a wall on every side, so it is a hole from any angle', () => {
+  const { mesh, marks } = build(m.rest()), faces = new Set();
+  for (let i = marks.trench[0]; i < marks.trench[1]; i++) {
+    const [, y, , nx, ny, nz] = mesh.v.slice(i * 10, i * 10 + 6);
+    if (y < -0.3 && Math.abs(ny) < 0.1) for (const [name, n] of [['+x', nx], ['-x', -nx], ['+z', nz], ['-z', -nz]]) if (n > 0.99) faces.add(name);
+  }
+  assert.equal(faces.size, 4, [...faces].join(' '));
+});
+
+const eye = (view, turn) => {
+  const yaw = (view.yaw + turn) * Math.PI / 180, pitch = view.pitch * Math.PI / 180;
+  const toward = [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)];
+  const right = [Math.cos(yaw), 0, -Math.sin(yaw)];
+  return { toward, right, up: C.v.cross(toward, right) };
+};
+
+test('turned to any angle and tracked back, the machine and its site stay in frame', () => {
+  const turns = Array.from({ length: 24 }, (_, i) => i * 15), worst = { n: 0 };
+  let i = 0;
+  for (const p of [null, 1]) for (const s of frames(p)) {
+    if (i++ % 12) continue;
+    const { mesh, marks } = build(s, p);
+    const pts = Object.entries(marks).flatMap(([key, range]) => (key === 'trench' ? [] : points(mesh, range))).filter((q) => q[1] >= 0);
+    for (const turn of turns) {
+      const v = m.framing(turn, s.s), { right, up } = eye(v, turn), w = v.span[0] / 2, h = v.span[1] / 2;
+      const at = (axis, q) => (q[0] - v.at[0]) * axis[0] + (q[1] - v.at[1]) * axis[1] + (q[2] - v.at[2]) * axis[2];
+      for (const q of pts) {
+        const n = Math.max(Math.abs(at(right, q)) / w, Math.abs(at(up, q)) / h);
+        if (n > worst.n) Object.assign(worst, { n, turn, s: s.s });
+      }
+    }
+  }
+  assert.ok(worst.n <= 1, `cropped by ${worst.n.toFixed(2)} at turn ${worst.turn}, travel ${worst.s.toFixed(1)}`);
+});
+
+test('the rest view is unchanged and the framing moves without a jump', () => {
+  assert.deepEqual(m.framing(0, 0), m.VIEW);
+  assert.deepEqual(m.framing(360, 0), m.VIEW);
+  const ratio = m.VIEW.span[0] / m.VIEW.span[1];
+  for (let turn = -180; turn <= 180; turn++) {
+    const a = m.framing(turn, 0), b = m.framing(turn + 1, 0);
+    assert.ok(Math.abs(a.span[0] / a.span[1] - ratio) < 1e-9, 'the canvas keeps its shape');
+    assert.ok(Math.abs(a.span[0] - b.span[0]) < 0.25, `a jump at ${turn}`);
+  }
+});
+
+test('the ground has faded before the canvas edge at any angle', () => {
+  for (let turn = 0; turn < 360; turn += 45) {
+    const g = C.createMesh();
+    m.ground(g, m.rest(), null, turn);
+    const v = m.framing(turn, 0), { right } = eye(v, turn);
+    for (let i = 0; i < g.v.length; i += 10) {
+      const x = C.v.dot(C.v.sub([g.v[i], 0, g.v[i + 2]], v.at), right) / (v.span[0] / 2);
+      if (Math.abs(x) >= 1) assert.ok(Math.hypot(g.v[i + 6], g.v[i + 7]) >= 0.82, `turn ${turn}: ${x}`);
+    }
+  }
+});
+
+await import('../../../creatures/assets/turntable.js');
+test('the words name the side it is seen from as it is turned', () => {
+  for (const [turn, side] of [[0, 'left'], [90, 'rear'], [180, 'right'], [-90, 'front']]) {
+    assert.ok(m.describe(m.rest(), null, turn).endsWith(`Seen from the ${side}.`), m.describe(m.rest(), null, turn));
+  }
+});
