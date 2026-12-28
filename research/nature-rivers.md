@@ -63,13 +63,13 @@ Two subjects are chosen: `river-gauge`, the only one a live number moves, and `m
 |---|---|---|---|---|---|---|
 | 0 to 5 | boulder run | 0 | 0.60 | 1.67 | 0.69 | emergent boulder with a pillow and eddy |
 | 6.5 | brink | 0 | 0.47 (computed, critical) | 2.14 | 1.00 | tongue gathers, ledge rocks either side |
-| 8 | foot of the drop | -0.8 | 0.25 | 4.00 | 2.55 | the tongue's point |
-| 8 to 11.2 | jump | -0.8 | to 0.79 (computed) | to 1.27 | crosses 1 | foam, then patches |
-| 12 to 13.5 | pool | -1.3 | 1.29 | 0.78 | 0.22 | bare paper, bank reflections |
+| 8 | foot of the drop | -0.45 | 0.25 | 4.00 | 2.55 | the tongue's point |
+| 8 to 11.2 | jump | -0.45 | to 0.79 (computed) | to 1.27 | crosses 1 | foam, then patches |
+| 12 to 13.5 | pool | -1.1 | 1.29 | 0.78 | 0.22 | bare paper, bank reflections |
 | 15 to 20 | tail run | -0.75 | 0.55 | 1.82 | 0.78 | wave train, two boulders |
 
 **Rule.**
-- Total head `bed + depth + V²/2g` must never rise downstream (Bernoulli). Here it goes 0.74, 0.70, 0.27, 0.07, 0.02, -0.03 m at the rows, checked every centimetre outside the jump. Inside the jump the flow is a roller, not a uniform section, so only its two ends are compared.
+- Total head `bed + depth + V²/2g` must never rise downstream (Bernoulli). Here it goes 0.74, 0.70, 0.62, 0.42, 0.22, -0.03 m at the rows, checked every centimetre outside the jump. Inside the jump the flow is a roller, not a uniform section, so only its two ends are compared.
 - The jump's depth is `y2 = y1/2·(sqrt(1 + 8F²) − 1)` and its length 4 to 6.2 times `y2`; `F = 2.55` falls in the oscillating class, 2.5 to 4.5 ([Wikipedia](https://en.wikipedia.org/wiki/Hydraulic_jump)). Length here is 3.2 m, 4.1 `y2`.
 - A standing wave holds still where its phase speed equals the current, in water of that depth: `V² = (g/k)·tanh(kh)` ([dispersion](https://en.wikipedia.org/wiki/Dispersion_(water_waves))). In the tail this gives a wavelength of 2.35 m; the deep-water formula would give 2.12 m. **Where `Fr ≥ 1` there is no solution and no train**, so solve by bounded bisection and return nothing.
 - Wave height 0.15 m (design), checked against the breaking limit `H/λ ≤ 0.142·tanh(2πh/λ)` ([Miche criterion](https://en.wikipedia.org/wiki/Miche_criterion)), which allows 0.30 m here.

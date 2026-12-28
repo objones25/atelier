@@ -8,9 +8,12 @@
    helmetFit). It is stroked on a second 2D canvas over the plate, so it takes no material and costs no geometry.
 
    A subclass gives: view = {yaw, pitch (degrees), at: [x,y,z], span: [w,h] world units, radius,
-   ground: false to leave out the floor (swimmers, fliers)},
+   ground: false to leave out the floor (swimmers, fliers), outlineMin: the least outline width as a share of the
+   canvas width (default 0; landscapes use 0.003 so a small print keeps its edges)},
    action (button label), and the hooks reset(), step(dt_s, held), pose() (the still one),
-   build(mesh) -> {ghosts: [mesh] (drawn half-tone, no outline), scroll, light (degrees added to --creature-light)},
+   build(mesh) -> {ghosts: [mesh] (drawn half-tone, no outline), scroll, light (degrees added to --creature-light),
+   water: {sinp, tanp, shore, peakz, wx0, wdx, rip, sky} for materials 30 and 37's far peak; a missing number is 0,
+   clock (seconds, for material 38's moving water; 0 when missing)},
    describe() -> one line.
 
    Materials (vertex slot 9): 0 body diamonds, 1 banded tail, 2 keratin, 3 snake head, 4 eye, 5 tongue,
@@ -37,9 +40,30 @@
    26 glass: paper with three slanting strokes, framed by whatever it sits in; 27 rubber: black in every theme,
    one highlight on the crown; 28 vapour, for ghosts: broken strokes along u, thinning as w runs from 0 at the
    source to 1; 29 foil: straight strokes in irregular facets, one tone to a facet.
+   30, 32, 36 and 37 are landscape. The fraction of the number is distance: 0.45 is farthest and thins the ink to 0.4.
+   30 still water: metres along the shore, metres toward the viewer, and 0 for the sheet or, for something mirrored
+   lying on it, how dark that is. It reflects `water.sky`, a Float32Array of 400 heights in metres (600 with a third
+       row, what the far peak is cut round, else row 0): 200 columns from
+   world x wx0, wdx apart, for a shore at z `shore`, then 200 for a peak at z `peakz`. sinp and tanp are of the
+   camera's pitch, rip is the wind's effect 0..1. It is ink on the page and is never outlined;
+   32 timber: bark and needles have a negative third coordinate (metres along, metres round, minus the radius), and
+   minus 100 more for wood among foliage, which is not outlined, or 50 more for a trunk that runs up into leaves, which is
+   outlined against the paper only;
+   36 a clump of broad leaves on a card facing the camera: place on the card in radii (up is positive), radius. Its
+   normal is not the card's: it points from the crown's middle to the clump, shorter than 1 the deeper inside;
+   37 rock: metres down the face, metres across it, -1; or -2 for a far peak (metres up the screen, metres across the
+   fall line), which leaves 1 m of paper round the shore's skyline and is outlined only against paper, at half ink.
+   38 flowing and white water: the three surface coordinates are the travel time down the stream to here (s), the
+   streamline (metres across) and how dark the water is (0 bare to 1). The normal's slot holds no normal but the foam
+   field (white water where it passes 0.5, flecks carried off below that), the standing wave's phase in cycles and how
+   strong the wave is (0 to 1). Dashes travel with `clock`; wave ridges do not. Ink on the page, never outlined,
+   no distance and no shadow;
+   39 a needled bough: metres along it, metres below its spine, share of the way down to its lower edge (0 to 1).
+   The edge is cut into needle points there, nothing is outlined, and the fraction of the number is how deep in the
+   tree the bough hangs (it darkens, where the fractions of 30 to 37 thin);
    40 (creature-geom PLAIN) and above is plain countershaded skin with rings, strokes across u. That range is
-   reserved: a new material takes a free number from 30 to 39 (30 to 35 are proposed for water, masonry,
-   timber, cells, tile and chrome), and a number in use never changes its meaning. */
+   reserved: a new material takes a free number from 31 to 35 (31, 33, 34 and 35 are proposed for
+   masonry, cells, tile and chrome), and a number in use never changes its meaning. */
 (function () {
   const C = (globalThis.atelierCreature ??= {});
   if (C.AtelierCreature || typeof HTMLElement === 'undefined') return;
@@ -78,16 +102,25 @@
     out vec3 vN, vP; out vec4 vL; out vec3 vUv; flat out float vMat;
     void main() { vN = nrm; vP = pos; vUv = uv.xyz; vMat = uv.w; vL = lightVP * vec4(pos, 1.0); gl_Position = vp * vec4(pos, 1.0); }`;
 
+  /* noise, and the ragged edge of a leaf clump: the depth pass cuts the same edge, or a card casts a square shadow */
+  const NOISE = `
+    float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+    float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+      return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
+    bool leafy(vec3 c, float lines) { return length(c.xy) < 0.74 + 0.5 * noise(c.xy * c.z * lines / 2.2 + c.z * 37.0); }
+    /* 39: the frayed edge of a bough, cut into points that lean toward its tip as the needles do */
+    bool needled(vec3 c, float lines) { vec2 p = vec2(c.x - c.y * 0.45, c.y * 0.2) * lines * 0.3;
+      return c.z > 0.2 * noise(p * 3.0 + 7.0) && c.z < 0.55 + 0.7 * noise(p) * noise(p * 2.3 + 11.0) + 0.3 * noise(p * 0.45 + 5.0); }`;
+
   const SHADE = `#version 300 es
     precision highp float; precision highp sampler2DShadow;
     in vec3 vN, vP; in vec4 vL; in vec3 vUv; flat in float vMat;
     uniform vec3 light, toCam, back;
     uniform float flip, lines, ghost, scroll, pool;
+    uniform float sinp, tanp, shore, peakz, wx0, wdx, rip, clock;
+    uniform vec4 sky[150];
     uniform sampler2DShadow shadows;
-    out vec4 o;
-    float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-    float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
-      return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
+    out vec4 o;${NOISE}
     /* distance to the nearest and second nearest scale centre: their difference is 0 on a scale's edge */
     vec2 cells(vec2 p) { vec2 i = floor(p), f = fract(p); float a = 8.0, b = 8.0;
       for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
@@ -133,10 +166,73 @@
       for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) s += texture(shadows, vec3(p.xy + vec2(x, y) * t, p.z - 0.004));
       return s / 9.0;
     }
+    /* 36: hanging curved leaf marks, one to a cell, tips down */
+    float leafMarks(vec2 p, float tone, float aa) {
+      if (aa >= 0.4) return tone * 0.8; /* too fine to draw: the mix below is all tone */
+      vec2 i = floor(p); float c = 0.0, reach = 0.64 + (0.63 + aa) * (0.63 + aa); /* no mark inks farther from its middle */
+      for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) for (int k = 0; k < 2; k++) {
+        vec2 g = i + vec2(float(x), float(y)), s = g + float(k) * 31.7;
+        vec2 o = p - g - vec2(hash(s), hash(s + 7.3));
+        if (dot(o, o) > reach) continue;
+        float tilt = (hash(s + 2.9) - 0.5) * 2.2;
+        o = mat2(cos(tilt), sin(tilt), -sin(tilt), cos(tilt)) * o;
+        float t = o.x / (0.35 + 0.45 * hash(s + 3.1));
+        if (abs(t) >= 1.0) continue;
+        float w = (0.04 + 0.17 * tone) * (1.0 - t * t) * (1.0 - 0.4 * t);
+        c = max(c, smoothstep(w + aa, w - aa, abs(o.y + (0.25 + 0.3 * hash(s + 5.0)) * t * t - 0.15)) * step(0.02, w));
+      }
+      return mix(c, tone * 0.8, smoothstep(0.35, 0.8, aa * 2.0));
+    }
+    /* height of skyline r (0 shore, 1 peak) at world x */
+    float skyAt(float x, int r) { float k = clamp((x - wx0) / wdx, 0.0, 198.999); int i = int(k), a = r * 200 + i;
+      return mix(sky[a / 4][a % 4], sky[(a + 1) / 4][(a + 1) % 4], fract(k)); }
+    /* 38: flowing water. Dashes ride the streamlines at the water's speed, standing waves keep their place, and
+       white water is a ragged shape that boils and sheds flecks */
+    void water_() {
+      float u = vUv.x, v = vUv.y, D = vUv.z, f = vN.x, env = vN.z, a_ = (u - clock) / 0.35;
+      float q = v * lines * 0.55 + 0.35 * noise(vec2(v * 3.0, u * 1.5)), row = floor(q);
+      /* tapered dashes of unlike length and spacing, all carried along at the water's speed */
+      float s_ = a_ * (0.3 + 0.4 * hash(vec2(row, 2.0))) + hash(vec2(row, 1.0)) * 19.0;
+      s_ += 0.7 * noise(vec2(s_ * 0.8, row * 3.1));
+      float k = floor(s_), t = fract(s_) / (0.3 + 0.6 * hash(vec2(k, row)));
+      float taper = t < 1.0 ? sqrt(sin(3.14159 * t)) : 0.0;
+      float here = step(hash(vec2(k, row + 31.0)), D * 0.95 + 0.1);
+      float ink = stroke(q, clamp(D * (flip > 0.5 ? 0.64 : 0.82), 0.0, 0.9) * taper) * here * step(0.06, D);
+      float few = hash(vec2(row, 3.0)) < 0.72 ? 0.0 : smoothstep(0.54, 0.6, noise(vec2(a_ * 0.6, row * 3.7)));
+      ink = max(ink, stroke(q, 0.22) * few * (1.0 - 0.5 * env));
+      /* standing waves: each crest is a row of tapered patches, every one its own length, height and place along the
+         wave, shaded with a few short arcs that thin away at both ends. Nothing here reads the clock, so they stay put */
+      float cyc = floor(vN.y + 0.29);
+      float g = v * 0.85 + 0.7 * noise(vec2(v * 1.3, cyc * 7.3)) + cyc * 0.37, j = floor(g);
+      float t_ = fract(g) / (0.55 + 0.43 * hash(vec2(j, cyc))), bulge = t_ < 1.0 ? sin(3.14159 * t_) : 0.0;
+      float d_ = vN.y - 0.21 - cyc + 0.1 * (hash(vec2(j, cyc + 5.0)) - 0.5) - 0.05 * bulge;
+      float thick = env * bulge * (0.06 + 0.15 * hash(vec2(cyc, j + 9.0)));
+      float lee = thick < 0.01 ? 0.0 : smoothstep(thick, thick * 0.25, abs(d_));
+      ink *= 1.0 - 0.7 * step(0.2, lee);
+      ink = max(ink, stroke(d_ * lines * 1.15 + 0.6 * noise(vec2(v * 2.5, cyc * 3.0)), lee * (flip > 0.5 ? 0.62 : 0.84)) * step(0.06, lee));
+      float fleck = f < 0.04 ? 0.0 : smoothstep(-0.02, 0.02, noise(vec2(a_ * 1.7 + hash(vec2(row, 5.0)) * 11.0, row * 5.3)) - 1.0 + 1.6 * f);
+      ink = max(ink, stroke(q, 0.6) * fleck);
+      vec2 p = vP.xz * vec2(1.0, 1.6), boil = 0.3 * vec2(sin(clock * 5.0 + vP.x * 1.7), cos(clock * 3.7 + vP.z * 2.1));
+      float F = f < 0.03 ? 0.0 : f + 0.34 * (noise(p * 2.6 + boil) - 0.5) + 0.2 * (noise(p * 6.5 - boil) - 0.5);
+      /* every derivative before the branch */
+      vec2 cp = p * 3.2 + boil, bp = p * 2.0 + 7.0 - boil;
+      float aa = fwidth(F) + 1e-4, ac = length(fwidth(p * 3.2)) * 0.6, ab = length(fwidth(p * 2.0)) * 0.6;
+      if (F > 0.2) {
+        /* the dark water the white stands against, broken into pieces that move off with the stream */
+        float rim = smoothstep(0.23, 0.27, F + 0.2 * (noise(vP.xz * 9.0) - 0.5)) * step(0.3, noise(vec2(a_ * 1.4, q * 0.6)));
+        float inside = smoothstep(0.5 - aa, 0.5 + aa, F);
+        float curls = leafMarks(cp, 0.22, ac) * step(0.5, noise(p * 1.7 + 3.0)) * smoothstep(0.95, 0.6, F);
+        float white = flip > 0.5 ? 1.0 - max(curls, leafMarks(bp, 0.5, ab) * step(0.55, noise(p * 2.3))) : curls;
+        ink = mix(mix(ink, flip > 0.5 ? 0.0 : 1.0, rim), white, inside);
+      }
+      o = vec4(ink, 0.0, 0.0, 1.0);
+    }
     void main() {
       int mat = int(vMat + 0.5);
       if (ghost >= 0.0 && mod(floor(gl_FragCoord.x) + 2.0*floor(gl_FragCoord.y) + ghost, 4.0) > 1.5) discard;
-      float sh = lit_by_shadow_map();
+      /* cut leaves and needles away before the nine shadow reads */
+      if ((mat == 36 && !leafy(vUv, lines)) || (mat == 39 && !needled(vUv, lines))) discard;
+      float sh = mat == 38 ? 1.0 : lit_by_shadow_map();
       if (mat == 10) { /* ground: only its cast shadow (or, in white line, the lit pool around it) is drawn */
         float fade = 1.0 - smoothstep(0.35, 0.82, length(vUv.xy));
         float g = vP.z * lines * 0.8, dash = noise(vec2((vP.x + scroll) * lines * 0.13, floor(g) * 7.1));
@@ -145,6 +241,7 @@
         o = vec4(stroke(g, clamp(tone, 0.0, 0.8)), 0.0, 0.0, 1.0);
         return;
       }
+      if (mat == 38) { water_(); return; }
       vec3 n = normalize(vN);
       float u = vUv.x, v = vUv.y, circ = vUv.z;
       float side = min(v, 1.0 - v);              /* 0 on the back, 0.5 on the belly */
@@ -248,6 +345,97 @@
         float turn = clamp(dot(n, light) * 0.5 + 0.5, 0.0, 1.0) * mix(0.55, 1.0, sh);
         float t2 = flip > 0.5 ? smoothstep(0.3, 1.0, turn) * 0.7 : smoothstep(0.95, 0.4, turn);
         o = vec4(max(stroke(u * lines, clamp(t2 * 0.9, 0.14, 0.9)), smoothstep(0.75, 1.0, t2)), 0.0, ghost >= 0.0 ? 0.6 : 1.0, 1.0);
+        return;
+      }
+      if (mat == 39) {
+        /* pale along the top, where the light falls, dark beneath; the fraction is how deep in the tree it hangs */
+        float deep_ = clamp((vMat - 39.0) / 0.45, 0.0, 1.0), t = clamp(vUv.z, 0.0, 1.0);
+        float lit = clamp((1.0 - smoothstep(0.05, 0.7, t + 0.25 * (noise(vec2(vUv.x, vUv.y) * lines * 0.12) - 0.5))) * mix(0.6, 1.0, sh) * (1.0 - mix(0.4, 0.75, flip) * deep_), 0.0, 1.0);
+        float tone = flip > 0.5 ? 0.04 + 0.92 * lit : clamp(1.0 - 0.95 * lit, 0.1, 0.97);
+        /* short needles hanging from the bough and leaning to its tip: one slanted family cut into tapered dashes,
+           not flicks(), whose eighteen lookups a pixel are too dear for boughs lying many deep */
+        float q = (vUv.x - vUv.y * 0.45) * lines * 0.6 + 1.5 * noise(vUv.xy * lines * 0.22);
+        float along = fract(vUv.y * lines * 0.22 + hash(vec2(floor(q), 3.0)));
+        float ink = stroke(q, clamp(tone * (1.5 - along), 0.0, 0.95));
+        ink = mix(ink, 1.0, smoothstep(0.82, 0.97, tone) * (1.0 - flip));
+        o = vec4(ink, 0.0, 0.9, 0.6);
+        return;
+      }
+      if (mat == 30 || mat == 32 || mat == 36 || mat == 37) {
+        float far_ = clamp((vMat - float(mat)) / 0.45, 0.0, 1.0), ink, body = 1.0, a = 1.0;
+        float lit = clamp(pow(wrap, 1.2) * mix(0.42, 1.0, sh), 0.0, 1.0);
+        float u = vUv.x, v = vUv.y, w = vUv.z;
+        if (mat == 30) {
+          /* lake: q in screen space; skyline rows 0 = shore trees, 1 = peak; rip = how much wind, 0..1 */
+          float q = v * sinp * lines, row = floor(q);
+          float hs = max(vP.z - shore, 0.0) * tanp; /* metres of height a flat at the shore shows here */
+          float lam = 3.0 + 5.0 * rip;
+          float x2 = vP.x + (noise(vec2(vP.x / lam + scroll, row * 0.77)) - 0.5) * 2.0 * rip * min(0.1 * hs, 3.0);
+          float jy = (noise(vec2(vP.x / lam - scroll, row * 0.53 + 9.0)) - 0.5) * 2.0 * rip * min(0.25 * hs, 4.0);
+          float e = max(fwidth(vP.z * tanp), 1e-4);
+          float h = max(hs + jy, 0.0), hp = max((vP.z - peakz) * tanp + jy, 0.0);
+          float tree = smoothstep(skyAt(x2, 0) + e, skyAt(x2, 0) - e, h);
+          float peak = smoothstep(skyAt(x2, 1) + e, skyAt(x2, 1) - e, hp);
+          float D = max(tree * mix(1.0, 0.84, peak), 0.7 * peak) * step(0.7, hs); /* a tree nearly melts into the peak behind it */ /* 0.7 m = about 5 px of paper at the waterline */
+          if (w > 0.0) D = w; /* mirrored geometry lying on the water: reeds */
+          float thr = clamp(0.85 - 0.45 * rip - 0.2 * rip * min(hs / 30.0, 1.0), 0.2, 0.9);
+          float on = rip > 0.0 ? 1.0 - smoothstep(thr - 0.02, thr + 0.02, noise(vec2(u * lines * 0.09 + scroll, row * 7.13))) : 1.0;
+          ink = stroke(q, D * (flip > 0.5 ? 0.24 : 0.52)) * on; /* dimmer than what it reflects */
+          float few = step(0.86, hash(vec2(row, 3.0))) * smoothstep(0.48, 0.56, noise(vec2(u * lines * 0.045 + scroll, row * 3.7)));
+          ink = max(ink, stroke(q, 0.22) * few * (1.0 - step(0.02, D)));
+          body = 0.0;
+        } else if (mat == 32) {
+          float q = v * lines * 0.8 + 0.9 * noise(vec2(u * lines * 0.12, v * lines * 0.2));
+          float tone = flip > 0.5 ? 0.06 + 0.7 * lit * lit : clamp(1.02 - 1.15 * lit, 0.08, 0.92);
+          /* below -200 foliage drawn as wood (a conifer far off): in white line it is light, or it sinks into the
+             ground; below -250 the darker heart behind it */ if (flip > 0.5 && w < -150.0) tone = w < -225.0 ? 0.34 + 0.2 * lit : 0.62 + 0.2 * lit;
+          float dash = noise(vec2(u * lines / 5.0 + hash(vec2(floor(q), 1.0)) * 9.0, floor(q) * 5.7));
+          ink = stroke(q, clamp(tone * (0.5 + dash), 0.0, 0.94)) * (1.0 - smoothstep(0.6, 0.68, dash) * step(tone, 0.6));
+          /* below -100 is wood among foliage: soft, so no outline is ruled round it. w >= 0 stays free for sawn timber */
+          if (w < -100.0) { body = 0.9; a = 0.6; }
+          /* from -50: a trunk that runs up into leaves, so the compose pass rules it against paper and not against them */
+          else if (w < -50.0) a = 0.8;
+        } else if (mat == 36) {
+          /* tone from the place in the clump (top pale, underside a solid mass) and the clump's place in its crown:
+             the normal's direction says which side of the crown it is on, its length how near the surface. How deep
+             the underside reaches, how far it leans and how ragged it is differ from clump to clump */
+          float inner = 1.0 - clamp(length(vN), 0.0, 1.0), h1 = hash(vec2(w * 13.7, 2.0)), h2 = hash(vec2(w * 7.3, 5.0));
+          float shade = clamp(0.55 * (0.53 - dot(n, light)) + 0.65 * inner, -0.2, 0.75);
+          float t = clamp(0.4 - (0.4 + 0.4 * h1) * v + (0.1 + 0.4 * (h2 - 0.5)) * u + (0.25 + 0.4 * h1) * (noise(vUv.xy * (1.6 + 2.2 * h2) + w * 19.0) - 0.5) + 0.6 * shade + 0.1 * (1.0 - sh), 0.0, 1.0);
+          vec2 lp = vUv.xy * w * lines / 2.4 + w * 91.0;
+          float aaT = fwidth(lp.x), aa = length(fwidth(lp)) * 0.6; /* derivatives before any branch */
+          float solid = smoothstep(0.82 - aaT * 0.1, 0.82 + aaT * 0.1, t + 0.45 * (noise(lp * 1.3) - 0.5)); /* the mass breaks up at leaf size */
+          /* on a dark ground the light is the ink: bright tops, and undersides left near black to part the clumps */
+          float tone = flip > 0.5 ? clamp(1.12 - t * 1.5, 0.03, 0.92) : clamp(t * 1.05, 0.06, 0.86);
+          /* on a dark ground there is no solid, the floored marks carry the underside; where paper's is full, no marks */
+          float full_ = solid * (1.0 - flip);
+          ink = full_ >= 1.0 ? 1.0 : mix(leafMarks(lp, tone, aa), 1.0, full_);
+          body = 0.9; a = 0.6;
+        } else {
+          if (w < -1.5) { /* the far peak: paper wherever it comes within 1 m of the tree line, on screen */
+            float y0 = vP.y - (vP.z - shore) * tanp;
+            float top = max(skyAt(vP.x, 2), max(skyAt(vP.x - 1.0, 2), skyAt(vP.x + 1.0, 2)));
+            if (y0 < top + 1.0) { o = vec4(0.0, 0.0, 0.85, 1.0); return; } /* flagged as the peak itself: no line along the gap edge */
+            float shade = smoothstep(0.62, 0.45, lit), qp = v * lines, cut = floor(u * lines / 14.0 + hash(vec2(floor(qp), 4.0)) * 5.0);
+            float on = step(0.12, hash(vec2(floor(qp), cut)));
+            ink = stroke(qp, flip > 0.5 ? 0.22 * (1.0 - shade) : 0.34 * shade) * on;
+            float nick = stroke(qp / 3.0, 0.07) * step(0.82, hash(vec2(floor(qp / 3.0), cut)));
+            ink = max(ink, nick * (flip > 0.5 ? shade : 1.0 - shade)) * (1.0 - 0.6 * far_);
+            /* 0.85: soft, so no line is ruled between it and leaves; the compose pass draws its skyline at half ink */
+            o = vec4(ink, 0.0, 0.85, 1.0); return;
+          }
+          float q = v * lines + 0.7 * noise(vec2(u * lines * 0.07, v * lines * 0.15)); /* never a ruled line */
+          float tone = flip > 0.5 ? 0.04 + 0.75 * lit * lit : clamp(0.98 - 1.05 * lit, 0.0, 0.76);
+          float shade = flip > 0.5 ? smoothstep(0.1, 0.26, tone) : smoothstep(0.14, 0.3, tone); /* 0 on a lit face */
+          float piece = floor(u * lines / 9.0 + hash(vec2(floor(q), 4.0)) * 5.0); /* strokes are cut in lengths of about 9 periods */
+          /* one family of strokes to a face; a lit face keeps only short nicks */
+          float nick = stroke(q / 3.0, 0.1) * step(0.78, hash(vec2(floor(q / 3.0), piece)));
+          ink = mix(nick, stroke(q, tone) * step(0.12, hash(vec2(floor(q), piece))), shade);
+          /* second family, 50 degrees off, only in deep shade */
+          ink = max(ink, stroke((v * 0.643 + u * 0.766) * lines, clamp((tone - 0.55) * 2.0, 0.0, 0.45)) * (1.0 - flip));
+        }
+        ink *= 1.0 - 0.6 * far_;
+        o = vec4(ink, 0.0, body, a);
         return;
       }
       if (mat >= 25 && mat <= 29) {
@@ -397,7 +585,13 @@
     }`;
 
   const DEPTH = `#version 300 es
-    precision highp float; out vec4 o; void main() { o = vec4(0.0); }`;
+    precision highp float;
+    in vec3 vUv; flat in float vMat;
+    uniform float lines;
+    out vec4 o;${NOISE}
+    void main() { int m = int(vMat + 0.5); if ((m == 36 && !leafy(vUv, lines)) || (m == 39 && !needled(vUv, lines))) discard; o = vec4(0.0); }`;
+
+  const WATER = ['sinp', 'tanp', 'shore', 'peakz', 'wx0', 'wdx', 'rip'], SKY = 400;
 
   const QUAD = `#version 300 es
     void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`;
@@ -411,7 +605,7 @@
     void main() {
       ivec2 at = ivec2(gl_FragCoord.xy), size = textureSize(picture, 0);
       vec4 c = texelFetch(picture, at, 0);
-      float z = texelFetch(depth, at, 0).r, line = 0.0;
+      float z = texelFetch(depth, at, 0).r, line = 0.0, faint = 0.0;
       bool body = c.b > 0.8, soft = body && c.b < 0.95; /* soft surfaces (fur, wing skin) are written as 0.9 */
       for (int i = 0; i < 8; i++) {
         float a = float(i) * 0.7854;
@@ -419,16 +613,20 @@
         vec4 t = texelFetch(picture, q, 0);
         float there = t.b;
         if (there <= 0.8) continue;
+        if (!body && there > 0.82 && there < 0.87) faint = 1.0; /* paper beside the far peak */
         float zq = texelFetch(depth, q, 0).r;
         /* a part asked to be ruled is inked round where it meets another, though their depths agree there */
         if (body && c.a > 0.9 && t.a < 0.5 && (z - zq) * deep > -step_at * 0.5) line = 1.0;
         /* the silhouette, and a near limb over a far one */
-        bool melts = soft && t.a > 0.5 && t.a < 0.7; /* fur behind fur that asked for no line */
+        /* a trunk passing into its crown (alpha 0.8) and the foliage round it take no line from each other */
+        bool through = c.a > 0.78 && c.a < 0.82 && t.a > 0.5 && t.a < 0.7, under = t.a > 0.78 && t.a < 0.82 && c.a > 0.5 && c.a < 0.7;
+        bool melts = through || (soft && t.a > 0.5 && t.a < 0.7); /* fur behind fur that asked for no line */
         if (body ? !melts && (z - zq) * deep > step_at * (soft && there < 0.95 ? 3.0 : 1.0) : there > 0.95) line = 1.0;
         /* a hard part standing out of a soft one (a bone in a wing, a claw in fur) is ruled round */
-        if (soft && there > 0.95 && (zq - z) * deep < step_at * 0.1) line = 1.0;
+        if (soft && !under && there > 0.95 && (zq - z) * deep < step_at * 0.1) line = 1.0;
       }
       if (line > 0.0) { o = vec4(ink, 1.0); return; }
+      if (faint > 0.0) { o = vec4(mix(paper, ink, 0.5), 1.0); return; }
       if (c.b < 0.3) { o = vec4(ink * c.r, c.r); return; }
       o = vec4(mix(mix(paper, ink, c.r), tint, c.g), 1.0);
     }`;
@@ -622,7 +820,8 @@
     init() {
       this.canvas = this.stage.appendChild(document.createElement('canvas'));
       this.canvas.setAttribute('aria-hidden', 'true');
-      const gl = this.gl = this.canvas.getContext('webgl2', { antialias: true, premultipliedAlpha: true });
+      /* no MSAA: only a full-screen triangle is drawn to the canvas, so it smoothed nothing and cost time */
+      const gl = this.gl = this.canvas.getContext('webgl2', { antialias: false, premultipliedAlpha: true });
       if (!gl) {
         this.caption.textContent = `${this.animal}: the drawing needs WebGL2, which this browser does not offer.`;
         this.stage.setAttribute('aria-label', this.caption.textContent);
@@ -799,7 +998,7 @@
       const lightVP = ortho(view.at, lr, cross(light, lr), light, R * 1.25, R * 1.25, R * 3);
       const back = norm(sub(scale(cam.right, -Math.sin(az)), scale(cam.toward, 0.4)));
 
-      const p = this.shade, d = this.depth_only;
+      const p = this.shade, d = this.depth_only, lines = unit / (this.knobs.line * this.px);
       gl.useProgram(d);
       gl.enable(gl.DEPTH_TEST);
       // pass 1: depth from the light (the ground casts nothing)
@@ -807,6 +1006,7 @@
       gl.viewport(0, 0, SHADOW_PX, SHADOW_PX);
       gl.clear(gl.DEPTH_BUFFER_BIT);
       this.uniform(d, 'vp', lightVP);
+      this.uniform(d, 'lines', lines);
       gl.drawElements(gl.TRIANGLES, parts[1].count, gl.UNSIGNED_INT, parts[1].first * 4);
       // pass 2: strokes
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.buffer.fbo);
@@ -822,9 +1022,19 @@
       this.uniform(p, 'toCam', ...cam.toward);
       this.uniform(p, 'back', ...back);
       this.uniform(p, 'flip', this.flip);
-      this.uniform(p, 'lines', unit / (this.knobs.line * this.px));
+      this.uniform(p, 'lines', lines);
       this.uniform(p, 'scroll', extra.scroll ?? 0);
       this.uniform(p, 'pool', 0.7);
+      this.uniform(p, 'clock', extra.clock ?? 0);
+      if (extra.water) {
+        const { sky } = extra.water;
+        if (!(sky instanceof Float32Array) || (sky.length !== SKY && sky.length !== SKY + 200)) throw new RangeError(`<${this.localName}> water.sky must be a Float32Array of ${SKY} heights, or ${SKY + 200} with the peak's gap row`);
+        const rows = new Float32Array(SKY + 200);
+        rows.set(sky);
+        if (sky.length === SKY) rows.set(sky.subarray(0, 200), SKY);
+        for (const k of WATER) this.uniform(p, k, extra.water[k] ?? 0);
+        gl.uniform4fv(gl.getUniformLocation(p, 'sky'), rows);
+      }
       for (const part of parts) {
         this.uniform(p, 'ghost', part.ghost);
         gl.drawElements(gl.TRIANGLES, part.count, gl.UNSIGNED_INT, part.first * 4);
@@ -842,7 +1052,7 @@
       this.uniform(c, 'ink', ...this.colors[0]);
       this.uniform(c, 'paper', ...this.colors[1]);
       this.uniform(c, 'tint', ...this.colors[2]);
-      this.uniform(c, 'edge', Math.max(1, this.px * 0.85));
+      this.uniform(c, 'edge', Math.max(1, this.px * 0.85, (view.outlineMin ?? 0) * W));
       this.uniform(c, 'deep', R * 6);
       this.uniform(c, 'step_at', R * 0.035);
       gl.drawArrays(gl.TRIANGLES, 0, 3);

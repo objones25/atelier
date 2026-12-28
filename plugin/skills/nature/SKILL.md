@@ -1,0 +1,32 @@
+---
+name: nature
+description: Trees, a lake view and a mountain stream drawn as engraved plates, live in WebGL2 and coloured only from theme tokens, as dependency-free custom elements (an oak in or out of leaf, a spruce, a dead snag, swaying in gusts; a far shore under a peak whose reflection the wind breaks up; flowing water over a ledge between boulders; a real named mountain lit by the sun). Use when a landing hero, about page, empty state or 404 should have a real tree, a lake, a river or a named mountain as its subject. Not for charts of several values, icons, game sprites, or animals (the creatures kit).
+---
+
+# atelier nature
+
+Living and weathered things that are not animals, as engraved plates with their own proportions and motion.
+
+| Element | What it does | Action on hover, focus or click | Files |
+| --- | --- | --- | --- |
+| `<engraved-tree>` | an oak, a spruce or a snag rooted in grass, swaying | a gust (none for the snag) | `pieces/engraved-tree/`, `assets/tree-geom.js` |
+| `<lake-view>` | a far shore, a peak, reeds and their reflection, broken by the `wind` reading | a gust | `pieces/lake-view/`, `assets/tree-geom.js` |
+| `<mountain-stream>` | a boulder stream with a small drop, foam, a pool and standing waves; no data | a leaf rides the reach | `pieces/mountain-stream/`, `assets/tree-geom.js` |
+| `<peak-plate>` | Grand Teton, Half Dome or Mount Shasta from real elevation data, lit by the real sun (2D canvas, no WebGL2) | runs the day | `pieces/peak-plate/`, `assets/solar.js`, `assets/dem-grid.js` |
+
+## Install
+
+This kit's folder is `${CLAUDE_SKILL_DIR}/`. Piece READMEs write it as CLAUDE_SKILL_DIR, and the plugin's folder as CLAUDE_PLUGIN_ROOT (here `${CLAUDE_PLUGIN_ROOT}/`); neither is substituted in files you open, so put these paths in their place.
+
+`<peak-plate>` does not use the steps below; its files and load order are in `pieces/peak-plate/README.md`.
+
+1. Copy `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/atelier.js`; `creature-geom.js`, `machine-geom.js` and `creature-base.js` from `${CLAUDE_PLUGIN_ROOT}/skills/creatures/assets/`; `${CLAUDE_SKILL_DIR}/assets/tree-geom.js`; and `${CLAUDE_SKILL_DIR}/pieces/engraved-tree/engraved-tree.js` `${CLAUDE_SKILL_DIR}/pieces/lake-view/lake-view.js` or `${CLAUDE_SKILL_DIR}/pieces/mountain-stream/mountain-stream.js`.
+2. Load them as classic scripts in this order: `atelier.js`, `creature-geom.js`, `machine-geom.js`, `creature-base.js`, `tree-geom.js`, then the piece.
+3. Provide the tokens: include `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/tokens.css` and a theme.
+4. Give the element a width; its height follows from the view. Needs WebGL2.
+
+## Taste rules
+
+- One tree per view, on calm ground, with the words beside the crown and not over it.
+- Set `--creature-paper` to the colour behind the element, or the plate shows as a panel.
+- The branches carry no data. Only `height_m` may stand for a number.

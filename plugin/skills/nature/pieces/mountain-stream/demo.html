@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Mountain stream · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <script src="../../../creatures/assets/creature-geom.js"></script>
+  <script src="../../../creatures/assets/machine-geom.js"></script>
+  <script src="../../../creatures/assets/creature-base.js"></script>
+  <script src="../../assets/tree-geom.js"></script>
+  <script src="mountain-stream.js"></script>
+  <style>
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); line-height: var(--leading); }
+    main { max-width: 64rem; margin: 0 auto; padding: var(--space-6) var(--space-5) var(--space-8); display: grid; gap: var(--space-8); grid-template-columns: minmax(0, 1fr); }
+    h1, h2 { font-family: var(--font-display); font-weight: var(--weight-display); line-height: var(--leading-tight); letter-spacing: var(--tracking-display); margin: 0 0 var(--space-3); text-wrap: balance; }
+    h1 { font-size: var(--text-3xl); overflow-wrap: anywhere; } h2 { font-size: var(--text-xl); }
+    p { color: var(--ink-2); max-width: 34rem; margin: 0 0 var(--space-3); }
+    section { display: grid; gap: var(--space-5); grid-template-columns: minmax(0, 1fr); }
+    a { color: color-mix(in oklch, var(--accent) 70%, var(--ink)); }
+    mountain-stream { --creature-paper: var(--bg); width: 100%; }
+    .missing { border-top: var(--border-w) solid var(--line); padding-top: var(--space-6); }
+    @media (min-width: 60rem) {
+      .missing { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: center; }
+    }
+  </style>
+</head>
+<body><main>
+  <section class="hero" id="guide">
+    <div>
+      <h1>Walk the upper river</h1>
+      <p>A sample paddling club's guide to the steep water above the lake: where to put in, where to carry round, and what the drop looks like before you reach it.</p>
+    </div>
+    <mountain-stream></mountain-stream>
+  </section>
+  <section class="missing">
+    <mountain-stream></mountain-stream>
+    <div>
+      <h2>This page has floated off</h2>
+      <p>The sample guide has no page at this address.</p>
+      <p><a href="#guide">Back to the guide and pick another reach</a></p>
+    </div>
+  </section>
+</main></body>
+</html>
