@@ -30,8 +30,8 @@ test('every kit has a row in the router', () => {
   assert.deepEqual(kits.filter((k) => !router.includes(`| ${k} |`)), []);
 });
 
-test('creatures, structures, evidence, vehicles and craft each have their own object, varied by its seed', () => {
-  for (const [kit, kind] of [['creatures', 'helmet'], ['structures', 'settlement'], ['evidence', 'lens'], ['vehicles', 'wheel'], ['craft', 'airship']]) {
+test('creatures, structures, evidence, vehicles, craft and scifi each have their own object, varied by its seed', () => {
+  for (const [kit, kind] of [['creatures', 'helmet'], ['structures', 'settlement'], ['evidence', 'lens'], ['vehicles', 'wheel'], ['craft', 'airship'], ['scifi', 'walker']]) {
     const things = [0, 1, 2].map((i) => thingFor(`${kit}-${i}`, kit, i, i === 0));
     assert.deepEqual(things.map((t) => t.kind), [kind, kind, kind]);
     assert.equal(new Set(things.map((t) => t.seed)).size, 3);

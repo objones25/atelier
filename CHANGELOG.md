@@ -1,5 +1,33 @@
 # Changelog
 
+## 1.7.0, 2026-12-27
+
+218 pieces in 16 kits (1.6.0 had 211 in 15).
+
+### New kit: scifi
+
+Six invented machines and mended animals, engraved live on the creatures runtime. Three of them show data (the robot, the orrery and the airlock); the other three are for heroes and empty states. The research, with sources, is in `research/scifi-*.md`.
+
+- `line-brachiator`: a progress bar with a robot that swings along it and hangs at the value.
+- `job-orrery`: scheduled jobs as arms on an orrery. Jobs that run at the same time meet at the striker, and a table beside it gives each overlap and its time.
+- `airlock-gate`: a two-stage approval. The outer hatch opens only once every check has seated its bolt.
+- `pulse-ship`: a ship pushed along by six charges, after Project Orion. It sends a `pulse` event for each.
+- `courier-beetle`: a flower beetle with a radio backpack that takes off, turns and lands again.
+- `mended-manta`: a manta ray with one living wing and one built as an open frame.
+
+### New piece
+
+- `creature-sling-strider` (creatures): an invented three-legged animal of a light world, led by its open throat.
+
+### Fixed
+
+- Creatures, vehicles and craft froze for good when their element was moved to another place in the page. They keep drawing now.
+- The same pieces came back blank after the browser lost and restored their WebGL context.
+
+### Changed
+
+- The atlas draws the new kit as three-legged walkers, and `/model` sends invented machines to it.
+
 ## 1.6.0, 2026-12-27
 
 211 pieces in 15 kits (1.5.0 had 209).

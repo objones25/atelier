@@ -1,6 +1,6 @@
 ---
 name: creatures
-description: Animated animals drawn as engraved natural-history plates, as dependency-free custom elements in WebGL2 (rattlesnake, Tyrannosaurus, dragon, grizzly, great white shark, Stegosaurus, bat, rabbit, beaver, orca, sea turtle, eagle, hummingbird, chameleon, octopus), coloured only from theme tokens. Use when a hero, exhibit or field-guide page, 404 or empty state should have a lifelike animal as its subject. Not for mascots, icons or decoration on pages that have nothing to do with the animal.
+description: Animated animals drawn as engraved natural-history plates, as dependency-free custom elements in WebGL2 (rattlesnake, Tyrannosaurus, dragon, grizzly, great white shark, Stegosaurus, bat, rabbit, beaver, orca, sea turtle, eagle, hummingbird, chameleon, octopus, and one invented alien, the sling strider), coloured only from theme tokens. Use when a hero, exhibit or field-guide page, 404 or empty state should have a lifelike animal as its subject. Not for mascots, icons or decoration on pages that have nothing to do with the animal.
 ---
 
 # atelier creatures
@@ -24,6 +24,7 @@ Each creature is a block element: a drawing, a one-line account of what the anim
 | `<creature-hummingbird>` | hovers beside a flower, wings drawn slowed from 42 to 7.5 Hz | moves in and feeds | 1.5:1 |
 | `<creature-chameleon>` | walks a branch, each eye looking its own way, tail coiled | both eyes settle on the fly, the tongue strikes | 2.4:1 |
 | `<creature-octopus>` | crawls on whichever arms have hold, mantle breathing | jets away mantle first, arms trailing | 2.35:1 |
+| `<creature-sling-strider>` | **invented, not a real animal**: an eyeless three-legged alien stands and sways in its sling | opens its throat and walks, one leg at a time | 1.56:1 |
 
 Files: `${CLAUDE_SKILL_DIR}/pieces/<name>/<name>.js`, plus `${CLAUDE_SKILL_DIR}/assets/creature-geom.js`, `${CLAUDE_SKILL_DIR}/assets/creature-base.js` and `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/atelier.js` for all.
 

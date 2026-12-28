@@ -2426,7 +2426,7 @@
       "kit": "creatures",
       "letter": "L",
       "title": "creatures",
-      "description": "Animated animals drawn as engraved natural-history plates, as dependency-free custom elements in WebGL2 (rattlesnake, Tyrannosaurus, dragon, grizzly, great white shark, Stegosaurus, bat, rabbit, beaver, orca, sea turtle, eagle, hummingbird, chameleon, octopus), coloured only from theme tokens. Use when a hero, exhibit or field-guide page, 404 or empty state should have a lifelike animal as its subject. Not for mascots, icons or decoration on pages that have nothing to do with the animal.",
+      "description": "Animated animals drawn as engraved natural-history plates, as dependency-free custom elements in WebGL2 (rattlesnake, Tyrannosaurus, dragon, grizzly, great white shark, Stegosaurus, bat, rabbit, beaver, orca, sea turtle, eagle, hummingbird, chameleon, octopus, and one invented alien, the sling strider), coloured only from theme tokens. Use when a hero, exhibit or field-guide page, 404 or empty state should have a lifelike animal as its subject. Not for mascots, icons or decoration on pages that have nothing to do with the animal.",
       "pieces": [
         {
           "id": "L-01",
@@ -2574,6 +2574,18 @@
         },
         {
           "id": "L-13",
+          "name": "creature-sling-strider",
+          "title": "Sling strider",
+          "summary": "An invented animal of a light world, drawn as an engraved plate: three long legs with the knees high over a heavy body slung between them, and no eyes. Its front is a throat that opens in three thick petals round a dark gullet and two fine feeler threads,…",
+          "demo": "skills/creatures/pieces/creature-sling-strider/demo.html",
+          "readme": "skills/creatures/pieces/creature-sling-strider/README.md",
+          "files": [
+            "creature-sling-strider.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "L-14",
           "name": "creature-stegosaurus",
           "title": "Stegosaurus",
           "summary": "A Stegosaurus grazing: the head browses from side to side close to the ground, the tail swings slowly, and a drifting light moves across the two staggered rows of plates. Hover, focus or \"Disturb it\" and it lifts its head and swings the spikes on its tail.…",
@@ -2585,7 +2597,7 @@
           "versions": 0
         },
         {
-          "id": "L-14",
+          "id": "L-15",
           "name": "creature-trex",
           "title": "Tyrannosaurus",
           "summary": "A full-grown Tyrannosaurus walking in place at its published pace, drawn as an engraved plate: spine level, tail held out as the counterweight, head carried steady while the hips rise and fall. Hover, focus or \"Stop and look\" and it finishes its step,…",
@@ -2597,7 +2609,7 @@
           "versions": 0
         },
         {
-          "id": "L-15",
+          "id": "L-16",
           "name": "creature-turtle",
           "title": "Green sea turtle",
           "summary": "A green sea turtle flying under water, drawn as an engraved plate: seen from above and ahead: a low shell of shields streaked from their growth centres, with pale seams, polygonal plates on the flippers and neck, and on the head a laid-out set of shields:…",
@@ -2795,6 +2807,86 @@
           "readme": "skills/craft/pieces/lunar-lander/README.md",
           "files": [
             "lunar-lander.js"
+          ],
+          "versions": 0
+        }
+      ]
+    },
+    {
+      "kit": "scifi",
+      "letter": "P",
+      "title": "scifi",
+      "description": "Science-fiction subjects drawn as engraved plates, live in WebGL2 and coloured only from theme tokens, as dependency-free custom elements (a nuclear pulse ship, a clockwork orrery of scheduled jobs, a rail-swinging robot progress bar, a cyborg beetle, a mended manta ray, an approval airlock). Use when a page about space, launches, robotics, repair or research needs such a subject, or when job schedules, rollout progress or a two-stage approval deserve one large instrument. Not for real spacecraft (the craft kit), real animals (the creatures kit, which also holds the invented alien), dense dashboards, lists of many items or icons.",
+      "pieces": [
+        {
+          "id": "P-01",
+          "name": "airlock-gate",
+          "title": "Airlock gate",
+          "summary": "A two-stage approval drawn as an airlock cut in half. The inner hatch is shut before the outer one moves, a suited figure waits between them, a gauge shows the share of checks passed, and one bolt on the plinth stands for each check: solid is passed, a…",
+          "demo": "skills/scifi/pieces/airlock-gate/demo.html",
+          "readme": "skills/scifi/pieces/airlock-gate/README.md",
+          "files": [
+            "airlock-gate.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "P-02",
+          "name": "courier-beetle",
+          "title": "Courier beetle",
+          "summary": "A flower beetle (Mecynorhina torquata) with a radio backpack, drawn as an engraved plate: domed pronotum, ridged wing cases, clear veined hind wings, a forked horn, jointed legs with claws, and on its back a small board over a cell, a whip antenna and two…",
+          "demo": "skills/scifi/pieces/courier-beetle/demo.html",
+          "readme": "skills/scifi/pieces/courier-beetle/README.md",
+          "files": [
+            "courier-beetle.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "P-03",
+          "name": "job-orrery",
+          "title": "Job orrery",
+          "summary": "Scheduled jobs as a clockwork orrery. Each job is a ball on its own arm: one turn of the arm is one period, and the job fires when the ball passes the striker at the front of the dial. The dark arc on the dial, starting at the striker, is how long it runs.…",
+          "demo": "skills/scifi/pieces/job-orrery/demo.html",
+          "readme": "skills/scifi/pieces/job-orrery/README.md",
+          "files": [
+            "job-orrery.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "P-04",
+          "name": "line-brachiator",
+          "title": "Line brachiator",
+          "summary": "A progress bar with a maintenance robot under it. It has a torso, two equal arms ending in hooks and a battery box on a short boom, and no legs or face. Give it a new value and it swings hand over hand along the rule to that place: each swing is an…",
+          "demo": "skills/scifi/pieces/line-brachiator/demo.html",
+          "readme": "skills/scifi/pieces/line-brachiator/README.md",
+          "files": [
+            "line-brachiator.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "P-05",
+          "name": "mended-manta",
+          "title": "Mended manta",
+          "summary": "A manta ray with one living wing and one rebuilt as an open mechanical frame, bolted to a collar along its side. Both wings are built on the same travelling wave, so they beat in step. The frame is a leading spar, a trailing beam and five fin rays of two…",
+          "demo": "skills/scifi/pieces/mended-manta/demo.html",
+          "readme": "skills/scifi/pieces/mended-manta/README.md",
+          "files": [
+            "mended-manta.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "P-06",
+          "name": "pulse-ship",
+          "title": "Pulse ship",
+          "summary": "A ship driven by small nuclear charges bursting behind a thick plate, drawn as an engraved plate. It is drawn after General Atomic's Project Orion, a study of the 1960s that was never flown; if it looks familiar, that is why. At rest it coasts with its…",
+          "demo": "skills/scifi/pieces/pulse-ship/demo.html",
+          "readme": "skills/scifi/pieces/pulse-ship/README.md",
+          "files": [
+            "pulse-ship.js"
           ],
           "versions": 0
         }

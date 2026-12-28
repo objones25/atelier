@@ -1,6 +1,6 @@
 ---
 name: atelier
-description: Designs and builds HTML, CSS and JavaScript interfaces from a drop-in library of themes on one token contract, a theme forge that passes WCAG contrast, and pieces for motion, print textures, canvas backgrounds, charts, evidence figures (is a change real, which units differ, will a target be met), live instruments, app components, page layouts, type and network views, engraved buildings, vehicles, spacecraft and animals. Use for design or restyling requests, a color theme or palette, a dashboard, a chart, an animation, a texture or background, a UI component or page layout, an animal, building, vehicle or spacecraft drawing; when a page looks generic or AI-made; or when the user names a piece or theme from this library or asks to see it.
+description: Designs and builds HTML, CSS and JavaScript interfaces from a drop-in library of themes on one token contract, a theme forge that passes WCAG contrast, and pieces for motion, print textures, canvas backgrounds, charts, evidence figures (is a change real, which units differ, will a target be met), live instruments, app components, page layouts, type and network views, engraved buildings, vehicles, spacecraft, science-fiction subjects and animals. Use for design or restyling requests, a color theme or palette, a dashboard, a chart, an animation, a texture or background, a UI component or page layout, an animal, building, vehicle or spacecraft drawing; when a page looks generic or AI-made; or when the user names a piece or theme from this library or asks to see it.
 ---
 
 # Atelier
@@ -80,6 +80,7 @@ Why each step:
 | evidence | Figures that work out a finding: real change or noise, units that differ, forecast record, retention, survival, what moved a total, target pace | `/atelier:evidence` | `${CLAUDE_PLUGIN_ROOT}/skills/evidence/` |
 | vehicles | Road and rail vehicles as engraved plates, live in WebGL2: a New York subway car | `/atelier:vehicles` | `${CLAUDE_PLUGIN_ROOT}/skills/vehicles/` |
 | craft | Water, air and space craft as engraved plates, live in WebGL2: the Apollo lunar module | `/atelier:craft` | `${CLAUDE_PLUGIN_ROOT}/skills/craft/` |
+| scifi | Science-fiction subjects as engraved plates, live in WebGL2: a pulse ship, a job orrery, a rail-swinging robot progress bar, a cyborg beetle and manta, an approval airlock. Its invented alien is in creatures | `/atelier:scifi` | `${CLAUDE_PLUGIN_ROOT}/skills/scifi/` |
 
 Each folder holds `SKILL.md` (the piece table and install steps) and `pieces/<piece>/` with `README.md` (snippet, knobs, accessibility), the files to copy and `demo.html`. If invoking the kit skill does nothing, read its `SKILL.md` from that folder. To find a piece by name, list `${CLAUDE_PLUGIN_ROOT}/skills/*/pieces/`.
 
