@@ -18,6 +18,13 @@ const inPage = (name, body) => cases.push([name, body]);
 let shared;
 after(async () => (await shared)?.close());
 const launch = () => (shared ??= chromium.launch());
+/* Without a GPU the shader costs seconds a frame, and the demo has two big drawings. Only a case that reads pixels
+   asks for them with `paint`; the rest check the DOM and the element's state, which are the same either way. */
+const newPage = async ({ paint = false, ...options }) => {
+  const page = await (await launch()).newPage(options);
+  if (!paint) await page.addInitScript(() => { WebGLRenderingContext.prototype.drawArrays = () => {}; });
+  return page;
+};
 /* two rendering steps and a task: enough for observers and resize handlers to have run */
 /* jump to the last frame, where the entrance itself is not what is checked */
 const skip = (page) => page.evaluate(() => { for (const el of document.querySelectorAll('field-marbled')) el.started_ms -= 60000; });
@@ -187,10 +194,9 @@ const DATA = [
 ];
 
 inPage('in the page: fit, key link, scaled ancestor, text twin, stillness, reduced motion, forced colours', async () => {
-  const browser = await launch();
     const url = new URL('demo.html?theme=paper&bare', import.meta.url).href;
     const open = async (options) => {
-      const page = await browser.newPage(options);
+      const page = await newPage(options);
       page.errors = [];
       page.on('pageerror', (e) => page.errors.push(e.message));
       await page.goto(url, { waitUntil: 'load' });
@@ -260,7 +266,7 @@ inPage('in the page: fit, key link, scaled ancestor, text twin, stillness, reduc
     assert.match(all.twin, /17 earlier/);
     assert.deepEqual(page.errors, []);
 
-    for (const options of [{ reducedMotion: 'reduce' }, { reducedMotion: 'reduce', forcedColors: 'active' }]) {
+    for (const options of [{ paint: true, reducedMotion: 'reduce' }, { paint: true, reducedMotion: 'reduce', forcedColors: 'active' }]) {
       const calm = await open(options);
       await calm.waitForFunction(() => document.getElementById('t').done, null, { timeout: LOADED_MS });
       const out = await calm.evaluate(() => {
@@ -281,9 +287,8 @@ inPage('in the page: fit, key link, scaled ancestor, text twin, stillness, reduc
 });
 
 inPage('in the demo: the label follows the marked entry and covers no other drop, the key runs down then across', async () => {
-  const browser = await launch();
     for (const width of [1440, 390]) {
-      const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
+      const page = await newPage({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
       await page.goto(new URL('demo.html?theme=paper&bare', import.meta.url).href, { waitUntil: 'load' });
       await page.waitForFunction(() => [...document.querySelectorAll('field-marbled')].every((el) => el.done), null, { timeout: LOADED_MS });
       for (const nth of [0, 1]) {
@@ -326,8 +331,7 @@ inPage('in the demo: the label follows the marked entry and covers no other drop
 });
 
 inPage('in the demo: moving frames are drawn smaller, the resting one at full quality', async () => {
-  const browser = await launch();
-    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, reducedMotion: 'no-preference' });
+    const page = await newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, reducedMotion: 'no-preference' });
     // recorded from inside draw(): on a loaded machine a test cannot count on reading the page mid-entrance
     await page.addInitScript(() => {
       window.moving = [];
@@ -434,7 +438,7 @@ test('outline: closed loops along the drop\'s edge, none small enough to be a sp
 const many = Array.from({ length: 17 }, (_, i) => ({ label: `g${i}`, value: 10 + i, group: `k${i % 3}` }));
 const demo = new URL('demo.html?theme=paper&bare', import.meta.url).href;
 async function open(data, { attrs = {}, css = 'width:640px', dir, ...options } = {}) {
-  const page = await (await launch()).newPage({ viewport: { width: 1000, height: 800 }, reducedMotion: 'reduce', ...options });
+  const page = await newPage({ viewport: { width: 1000, height: 800 }, reducedMotion: 'reduce', ...options });
   page.errors = [];
   page.on('pageerror', (e) => page.errors.push(e));
   await page.goto(demo, { waitUntil: 'load' });
@@ -529,7 +533,7 @@ inPage('right to left: amounts stay in order and names sit beside their swatch',
 
 inPage('the drawn pixels: each entry has its swatch\'s colour and its amount\'s share of the ink', async () => {
   const data = [60, 25, 45, 30, 50, 20].map((value, i) => ({ label: `n${i}`, value, group: `g${i}` }));
-  const page = await open(data, { deviceScaleFactor: 2 });
+  const page = await open(data, { paint: true, deviceScaleFactor: 2 });
   const out = await page.evaluate(() => {
     const el = document.getElementById('t'), stage = el.querySelector('.field-marbled__stage');
     el.draw(0);
@@ -559,7 +563,7 @@ inPage('the drawn pixels: each entry has its swatch\'s colour and its amount\'s 
 });
 
 inPage('forced colours: the drops are painted Canvas and the marked one Highlight', async () => {
-  const page = await open(many, { forcedColors: 'active', colorScheme: 'dark' });
+  const page = await open(many, { paint: true, forcedColors: 'active', colorScheme: 'dark' });
   await page.locator('#t button').nth(16).focus();
   const out = await page.evaluate(() => {
     const el = document.getElementById('t'), stage = el.querySelector('.field-marbled__stage');
