@@ -173,7 +173,7 @@ const SHOWPIECE = { // a piece per kit and its main figure
   'type': ['fit-headline', 'header.front'], 'networks': ['bundled-ring', '#ring svg'],
   'structures': ['elevation-plate', 'elevation-plate svg'], 'creatures': ['creature-dragon', '.creature__stage'],
   'evidence': ['target-path', '#co2 .viz-frame__plot'],
-  'vehicles': ['subway-car', '.creature__stage'], 'craft': ['lunar-lander', '.creature__stage'],
+  'vehicles': ['subway-car', '.creature__stage'], 'craft': ['lunar-lander', '.creature__stage'], 'scifi': ['mended-manta', '.creature__stage'],
 };
 const TILE_W = 420, TILE_PAD = 8;
 // scale and move the frame so the figure fills the tile, and clip away the rest of the demo

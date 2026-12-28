@@ -56,10 +56,11 @@ const TOPICS = {
     'paths and neighbours': 'neighbourhood path-finder dependency-tree',
     'whole graph': 'layer-map adjacency-matrix ego-rings arc-diagram icicle flow-bands reading-map bundled-ring hive-plot',
   },
-  creatures: { 'animals': 'creature-rattlesnake creature-trex creature-dragon creature-grizzly creature-shark creature-stegosaurus creature-bat creature-rabbit creature-beaver creature-orca creature-turtle creature-eagle creature-hummingbird creature-chameleon creature-octopus' },
+  creatures: { 'animals': 'creature-rattlesnake creature-trex creature-dragon creature-grizzly creature-shark creature-stegosaurus creature-bat creature-rabbit creature-beaver creature-orca creature-turtle creature-eagle creature-hummingbird creature-chameleon creature-octopus creature-sling-strider' },
   structures: { 'buildings': 'crane-progress elevation-plate city-skyline' },
   vehicles: { 'rail': 'subway-car diesel-switcher' },
   craft: { 'space': 'lunar-lander' },
+  scifi: { 'ships and robots': 'pulse-ship line-brachiator', 'status and schedules': 'job-orrery airlock-gate', 'mended animals': 'courier-beetle mended-manta' },
   foundations: { 'themes': 'theme-forge' },
   evidence: {
     'signal or chance': 'control-chart funnel-limits season-envelope agreement-plot',

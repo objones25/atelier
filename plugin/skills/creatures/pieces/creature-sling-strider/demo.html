@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Sling strider · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <script src="../../assets/creature-geom.js"></script>
+  <script src="../../assets/creature-base.js"></script>
+  <script src="creature-sling-strider.js"></script>
+  <style>
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); line-height: var(--leading); }
+    main { max-width: 76rem; margin: 0 auto; padding: var(--space-6) var(--space-5) var(--space-8); display: grid; gap: var(--space-8); grid-template-columns: minmax(0, 1fr); }
+    h1, h2 { font-family: var(--font-display); font-weight: var(--weight-display); line-height: var(--leading-tight); letter-spacing: var(--tracking-display); margin: 0 0 var(--space-3); text-wrap: balance; }
+    h1 { font-size: var(--text-3xl); overflow-wrap: anywhere; } h2 { font-size: var(--text-xl); }
+    p { color: var(--ink-2); max-width: 34rem; margin: 0 0 var(--space-3); }
+    .hero { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); width: 100%; max-width: 56rem; justify-self: center; }
+    .hero creature-sling-strider { width: 100%; max-width: 48rem; justify-self: center; }
+    .empty creature-sling-strider { display: block; width: 100%; }
+    .empty { max-width: 34rem; justify-self: center; text-align: center; border-top: var(--border-w) solid var(--line); padding-top: var(--space-6); }
+    .empty p { margin-inline: auto; }
+    .empty h2 { margin-top: var(--space-5); }
+    .empty .creature__caption { text-align: left; }
+  </style>
+</head>
+<body><main>
+  <section class="hero">
+    <div>
+      <h1>Field notes from a small, light moon</h1>
+      <p>The strider has no eyes. It finds things with the two threads in its throat, and walks one leg at a time so that two are always on the ground.</p>
+      <p>Sample text from an invented survey. The animal is fiction.</p>
+    </div>
+    <creature-sling-strider></creature-sling-strider>
+  </section>
+  <section class="empty">
+    <creature-sling-strider></creature-sling-strider>
+    <h2>Still looking for "basalt tubes"</h2>
+    <p>No match so far in this sample search. Try a shorter word, or browse the survey by site.</p>
+  </section>
+</main></body>
+</html>

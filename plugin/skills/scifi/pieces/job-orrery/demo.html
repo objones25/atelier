@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Job orrery · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <script src="../../../creatures/assets/creature-geom.js"></script>
+  <script src="../../../creatures/assets/machine-geom.js"></script>
+  <script src="../../../creatures/assets/creature-base.js"></script>
+  <script src="job-orrery.js"></script>
+  <style>
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); line-height: var(--leading); }
+    main { max-width: 74rem; margin: 0 auto; padding: var(--space-6) var(--space-5) var(--space-8); display: grid; gap: var(--space-8); grid-template-columns: minmax(0, 1fr); }
+    section { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
+    job-orrery { display: block; width: 100%; max-width: 36rem; justify-self: center; }
+    /* wide: the table stands beside the plate, so nothing is left empty under the heading */
+    @media (min-width: 62rem) {
+      job-orrery { display: grid; max-width: none; grid-template-columns: minmax(0, 34rem) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; column-gap: var(--space-6); align-content: start; }
+      job-orrery > * { grid-column: 1; }
+      job-orrery > table { grid-column: 2; grid-row: 1 / -1; align-self: start; }
+    }
+    h1, h2 { font-family: var(--font-display); font-weight: var(--weight-display); line-height: var(--leading-tight); letter-spacing: var(--tracking-display); margin: 0 0 var(--space-3); text-wrap: balance; }
+    h1 { font-size: var(--text-3xl); } h2 { font-size: var(--text-xl); }
+    p { color: var(--ink-2); max-width: 34rem; margin: 0 0 var(--space-3); }
+  </style>
+</head>
+<body><main>
+  <section>
+    <div>
+      <h1>Scheduled jobs</h1>
+      <p>One turn of an arm is one period of its job. The job fires when its ball passes the striker at the front of the dial, and the dark arc there is how long it runs.</p>
+      <p>Sample data for a made-up service. Times in UTC.</p>
+    </div>
+    <!-- the sample is read once, so it is never allowed to go stale -->
+    <job-orrery id="ops" time-zone="UTC" stale-after="86400"></job-orrery>
+  </section>
+  <section>
+    <div>
+      <h2>Why is 02:00 slow?</h2>
+      <p>The nightly backup is still running when the search reindex starts, so both read the whole database at once. Wind forward to watch them meet.</p>
+      <p>Sample status page. The clock starts at 01:35 UTC on a sample night.</p>
+    </div>
+    <job-orrery id="status" time-zone="UTC" stale-after="86400" now="2026-12-27T01:35:00Z"></job-orrery>
+  </section>
+</main>
+<script>
+  {
+    const now = Date.now(), H = 3600, D = 86400;
+    const soon = (s) => new Date(now + s * 1000).toISOString();
+    const job = (id, label, period_s, next_at, duration_s, last = 'ok') => ({ id, label, period_s, next_at, duration_s, last });
+    document.getElementById('ops').data = { as_of: soon(0), jobs: [
+      job('invoices', 'Invoices', D, soon(12 * 60), 4 * 60),
+      job('backup', 'Backup', D, soon(5 * H), 40 * 60),
+      job('reindex', 'Reindex', 12 * H, soon(5 * H + 31 * 60), 25 * 60),
+      job('mail', 'Report mail', 7 * D, soon(19 * H), 90, 'failed'),
+      job('health', 'Health check', 300, soon(140), 2),
+    ] };
+    document.getElementById('status').data = { as_of: '2026-12-27T01:35:00Z', jobs: [
+      job('backup', 'Backup', D, '2026-12-27T01:40:00Z', 34 * 60),
+      job('reindex', 'Reindex', D, '2026-12-27T02:00:00Z', 25 * 60),
+      job('rollup', 'Usage rollup', 6 * H, '2026-12-27T06:00:00Z', 8 * 60),
+      job('export', 'Partner export', 7 * D, '2026-12-28T04:00:00Z', 2 * H, 'never'),
+    ] };
+  }
+</script>
+</body>
+</html>
