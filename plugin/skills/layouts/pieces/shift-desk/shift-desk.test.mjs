@@ -192,6 +192,8 @@ test('every reading in alarm is named as in alarm, with its start, as alarms arr
 test('at 1440 no row\'s limits wrap, in the widest-set themes either', async () => {
   for (const theme of ['nocturne', 'riso']) {
     const { page } = await open(undefined, theme);
+    // web fonts are blocked here, and the stand-in differs by machine; Space Mono sets 0.612em a letter against about 0.602em
+    await page.addStyleTag({ content: '.shift-desk__bank * { letter-spacing: 0.012em; }' });
     await page.evaluate(() => document.fonts.ready);
     const wrapped = await page.evaluate(() => [...document.querySelectorAll('.limit-bank__list .limit-bank__limits')]
       .filter((n) => n.getBoundingClientRect().height > 1.6 * parseFloat(getComputedStyle(n).lineHeight)).map((n) => n.textContent));

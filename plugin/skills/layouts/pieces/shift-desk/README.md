@@ -48,7 +48,7 @@ What it misses or gets wrong:
 
 ## Knobs
 
-- `--shift-desk-gap`, `--shift-desk-pad`, `--shift-desk-bank` (51rem, the board's width in two columns).
+- `--shift-desk-gap`, `--shift-desk-pad`, `--shift-desk-bank` (52.5rem, the board's width in two columns).
 - The board raises `--text-s` and `--text-m` so affected rows read from further off.
 
 ## Accessibility and motion

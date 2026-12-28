@@ -4,7 +4,7 @@
    The text tokens are raised in the head and the bank so the answer and the affected rows read from across a bench. */
 .shift-desk {
   --shift-desk-gap: var(--space-4);
-  --shift-desk-bank: 51rem;
+  --shift-desk-bank: 52.5rem;
   --shift-desk-pad: var(--space-4);
   container: shift-desk / inline-size;
   min-height: 100dvh;
