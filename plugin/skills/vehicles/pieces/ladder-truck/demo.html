@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Ladder truck · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <script src="../../../creatures/assets/creature-geom.js"></script>
+  <script src="../../../creatures/assets/machine-geom.js"></script>
+  <script src="../../../creatures/assets/vehicle-geom.js"></script>
+  <script src="../../../creatures/assets/creature-base.js"></script>
+  <script src="../../../creatures/assets/turntable.js"></script>
+  <script src="ladder-truck.js"></script>
+  <style>
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); line-height: var(--leading); }
+    main { max-width: 76rem; margin: 0 auto; padding: var(--space-6) var(--space-5) var(--space-8); display: grid; gap: var(--space-8); grid-template-columns: minmax(0, 1fr); }
+    h1, h2 { font-family: var(--font-display); font-weight: var(--weight-display); line-height: var(--leading-tight); letter-spacing: var(--tracking-display); margin: 0 0 var(--space-3); text-wrap: balance; }
+    h1 { font-size: var(--text-3xl); overflow-wrap: anywhere; } h2 { font-size: var(--text-xl); }
+    p { color: var(--ink-2); max-width: 34rem; margin: 0 0 var(--space-3); }
+    .hero { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
+    .hero ladder-truck { width: 100%; max-width: 48rem; justify-self: center; }
+    label { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-height: 28px; font-size: var(--text-s); }
+    input { accent-color: var(--accent); }
+    input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+    output { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .empty { width: 100%; max-width: 40rem; justify-self: center; text-align: center; border-top: var(--border-w) solid var(--line); padding-top: var(--space-6); }
+    .empty ladder-truck { width: 100%; }
+    .empty p { margin-inline: auto; }
+    .empty h2 { margin-top: var(--space-5); }
+    .empty .creature__caption { text-align: left; }
+  </style>
+</head>
+<body><main>
+  <section class="hero">
+    <div>
+      <h1>The rollout is 60 percent done</h1>
+      <p>Sample release status. The ladder's extension follows the share of servers on the new version.</p>
+      <label>Sample share <input id="share" type="range" min="0" max="100" step="5" value="60"> <output id="shown">60%</output></label>
+    </div>
+    <ladder-truck id="hero" progress="0.6"></ladder-truck>
+  </section>
+  <section class="empty">
+    <ladder-truck start="bedded"></ladder-truck>
+    <h2>Nothing to put a ladder up to</h2>
+    <p>Error 404. There is nothing at this address in this sample site. Check the link, or go back to the start.</p>
+  </section>
+</main>
+<script>
+  const share = document.getElementById('share');
+  share.addEventListener('input', () => {
+    document.getElementById('hero').setAttribute('progress', share.value / 100);
+    document.getElementById('shown').textContent = `${share.value}%`;
+    document.querySelector('h1').textContent = `The rollout is ${share.value} percent done`;
+  });
+</script>
+</body></html>
