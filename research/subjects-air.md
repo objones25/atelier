@@ -47,12 +47,112 @@ Reference drawings: [172R handbook, Figure 1-1 three view](https://kerrville.cap
 | Wing area / aspect ratio | 16.2 m² / 7.5 | **S** / **C** 11²/16.2 |
 | Tail span / wheelbase | 11'-4" = 3.45 m / 65" = 1.65 m | **S** handbook |
 | Propeller | 75" = 1.905 m, ground clearance 11¼" = 0.29 m | **S** handbook |
-| Root chord / tip chord | 1.62 m / 1.12 m | **E** Figure 1-1 |
-| Constant-chord panel | to 2.5 m from centreline, tapered outboard | **E** |
-| Strut top attach / angle to horizontal | 2.36 m out / 27° | **E** front view |
-| Dihedral | 1.5° | **E** front view |
-| Main wheel track / tyre outer diameter | 2.55 m / 0.35-0.4 m | **E** |
 | Tyres | main 6.00×6, nose 5.00×5 | **S** data sheet |
+
+#### Measured from Figure 1-1 (2026-12-28)
+
+Method: PDF pages 10 and 11 rendered at their native raster resolution (299 and 332 dpi) and read in pixels, in the [172R handbook](https://kerrville.cap.gov/media/cms/Cessna_172R_POH_712F3D6CCB3C7.pdf). Every number in this block is **E** from Figure 1-1 unless tagged otherwise.
+
+| View | Scale | Check |
+|---|---|---|
+| Top | 7.086 mm/px from the 11'-4" tail span | wing tip to tip 10.96 m against 11.0 |
+| Front | 7.08 mm/px from the 36'-1" span | propeller circle 1.91 × 1.92 m against 75", so the view is isotropic |
+| Side | 4.80 mm/px from the 27'-2" line | wheelbase 1.646 m against 65"; blade tip to tip 1.895 m |
+
+- **The side view is drawn about 6.8° nose-up** (door, baggage door, spine and blade line all agree). All side numbers below are after rotating it level about the propeller hub. Without that, heights near the tail are wrong by up to 0.8 m.
+- **Take x from top or side, y from the side view, z from top or front. Do not take heights from the front view.** With the hub aligned, the front view puts the wing about 0.15 m lower, the fin top 0.23 m lower and the gear about 0.18 m shorter than the side view. The cowl agrees within 0.05 m.
+- The 8'-11" line does not match the side view's own scale (it would give 5.39 mm/px), and the handbook height is for a different gear state. Don't scale from it. Top and side length agree at 8.02-8.03 m, 3% under the 8.28 m dimension line, which spans more than the inked aircraft. A 3% test should compare with the tables here, not with 8.28.
+- Error: lines are about 4 px wide, so ±0.01 m side and ±0.015 m top and front. Where two views give the same length they agree within 0.02 m, except the front-view heights above. Window and door corners are ±0.03 m.
+
+**Frame.** Metres. Origin at hub height, on the centreline, at the constant-chord leading edge. x forward, y up, z out from the centreline (both sides mirrored unless said). The propeller disc is at x = 1.605, so the hub is at (1.605, 0, 0).
+
+**Ground line** (under the drawn tyres): y = -1.15 - 0.097x, which is 5.6° to the fuselage axis. Nose tyre bottom (0.78, -1.23), main (-0.84, -1.07). The line the figure itself draws is at 6.8°. In flight use neither.
+
+Fuselage stations (`hw` = half-width):
+
+| x | top y | bottom y | hw | Where |
+|---|---|---|---|---|
+| 1.93 | 0.00 | 0.00 | 0 | spinner tip |
+| 1.55 | 0.13 | -0.14 | 0.135 | spinner base |
+| 1.43 | 0.17 | -0.30 | 0.42 | cowl face |
+| 1.25 | 0.23 | -0.49 | 0.45 | |
+| 1.00 | 0.27 | -0.61 | 0.47 | |
+| 0.62 | 0.32 | -0.64 | 0.52 | cowl to cabin seam |
+| 0.24 | 0.58 | -0.65 | 0.54 | windscreen |
+| 0.00 | 0.71 | -0.65 | 0.55 | top of windscreen, wing leading edge |
+| -1.00 | 0.83 | -0.57 | 0.55 | cabin, roof is the wing root |
+| -1.71 | 0.63 | -0.45 | 0.50 | top of rear window |
+| -2.17 | 0.44 | -0.39 | 0.43 | |
+| -2.88 | 0.44 | -0.30 | 0.33 | |
+| -3.65 | 0.44 | -0.19 | 0.25 | |
+| -4.42 | 0.43 | -0.04 | 0.17 | tailplane root |
+| -5.16 | 0.40 | 0.08 | 0.08 | rudder hinge foot |
+
+The roof at x -1.00 is inferred from the wing section (**C**). Section shape (**D**, read off the front view): cowl and cabin are near-square with flat sides and corner radius about 0.18 m (superellipse exponent about 4); from x -1.7 aft the ring is an oval taller than it is wide (exponent about 2.5). The front view gives cowl width 1.06 m and height 0.81 m.
+
+Wing, per side. Dihedral 1.7° (front view; the side view's two tip and root sections give 1.55°). Incidence 1.4° at the root (**C**, leading edge 0.038 m above trailing edge over 1.61 m). Airfoil NACA 2412 at the root, "2412 mod" at the tip for the 172 Skyhawk since 1973 (**S** [UIUC airfoil list](https://m-selig.ae.illinois.edu/ads/aircraft.html)), so 12% thick: 0.19 m root, 0.135 m tip.
+
+| Span station z | Leading edge x, y | Trailing edge x, y |
+|---|---|---|
+| 0.55 (fuselage side) | 0.00, 0.73 | -1.61, 0.69 |
+| 2.55 (break) | 0.00, 0.79 | -1.61, 0.75 (y **C** from dihedral) |
+| 5.28 (tip seam) | -0.13, 0.87 | -1.25, 0.84 (y **C**) |
+| 5.49 (tip cap) | -0.45, 0.87 | -1.25, 0.84 |
+
+- Flap: z 0.52 to 2.55, hinge x -1.28, chord 0.33 m, trailing edge x -1.61.
+- Aileron: z 2.55 to 5.28; hinge x -1.35 inboard to -1.00 outboard (the drawn gap line, so it is skewed against the edge); trailing edge -1.61 to -1.25; chord 0.26 m throughout.
+- Strut: lower end (-0.08, -0.51, z 0.53), upper end (-0.24, 0.67, z 2.45). Fairing chord 0.11 m, thickness 0.035 m. Angle to horizontal is 32° from these points (**C**); the front view alone reads 27°.
+
+Tail. Points are (x, y):
+
+- Dorsal fillet: starts (-2.49, 0.44), passes (-4.30, 0.74), meets the fin at (-4.65, 0.90).
+- Fin leading edge: (-4.65, 0.90) to (-5.31, 1.67); cap top (-5.47, 1.81). Fin root sits on the spine at y 0.43. Beacon top (-5.54, 1.87).
+- Rudder: hinge foot (-5.21, 0.37), hinge head (-5.82, 1.69); trailing edge top (-6.06, 1.69), bottom (-5.63, 0.23); horn balance cap forward to x -5.66 between y 1.69 and 1.80. Tail light (-5.75, 0.27).
+
+Tailplane in plan, (x, z), at y 0.26 (front view agrees within 0.03), no dihedral drawn:
+
+| Point | Root | Tip |
+|---|---|---|
+| Leading edge | -4.41, 0.15 | -4.69, 1.60, rounding to -4.84, 1.72 |
+| Elevator hinge (straight) | -5.13 | -5.13 |
+| Trailing edge | -5.64, 0.23 | -5.45, 1.62 |
+
+Elevator horn balance: z 1.52 to 1.72, reaching forward to x -4.93. Inboard elevator edge slants from (hinge, z 0.06) to (-5.64, 0.23), leaving the rudder room. Trim tab on the **right** elevator only: z 0.34 to 1.19, hinge x -5.40 to -5.47, to the trailing edge.
+
+Gear, propeller, cowl:
+
+| Part | Measured |
+|---|---|
+| Main wheel | axle (-0.85, -0.85), z 1.27 (track 2.55); tyre 0.45 across side-on (0.35 in the front view), 0.165 wide |
+| Main leg | from (-0.95, -0.47, z 0.53) to the axle |
+| Main fairing | x -0.48 to -1.38, y -0.61 to -0.97, tail slightly raised |
+| Nose wheel | axle (0.78, -1.05), tyre 0.37 |
+| Nose strut | (0.69, -0.68) to (0.78, -0.86), with a torque link behind |
+| Nose fairing | x 1.09 to 0.28, y -0.86 to -1.18 |
+| Propeller | centre (1.605, 0), radius 0.952 (**S** 75"), two blades |
+| Spinner | base x 1.55, radius 0.13, tip x 1.93 |
+| Cowl inlets | a pair, z 0.15 to 0.36, y ±0.08, at x about 1.5 |
+| Lower intake | z ±0.13, y -0.36 to -0.53, below the spinner |
+| Exhaust | one pipe on the **right** side, z 0.28, y -0.40 to -0.55; x 0.35 is **D** (hidden in side view) |
+
+Glazing and doors, side outlines as (x, y), rounded corners:
+
+- Windscreen: (0.47, 0.33), (0.22, 0.58), (0.00, 0.71), (-0.16, 0.57), (-0.07, 0.23), (0.17, 0.24), (0.44, 0.36).
+- Door window: (-0.29, 0.56), (-0.99, 0.56), (-1.01, 0.20), (-0.23, 0.20).
+- Door: (-0.31, 0.60), (-1.04, 0.60), (-1.04, -0.33), (-0.96, -0.41), (-0.14, -0.46); its front edge runs behind the strut.
+- Rear side window: (-1.09, 0.54), (-1.61, 0.53), (-1.77, 0.36), (-1.73, 0.26), (-1.09, 0.21).
+- Rear window wrap: (-1.71, 0.63), (-2.17, 0.45), (-2.11, 0.39), (-1.95, 0.35).
+- Baggage door (left side only is drawn): x -1.67 to -2.08, y 0.22 to -0.34.
+
+#### Turning
+
+- Standard rate is 3°/s, bank = arctan(V·ω/g) ([standard rate turn](https://en.wikipedia.org/wiki/Standard_rate_turn)). **C**: at 122 kn (62.8 m/s) bank 18.5°, radius 1199 m; at a 65 kn approach (handbook: 60-70 KIAS, flaps 30°; treated as true airspeed) bank 10.1°, radius 638 m. A full circle takes 120 s.
+- Sequence, all **S** from the [FAA Airplane Flying Handbook, chapter 3](https://www.faa.gov/sites/faa.gov/files/regulations_policies/handbooks_manuals/aviation/airplane_handbook/04_afh_ch3.pdf) (FAA-H-8083-3C, pages 3-11 to 3-16):
+  1. Roll in: aileron and rudder together, same direction. The rising wing drags more and yaws the nose the wrong way; rudder cancels it. Add elevator back pressure.
+  2. Hold: it is the horizontal part of lift that turns the airplane, not the rudder. Up to about 20° (shallow, so 18.5° counts) keep a little aileron into the bank, with rudder. From 20° to 45° neutralise both. Above 45° hold opposite aileron. Keep the back pressure.
+  3. Roll out: aileron and rudder together toward the high wing, starting early by about half the bank angle (9° of heading for 18.5°). Relax the elevator, then neutralise.
+- Roll rate: no measured figure found. The certification floor is 30° bank to 30° the other way in 5 s at take-off and 4 s on approach for airplanes of 6,000 lb or less (**S** [14 CFR 23.157, 2016](https://www.govinfo.gov/content/pkg/CFR-2016-title14-vol1/xml/CFR-2016-title14-vol1-sec23-157.xml)), at least 12-15°/s. The handbook advises small, slow inputs, so roll at 6°/s (**D**), about 3 s into the standard turn.
+- Deflections in the turn (**D**, inside the data-sheet ranges): roll in with 6° up and 5° down aileron and 5° rudder; hold with 1° aileron, 2° rudder, 3° up elevator.
 
 Parts in build order:
 1. Fuselage: `loft` with elliptical rings, deep and near-square at the cabin, tapering to a thin tail cone.
@@ -76,7 +176,7 @@ The button lowers flaps 0, 10, 20, 30°. Rudder deflects with the yaw it command
 
 Engraving: metal along the fuselage; rib lines on flaps and ailerons; glass with two diagonals; tyres black. Accent: the spinner. Still: three-quarter from front-left, flaps 20°, one blade near vertical.
 
-Failure modes: low wing or missing strut (reads as a generic toy); propeller too small (it reaches near the wheel line in the front view); cabin windows as round portholes; wheels without fairings drawn as fat discs. Cure: trace ratios from the three view, strut to the lower fuselage.
+Failure modes: low wing or missing strut (reads as a generic toy); propeller too small (it reaches near the wheel line in the front view); cabin windows as round portholes; wheels without fairings drawn as fat discs. Cure: build from the measured tables, strut to the lower fuselage.
 
 ### 2. `rigid-airship`
 
@@ -97,20 +197,105 @@ Reference drawings: David Fowler's [profile with frame and cell numbers](https:/
 | Propeller | 4 blades, 19.7 ft = 6.0 m, 2:1 reduction gearing | **S** design page |
 | Cruise | 1350 engine rpm, so 675 propeller rpm; 125 km/h | **S** / **C** / **S** |
 
-Hull profile (**E** from the profile, radius as a fraction of maximum, against length from the stern): 0 at 0, 0.45 at 0.1, 0.75 at 0.2, 0.93 at 0.35, 1.0 at 0.55, 0.97 at 0.7, 0.85 at 0.85, 0.6 at 0.93, 0 at 1. The fullest part is slightly forward of the middle and the nose is blunt.
+#### Hull
+
+The [David Fowler drawing set](https://voyagerglobal.us/wp-content/uploads/2021/08/Hindenburg-LZ-129-Detailed-Technical-Drawings-High-Resolution-by-David-Fowler.pdf) (31 sheets, copyrighted: read numbers, copy no linework) prints hull diameter by ring on its last sheet. This replaces any profile read by eye. **S** diameters, radius = half:
+
+| Station | D m | Station | D m | Station | D m | Station | D m |
+|---|---|---|---|---|---|---|---|
+| 2 | 0 | 47 | 28.0 | 112.5 | 40.1 | 188 | 38.9 |
+| 2.5 | 2.2 | 52 | 29.6 | 118 | 40.4 | 193 | 38.3 |
+| 3.5 | 3.8 | 57 | 31.2 | 123.5 | 40.7 | 198 | 37.5 |
+| 9 | 9.1 | 62 | 32.6 | 129 | 41.0 | 203 | 36.4 |
+| 14.5 | 12.7 | 67 | 33.8 | 134.5 | 41.2 | 208 | 35.1 |
+| 20 | 15.9 | 72 | 34.8 | 140 | 41.2 | 213 | 33.5 |
+| 24.5 | 18.3 | 77 | 35.8 | 145.5 | 41.2 | 218 | 31.6 |
+| 29 | 20.5 | 82 | 36.6 | 151 | 41.2 | 223 | 29.3 |
+| 33.5 | 22.6 | 87 | 37.3 | 156.5 | 41.2 | 228 | 26.4 |
+| 38 | 24.6 | 92 | 38.0 | 162 | 41.1 | 233 | 22.4 |
+| 42.5 | 26.3 | 97 | 38.6 | 167.5 | 40.8 | 237 | 18.5 |
+| | | 102 | 39.2 | 173 | 40.4 | 241 | 13.0 |
+| | | 107 | 39.7 | 178 | 39.9 | 244.5 | 5.9 |
+| | | | | 183 | 39.4 | 246.5 | 0.8 |
+| | | | | | | 247 | 0 |
+
+- Main rings: 20, 33.5, 47, 62, 77, 92, 107, 123.5, 140, 156.5, 173, 188, 203, 218, 233 (15). The rows between are intermediate rings.
+- The ship runs from station 2 to 247, which is the 245 m. Station 0 is the point of a dashed construction cone aft of the hull; draw nothing there. Stern: a small rounded cap, radius 1.9 m by station 3.5. Nose: blunt ogive, radius 11.2 m still at station 233, closing to a small anchor cone at 247.
+- Section: a 36-sided polygon with a vertex at top and at each side (front elevation, same set).
+- My pixel reading of the separate [profile](https://www.airships.net/wp-content/uploads/lz129-profile21.jpg) agrees with the table within 0.5 m from station 20 to 233.
+
+Coordinates below: station in metres as above, h above the hull axis, z out from the centreline. All **E** from the same set (exterior profile, front elevation, ring sections), about ±0.2 m on the hull and ±0.05 m on the car details.
+
+#### Fins
+
+Four fins in a plain cross; the horizontal pair has the same span as the vertical (front elevation tips at 21.8 m in all four directions), so reuse the upper outline for both sides (**D** for the side fins' outline).
+
+| Upper fin point | Station, h |
+|---|---|
+| Leading edge meets hull | 52.0, 14.8 |
+| Curve | 49.3, 17.4; 46.0, 19.5; 42.4, 20.9; 38.8, 21.6; 34.0, 21.8 |
+| Top, straight | to 20.0, 21.8 |
+| Rudder top corner, rounded | 17.3, 21.8; 16.1, 20.8 |
+| Rudder trailing edge | to 13.8, 6.9 |
+| Rudder root | 19.5, 8.3 |
+| Hinge line | 20.0, 21.8 to 19.5, 8.3 |
+
+Lower fin (as modified in 1936): leading edge 52.0, -14.8; 49.3, -17.9; 46.0, -19.8; 42.4, -21.0; 37.3, -21.6; 33.3, -21.5; bottom to 20.0, -20.4. Rudder 17.0, -20.2; 15.8, -19.1; 13.8, -6.8; hinge 20.0, -20.4 to 19.8, -7.7. A small landing wheel and an auxiliary control post sit under it at station 34 to 38.
+
+Thickness: about 3.8-4.1 m at the root near station 40, 1.7 m at the hinge, 0.6 m at the tip, sharp at the trailing edge (side view lens and ring 33.5 section). Leave the fins blank.
+
+Travel: there was no set limit; rudder angles of 15° and more, elevator swings from 15° up to 15° down and 18° up were observed, and the elevator indicator read to 20° (**S** [flight operations](https://www.airships.net/hindenburg/flight-operations-procedures/), [control car](https://www.airships.net/hindenburg/interiors/control-car-flight-instruments/)). Use ±20° as the hard stop.
+
+#### Cars and windows
+
+| Part | Value |
+|---|---|
+| Forward engine cars (ring 140) | propeller at station 138.9, nose 145.5; axis h -13.5, z ±20.1 |
+| Aft engine cars (ring 92) | propeller at station 90.8, nose 97.3; axis h -17.6, z ±14.9 |
+| Engine car body | 6.4 m long, 2.5 wide, 2.9 high; egg section, fullest about 2.8 m ahead of the propeller, tail tapering to the shaft; body centre 0.4-0.5 m above the propeller axis; blunt nose with two clamshell radiator doors |
+| Mounts | three struts and wires to the hull; cars toed out 4° forward, 3° aft (**S** drawing note) |
+| Propeller | 6.0 m, 4 blades, pusher, at the car's aft end (**S**) |
+| Control car | station 198.6 to 210.4, 3.8 m wide, about 2.9 m deep; hull line h -18.2 at ring 203, car bottom -20.7, wheel bottom -22.1; boat-shaped plan, pointed aft, round front, sides flaring upward |
+| Control car windows | one continuous framed band h -17.6 to -19.3 |
+| Passenger windows (A deck) | a framed strip per side, station 173.2 to 187.8, h -15.0 to -16.0 at the aft end, -14.3 to -15.4 at the forward end, ten panes |
+| Lower windows (B deck) | thinner strip, station 173.2 to 187.8, h -18.2 to -19.4 |
+
+#### Gas cells
+
+16 cells, numbered aft to forward, divided at the main rings (**S** profile labels). Volumes are **C**: the hull solid from the diameter table between each pair of rings, scaled so the total is 200,000 m³ ([Hindenburg-class airship](https://en.wikipedia.org/wiki/Hindenburg-class_airship), seen as a search result only; the raw solid is 218,000 m³). No per-cell table was found. Fins, corridor and cell sag are ignored, and cells 1 and 16 start and stop at 3.5 and 244.5 (**D**).
+
+| Cell | Stations | m³ | Cell | Stations | m³ |
+|---|---|---|---|---|---|
+| 1 | 3.5-20 | 1,500 | 9 | 123.5-140 | 20,000 |
+| 2 | 20-33.5 | 3,700 | 10 | 140-156.5 | 20,200 |
+| 3 | 33.5-47 | 6,300 | 11 | 156.5-173 | 19,900 |
+| 4 | 47-62 | 10,000 | 12 | 173-188 | 17,000 |
+| 5 | 62-77 | 12,700 | 13 | 188-203 | 15,500 |
+| 6 | 77-92 | 14,700 | 14 | 203-218 | 12,700 |
+| 7 | 92-107 | 16,300 | 15 | 218-233 | 8,300 |
+| 8 | 107-123.5 | 19,200 | 16 | 233-244.5 | 2,200 |
+
+A gauge driven by "cells filled" therefore does not rise evenly: cell 1 is 0.7% of the gas and cell 10 is 10%. Either say "cells", or weight the fill by these volumes.
+
+#### Trim and motion
+
+- Cruise 1350 engine rpm, about 125 km/h (**S** [flight operations](https://www.airships.net/hindenburg/flight-operations-procedures/)); the drawing set says 120 km/h, and its sheets give both 625 and 675 propeller rpm. 2:1 gearing makes 675.
+- Pitch (**S** same page): over 5° was thought uncomfortable, at 8° cups slid off tables; the elevatorman kept the ship level first and held height second. The most seen on one rough flight was about 5° nose-up.
+- Trim (**S** same page): normally flown within half a degree of static equilibrium (the page's unit), never meant to exceed three heavy or two light. It got lighter as diesel burned and hydrogen was valved off to match, up to 1.5 million cu ft a crossing. Water ballast: seven 2,000 kg tanks and eight 500 kg bags (**S** control car page).
+- Turns: rudder to 15° or more was used for sharp turns. No turn radius or rate found. **D**: 1°/s at full rudder (radius about 2 km at 125 km/h, **C**), pitch drift ±0.5°, and elevator countering it.
 
 Parts in build order:
 1. Envelope: `loft` of those stations with `segments: 36`, so flats between longitudinals catch light.
-2. Fins: four `foil` slabs from about station 0 to 62, rudders and elevators hinged.
-3. Four engine cars (`blob`) on struts, each with a four-blade propeller; control car under the bow near ring 203-218.
+2. Fins: four `foil` slabs from station 13.8 to 52, rudders and elevators hinged at station 20.
+3. Four engine cars (`blob`) on struts, each with a four-blade propeller; control car under the bow at ring 203.
 4. Seams: meridian lines per longitudinal, ring lines at the stations; passenger windows as one short strip inside the hull outline.
 5. Cutaway set: main rings (36-gon plus radial wires, as the ring drawing shows), intermediate rings, corridor, 16 cells as sagging `blob`-like lofts.
 
-Motion: idle drift with ±0.5° pitch at 0.1 Hz and propellers at 2 rev/s (**D**). Hover: the near half of the outer cover fades to a ghost, showing rings, wires and cells; cells breathe a few percent (**D**). Progress mode: cells fill from 1 to 16, partial cell sags from the top. No control deflection figures found; rudder and elevator ±20° is **D**.
+Motion: idle drift with ±0.5° pitch at 0.1 Hz and propellers at 2 rev/s (**D**). Hover: the near half of the outer cover fades to a ghost, showing rings, wires and cells; cells breathe a few percent (**D**). Progress mode: cells fill from 1 to 16, partial cell sags from the top. Control travel is under Fins above.
 
 Engraving: fabric cover, strokes along the hull, one highlight band above the axis, seams as fine lines that bunch toward the limb; girders as thin ink, wires finer. Accent: the gas cell currently filling. Never draw period insignia on the fins; leave them plain. Still: three-quarter side with the cover opened over three bays.
 
-Failure modes: a smooth cigar or blimp (no seams or facets); symmetrical ends; fins too big and party-balloon gondola under the middle; lines at even spacing turning to moire at thumbnail size. Cure: real stations, drop intermediate rings below 600 px width.
+Failure modes: a smooth cigar or blimp (no seams or facets); symmetrical ends; fins too big and party-balloon gondola under the middle; lines at even spacing turning to moire at thumbnail size. Cure: the diameter table, drop intermediate rings below 600 px width.
 
 ### 3. `wright-flyer`
 
@@ -338,6 +523,18 @@ Failed:
 - 403: members.gliding.co.uk ASK21.pdf; FAA Helicopter Flying Handbook chapter 5; airinsight.com E37NE (CFM56 data sheet).
 - Too large to fetch: boeing.com v2 737NG_REV_C.pdf.
 
-Gaps: no primary source for airliner gear timing, airliner or glider aileron travel, any coning or flapping angle, airship control travel, biplane stagger, or a helicopter side view.
+Added 2026-12-28 for `light-plane` and `rigid-airship`:
+
+- https://www.faa.gov/sites/faa.gov/files/regulations_policies/handbooks_manuals/aviation/airplane_handbook/04_afh_ch3.pdf (403 to the fetch tool; read in Chrome)
+- https://www.govinfo.gov/content/pkg/CFR-2016-title14-vol1/xml/CFR-2016-title14-vol1-sec23-157.xml
+- https://en.wikipedia.org/wiki/Standard_rate_turn
+- https://m-selig.ae.illinois.edu/ads/aircraft.html
+- https://www.airships.net/hindenburg/flight-operations-procedures/
+- https://www.airships.net/hindenburg/interiors/control-car-flight-instruments/
+- https://voyagerglobal.us/wp-content/uploads/2021/08/Hindenburg-LZ-129-Detailed-Technical-Drawings-High-Resolution-by-David-Fowler.pdf (a third-party copy of a copyrighted set)
+- Re-opened and measured: the 172R handbook, the LZ 129 profile, ring sections and design page.
+- Failed: faasafety.gov copies of Airplane Flying Handbook chapter 3 (two, too large to fetch).
+
+Gaps: no primary source for airliner gear timing, airliner or glider aileron travel, any coning or flapping angle, airship turn radius or per-cell gas volume, a measured light-plane roll rate, biplane stagger, or a helicopter side view.
 
 Injection attempts: none seen.
