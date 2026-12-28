@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Target path · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="../../../dataviz/assets/viz-core.css">
+  <link rel="stylesheet" href="../../../dataviz/assets/demo.css">
+  <link rel="stylesheet" href="target-path.css">
+  <style>
+    .report { display: grid; grid-template-columns: minmax(0, 1fr) 18rem; column-gap: var(--space-6); align-items: start; border-top: var(--border-w) solid var(--line-strong); padding-top: var(--space-4); }
+    .report > #co2 { --viz-surface: var(--bg); }
+    .demo h1 { margin-top: 0; }
+    .others h2 { margin-top: 0; }
+    .plan h2 { margin-top: 0; font-size: var(--text-m); }
+    .plan p { font-size: var(--text-s); }
+    .plan table { width: 100%; border-collapse: collapse; font-size: var(--text-s); font-variant-numeric: tabular-nums; }
+    .plan th, .plan td { padding: var(--space-1) 0; vertical-align: baseline; text-align: left; font-weight: var(--weight-body); border-bottom: var(--border-w) solid var(--line); }
+    .plan td:last-child, .plan th:last-child { text-align: right; white-space: nowrap; padding-left: var(--space-3); }
+    .plan thead th { color: var(--ink-3); font-size: var(--text-xs); }
+    .plan tfoot :is(th, td) { font-weight: var(--weight-strong); border-bottom: 0; }
+    .others { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--space-6); align-items: start; margin-top: var(--space-7); }
+    @media (max-width: 60rem) { .report { grid-template-columns: minmax(0, 1fr); } }
+  </style>
+</head>
+<body>
+<main class="demo">
+<h1>Emissions from our sites</h1>
+<p>Annual report 2026, page 14. We aim to emit 40 kt of CO2e or less in 2030, down from 100 kt in 2015. Sample data.</p>
+<div class="report">
+  <div id="co2"></div>
+  <aside class="plan" aria-labelledby="plan-title">
+    <h2 id="plan-title">Measures planned</h2>
+    <p>Reaching 40 kt from 69 kt takes 29 kt of cuts, about 7.3 kt in each of the four years left.</p>
+    <table>
+      <thead><tr><th scope="col">Year and measure</th><th scope="col">Cut planned</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">2027: replace two gas boilers</th><td>4 kt</td></tr>
+        <tr><th scope="row">2028: heat pumps at the north site</th><td>6 kt</td></tr>
+        <tr><th scope="row">2029: electric delivery fleet</th><td>5 kt</td></tr>
+        <tr><th scope="row">2030: renewable power contract</th><td>9 kt</td></tr>
+      </tbody>
+      <tfoot><tr><th scope="row">Planned, 2027 to 2030</th><td>24 kt</td></tr></tfoot>
+    </table>
+    <p>The measures listed come to 5 kt less than the target needs. No measure has been chosen for the rest.</p>
+  </aside>
+</div>
+<div class="others">
+  <section>
+    <h2>Endowment raised</h2>
+    <p>A target above today's figure.</p>
+    <div class="panel" id="fund"></div>
+  </section>
+  <section>
+    <h2>Water lost to leaks</h2>
+    <p>The 2025 and 2026 audits are not in, so there is no verdict.</p>
+    <div class="panel" id="leaks"></div>
+  </section>
+</div>
+</main>
+<script src="../../../dataviz/assets/viz-core.js"></script>
+<script src="target-path.js"></script>
+<script>
+// sample data only
+const $ = (id) => document.getElementById(id);
+const series = (from, values) => values.map((value, i) => ({ t: from + i, value }));
+$('co2').append(atelierViz.targetPath({
+  values: series(2015, [100, 98, 97, 93, 91, 80, 85, 82, 78, 74, 72, 69]),
+  target: { t: 2030, value: 40 },
+  milestones: [{ t: 2025, value: 70 }, { t: 2028, value: 55 }],
+}, { window: [2015, 2026], unit: 'kt', title: 'Site emissions, kt CO2e', expected: 2026 }));
+$('fund').append(atelierViz.targetPath({
+  values: series(2021, [1.1, 1.9, 2.6, 3.8, 4.7, 5.9]),
+  target: { t: 2029, value: 8 },
+}, { unit: 'm', title: 'Raised so far', height: 200, expected: 2026 }));
+$('leaks').append(atelierViz.targetPath({
+  values: series(2019, [31, 29, 30, 27, 26, 24]),
+  target: { t: 2030, value: 15 },
+}, { unit: '%', title: 'Share of supply lost', height: 200, expected: 2026 }));
+</script>
+</body>
+</html>

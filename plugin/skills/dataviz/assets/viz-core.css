@@ -24,3 +24,25 @@
 @media print { .viz__tip { display: none; } }
 .viz__key { white-space: normal; }
 .viz__key li:not(:last-child) { white-space: nowrap; }
+
+.viz__finding { margin: 0 0 var(--space-3); max-width: 65ch; font-size: var(--text-m); line-height: 1.4; }
+.viz__state { font-weight: var(--weight-strong); white-space: nowrap; }
+.viz__glyph { color: var(--ink-3); }
+[data-state='look'] > .viz__state .viz__glyph { color: var(--warn); }
+[data-state='act'] > .viz__state .viz__glyph { color: var(--bad); }
+.viz__asof { white-space: nowrap; }
+/* numeric axes */
+.viz-frame { display: grid; grid-template-columns: max-content minmax(0, 1fr); container-type: inline-size; }
+.viz-frame__label { grid-column: 1 / -1; color: var(--ink-3); font-size: var(--text-xs); }
+.viz-frame__label--x { text-align: right; }
+.viz-frame__y { grid-column: 1; position: relative; padding-right: var(--space-2); color: var(--ink-3); font: var(--text-xs) var(--font-mono); text-align: right; white-space: nowrap; }
+.viz-frame__y span { position: absolute; right: var(--space-2); translate: 0 -50%; line-height: 1.2; }
+.viz-frame__sizer { height: 0; overflow: hidden; visibility: hidden; }
+.viz-frame__plot { grid-column: 2; }
+.viz-frame__grid { stroke: var(--line); stroke-width: 1px; }
+.viz-frame__x { grid-column: 2; position: relative; height: 1.8em; color: var(--ink-3); font: var(--text-xs) var(--font-mono); white-space: nowrap; }
+.viz-frame__x span { position: absolute; top: var(--space-1); left: calc(var(--at) * 1%); translate: -50% 0; line-height: 1.2; }
+.viz-frame__x span.is-first { translate: 0 0; }
+.viz-frame__x span.is-last { translate: -100% 0; }
+@container (max-width: 26rem) { .viz-frame__x .is-minor { display: none; } }
+@media (forced-colors: active) { .viz-frame__grid { stroke: GrayText; } .viz__glyph { color: CanvasText; } }

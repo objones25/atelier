@@ -1,6 +1,6 @@
 ---
 name: atelier
-description: Designs and builds HTML, CSS and JavaScript interfaces from a drop-in library of themes on one token contract, a theme forge that passes WCAG contrast, and pieces for motion, print textures, canvas backgrounds, charts, live instruments, app components, page layouts, type and network views, engraved buildings, vehicles, spacecraft and animals. Use for design or restyling requests, a color theme or palette, a dashboard, a chart, an animation, a texture or background, a UI component or page layout, an animal, building, vehicle or spacecraft drawing; when a page looks generic or AI-made; or when the user names a piece or theme from this library or asks to see it.
+description: Designs and builds HTML, CSS and JavaScript interfaces from a drop-in library of themes on one token contract, a theme forge that passes WCAG contrast, and pieces for motion, print textures, canvas backgrounds, charts, evidence figures (is a change real, which units differ, will a target be met), live instruments, app components, page layouts, type and network views, engraved buildings, vehicles, spacecraft and animals. Use for design or restyling requests, a color theme or palette, a dashboard, a chart, an animation, a texture or background, a UI component or page layout, an animal, building, vehicle or spacecraft drawing; when a page looks generic or AI-made; or when the user names a piece or theme from this library or asks to see it.
 ---
 
 # Atelier
@@ -58,7 +58,7 @@ Why each step:
 - Step 1: tokens use zero specificity, so load order doesn't matter, and each themed element paints its own ground, ink and text face. Themes nest.
 - Step 2: mapped brand colors are where contrast fails. This plugin's `theme_contrast` hook also runs it after every edit to a theme file and reports failing pairs.
 - Step 3: without the link, text falls back to Georgia or the system font, and the theme loses its character.
-- Step 5: JS pieces that read colors also need `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/atelier.js`, loaded first as a classic `<script>`. Some kits share a core file (dataviz `assets/viz-core.*`, fields `field-base.js`, instruments `assets/instrument.js`, networks `assets/graph-core.js` with `net-ui.js`). Snippets are starting points: keep their structure and class names so the CSS applies, then retune knobs and content (step 4 of "Aim higher than the request").
+- Step 5: JS pieces that read colors also need `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/atelier.js`, loaded first as a classic `<script>`. Some kits share a core file (dataviz `assets/viz-core.*`, which evidence uses too, fields `field-base.js`, instruments `assets/instrument.js`, networks `assets/graph-core.js` with `net-ui.js`). Snippets are starting points: keep their structure and class names so the CSS applies, then retune knobs and content (step 4 of "Aim higher than the request").
 - `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/base.css` is optional. It adds headings, links, focus rings, and each theme's structure (`--backdrop` grids and scanlines, `--heading-rule`). Panels you build use `border: var(--frame)`, so swiss and kinari drop their boxes while eink and brutalist draw hard ones.
 
 ## Kits
@@ -67,8 +67,8 @@ Why each step:
 |---|---|---|---|
 | foundations | The token contract, themes, base styles, theme forge | `/atelier:foundations` | `${CLAUDE_PLUGIN_ROOT}/skills/foundations/` |
 | components | App parts: command palette, toasts, data table, log tail, diff, menus, forms | `/atelier:components` | `${CLAUDE_PLUGIN_ROOT}/skills/components/` |
-| dataviz | Small SVG charts: KPI tile, sparkline, bullet, horizon, heatmap, line, fan | `/atelier:dataviz` | `${CLAUDE_PLUGIN_ROOT}/skills/dataviz/` |
-| layouts | Whole pages: app shell, ops grid, long read, docs, settings, wall board, status page, strip map | `/atelier:layouts` | `${CLAUDE_PLUGIN_ROOT}/skills/layouts/` |
+| dataviz | Small SVG charts: KPI tile, sparkline, bullet, horizon, heatmap, line, fan, limit bank, signal stack | `/atelier:dataviz` | `${CLAUDE_PLUGIN_ROOT}/skills/dataviz/` |
+| layouts | Whole pages: app shell, ops grid, long read, docs, settings, wall board, status page, strip map, shift desk, month close, public account | `/atelier:layouts` | `${CLAUDE_PLUGIN_ROOT}/skills/layouts/` |
 | motion | Entrances, reorder and morph transitions, digit rolls, change fades, press feel, following a path | `/atelier:motion` | `${CLAUDE_PLUGIN_ROOT}/skills/motion/` |
 | type | Specimens, fitted headlines, editorial details, aligned numerals, footnotes, middle truncation, cross-references, clauses | `/atelier:type` | `${CLAUDE_PLUGIN_ROOT}/skills/type/` |
 | fields | Canvas backgrounds and data fields: contour, flow, rain, dots, engraving, colour stripes, unit dots | `/atelier:fields` | `${CLAUDE_PLUGIN_ROOT}/skills/fields/` |
@@ -77,6 +77,7 @@ Why each step:
 | networks | Linked data: neighbourhoods, paths, dependency trees, layer maps, matrices | `/atelier:networks` | `${CLAUDE_PLUGIN_ROOT}/skills/networks/` |
 | structures | Engraved buildings: crane progress bar, facade elevation, skyline that follows the sun | `/atelier:structures` | `${CLAUDE_PLUGIN_ROOT}/skills/structures/` |
 | creatures | Animals as engraved natural-history plates, live in WebGL2: snake, shark, T. rex, eagle, octopus and others | `/atelier:creatures` | `${CLAUDE_PLUGIN_ROOT}/skills/creatures/` |
+| evidence | Figures that work out a finding: real change or noise, units that differ, forecast record, retention, survival, what moved a total, target pace | `/atelier:evidence` | `${CLAUDE_PLUGIN_ROOT}/skills/evidence/` |
 | vehicles | Road and rail vehicles as engraved plates, live in WebGL2: a New York subway car | `/atelier:vehicles` | `${CLAUDE_PLUGIN_ROOT}/skills/vehicles/` |
 | craft | Water, air and space craft as engraved plates, live in WebGL2: the Apollo lunar module | `/atelier:craft` | `${CLAUDE_PLUGIN_ROOT}/skills/craft/` |
 

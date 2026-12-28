@@ -1,0 +1,62 @@
+/* forecast record. Load after viz-core.css. */
+.forecast-record { container-type: inline-size; }
+.forecast-record__scores { border-collapse: collapse; margin: var(--space-4) 0 0; font: var(--text-xs) var(--font-mono); }
+.forecast-record__scores th, .forecast-record__scores td { padding: 2px 0 2px var(--space-4); text-align: right; font-weight: var(--weight-body); vertical-align: baseline; }
+.forecast-record__scores th:first-child { padding-left: 0; text-align: left; }
+.forecast-record__scores thead th { color: var(--ink-3); border-bottom: var(--border-w) solid var(--line-strong); }
+.forecast-record__scores tbody { border-bottom: var(--border-w) solid var(--line); }
+.forecast-record__scores .forecast-record__key-number { font-size: var(--text-m); font-weight: var(--weight-strong); }
+.forecast-record__naive :is(th, td) { color: var(--ink-3); }
+.forecast-record__scores .forecast-record__naive th { padding-left: var(--space-3); }
+
+.forecast-record__pick { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: 0 0 var(--space-2); padding: 0; border: 0; font-size: var(--text-s); }
+.forecast-record__pick legend { float: left; margin-right: var(--space-4); padding: 0; color: var(--ink-3); }
+.forecast-record__pick label { display: flex; align-items: center; gap: var(--space-1); }
+.forecast-record__pick input { accent-color: var(--accent); margin: 0; }
+.forecast-record__step { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); font-size: var(--text-s); }
+.forecast-record__step button { font: inherit; padding: var(--space-1) var(--space-2); color: var(--ink); background: transparent; border: var(--border-w) solid var(--line-strong); border-radius: var(--radius-control); corner-shape: var(--corner-shape-control); cursor: pointer; }
+.forecast-record__step button[aria-pressed='true'] { background: var(--accent-soft); border-color: var(--ink); }
+.forecast-record__step input { flex: 1 1 6rem; max-width: 20rem; min-width: 0; accent-color: var(--accent); }
+.forecast-record__step :is(button, input):focus-visible, .forecast-record__pick input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.forecast-record__date { min-width: 8ch; font: var(--text-xs) var(--font-mono); white-space: nowrap; }
+.forecast-record output { display: block; min-height: 2lh; margin: var(--space-1) 0 var(--space-2); font: var(--text-xs)/1.5 var(--font-mono); color: var(--ink-2); }
+.forecast-record__note { margin: var(--space-2) 0 0; max-width: 65ch; }
+.forecast-record__scores tbody.is-picked tr:first-child th { font-weight: var(--weight-strong); }
+
+.forecast-record__actual { fill: none; stroke: var(--forecast-record-actual, var(--ink)); stroke-width: 3px; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.forecast-record__spine { fill: none; stroke: var(--ink); stroke-width: 1.5px; stroke-dasharray: 5 3; vector-effect: non-scaling-stroke; }
+.forecast-record__dot { fill: var(--viz-surface, var(--surface)); stroke: var(--forecast-record-spine, var(--ink-3)); stroke-width: 1.25px; }
+.forecast-record__dot.is-current { stroke: var(--ink); stroke-width: 2px; }
+.forecast-record__range { stroke: var(--forecast-record-spine, var(--ink-3)); stroke-width: 4px; opacity: 0.4; }
+.forecast-record__range.is-current { stroke: var(--ink); }
+.forecast-record .is-faded { opacity: 0.2; }
+.forecast-record__miss { stroke: var(--forecast-record-miss, var(--accent)); stroke-width: 3px; }
+.forecast-record__cap { stroke: var(--forecast-record-miss, var(--accent)); stroke-width: 2px; }
+.forecast-record__n, .forecast-record__scores td { white-space: nowrap; }
+.forecast-record svg .forecast-record__known { fill: var(--ink-2); paint-order: stroke; stroke: var(--viz-surface, var(--surface)); stroke-width: 4px; }
+.forecast-record__issued { stroke: var(--line-strong); stroke-width: 1px; stroke-dasharray: 2 3; }
+.forecast-record svg .forecast-record__unsure { fill: var(--ink-2); paint-order: stroke; stroke: var(--viz-surface, var(--surface)); stroke-width: 4px; }
+/* the outcome after the issue date, then the miss. Filled both ways, so it is hidden until its turn. */
+.forecast-record__later { animation: forecast-record-reveal var(--dur-3, 0s) var(--forecast-record-reveal, var(--dur-4, 0s)) both; }
+@keyframes forecast-record-reveal { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .forecast-record__later { animation: none; } }
+
+.forecast-record__swatch { display: inline-block; width: 1.25rem; border-top: 1px solid var(--forecast-record-spine, var(--ink-3)); }
+.forecast-record__swatch--forecast { width: 0.5rem; height: 0.5rem; border: 1.25px solid var(--forecast-record-spine, var(--ink-3)); border-radius: 50%; }
+.forecast-record__swatch--actual { border-top: 3px solid var(--forecast-record-actual, var(--ink)); }
+.forecast-record__swatch--miss { width: 3px; height: 0.9rem; border: 0; background: var(--forecast-record-miss, var(--accent)); }
+.forecast-record__swatch--range { width: 4px; height: 0.9rem; border: 0; background: var(--forecast-record-spine, var(--ink-3)); opacity: 0.4; }
+
+@container (max-width: 26rem) {
+  .forecast-record__scores { width: 100%; }
+  .forecast-record__scores th, .forecast-record__scores td { padding-left: var(--space-2); }
+}
+@media (forced-colors: active) {
+  .forecast-record__actual, .forecast-record__spine, .forecast-record__dot, .forecast-record__range, .forecast-record__issued { stroke: CanvasText; }
+  .forecast-record__dot { fill: Canvas; }
+  .forecast-record__miss, .forecast-record__cap { stroke: Highlight; }
+  .forecast-record svg :is(.forecast-record__unsure, .forecast-record__known) { fill: CanvasText; stroke: Canvas; }
+  .forecast-record__swatch { border-color: CanvasText; forced-color-adjust: none; }
+  .forecast-record__swatch--miss { background: Highlight; }
+  .forecast-record__swatch--range { background: CanvasText; }
+}

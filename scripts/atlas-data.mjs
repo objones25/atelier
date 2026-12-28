@@ -23,6 +23,7 @@ const TOPICS = {
     'time series': 'line-chart fan-chart horizon-chart small-multiples sparkline-table chart-notes',
     'time and state': 'calendar-heatmap uptime-strip marey-chart string-timetable date-span',
     'schedules': 'lane-timeline threshold-curve',
+    'monitoring': 'signal-stack limit-bank',
     'distributions and change': 'ridgeline quantile-dots interval-plot slope-chart',
   },
   instruments: {
@@ -33,6 +34,7 @@ const TOPICS = {
   layouts: {
     'page skeletons': 'app-shell ops-grid long-read settings-page docs-page wall-board',
     'indexes and galleries': 'bar-list catalogue-grid column-nav index-menu split-plates viewing-room',
+    'dashboards and reports': 'shift-desk month-close public-account',
     'page patterns': 'step-figure step-form record status-page changelog line-diagram connector-lines iso-stack ticket-stub strip-map',
   },
   materials: {
@@ -59,6 +61,11 @@ const TOPICS = {
   vehicles: { 'rail': 'subway-car diesel-switcher' },
   craft: { 'space': 'lunar-lander' },
   foundations: { 'themes': 'theme-forge' },
+  evidence: {
+    'signal or chance': 'control-chart funnel-limits season-envelope agreement-plot',
+    'time and targets': 'survival-steps cohort-grid forecast-record target-path',
+    'parts and overlaps': 'bridge-chart set-matrix',
+  },
 };
 
 const read = (path) => readFileSync(path, 'utf8');

@@ -31,6 +31,11 @@
     <strip-chart id="rps" label="Edge requests" unit="req/s" min="0" max="900" seconds="30" style="--strip-chart-height:8rem"></strip-chart>
     <strip-chart id="err" label="5xx rate" unit="%" min="0" max="4" seconds="30" style="--strip-chart-height:8rem;--strip-chart-ink:var(--bad)"></strip-chart>
   </section>
+  <section class="wide" style="grid-template-columns:1fr">
+    <h2>A probe that stopped reporting (sample data)</h2>
+    <p>The last reading is 24 seconds old and this one expires after 6, so the trace ends where the data does.</p>
+    <strip-chart id="freezer" label="Freezer 1 probe" unit="°C" min="-30" max="0" seconds="60" expires="6" style="--strip-chart-height:8rem"></strip-chart>
+  </section>
 </main>
 <script src="strip-chart.js"></script>
 <script>
@@ -48,6 +53,8 @@ const sample = (at) => {
 const start = performance.now();
 for (let t = 60000; t > 0; t -= 200) { if (t === 24000) { warm = 5; fridge.mark('door open', start - t); } sample(start - t); }
 rps.mark('deploy 41f2', start - 12000);
+const freezer = document.getElementById('freezer');
+for (let age = 54; age >= 24; age -= 2) freezer.push(Math.round((-18 + Math.sin(age / 7)) * 10) / 10, start - age * 1000);
 setInterval(() => sample(), 200);
 document.getElementById('open').onclick = () => { warm = 5; fridge.mark('door open'); };
 </script>

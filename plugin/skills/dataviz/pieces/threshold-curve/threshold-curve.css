@@ -9,6 +9,7 @@ threshold-curve { display: block; }
 .threshold-curve__window { fill: var(--threshold-curve-window, var(--accent-soft)); }
 .threshold-curve__rule { stroke: var(--line); stroke-width: 1px; }
 .threshold-curve__curve { fill: none; stroke: var(--threshold-curve-curve, var(--ink)); stroke-width: 2.5px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.threshold-curve__curve--projected { stroke-dasharray: 3 5; }
 .threshold-curve__limit { stroke: var(--threshold-curve-limit, var(--accent)); stroke-width: 1.5px; stroke-dasharray: 6 4; }
 .threshold-curve__now { stroke: var(--threshold-curve-now, var(--lane-timeline-now, var(--accent))); stroke-width: 2px; }
 .threshold-curve .threshold-curve__limit-text,
