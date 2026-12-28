@@ -4,7 +4,7 @@ A Cessna 172R in flight, drawn as an engraved plate and moved by its control sur
 
 ## Use
 
-Copy `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/atelier.js`; `creature-geom.js`, `machine-geom.js`, `vehicle-geom.js` and `creature-base.js` from `${CLAUDE_PLUGIN_ROOT}/skills/creatures/assets/`; and `${CLAUDE_SKILL_DIR}/pieces/light-plane/light-plane.js`. The page also needs `tokens.css` and a theme.
+Copy `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/atelier.js`; `creature-geom.js`, `machine-geom.js`, `vehicle-geom.js`, `creature-base.js` and `turntable.js` from `${CLAUDE_PLUGIN_ROOT}/skills/creatures/assets/`; and `${CLAUDE_SKILL_DIR}/pieces/light-plane/light-plane.js`. The page also needs `tokens.css` and a theme.
 
 ```html
 <script src="atelier.js"></script>
@@ -12,6 +12,7 @@ Copy `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/atelier.js`; `creature-geo
 <script src="machine-geom.js"></script>
 <script src="vehicle-geom.js"></script>
 <script src="creature-base.js"></script>
+<script src="turntable.js"></script>
 <script src="light-plane.js"></script>
 
 <light-plane flaps="10" style="max-width: 60rem"></light-plane>
@@ -20,9 +21,9 @@ Copy `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/atelier.js`; `creature-geo
 ## Knobs
 
 - `flaps`: 0 to 30 degrees. A change eases over at 6 degrees a second. Anything else throws a `RangeError`.
-- `turn`: the starting view, in degrees round from the front-left rest view. Dragging and the "Turn" slider set the same attribute. The pitch is fixed. "Front view" sets it to 0.
+- `turn`: the starting view, in degrees round from the front-left rest view. Dragging and the "Turn" slider set the same attribute. The camera looks down 13 degrees, and comes down to 3 or 4 as it nears dead side or dead astern, so the wing stays clear of the cabin and the fin. The frame opens a little as the view leaves rest. "Front view" sets it to 0.
 - `paused`: freezes it. It can still be turned.
-- The drawing uses the shared creature runtime: `--creature-ink` (`--ink`), `--creature-paper` (`--surface`), `--creature-accent` (`--accent`, the beacon on the fin only), `--creature-speed` 1 (0 holds the still), `--creature-scale` 1, `--creature-light` -38 degrees, `--creature-line` (stroke spacing in px), `--creature-aspect` (11.5 / 6.2).
+- The drawing uses the shared creature runtime: `--creature-ink` (`--ink`), `--creature-paper` (`--surface`), `--creature-accent` (`--accent`, the beacon on the fin only), `--creature-speed` 1 (0 holds the still), `--creature-scale` 1, `--creature-light` -38 degrees, `--creature-line` (stroke spacing in px), `--creature-aspect` (10.2 / 5.5).
 
 ## Accessibility and motion
 

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 await import('../../../creatures/assets/creature-geom.js');
 await import('../../../creatures/assets/machine-geom.js');
 await import('../../../creatures/assets/vehicle-geom.js');
+await import('../../../creatures/assets/turntable.js');
 await import('./light-plane.js');
 const C = globalThis.atelierCreature, m = C.lightPlane;
 
@@ -285,7 +286,7 @@ test('building a frame leaves the cached airframe as it was', () => {
 
 const TURNS = [0, 45, 90, 135, 180, 225, 270, 315];
 const eyeAt = (turn) => {
-  const yaw = (m.VIEW.yaw + turn) * Math.PI / 180, pitch = m.VIEW.pitch * Math.PI / 180, az = -38 * Math.PI / 180, el = 48 * Math.PI / 180;
+  const yaw = (m.VIEW.yaw + turn) * Math.PI / 180, pitch = m.pitchAt(turn) * Math.PI / 180, az = -38 * Math.PI / 180, el = 48 * Math.PI / 180;
   const toward = [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)];
   const right = [Math.cos(yaw), 0, -Math.sin(yaw)];
   const light = C.v.norm([0, 1, 2].map((k) => right[k] * Math.sin(az) * Math.cos(el) + (k === 1 ? Math.sin(el) : 0) + toward[k] * Math.cos(az) * Math.cos(el)));
@@ -360,4 +361,52 @@ test('the air runs along the flight path from every side, and fades where it wou
 test('the foot of the windscreen runs along the sides of the cowl and never climbs onto the spine', () => {
   const glass = verts(m.parts().windscreen).filter((v) => v[9] === C.GLASS);
   for (let row = 0; row < 17; row++) for (const end of [glass[row * 17], glass[row * 17 + 16]]) assert.ok(Math.abs(end[2]) > 0.38, `${end.slice(0, 3)}`);
+});
+
+/* ---- framing that follows the angle ---- */
+
+test('the camera looks down 13 degrees at rest and comes down toward dead side and dead astern, without a lurch', () => {
+  assert.equal(m.pitchAt(0), 13);
+  for (const turn of [-46, 89]) assert.equal(m.pitchAt(turn), 13, `${turn}`); /* head-on and rear quarter */
+  for (const turn of [44, -136]) assert.ok(m.pitchAt(turn) <= 4, `dead side ${turn}: ${m.pitchAt(turn)}`);
+  assert.ok(m.pitchAt(134) <= 5, `astern: ${m.pitchAt(134)}`);
+  for (let turn = -180; turn < 180; turn++) assert.ok(Math.abs(m.pitchAt(turn + 1) - m.pitchAt(turn)) < 0.5, `${turn}`);
+});
+
+test('the rest view fills its frame, the frame opens smoothly as it turns, and its shape never changes', () => {
+  const span = (turn) => m.viewAt(turn).span;
+  assert.deepEqual(span(0), [10.2, 5.5]);
+  for (let turn = -180; turn <= 180; turn++) {
+    const [w, h] = span(turn);
+    near(w / h, 10.2 / 5.5, 1e-9, `${turn}`);
+    assert.ok(Math.abs(span(turn + 1)[0] - w) < 0.08, `jump at ${turn}`);
+  }
+});
+
+test('nothing is cropped at any angle, a degree or five apart, through a turn', () => {
+  const states = [m.still(30), m.rest(0)];
+  run(turning(), 24, false, 30, (s, t) => { if (Math.round(t * 60) % 90 === 0) states.push(s); });
+  for (const turn of [-44, -35, -25, -15, -5, 5, 15, 25, 35, 40, 50, 65, 80, 120, 134, 150, -120, -150]) for (const state of states) {
+    const { view, mesh, ghosts } = m.scene(state, turn), { right, up } = eyeAt(turn);
+    for (const part of [mesh, ...ghosts]) for (const v of verts(part)) {
+      const p = C.v.sub(v.slice(0, 3), view.at);
+      const sx = C.v.dot(p, right) / (view.span[0] / 2), sy = C.v.dot(p, up) / (view.span[1] / 2);
+      assert.ok(Math.abs(sx) <= 1 && Math.abs(sy) <= 1, `cropped ${sx.toFixed(2)} ${sy.toFixed(2)} at turn ${turn}, ${state.mode}`);
+    }
+  }
+});
+
+test('from astern the fin stands clear above the wing', () => {
+  const { up } = eyeAt(134), parts = m.parts(134), height = (mesh, keep) => Math.max(...verts(mesh).filter(keep).map((v) => C.v.dot(v.slice(0, 3), up)));
+  const clear = height(parts.fin, () => true) - height(parts.wing, (v) => Math.abs(v[2]) < 1);
+  assert.ok(clear > 0.5, `${clear}`);
+});
+
+test('the beacon is big enough to find: at least 22 cm across', () => {
+  const [x] = bounds({ v: verts(m.parts().fin).filter((v) => v[9] === 4).flat() });
+  assert.ok(wide(x) >= 0.22, `${wide(x)}`);
+});
+
+test('the blades are solid ink, so they are not hollow outlines on a dark theme', () => {
+  assert.ok(verts(m.propeller(0)).every((v) => v[9] !== 8), 'a blade takes the background colour on dark themes');
 });

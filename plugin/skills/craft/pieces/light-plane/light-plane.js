@@ -1,5 +1,5 @@
 /* <light-plane>: a Cessna 172R in flight, moved by its control surfaces.
-   Needs atelier.js, then creature-geom.js, machine-geom.js, vehicle-geom.js and creature-base.js from
+   Needs atelier.js, then creature-geom.js, machine-geom.js, vehicle-geom.js, creature-base.js and turntable.js from
    ../../../creatures/assets/.
    Shape: Figure 1-1 of the 172R handbook, side view levelled, read in pixels (estimated, not measured):
    https://kerrville.cap.gov/media/cms/Cessna_172R_POH_712F3D6CCB3C7.pdf. Surface ranges: type certificate data
@@ -99,17 +99,27 @@
 
   /* ---- view and light ---- */
 
-  /* one framing that holds the aircraft and its air from every side, so turning it never zooms or crops */
-  const VIEW = { yaw: 136, pitch: 13, at: [-1.2, 0.62, 0], span: [11.5, 6.2], radius: 8, ground: false };
+  /* the rest view, and the wider frame that holds the aircraft and its air from every other side */
+  const VIEW = { yaw: 136, pitch: 13, at: [-1.16, 0.66, 0.22], span: [10.2, 5.5], radius: 8, ground: false };
+  const WIDE = { at: [-1.2, 0.62, 0], zoom: 11.5 / 10.2, after_deg: 40 };
+  /* from dead side a high wing seen from above covers the cabin like a paddle, and from dead astern the fin's tip
+     lands on the wing: the camera comes down as it nears either, [bearing, pitch there] */
+  const LOW = [[0, 3], [180, 3], [270, 4]], LOW_REACH_deg = 44;
   const SIDES = ['right', 'front right', 'front', 'front left', 'left', 'rear left', 'rear', 'rear right'];
+  const viewedFrom = (turn_deg) => C.turntable.viewedFrom(SIDES, VIEW.yaw + turn_deg);
+  const draggedTo = (turn_deg, dx_px, width_px) => C.turntable.draggedTo(turn_deg, dx_px, width_px);
   const wrap = (deg) => ((deg + 180) % 360 + 360) % 360 - 180;
-  const viewedFrom = (turn_deg) => SIDES[Math.round((((VIEW.yaw + turn_deg) % 360 + 360) % 360) / 45) % 8];
-  /* a drag across the whole picture is one full turn; rightwards brings the near side round to the right */
-  const draggedTo = (turn_deg, dx_px, width_px) => wrap(turn_deg - dx_px / width_px * 360);
+  const ease = (t) => { const k = clamp(t, 0, 1); return k * k * (3 - 2 * k); };
+  const pitchAt = (turn_deg) => LOW.reduce((pitch, [bearing, low]) => pitch - (VIEW.pitch - low) * ease(1 - Math.abs(wrap(VIEW.yaw + turn_deg - bearing)) / LOW_REACH_deg), VIEW.pitch);
+  /* the frame opens as the view leaves rest; its shape never changes, so the page does not move */
+  function viewAt(turn_deg) {
+    const w = ease(Math.abs(wrap(turn_deg)) / WIDE.after_deg), zoom = lerp(1, WIDE.zoom, w);
+    return { ...VIEW, pitch: pitchAt(turn_deg), at: VIEW.at.map((v, k) => lerp(v, WIDE.at[k], w)), span: VIEW.span.map((v) => v * zoom) };
+  }
   /* the camera's screen axes at a turn, and the runtime's light at its default --creature-light of -38 degrees,
      which goes round with the camera */
   function eyeAt(turn_deg) {
-    const yaw = (VIEW.yaw + turn_deg) * RAD, pitch = VIEW.pitch * RAD, az = -38 * RAD, el = 48 * RAD;
+    const yaw = (VIEW.yaw + turn_deg) * RAD, pitch = pitchAt(turn_deg) * RAD, az = -38 * RAD, el = 48 * RAD;
     const to = [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)];
     const right = [Math.cos(yaw), 0, -Math.sin(yaw)];
     const light = norm(add(add(scale(right, Math.sin(az) * Math.cos(el)), [0, Math.sin(el), 0]), scale(to, Math.cos(az) * Math.cos(el))));
@@ -301,7 +311,7 @@
     for (const t of [0.3, 0.62]) chordLine(fins, ribAt(FIN[1], FIN[2], t), FIN_UP, 0.1, 0.98, 0.004);
     for (const z of [0.05, -0.05]) ink(fins, [[-5.21, 0.37, z], [-5.82, 1.69, z * 0.8]]);
     /* beacon, tail light and the two navigation aerials on the fin */
-    C.lathe(fins, [[0.07, 1.79, 1], [0.062, 1.835], [0.035, 1.862], [0, 1.87]], { at: [-5.54, 0, 0], segments: 14, material: ACCENT });
+    C.lathe(fins, [[0.12, 1.79, 1], [0.11, 1.855], [0.065, 1.9], [0, 1.91]], { at: [-5.54, 0, 0], segments: 14, material: ACCENT });
     C.lathe(fins, [[0, -0.04], [0.035, 0], [0, 0.04]], { axis: 'x', at: [-5.72, 0.27, 0], segments: 8 });
     for (const z of [1, -1]) C.bar(fins, [-5.42, 1.62, z * 0.03], [-5.78, 1.86, z * 0.34], 0.008, INK);
     /* bare paper behind the leading edge, the strokes closing up toward the rudder */
@@ -604,7 +614,7 @@
 
   const PROP = { rpm: 2400, shown_rps: C.displayRate(2400 / 60, 2, { limit: 6 }), d_m: 1.905 };
   function propeller(t_s) {
-    const mesh = C.propeller(C.createMesh(), { at: [1.605, 0, 0], n: 2, d: PROP.d_m, chord: 0.19, rps: PROP.rpm / 60, t_s, limit: 6, root_deg: 26, tip_deg: 16, material: DARK });
+    const mesh = C.propeller(C.createMesh(), { at: [1.605, 0, 0], n: 2, d: PROP.d_m, chord: 0.19, rps: PROP.rpm / 60, t_s, limit: 6, root_deg: 26, tip_deg: 16, material: INK }); /* ink, not DARK: DARK is the background on a dark theme */
     /* one blade's tip is pale, so the way it turns reads */
     for (let i = 0; i < mesh.v.length / 2; i += 10) if (Math.hypot(mesh.v[i + 1], mesh.v[i + 2]) > 0.82) mesh.v[i + 9] = 9;
     return mesh;
@@ -654,7 +664,7 @@
     const moving = join(C.createMesh(), ...Object.values(surfaces(state)), propeller(state.clock_s));
     const mesh = join(C.createMesh(), fixed(turn_deg), moving); /* the big copy once: every append copies what came before */
     attitude(mesh, state.bank_deg, state.pitch_deg, state.heading_deg - state.camera_deg + state.slip_deg);
-    return { mesh, ghosts: [air(state.clock_s, turn_deg)], view: VIEW };
+    return { mesh, ghosts: [air(state.clock_s, turn_deg)], view: viewAt(turn_deg) };
   }
 
   /* ---- words ---- */
@@ -675,26 +685,21 @@
     return `${NAMES[state.mode]}: ${bank}; ${controls}. ${side} ${flaps} ${RATES}`;
   }
 
-  C.lightPlane = { viewedFrom, draggedTo, RANGE, PROP, WHEELS, VIEW, parts, surfaces, propeller, rest, still, advance, scene, describe, flapsOf, slipRate_dps, turnRate_dps };
+  C.lightPlane = { pitchAt, viewAt, viewedFrom, draggedTo, RANGE, PROP, WHEELS, VIEW, parts, surfaces, propeller, rest, still, advance, scene, describe, flapsOf, slipRate_dps, turnRate_dps };
   if (!C.AtelierCreature) return;
 
   class LightPlane extends C.AtelierCreature {
     static observedAttributes = [...C.AtelierCreature.observedAttributes, 'flaps'];
     get animal() { return 'Cessna 172'; }
     get action() { return 'Fly a turn'; }
-    get view() { return VIEW; }
+    get view() { return viewAt(this.turn); }
     /* degrees, or null when the page gives none */
     get flaps() { const raw = this.getAttribute('flaps'); return raw === null ? null : flapsOf(raw); }
     set flaps(value) { this.setAttribute('flaps', value); }
 
     reset() { this.flight = rest(this.flaps ?? 0); }
     pose() { this.flight = still(this.flaps); }
-    /* a pointer that is dragging, or has dragged and not left, is turning the view and does not fly */
-    step(dt_s) {
-      this.rested_s = this.hover && !this.press && !this.spent ? this.rested_s + dt_s : 0;
-      const fly = this.focused || this.burst_s > 0 || this.rested_s >= DWELL_s;
-      this.flight = advance(this.flight, dt_s, fly, this.flaps ?? 0);
-    }
+    step(dt_s, held) { this.flight = advance(this.flight, dt_s, held, this.flaps ?? 0); }
     build(mesh) {
       const drawn = scene(this.flight, this.turn);
       C.append(mesh, drawn.mesh);
@@ -702,57 +707,7 @@
     }
     describe() { return describe(this.flight, this.turn); }
 
-    markup() {
-      super.markup();
-      const view = this.appendChild(document.createElement('div'));
-      view.className = 'creature__bar light-plane__view';
-      view.innerHTML = '<label>Turn <input type="range" min="-180" max="180" step="5"></label><button type="button">Front view</button><span>or drag the picture sideways</span>';
-      [this.slider, this.front] = view.querySelectorAll('input, button');
-    }
-
-    connectedCallback() {
-      super.connectedCallback();
-      const signal = this.abort.signal, on = (el, type, fn) => el.addEventListener(type, fn, { signal });
-      this.press = null;
-      this.spent = false;
-      this.rested_s = 0;
-      on(this.stage, 'pointerdown', (e) => {
-        if (e.button) return;
-        this.press = { x: e.clientX, y: e.clientY, turn: this.turn, moved: false };
-      });
-      on(this.stage, 'pointermove', (e) => {
-        const press = this.press;
-        if (!press) return;
-        const dx = e.clientX - press.x;
-        if (!press.moved) {
-          if (Math.abs(dx) < SLOP_px || Math.abs(dx) < Math.abs(e.clientY - press.y)) return;
-          press.moved = this.spent = true;
-          this.stage.setPointerCapture(e.pointerId);
-          this.classList.add('light-plane--dragging');
-        }
-        this.setAttribute('turn', Math.round(draggedTo(press.turn, dx, this.stage.clientWidth)));
-      });
-      const release = (e) => {
-        /* a tap flies, as it did before the picture could be dragged */
-        if (e.type === 'pointerup' && e.pointerType === 'touch' && this.press && !this.press.moved) this.burst_s = 0.2;
-        this.press = null;
-        this.classList.remove('light-plane--dragging');
-      };
-      on(this.stage, 'pointerup', release);
-      on(this.stage, 'pointercancel', release);
-      on(this.stage, 'pointerleave', () => { this.spent = false; });
-      on(this.slider, 'input', () => this.setAttribute('turn', -this.slider.value));
-      on(this.front, 'click', () => this.setAttribute('turn', 0));
-      this.showView();
-    }
-
-    showView() {
-      this.slider.value = -wrap(this.turn);
-      this.slider.setAttribute('aria-valuetext', `seen from the ${viewedFrom(this.turn)}`);
-    }
-
     attributeChangedCallback(name, was, value) {
-      if (name === 'turn' && this.abort) this.showView();
       if (name === 'flaps' && this.flight) {
         const set = this.flaps ?? 0; /* throws on a bad value, moving or not */
         if (this.motionless) this.pose();
@@ -761,17 +716,5 @@
       super.attributeChangedCallback(name, was, value);
     }
   }
-  /* how long the pointer rests on the picture before it flies: long enough that reaching in to drag does not */
-  const DWELL_s = 0.4, SLOP_px = 4;
-  const style = document.createElement('style');
-  style.textContent = `
-    light-plane .creature__stage { cursor: grab; touch-action: pan-y; user-select: none; }
-    light-plane.light-plane--dragging .creature__stage { cursor: grabbing; }
-    .light-plane__view { margin-top: var(--space-2); font-size: var(--text-xs); color: var(--ink-2); }
-    .light-plane__view label { display: flex; align-items: center; gap: var(--space-2); }
-    .light-plane__view input { width: 10rem; min-height: 28px; margin: 0; accent-color: var(--accent); }
-    .light-plane__view input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }`;
-  document.head.append(style);
-
-  C.AtelierCreature.define('light-plane', LightPlane);
+  C.AtelierCreature.define('light-plane', C.turntable(LightPlane, { sides: SIDES, reset: 'Front view' }));
 })();

@@ -8,6 +8,7 @@
   <script src="../../../creatures/assets/machine-geom.js"></script>
   <script src="../../../creatures/assets/vehicle-geom.js"></script>
   <script src="../../../creatures/assets/creature-base.js"></script>
+  <script src="../../../creatures/assets/turntable.js"></script>
   <script src="light-plane.js"></script>
   <style>
     body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); line-height: var(--leading); }
@@ -18,7 +19,8 @@
     .hero { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
     .hero light-plane { width: 100%; max-width: 60rem; justify-self: center; }
     fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); font-size: var(--text-s); }
-    label { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 28px; white-space: nowrap; }
+    legend { padding: 0; }
+    fieldset label { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 28px; white-space: nowrap; }
     input { accent-color: var(--accent); }
     input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
     .empty { width: 100%; max-width: 40rem; justify-self: center; text-align: center; border-top: var(--border-w) solid var(--line); padding-top: var(--space-6); }
@@ -34,11 +36,11 @@
       <h1>Learn to fly a traffic pattern</h1>
       <p>Twelve short lessons on the controls, from the first turn to the landing. Sample course page.</p>
       <fieldset id="flaps">
-        <legend>Flaps</legend>
-        <label><input type="radio" name="flaps" value="0" checked> 0&nbsp;degrees</label>
-        <label><input type="radio" name="flaps" value="10"> 10&nbsp;degrees</label>
-        <label><input type="radio" name="flaps" value="20"> 20&nbsp;degrees</label>
-        <label><input type="radio" name="flaps" value="30"> 30&nbsp;degrees</label>
+        <legend>Flaps, degrees</legend>
+        <label><input type="radio" name="flaps" value="0" checked> 0</label>
+        <label><input type="radio" name="flaps" value="10"> 10</label>
+        <label><input type="radio" name="flaps" value="20"> 20</label>
+        <label><input type="radio" name="flaps" value="30"> 30</label>
       </fieldset>
     </div>
     <light-plane id="hero" flaps="0"></light-plane>
