@@ -688,7 +688,12 @@ inPage('touch: a swipe that starts on the drawing scrolls the page and marks not
   const page = await open(many, { css: 'width:360px;margin-bottom:2000px', viewport: { width: 390, height: 700 }, hasTouch: true, isMobile: true });
   const at = await page.evaluate(() => { const el = document.getElementById('t'), r = el.querySelector('.field-marbled__stage').getBoundingClientRect(), a = el.map.anchors[16]; return { x: r.left + a.x, y: r.top + a.y }; });
   const cdp = await page.context().newCDPSession(page);
-  await cdp.send('Input.synthesizeScrollGesture', { x: Math.round(at.x), y: Math.round(at.y), yDistance: -250, gestureSourceType: 'touch' });
+  // real touch events, a step at a time: Chromium's synthesizeScrollGesture scrolls no page at all on Linux
+  const touch = (type, dy) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: dy === undefined ? [] : [{ x: Math.round(at.x), y: Math.round(at.y) - dy }] });
+  await touch('touchStart', 0);
+  for (let dy = 20; dy <= 200; dy += 20) { await touch('touchMove', dy); await tick(page); }
+  for (let still = 0; still < 5; still++) { await touch('touchMove', 200); await tick(page); } // rests, so it does not fling on into the tap
+  await touch('touchEnd');
   await page.waitForFunction(() => scrollY > 100);
   await tick(page);
   const after = await page.evaluate(() => [scrollY > 100, document.getElementById('t').marked]);
