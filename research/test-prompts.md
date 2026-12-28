@@ -35,6 +35,8 @@ Each page is one self-contained HTML file with invented data labelled as sample.
 
 ### Results, 2026-12-27: not passed
 
+"1.5.0" below is this work under its number at the time. It was released as 1.6.0, after another 1.5.0 that added the evidence kit, which the tested build did not have.
+
 Twelve fresh subagents on one model built each brief once with 1.4.0 and once with 1.5.0. The owner chose from six unlabelled pairs in random order and on random sides, before the key was opened.
 
 | Brief | Preferred | New piece on the 1.5.0 page |
