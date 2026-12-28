@@ -67,11 +67,11 @@ Why each step:
 |---|---|---|---|
 | foundations | The token contract, themes, base styles, theme forge | `/atelier:foundations` | `${CLAUDE_PLUGIN_ROOT}/skills/foundations/` |
 | components | App parts: command palette, toasts, data table, log tail, diff, menus, forms | `/atelier:components` | `${CLAUDE_PLUGIN_ROOT}/skills/components/` |
-| dataviz | Small SVG charts: KPI tile, sparkline, bullet, horizon, heatmap, line, fan, limit bank, signal stack | `/atelier:dataviz` | `${CLAUDE_PLUGIN_ROOT}/skills/dataviz/` |
+| dataviz | Small SVG charts: KPI tile, sparkline, bullet, horizon, heatmap, line, fan, forecasts that moved, limit bank, signal stack | `/atelier:dataviz` | `${CLAUDE_PLUGIN_ROOT}/skills/dataviz/` |
 | layouts | Whole pages: app shell, ops grid, long read, docs, settings, wall board, status page, strip map, shift desk, month close, public account | `/atelier:layouts` | `${CLAUDE_PLUGIN_ROOT}/skills/layouts/` |
-| motion | Entrances, reorder and morph transitions, digit rolls, change fades, press feel, following a path | `/atelier:motion` | `${CLAUDE_PLUGIN_ROOT}/skills/motion/` |
+| motion | Entrances, reorder and morph transitions, digit rolls, change fades, press feel, following a path, a route against its plan, a blocked button that shows why | `/atelier:motion` | `${CLAUDE_PLUGIN_ROOT}/skills/motion/` |
 | type | Specimens, fitted headlines, editorial details, aligned numerals, footnotes, middle truncation, cross-references, clauses | `/atelier:type` | `${CLAUDE_PLUGIN_ROOT}/skills/type/` |
-| fields | Canvas backgrounds and data fields: contour, flow, rain, dots, engraving, colour stripes, unit dots | `/atelier:fields` | `${CLAUDE_PLUGIN_ROOT}/skills/fields/` |
+| fields | Canvas backgrounds and data fields: contour, flow, rain, dots, engraving, colour stripes, unit dots, arrival times on a map, ink-drop marbling | `/atelier:fields` | `${CLAUDE_PLUGIN_ROOT}/skills/fields/` |
 | materials | Print and screen textures: grain, riso, halftone, dither, hatching, CRT | `/atelier:materials` | `${CLAUDE_PLUGIN_ROOT}/skills/materials/` |
 | instruments | Live state: split-flap, dials, seven-segment, strip chart, receipt log, annunciator | `/atelier:instruments` | `${CLAUDE_PLUGIN_ROOT}/skills/instruments/` |
 | networks | Linked data: neighbourhoods, paths, dependency trees, layer maps, matrices | `/atelier:networks` | `${CLAUDE_PLUGIN_ROOT}/skills/networks/` |

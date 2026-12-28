@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Marbled field · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <script src="../../field-base.js"></script>
+  <script src="field-marbled.js"></script>
+  <style>
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); line-height: var(--leading); }
+    main { max-width: 68rem; margin: 0 auto; padding: var(--space-6) var(--space-5) var(--space-8); display: grid; gap: var(--space-8); grid-template-columns: minmax(0, 1fr); }
+    h1, h2 { font-family: var(--font-display); font-weight: var(--weight-display); line-height: var(--leading-tight); letter-spacing: var(--tracking-display); margin: 0; }
+    h1 { font-size: var(--text-2xl); } h2 { font-size: var(--text-xl); }
+    p { margin: var(--space-2) 0 0; color: var(--ink-2); max-width: 38rem; }
+  </style>
+</head>
+<body><main>
+  <field-marbled prefix="£" label="Who paid for the library roof" seed="11">
+    <header>
+      <h1>Who paid for the library roof</h1>
+      <p>£583,000 from 17 gifts. Each drop's area is the size of the gift, and each new one pushed the earlier ones aside. Sample data.</p>
+    </header>
+  </field-marbled>
+  <field-marbled unit="commits" label="A year of commits, by area" seed="4">
+    <header>
+      <h2>The year in the Tidewater repository</h2>
+      <p>One drop per merged release, coloured by the area it mostly touched. Releases before the last 23 share one drop, listed as Earlier. Sample data.</p>
+    </header>
+  </field-marbled>
+</main>
+<script>
+  const gifts = [['Founding grant', 90, 'Trusts', 'Jan 2024'], ['Alumni appeal', 34, 'People', 'Feb 2024'], ['City council', 62, 'Public', 'Mar 2024'],
+    ['Reading groups', 18, 'People', 'May 2024'], ['Corner Bookshop', 26, 'Traders', 'Jun 2024'], ['County fund', 44, 'Public', 'Aug 2024'],
+    ['Anonymous', 12, 'People', 'Sep 2024'], ['Alumni reunion', 30, 'People', 'Nov 2024'], ['Lottery fund', 70, 'Trusts', 'Feb 2025'],
+    ['Summer raffle', 9, 'People', 'Jul 2025'], ['Alumni, monthly', 22, 'People', 'Sep 2025'], ['Council, year two', 40, 'Public', 'Apr 2026'],
+    ['Primary schools', 16, 'People', 'Jun 2026'], ['Wharf Trust', 38, 'Trusts', 'Jul 2026'], ['Bookshop again', 14, 'Traders', 'Sep 2026'],
+    ['Concert night', 24, 'Traders', 'Oct 2026'], ['Your street', 34, 'People', 'today']];
+  const releases = [['Importer', 61], ['Editor', 44], ['Docs', 18], ['Sync', 72], ['Importer', 35], ['Editor', 57], ['Docs', 12], ['Sync', 40],
+    ['Editor', 66], ['Importer', 29], ['Sync', 83], ['Docs', 25], ['Editor', 38], ['Importer', 47], ['Sync', 31], ['Editor', 52],
+    ['Docs', 34], ['Importer', 68], ['Sync', 45], ['Editor', 27], ['Docs', 21], ['Importer', 39], ['Sync', 58], ['Editor', 71],
+    ['Docs', 16], ['Sync', 49], ['Importer', 33], ['Editor', 64]];
+  const month = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const [roof, year] = document.querySelectorAll('field-marbled');
+  roof.drops = gifts.map(([label, k, group, date]) => ({ label, value: k * 1000, group, date }));
+  year.drops = releases.map(([group, value], i) => ({ label: `Release 3.${i + 1}`, value, group, date: month[Math.floor(i * 12 / releases.length)] }));
+</script>
+</body></html>

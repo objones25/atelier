@@ -7,6 +7,28 @@ route-follow > svg { display: block; width: 100%; height: auto; overflow: visibl
 }
 .route-follow__pause:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .route-follow__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-@media (forced-colors: active) { .route-follow__trail { stroke: Highlight; } }
+/* timed runs: the actual run is solid, the plan outlined */
+.route-follow__lane { fill: none; stroke: var(--route-follow-lane, var(--line-strong)); }
+.route-follow__actual { fill: var(--route-follow-actual, var(--accent)); stroke: var(--route-follow-actual, var(--accent)); }
+.route-follow__plan { fill: var(--route-follow-halo, var(--bg)); stroke: var(--route-follow-plan, var(--ink)); }
+.route-follow__halo { fill: var(--route-follow-halo, var(--bg)); }
+.route-follow__leader { fill: none; stroke: var(--ink-3); }
+.route-follow__bracket { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; }
+.route-follow__label { fill: var(--ink); stroke: var(--route-follow-halo, var(--bg)); stroke-linejoin: round; paint-order: stroke; font-family: var(--font-body); font-variant-numeric: tabular-nums; }
+.route-follow__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); margin: var(--space-2) 0 0; font-size: var(--text-s); font-variant-numeric: tabular-nums; }
+.route-follow__row .route-follow__pause { margin-top: 0; }
+.route-follow__key { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); color: var(--ink-2); }
+.route-follow__swatch::before { content: ''; display: inline-block; width: 0.7em; height: 0.7em; margin-right: 0.4em; border-radius: 50%; border: 2px solid var(--route-follow-plan, var(--ink)); box-sizing: border-box; }
+.route-follow__swatch--actual::before { border-color: var(--route-follow-actual, var(--accent)); background: var(--route-follow-actual, var(--accent)); }
+@media (forced-colors: active) {
+  .route-follow__trail { stroke: Highlight; }
+  .route-follow__lane, .route-follow__leader, .route-follow__bracket { stroke: CanvasText; }
+  .route-follow__actual { fill: CanvasText; stroke: CanvasText; }
+  .route-follow__plan, .route-follow__halo { fill: Canvas; }
+  .route-follow__plan { stroke: CanvasText; }
+  .route-follow__label { fill: CanvasText; stroke: Canvas; }
+  .route-follow__swatch::before { forced-color-adjust: none; border-color: CanvasText; }
+  .route-follow__swatch--actual::before { background: CanvasText; }
+}
 /* the script holds the subject still under reduced motion; there is nothing to play */
 @media (prefers-reduced-motion: reduce), print { .route-follow__pause { display: none; } }
