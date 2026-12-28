@@ -279,3 +279,28 @@ test('sea.draw: ink on the surface, inside the frame, bounded, moving smoothly',
   assert.throws(() => s.draw(0, { view: { ...view, pitch: 0 }, pixel_m: 0.1 }), RangeError);
   assert.throws(() => s.draw(0, { view }), RangeError);
 });
+
+/* the schooner's wake, seen from her own camera: stroke half widths summed by distance off the near arm */
+const WAKE = { T_s: 6, height_m: 0.9, speed_ms: 4, hull: { stern: -23.6, bow: 22.9, half: 5.5 } };
+const SEEN = { view: { yaw: 31, pitch: 15, at: [-5, 13, 0], span: [80, 43] }, pixel_m: 0.07 };
+const inkOff = (m, from, to) => {
+  let sum = 0;
+  for (let k = 0; k < m.v.length; k += 10) {
+    const d = WAKE.hull.bow - m.v[k], off = Math.abs(m.v[k + 2] - (WAKE.hull.half * 0.2 + d / Math.sqrt(8)));
+    if (d > 15 && d < 55 && off >= from && off < to) sum += Math.abs(m.v[k + 8]);
+  }
+  return sum;
+};
+
+test('sea: arms set the V apart, more ink along each arm and less beside it, and are off unless asked', () => {
+  const plain = sea(WAKE).draw(3, SEEN), marked = sea(WAKE).draw(3, { ...SEEN, arms: 1 });
+  assert.deepEqual(sea(WAKE).draw(3, { ...SEEN, arms: 0, weight: 1 }), plain);
+  assert.ok(inkOff(marked, 0, 0.8) > 1.3 * inkOff(plain, 0, 0.8), `${inkOff(marked, 0, 0.8)} on the arm against ${inkOff(plain, 0, 0.8)}`);
+  assert.ok(inkOff(marked, 1.5, 3) < 0.6 * inkOff(plain, 1.5, 3), `${inkOff(marked, 1.5, 3)} beside it against ${inkOff(plain, 1.5, 3)}`);
+});
+
+test('sea: weight thins every stroke for a small drawing', () => {
+  const plain = sea(WAKE).draw(3, SEEN), light = sea(WAKE).draw(3, { ...SEEN, weight: 0.5 });
+  assert.equal(light.v.length, plain.v.length);
+  for (let k = 8; k < plain.v.length; k += 10) near(light.v[k], plain.v[k] * 0.5);
+});

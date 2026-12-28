@@ -90,11 +90,11 @@ Ranking is my judgement: reference quality first, then how much the motion adds,
 
 | Mast | step (x, y) | truck (x, y) | rake aft | hounds y |
 |---|---|---|---|---|
-| mizzen | -13.66, -0.5 | -14.11, 31.2 | 0.8° | 24.2 |
-| main | -0.16, -0.5 | -0.41, 31.3 | 0.5° | 24.2 |
-| fore | 14.01, -0.6 | 13.74, 31.45 | 0.5° | 24.2 |
+| mizzen | -13.54, -0.5 | -13.99, 31.2 | 0.8° | 24.2 |
+| main | 0.11, -0.5 | -0.13, 31.3 | 0.4° | 24.2 |
+| fore | 13.61, -0.6 | 13.5, 31.45 | 0.2° | 24.2 |
 
-Trucks are 34.2 m above the keel bottom. Mast diameter about 0.45 m low down, 0.2 m at the truck (design, not legible).
+Mast x positions were measured again on 2026-12-28, after the first reading put them up to 0.4 m off; the match lines of sheets 5 and 6 agree within a pixel. Trucks are 34.2 m above the keel bottom. Mast diameter about 0.45 m low down, 0.2 m at the truck (design, not legible).
 
 | Sail | tack | clew | peak | throat or head | boom length, angle | gaff length, angle |
 |---|---|---|---|---|---|---|

@@ -9,7 +9,8 @@
   const C = (globalThis.atelierCreature ??= {});
   const { add, sub, scale, dot, cross, len, norm } = C.v;
   const RAD = Math.PI / 180, TAU = Math.PI * 2, KNOT = 1.944;
-  const DARK = 8, PALE = 9, INK = 11, ACCENT = 4;
+  const DARK = 8, INK = 11, ACCENT = 4;
+  const LIGHT_deg = -38; /* the runtime's default --creature-light */
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
   const lerp = (a, b, t) => a + (b - a) * t;
   const mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
@@ -190,7 +191,7 @@
     const mesh = C.createMesh(), xs = Array.from({ length: 70 }, (_, i) => lerp(-26.5, 24.6, i / 69));
     skin(mesh, [-1, -0.66, -0.33, 0, 0.33, 0.66, 1].map((s) => xs.map((x) => {
       const y = deckAt(x), hb = Math.max(0.05, halfAt(x, y) - 0.04);
-      return { p: [x, y + 0.08 * (1 - s * s), s * hb], u: x, v: s * hb };
+      return { p: [x, y + 0.08 * (1 - s * s), s * hb], u: x, v: s * hb * 0.6 }; /* v coarsened: planks, not an even grey */
     })), [0, 1, 0]);
     for (const side of [1, -1]) {
       /* the inside of the bulwark */
@@ -257,16 +258,33 @@
 
   /* ---- spars ---- */
 
+  /* read off the edges drawn on sheets 5 and 6 */
   const MASTS = {
-    mizzen: { step: [-13.66, -0.5], truck: [-14.11, 31.2] },
-    main: { step: [-0.16, -0.5], truck: [-0.41, 31.3] },
-    fore: { step: [14.01, -0.6], truck: [13.74, 31.45] },
+    mizzen: { step: [-13.54, -0.5], truck: [-13.99, 31.2] },
+    main: { step: [0.11, -0.5], truck: [-0.13, 31.3] },
+    fore: { step: [13.61, -0.6], truck: [13.5, 31.45] },
   };
   const HOUNDS_y = 24.2;
   const mastAt = (name, y) => { const { step, truck } = MASTS[name]; return [lerp(step[0], truck[0], (y - step[1]) / (truck[1] - step[1])), y, 0]; };
 
   const BOWSPRIT = [[22.4, 4.7, 0], [30.8, 6.3, 0]], JIBBOOM = [[27.6, 6.12, 0], [36.8, 7.72, 0]], STRIKER = [[30.8, 6.15, 0], [31, 3.9, 0]];
   const onSpar = ([p, q], x) => mix(p, q, (x - p[0]) / (q[0] - p[0]));
+
+  /* hung from the cathead with its ring at the top, heavy enough to take the light. Stock and arms
+     cross at right angles, each half turned to the eye, or the thing reads as a sign painted on the bow */
+  function anchor(mesh, cat, side) {
+    const foot = [21.8, side * 3.25], stock = [0.97, 0.25], arms = [-0.25, 0.97];
+    const at = (y, [x, z] = stock, far = 0) => [foot[0] + x * far, y, foot[1] + side * z * far];
+    const iron = (a, b, r) => C.bar(mesh, a, b, r);
+    C.bar(mesh, cat, at(4.25), 0.04, INK);
+    iron(at(4.3), at(2.2), 0.19);
+    iron(at(3.75, stock, -1.15), at(3.75, stock, 1.15), 0.15);
+    for (const end of [-1, 1]) {
+      iron(at(2.25), at(2.42, arms, 0.55 * end), 0.2);
+      iron(at(2.42, arms, 0.55 * end), at(2.9, arms, 0.9 * end), 0.17);
+      C.spar(mesh, at(2.75, arms, 0.8 * end), at(3.3, arms, 0.95 * end), 0.34, 0.02);
+    }
+  }
 
   let sparsBuilt;
   function fixedSpars() {
@@ -287,21 +305,20 @@
     C.spar(mesh, BOWSPRIT[0], BOWSPRIT[1], 0.36, 0.22);
     C.spar(mesh, JIBBOOM[0], JIBBOOM[1], 0.2, 0.09);
     C.spar(mesh, STRIKER[0], STRIKER[1], 0.09, 0.05);
-    /* the billethead and trailboard under the bowsprit (sheet 6) */
-    C.prism(mesh, [[23.7, 2.5], [24.6, 3.4], [25.6, 4.05], [26.6, 4.42], [27, 4.62], [26.9, 4.92], [26.55, 4.82], [26.4, 4.72], [25.7, 4.95], [24.4, 4.9]], 0.3);
-    C.lathe(mesh, [[0.02, -0.19], [0.2, -0.18, 1], [0.2, 0.18, 1], [0.02, 0.19]], { at: [26.72, 4.7, 0], axis: 'z', segments: 12, material: DARK });
+    /* the trailboard and billethead under the bowsprit (sheet 6): the board sweeps up into a carved scroll */
+    C.prism(mesh, [[23.7, 2.5], [24.6, 3.4], [25.6, 4.05], [26.5, 4.3], [26.5, 4.62], [25.7, 4.95], [24.4, 4.9]], 0.3);
+    const curl = (i) => { const k = i / 18, turn = -1.6 - k * 9.4, r = 0.52 * (1 - 0.8 * k); return [26.5 + r * Math.cos(-turn - 3.2), 4.82 + r * Math.sin(-turn - 3.2), 0]; };
+    for (let i = 0; i < 18; i++) C.spar(mesh, curl(i), curl(i + 1), 0.15 - 0.005 * i, 0.145 - 0.005 * i);
+    for (const side of [1, -1]) {
+      for (const [lift, to] of [[0.3, 4.38], [0.75, 4.6]]) C.bar(mesh, [23.9, 2.5 + lift, side * 0.16], [26.45, to, side * 0.16], 0.03, INK);
+    }
     /* the rudder */
     C.prism(mesh, [[-23.4, -2.9], [-24.55, -2.75], [-24.75, -1], [-24.2, 1.2], [-23.4, 1.2]], 0.22);
     for (const side of [1, -1]) {
       /* catheads, with an anchor hung from each */
       const cat = [21.6, 4.95, side * 3.6];
       C.spar(mesh, [20.6, 4.6, side * 1.8], cat, 0.16, 0.13);
-      const z = side * (halfAt(22.4, 3) + 0.25), at = (x, y) => [x, y, z];
-      C.bar(mesh, at(22.2, 4.3), at(22.5, 2.5), 0.09, DARK);
-      C.bar(mesh, at(21.6, 2.95), at(22.5, 2.5), 0.09, DARK);
-      C.bar(mesh, at(23.0, 3.25), at(22.5, 2.5), 0.09, DARK);
-      C.bar(mesh, at(21.85, 4.2), at(22.6, 4.3), 0.06, DARK);
-      C.bar(mesh, cat, at(22.2, 4.3), 0.04, INK);
+      anchor(mesh, cat, side);
     }
     return (sparsBuilt = mesh);
   }
@@ -391,43 +408,66 @@
   }
 
   const CUT = 12, CLOTH_m = 1.25;
-  /* seams and shading, drawn on the cloth as strokes, so the canvas itself stays bare. All dark in every theme:
-     the sails are white in every theme. */
+
+  /* the runtime's lamp for this plate: `light_deg` round from the eye, 48 degrees up */
+  const lamp = (light_deg) => {
+    const az = light_deg * RAD, el = 48 * RAD, right = [Math.cos(VIEW.yaw * RAD), 0, -Math.sin(VIEW.yaw * RAD)];
+    return norm(add(add(scale(right, Math.sin(az) * Math.cos(el)), [0, Math.sin(el), 0]), scale(toward(), Math.cos(az) * Math.cos(el))));
+  };
+  const ease = (x) => { const k = clamp(x, 0, 1); return k * k * (3 - 2 * k); };
+  /* how deep the shadow lies on the cloth at (s, t), 0 to 1: from the luff, widest where the belly is deepest,
+     under a gaff, and faintly down the hollow */
+  const shadow = (sail, s, t) => Math.max(1 - ease(s / (0.14 + 0.22 * Math.sin(Math.PI * t))),
+    sail.boomEnd ? 0.9 * ease((t - 0.7) / 0.3) : 0, 0.22 * Math.sin(Math.PI * t) * Math.exp(-(((s - 0.36) / 0.14) ** 2)));
+  /* metres the seams and strokes bow toward the luff at (s, t). The belly leans almost straight at the eye,
+     so only the lines on it can show the camber */
+  const camber = (sail, s, t) => 0.11 * sail.chord * sail.h * Math.sin(Math.PI * t ** 0.8) * 4 * s * (1 - s);
+  /* metres of cloth between a point and the leech */
+  function fromLeech(sail) {
+    const foot = sail.flat(1, 0), leech = norm(sub(sail.flat(1, 1), foot));
+    return (p) => { const rel = sub(p, foot); return len(sub(rel, scale(leech, dot(rel, leech)))); };
+  }
+
+  /* In white line the strokes are packed closer than the pixels, so the shader lays a flat dimmed tone: cream
+     strokes read as a striped shirt.
+
+     The cloth. Its normals are drawn, not measured: the runtime turns each into the strokes wanted there, and
+     its own shadow map then lays one sail's shadow on the next. In white line ink is light, so the whole sail
+     is held lower. The second direction is picked to stay clear of the runtime's highlight and edge tone. */
+  function sailcloth(mesh, sail, flip, light_deg) {
+    const L = lamp(light_deg), eye = toward(), flat_on = norm(sub(eye, scale(L, dot(eye, L))));
+    const P = add(scale(flat_on, 0.56), scale(norm(cross(L, eye)), 0.83));
+    const off = fromLeech(sail), base = mesh.v.length / 10, n = CUT + 1;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      const s = i / CUT, t = j / CUT, deep = shadow(sail, s, t);
+      const bright = flip ? Math.sqrt((0.57 - 0.5 * deep) / 0.75) : 0.97 - 0.5 * deep;
+      const cos = clamp((Math.max(0, (bright - 0.18) / 0.8) ** (1 / 1.2) - 0.42) / 0.6, 0.05, 1), sin = Math.sqrt(1 - cos * cos);
+      mesh.v.push(...sail.at(s, t), L[0] * cos + P[0] * sin, L[1] * cos + P[1] * sin, L[2] * cos + P[2] * sin,
+        t * sail.chord, flip ? (s + 0.61 * t) * 400 : off(sail.flat(s, t)) - camber(sail, s, t), 1, C.METAL);
+    }
+    for (let i = 0; i < CUT; i++) for (let j = 0; j < CUT; j++) {
+      const a = base + i * n + j, b = a + n;
+      mesh.i.push(a, b, b + 1, a, b + 1, a + 1);
+    }
+  }
+
+  /* seams parallel to the leech, one cloth's width apart, bowed by the camber. Dark in every theme */
   function engrave(mesh, sail, pixel_m) {
     const lifted = scale(toward(), 0.09), on = (s, t) => add(sail.at(s, t), lifted);
-    const fine = Math.max(0.014, pixel_m * 0.24);
-    /* seams parallel to the leech, one cloth's width apart */
-    const leech0 = sail.flat(1, 0), leech = norm(sub(sail.flat(1, 1), leech0));
-    const off = (p) => { const rel = sub(p, leech0); return len(sub(rel, scale(leech, dot(rel, leech)))); };
+    const fine = Math.max(0.014, pixel_m * 0.24), off = fromLeech(sail);
     const widest = Math.max(off(sail.flat(0, 0)), off(sail.flat(0, 1)));
     for (let d = CLOTH_m; d < widest && d < 40; d += CLOTH_m * Math.max(1, pixel_m / 0.09)) {
       let last = null;
       for (let j = 0; j <= 14; j++) {
-        const t = j / 14, deep = off(sail.flat(0, t)), s = 1 - d / deep;
+        const t = j / 14, deep = off(sail.flat(0, t)), flat = 1 - d / deep, s = flat > 0.015 ? 1 - (d + camber(sail, flat, t)) / deep : 0;
         const p = s > 0.015 ? on(s, t) : null;
         if (p && last) ribbon(mesh, last, p, fine, DARK);
         last = p;
       }
     }
-    /* the soft shadow along the luff: strokes across the cloth that follow its belly and die away, of uneven
-       length; and shorter ones curling up from the foot */
-    const tall = len(sub(sail.flat(0, 1), sail.flat(0, 0)));
-    const rows = C.row(Math.round(clamp(tall / Math.max(0.42, pixel_m * 4.5), 6, 60)), { jitter: 0.5, seed: sail.name.length });
-    rows.forEach((t, k) => {
-      const wide = len(sub(sail.flat(1, t), sail.flat(0, t)));
-      if (wide < 0.8) return;
-      const reach = (0.17 + 0.24 * ((k * 0.618) % 1) + 0.18 * clamp(1 - t / 0.35, 0, 1)) * (0.75 + 0.25 * sail.h);
-      const thick = Math.max(0.05, pixel_m * 0.55);
-      let last = on(0, t);
-      for (let i = 0; i < 4; i++) {
-        const next = on(reach * (i + 1) / 4, t);
-        ribbon(mesh, last, next, thick * (1 - i / 4), DARK, thick * (1 - (i + 1) / 4));
-        last = next;
-      }
-    });
   }
   /* the cloth, its bolt ropes, the booms and gaffs, and a furled roll where a sail is not up */
-  function canvas(mesh, spars, list, pixel_m) {
+  function canvas(mesh, spars, list, pixel_m, flip, light_deg) {
     const edge = Math.max(0.025, pixel_m * 0.42);
     for (const sail of list) {
       if (sail.boomEnd) {
@@ -446,8 +486,7 @@
         }
       }
       if (sail.h < 0.02) continue;
-      const rows = Array.from({ length: CUT + 1 }, (_, i) => Array.from({ length: CUT + 1 }, (_, j) => ({ p: sail.at(i / CUT, j / CUT), u: i, v: j })));
-      skin(mesh, rows, [0, 0, 1], { material: PALE });
+      sailcloth(mesh, sail, flip, light_deg);
       const rope = (f) => { for (let i = 0; i < CUT; i++) { const p = f(i / CUT), q = f((i + 1) / CUT); if (len(sub(q, p)) > 1e-4) ribbon(mesh, add(p, scale(toward(), 0.11)), add(q, scale(toward(), 0.11)), edge, DARK); } };
       rope((k) => sail.at(1, k));
       rope((k) => sail.at(0, k));
@@ -556,9 +595,9 @@
     return (deckFittedBuilt = mesh);
   }
 
-  function ship({ set = 1, boom_deg = 20, full = 1, breathe = 0, pixel_m = 0.07 } = {}) {
+  function ship({ set = 1, boom_deg = 20, full = 1, breathe = 0, pixel_m = 0.07, flip = 0, light_deg = LIGHT_deg } = {}) {
     const cloth = C.createMesh(), spars = copy(fixedSpars()), list = sails(set, boom_deg, full, breathe);
-    canvas(cloth, spars, list, pixel_m);
+    canvas(cloth, spars, list, pixel_m, flip, light_deg);
     return { hull: copy(hull()), deck: copy(deckFitted()), spars, sails: cloth, standing: standingFor(pixel_m), running: running(list) };
   }
 
@@ -651,7 +690,10 @@
   const standingMesh = (list, pixel_m, flip) => {
     const key = `${Math.round(pixel_m * 500)} ${flip}`;
     if (drawnStanding[0] !== key) {
-      const mesh = cords(C.createMesh(), list, pixel_m, STANDING_W);
+      /* in paper the ratlines go with the half tone, or they and the shading on the sails make one hatch */
+      const light = (l) => !flip && l.name === 'ratline';
+      const mesh = cords(C.createMesh(), list.filter((l) => !light(l)), pixel_m, STANDING_W);
+      const rungs = cords(C.createMesh(), list.filter(light), pixel_m, STANDING_W);
       if (flip) {
         const beside = scale(norm([Math.cos(VIEW.yaw * RAD), 0, -Math.sin(VIEW.yaw * RAD)]), pixel_m * 0.9);
         const shade = list.filter((l) => l.name !== 'ratline').map((l) => ({ name: 'other', from: add(l.from, beside), to: add(l.to, beside) }));
@@ -659,7 +701,7 @@
         cords(mesh, shade, pixel_m, { other: [0.02, 0.9] });
         for (let i = from * 10 + 9; i < mesh.v.length; i += 10) mesh.v[i] = DARK;
       }
-      drawnStanding.splice(0, 2, key, mesh);
+      drawnStanding.splice(0, 2, key, { mesh, rungs });
     }
     return drawnStanding[1];
   };
@@ -679,21 +721,23 @@
   }
 
   /* one frame: the ship afloat and cut at the water, and the water itself. The rigging goes as ghosts, which the
-     runtime never rules an outline round (an outline trebles a rope's width over a sail): the standing rigging
-     twice, on complementary halves of the dither, for full ink, and the running rigging once, so it reads lighter */
-  function scene(state, pixel_m = 0.07, flip = 0, into = C.createMesh()) {
+     runtime never rules an outline round (an outline trebles a rope's width over a sail). A ghost covers half the
+     dither, so a mesh is listed twice for full ink: in paper the standing rigging alone, so that the running
+     rigging and ratlines read lighter; in white line every rope, or the pale cloth breaks them up */
+  function scene(state, pixel_m = 0.07, flip = 0, into = C.createMesh(), light_deg = LIGHT_deg) {
     const area = state.hoist.reduce((s, h) => s + h, 0) / 6;
-    const own = ship({ set: state.hoist, boom_deg: boomDeg(state), full: clamp(state.wind / 10, 0.6, 1.4), breathe: Math.sin(state.t * 1.3), pixel_m });
-    const sea = water(state);
-    const parts = { hull: own.hull, deck: own.deck, spars: own.spars, sails: own.sails, pennant: C.createMesh(), standing: copy(standingMesh(own.standing, pixel_m, flip)), running: cords(C.createMesh(), own.running, pixel_m, RUNNING_W) };
+    const own = ship({ set: state.hoist, boom_deg: boomDeg(state), full: clamp(state.wind / 10, 0.6, 1.4), breathe: Math.sin(state.t * 1.3), pixel_m, flip, light_deg });
+    const sea = water(state), held = standingMesh(own.standing, pixel_m, flip);
+    const parts = { hull: own.hull, deck: own.deck, spars: own.spars, sails: own.sails, pennant: C.createMesh(), standing: copy(held.mesh), running: cords(copy(held.rungs), own.running, pixel_m, RUNNING_W) };
     pennant(parts.pennant, state.t, apparent(state), state.wind);
     for (const [name, part] of Object.entries(parts)) {
       afloat(part, state);
       /* sails, pennant and halyards stand well above the highest water */
       if (name !== 'sails' && name !== 'pennant' && name !== 'running') sea.cut(part, state.t);
     }
-    const mesh = joined([parts.hull, parts.deck, parts.spars, parts.sails, parts.pennant, sea.draw(state.t, { view: VIEW, pixel_m, foam: clamp(area * 4, 0, 1) })], into);
-    return { mesh, ghosts: [parts.standing, parts.running, parts.standing], parts };
+    const mesh = joined([parts.hull, parts.deck, parts.spars, parts.sails, parts.pennant, sea.draw(state.t, { view: VIEW, pixel_m, foam: clamp(area * 4, 0, 1), arms: 1, weight: clamp(0.11 / pixel_m, 0.55, 1) })], into);
+    const ropes = [parts.standing, parts.running, parts.standing];
+    return { mesh, ghosts: flip ? [...ropes, parts.running] : ropes, parts };
   }
 
   function progressOf(raw) {
@@ -713,7 +757,7 @@
     return `${state.gust_s > 0 ? 'A gust: the' : 'The'} schooner C.A. Thayer ${set}, ${lean}, ${knots ? `making ${knots}\u00a0knots` : 'riding to the swell'}.`;
   }
 
-  C.schooner = { LBP_m, STATIONS, MASTS, SHROUDS, VIEW, halfAt, hoistOf, sails, fromSegment, ship, scene, water, boomDeg, rest, STILL, advance, progressOf, describe };
+  C.schooner = { lamp, LBP_m, STATIONS, MASTS, SHROUDS, VIEW, halfAt, hoistOf, sails, fromSegment, ship, scene, water, boomDeg, rest, STILL, advance, progressOf, describe };
   if (!C.AtelierCreature) return;
 
   class LumberSchooner extends C.AtelierCreature {
@@ -731,7 +775,7 @@
       /* a still drawing has no hoist to watch: a changed progress shows at once, in the picture and the words */
       if (this.motionless) this.sailing = STILL(this.progress);
       else if (this.paused) this.sailing = { ...this.sailing, hoist: hoistOf(this.progress) };
-      const drawn = scene(this.sailing, VIEW.span[0] / (this.w || 1000) / (this.knobs?.scale || 1), this.flip, (this.frame ??= C.createMesh()));
+      const drawn = scene(this.sailing, VIEW.span[0] / (this.w || 1000) / (this.knobs?.scale || 1), this.flip, (this.frame ??= C.createMesh()), this.knobs?.light);
       mesh.v = drawn.mesh.v; mesh.i = drawn.mesh.i; /* empty so far: the view has no ground */
       return { ghosts: drawn.ghosts };
     }

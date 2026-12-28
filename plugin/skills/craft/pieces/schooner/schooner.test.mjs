@@ -231,3 +231,53 @@ test('a frame written over the last one is the same as a fresh frame, whether it
     assert.deepEqual(over, fresh);
   }
 });
+
+/* the cloth's vertices, 13 by 13 to a sail, luff to leech by foot to head */
+const cloth = (flip = 0) => {
+  const m = S.ship({ flip }).sails, lamp = S.lamp(-38), lit = [];
+  for (let k = 0; k < m.v.length; k += 10) if (m.v[k + 9] === C.METAL) lit.push(m.v[k + 3] * lamp[0] + m.v[k + 4] * lamp[1] + m.v[k + 5] * lamp[2]);
+  return Array.from({ length: 6 }, (_, n) => (i, j) => lit[n * 169 + i * 13 + j]);
+};
+
+test('the sails take the light: a shadow from the luff and under each gaff, the open cloth bare', () => {
+  cloth().forEach((at, n) => {
+    assert.ok(at(0, 6) < at(8, 6) - 0.15, `sail ${n} luff ${at(0, 6)} against ${at(8, 6)}`);
+    assert.ok(at(8, 6) > 0.85, `sail ${n} open cloth ${at(8, 6)}`);
+    if (n < 3) assert.ok(at(8, 12) < at(8, 6) - 0.1, `sail ${n} under the gaff ${at(8, 12)}`);
+  });
+});
+
+test('in white line the cloth is held below full light, so canvas does not outshine the hull', () => {
+  cloth(1).forEach((at, n) => assert.ok(at(8, 6) < cloth(0)[n](8, 6) - 0.15, `sail ${n}`));
+});
+
+test('rigging: in paper the ratlines are drawn lighter than the ropes; in white line every rope is drawn whole', () => {
+  const widths = (m) => m.v.filter((_, k) => k % 10 === 8);
+  const paper = S.scene(S.STILL(), PIXEL, 0).ghosts, dark = S.scene(S.STILL(), PIXEL, 1).ghosts;
+  /* a mesh listed twice, on complementary halves of the dither, is drawn whole; listed once, at half tone */
+  assert.equal(paper.length, 3);
+  assert.equal(paper[0], paper[2]);
+  assert.ok(Math.min(...widths(paper[0])) > 0.025 && Math.min(...widths(paper[1])) < 0.02, 'the ratlines go with the half tone');
+  assert.equal(dark.length, 4);
+  assert.equal(dark[0], dark[2]);
+  assert.equal(dark[1], dark[3]);
+});
+
+test('each anchor hangs from its cathead clear of the planking, with stock and arms crossing', () => {
+  const m = S.ship().spars;
+  for (const side of [1, -1]) {
+    const low = verts(m).filter(([x, y, z]) => x > 20 && x < 24 && y > 1.8 && y < 4 && z * side > 1);
+    assert.ok(low.length > 0, 'no anchor below the cathead');
+    for (const [x, y, z] of low) assert.ok(Math.abs(z) > S.halfAt(x, y) + 0.3, `${x}, ${y}, ${z} lies on the planking`);
+    const spread = (j) => Math.max(...low.map((p) => p[j])) - Math.min(...low.map((p) => p[j]));
+    assert.ok(spread(0) > 0.8 && spread(2) > 0.8, `an anchor is not flat: ${spread(0)} by ${spread(2)}`);
+  }
+});
+
+test(`masts stand where their edges are drawn, from midway between the marked perpendiculars (${HAER} sheets 5 and 6)`, () => {
+  const drawn = { mizzen: [-13.54, -13.99], main: [0.11, -0.13], fore: [13.61, 13.5] }; /* at the step and at the truck */
+  for (const [name, [step, truck]] of Object.entries(drawn)) {
+    near(S.MASTS[name].step[0], step, 0.05, `${name} step`);
+    near(S.MASTS[name].truck[0], truck, 0.05, `${name} truck`);
+  }
+});

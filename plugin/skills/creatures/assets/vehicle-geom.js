@@ -313,8 +313,9 @@
     /* the water as horizontal ink strokes, for the runtime's `view` with `pixel_m` metres to a screen pixel:
        short and close toward the horizon, longer and further apart toward the viewer, thinning on the crests,
        broken reflections under the hull, and the wake's foam. `image` and `foam`, 0 to 1, fade out the reflection
-       and the wake's strokes: a dived hull has neither. */
-    function draw(t, { view, pixel_m, image = 1, foam = 1 }) {
+       and the wake's strokes: a dived hull has neither. `arms`, 0 to 1, rules each arm of the V and clears the
+       swell off it; `weight` scales every stroke, for a small drawing. */
+    function draw(t, { view, pixel_m, image = 1, foam = 1, arms = 0, weight = 1 }) {
       need(view?.pitch >= 2 && pixel_m > 0, 'the sea is drawn from above (view.pitch of 2 degrees or more), at pixel_m above 0');
       const yaw = view.yaw * RAD, pitch = view.pitch * RAD;
       const R = [Math.cos(yaw), -Math.sin(yaw)], F = [Math.sin(yaw), Math.cos(yaw)]; /* on the water: screen right, toward the eye */
@@ -334,7 +335,7 @@
         const STEPS = 7, base = mesh.v.length / 10, thin = Math.min(1, (hi - lo) / (16 * pixel_m));
         for (let k = 0; k <= STEPS; k++) {
           const s = lo + (hi - lo) * k / STEPS, d = b(s), x = R[0] * s + F[0] * d, z = R[1] * s + F[1] * d;
-          const w = px * pixel_m / 2 * Math.sin(Math.PI * (0.04 + 0.92 * k / STEPS)) ** 0.6 * thin, y = height(x, z, t) + lift;
+          const w = px * weight * pixel_m / 2 * Math.sin(Math.PI * (0.04 + 0.92 * k / STEPS)) ** 0.6 * thin, y = height(x, z, t) + lift;
           mesh.v.push(x + up[0] * w, y + up[1] * w, z + up[2] * w, nose[0], nose[1], nose[2], s, w, w, INK,
             x - up[0] * w, y - up[1] * w, z - up[2] * w, nose[0], nose[1], nose[2], s, -w, w, INK);
         }
@@ -361,6 +362,7 @@
           /* the churned lane astern is left nearly bare, so the wake reads against the swell */
           const astern = speed_ms && foam > 0 ? hull.stern - x : -1;
           const arm = hull.half * 0.2 + (hull.bow - x) * TAN, off = Math.abs(Math.abs(z) - arm);
+          if (arms && speed_ms && foam > 0 && x < hull.bow && off < 8 && hull.bow - x < 110 && hash(row, c, 8) < arms) continue;
           if (speed_ms && x < hull.bow && off < 6 && hash(row, c, 6) < foam * 0.85 * smooth(1.5 - off / 4) * Math.exp(-(hull.bow - x) / (3 * (hull.bow - hull.stern)))) continue;
           if (astern > 0 && hash(row, c, 5) < foam * Math.exp(-astern / (6 * hull.half + 2 * L)) * smooth(2.2 - 1.6 * Math.abs(z) / (hull.half * 0.8 + astern * 0.09))) continue;
           const jog = (hash(row, c, 3) - 0.5) * 2.4 * deep;
@@ -411,10 +413,19 @@
             const x = from - d, z = way * (inset + d * TAN + (hash(born, seed | 0, 1) - 0.5) * 0.5);
             if (hash(born, seed | 0, 8) < 0.12) return; /* a broken arm, not a zipper */
             /* each wavelet sweeps back and outward, outboard end aft, so an arm reads as one line */
-            on(x, z, gap * 2.4 * fade * (0.45 + 1.1 * hash(born, seed | 0, 2)), way * (26 + 16 * hash(born, seed | 0, 10)) * RAD, 3.8 * fade * weight * (0.55 + 0.45 * hash(born, seed | 0, 11)));
-            if (hash(born, seed | 0, 3) > 0.45) on(x - gap * 0.6, z - way * (0.8 + hash(born, seed | 0, 12)), gap * 1.3 * fade, way * 34 * RAD, 2.1 * fade * weight);
+            on(x, z, gap * (2.4 - 1.3 * arms) * fade * (0.45 + 1.1 * hash(born, seed | 0, 2)), way * (26 + 16 * hash(born, seed | 0, 10)) * RAD, 3.8 * fade * weight * (0.55 + 0.45 * hash(born, seed | 0, 11)));
+            if (hash(born, seed | 0, 3) > 0.45 + 0.55 * arms) on(x - gap * 0.6, z - way * (0.8 + hash(born, seed | 0, 12)), gap * 1.3 * fade, way * 34 * RAD, 2.1 * fade * weight);
           });
         }
+        /* asked for, each arm also gets a broken line along itself: a low camera lays the wavelets almost along the
+           swell, and the V is lost in it */
+        const along = -R[0] + way * TAN * R[1], slope = (-F[0] + way * TAN * F[1]) / along;
+        if (arms) stream(reach_m * 1.3, gap * 1.9, way * 13, (d) => {
+          const fade = smooth(d / gap) * (1 - smooth(d / (reach_m * 1.3) * 4 - 3)) * strong; /* full to three quarters of its run */
+          const x = hull.bow - d, z = way * (hull.half * 0.2 + d * TAN), a = x * R[0] + z * R[1], b = x * F[0] + z * F[1];
+          const wide = gap * 2.6 * fade * Math.abs(along) * 0.94; /* 0.94: along the arm, a metre of it is 1.06 */
+          stroke(a - wide / 2, wide, (q) => b + (q - a) * slope, (way > 0 ? 4.6 : 3) * fade * arms, half_w * 0.98, 0.05);
+        });
         /* the lane's edge, long strokes running aft */
         stream(reach_m * 0.7, gap * 1.6, way * 5, (d, fade, born, seed) => {
           on(hull.stern - d, way * (hull.half * 0.55 + d * 0.07 + (hash(born, seed, 4) - 0.5) * 0.7), gap * 2.2 * fade * (0.5 + hash(born, seed, 5)), 0, 2.8 * fade);
