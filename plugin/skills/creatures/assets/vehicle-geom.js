@@ -233,8 +233,9 @@
      shorter trains of `chop` times its height over it; all at the deep-water speeds
      (https://en.wikipedia.org/wiki/Dispersion_(water_waves)). The hull stays at the origin: at speed_ms the water
      runs aft past it, and its Kelvin wake (https://en.wikipedia.org/wiki/Kelvin_wake_pattern) stands behind the
-     stern. `hull` is { stern, bow, half }: x of its ends and its half beam at the water. */
-  function sea({ T_s, height_m, heading_deg = 0, chop = 0.6, speed_ms = 0, hull, wake_m } = {}) {
+     stern. `hull` is { stern, bow, half }: x of its ends and its half beam at the water. A caller whose speed
+     changes passes `run_m`, how far the water has run past, so that nothing jumps. */
+  function sea({ T_s, height_m, heading_deg = 0, chop = 0.6, speed_ms = 0, hull, wake_m, run_m } = {}) {
     need(T_s > 0 && height_m >= 0 && chop >= 0 && speed_ms >= 0, 'a sea needs a period above 0, and height, chop and speed of 0 or more');
     need(!hull || (hull.bow > hull.stern && hull.half > 0), 'a hull is { stern, bow, half }, bow ahead of stern');
     need(!speed_ms || hull, 'a wake needs a hull');
@@ -253,7 +254,7 @@
     }
     function height(x, z, t) {
       let y = wake(x, z);
-      const run = x + speed_ms * t;
+      const run = x + (run_m ?? speed_ms * t);
       for (const q of trains) y += q.amp * Math.cos(q.kx * run + q.kz * z - q.w * t + q.at);
       return y;
     }
@@ -278,11 +279,11 @@
       }
       if (dry) return mesh;
       const meet = (a, b) => {
-        const key = a < b ? `${a},${b}` : `${b},${a}`;
+        const key = a < b ? a * wet.length + b : b * wet.length + a; /* a number: a string per edge is slow */
         let k = made.get(key);
         if (k !== undefined) return k;
-        const f = wet[a] / (wet[a] - wet[b]), row = [];
-        for (let j = 0; j < 10; j++) row.push(v[a * 10 + j] + (v[b * 10 + j] - v[a * 10 + j]) * (j === 9 ? 0 : f));
+        const f = wet[a] / (wet[a] - wet[b]), row = new Array(10);
+        for (let j = 0; j < 10; j++) row[j] = (v[a * 10 + j] + (v[b * 10 + j] - v[a * 10 + j]) * (j === 9 ? 0 : f));
         const n = Math.hypot(row[3], row[4], row[5]) || 1;
         row[3] /= n; row[4] /= n; row[5] /= n;
         row[1] = height(row[0], row[2], t);
@@ -291,15 +292,17 @@
         made.set(key, k);
         return k;
       };
-      for (let i = 0; i < mesh.i.length; i += 3) {
-        const tri = [mesh.i[i], mesh.i[i + 1], mesh.i[i + 2]];
-        if (tri.some((k) => k < from) || tri.every((k) => wet[k] >= 0)) { out.push(...tri); continue; }
-        const poly = [];
-        tri.forEach((a, j) => {
-          const b = tri[(j + 1) % 3];
+      /* no array per triangle: a ship asks this of tens of thousands of them every frame */
+      const from_i = mesh.i, poly = [];
+      for (let i = 0; i < from_i.length; i += 3) {
+        const p = from_i[i], q = from_i[i + 1], r = from_i[i + 2];
+        if (p < from || q < from || r < from || (wet[p] >= 0 && wet[q] >= 0 && wet[r] >= 0)) { out.push(p, q, r); continue; }
+        poly.length = 0;
+        for (let j = 0; j < 3; j++) {
+          const a = from_i[i + j], b = from_i[i + (j + 1) % 3];
           if (wet[a] >= 0) poly.push(a);
           if ((wet[a] >= 0) !== (wet[b] >= 0)) poly.push(meet(a, b));
-        });
+        }
         for (let j = 1; j < poly.length - 1; j++) out.push(poly[0], poly[j], poly[j + 1]);
       }
       mesh.i.length = 0;
@@ -342,7 +345,7 @@
       const rows = [];
       for (let s = 0, k = 0; s < below - 4 && k < 60; k++) { rows.push([k, s]); s += 5 + s * 0.085; }
       for (let s = -4, k = 1; s > -Math.min(64, below * 0.6) && k < 30; k++) { rows.push([-k, s]); s -= Math.max(2.8, 4 + s * 0.03); }
-      const drift = speed_ms * t * R[0]; /* water fixed to the sea keeps a + drift */
+      const drift = (run_m ?? speed_ms * t) * R[0]; /* water fixed to the sea keeps a + drift */
       for (const [row, s] of rows) {
         const b = b0 + s * deep, cell = pixel_m * clamp(58 + s * 0.8, 40, 240);
         const depth = s < 0 ? 0 : s / below, far = s < 0 ? -s / 64 : 0;
@@ -355,6 +358,11 @@
           const crest = smooth(0.5 + 1.3 * height(x, z, t) / top);
           const long = cell * (0.55 + 0.4 * hash(row, c, 1)) * (1.15 - 0.85 * crest);
           if (hash(row, c, 2) < 0.08 + 0.2 * far) continue;
+          /* the churned lane astern is left nearly bare, so the wake reads against the swell */
+          const astern = speed_ms && foam > 0 ? hull.stern - x : -1;
+          const arm = hull.half * 0.2 + (hull.bow - x) * TAN, off = Math.abs(Math.abs(z) - arm);
+          if (speed_ms && x < hull.bow && off < 6 && hash(row, c, 6) < foam * 0.85 * smooth(1.5 - off / 4) * Math.exp(-(hull.bow - x) / (3 * (hull.bow - hull.stern)))) continue;
+          if (astern > 0 && hash(row, c, 5) < foam * Math.exp(-astern / (6 * hull.half + 2 * L)) * smooth(2.2 - 1.6 * Math.abs(z) / (hull.half * 0.8 + astern * 0.09))) continue;
           const jog = (hash(row, c, 3) - 0.5) * 2.4 * deep;
           stroke(a + (cell - long) * hash(row, c, 4), long, () => b + jog, (s < 0 ? 1.3 - 0.4 * far : 1.6 + 1.2 * depth) * (1.3 - 0.65 * crest), reach);
         }
@@ -377,33 +385,45 @@
       }
       if (!speed_ms || !(foam > 0)) return mesh;
 
-      /* foam: feathers along the two arms of the wedge, broken crests across it and the churn astern, all fading */
+      /* foam, all of it standing with the hull while the water in it streams aft: the two arms of the wedge from
+         the bow and a weaker pair from the stern, the two edges of the lane astern; the crests across it are
+         the water itself (height), so no stroke draws them */
       const on = (x, z, long, lean, px) => {
         const a = x * R[0] + z * R[1], b = x * F[0] + z * F[1];
         const da = long * (Math.cos(lean) * R[0] - Math.sin(lean) * R[1]), db = long * (Math.cos(lean) * F[0] - Math.sin(lean) * F[1]);
         const wide = Math.max(Math.abs(da), 7 * pixel_m);
         stroke(a - wide / 2, wide * foam, (s) => b + (s - a) * clamp(db / (da || 1e-6), -4, 4), px, half_w * 0.98, 0.05);
       };
-      const gap = Math.max(L / 3, 16 * pixel_m);
-      for (let k = 0; k < 40; k++) {
-        const d = (k + 0.3 * hash(k, 11)) * gap, fade = Math.exp(-d / (5 * L + 30));
-        if (fade < 0.12) break;
-        for (const way of [1, -1]) {
-          const z = way * (d * TAN + hull.half * 0.6);
-          /* each wavelet of the arm lies about 53 degrees to the path */
-          on(hull.stern - d, z, gap * 1.4 * fade, -way * 53 * RAD, 3.4 * fade);
-          on(hull.stern - d - gap / 2, z * 0.92, gap * 0.8 * fade, -way * 53 * RAD, 2.4 * fade);
+      const run = run_m ?? speed_ms * t, strong = smooth(speed_ms / 2);
+      /* dashes every `gap` metres that drift aft over `length` metres, born and dying at no size */
+      const stream = (length, gap, seed, place) => {
+        const slid = run / gap, n = Math.min(90, Math.ceil(length / gap));
+        for (let k = 0; k < n; k++) {
+          const born = Math.floor(slid) - k, f = (k + slid % 1) / n;
+          const d = (k + slid % 1 + (hash(born, seed, 9) - 0.5) * 0.8) * gap;
+          place(d, smooth(f * 8) * (1 - smooth((f - 0.35) / 0.65)) * strong, born, seed);
         }
-        /* the churned water straight behind, running aft */
-        for (let j = 0; j < 2; j++) on(hull.stern - d - gap * hash(k, j, 12), (hash(k, j, 13) - 0.5) * hull.half * (0.8 + d / (3 * L + 1)), gap * (0.6 + 0.8 * hash(k, j, 14)) * fade, 0, 2.2 * fade);
-      }
-      for (let n = 1; n <= 5; n++) {
-        const edge = n * L * TAN + hull.half * 0.5, count = Math.min(14, Math.ceil(edge / (12 * pixel_m)));
-        for (let k = -count; k <= count; k++) {
-          const z = k / (count + 0.5) * edge;
-          on(hull.stern - n * L + 0.25 * L * (z / edge) ** 2, z, 13 * pixel_m, 0, 2.6 * Math.exp(-n / 3) * (1 - 0.5 * Math.abs(z) / edge));
+      };
+      const reach_m = 2.4 * half_w, gap = Math.max(1.7, 15 * pixel_m);
+      for (const way of [1, -1]) {
+        for (const [from, inset, weight] of [[hull.bow, hull.half * 0.2, 1], [hull.stern, hull.half * 0.65, 0.65]]) {
+          stream(reach_m, gap, way * 3 + from, (d, fade, born, seed) => {
+            const x = from - d, z = way * (inset + d * TAN + (hash(born, seed | 0, 1) - 0.5) * 0.5);
+            if (hash(born, seed | 0, 8) < 0.12) return; /* a broken arm, not a zipper */
+            /* each wavelet sweeps back and outward, outboard end aft, so an arm reads as one line */
+            on(x, z, gap * 2.4 * fade * (0.45 + 1.1 * hash(born, seed | 0, 2)), way * (26 + 16 * hash(born, seed | 0, 10)) * RAD, 3.8 * fade * weight * (0.55 + 0.45 * hash(born, seed | 0, 11)));
+            if (hash(born, seed | 0, 3) > 0.45) on(x - gap * 0.6, z - way * (0.8 + hash(born, seed | 0, 12)), gap * 1.3 * fade, way * 34 * RAD, 2.1 * fade * weight);
+          });
         }
+        /* the lane's edge, long strokes running aft */
+        stream(reach_m * 0.7, gap * 1.6, way * 5, (d, fade, born, seed) => {
+          on(hull.stern - d, way * (hull.half * 0.55 + d * 0.07 + (hash(born, seed, 4) - 0.5) * 0.7), gap * 2.2 * fade * (0.5 + hash(born, seed, 5)), 0, 2.8 * fade);
+        });
       }
+      /* the churn: short strokes scattered down the middle, thinning out quickly */
+      stream(reach_m * 0.35, gap * 0.5, 11, (d, fade, born, seed) => {
+        on(hull.stern - d, (hash(born, seed, 6) - 0.5) * (hull.half + d * 0.1), gap * (0.4 + 0.7 * hash(born, seed, 7)) * fade, 0, 2.6 * fade);
+      });
       return mesh;
     }
 

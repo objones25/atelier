@@ -29,6 +29,14 @@ export function findModel(root, given) {
   throw new Error(`no model ${given}`);
 }
 
+/* the custom element a piece defines, read from its script: it need not be the folder's name */
+export function tagOf(root, given) {
+  const { kit, name } = findModel(root, given);
+  const tag = readFileSync(join(root, 'skills', kit, 'pieces', name, `${name}.js`), 'utf8').match(/AtelierCreature\.define\(\s*'([a-z0-9-]+)'/)?.[1];
+  if (!tag) throw new Error(`${name}.js defines no element`);
+  return tag;
+}
+
 /* A browser and a server for `root`. `gpu` draws on the real GPU (for times that mean something);
    without it Chromium draws in software, which gives the same pixels from run to run. */
 export async function openStudio({ root = PLUGIN, gpu = false } = {}) {
@@ -46,7 +54,8 @@ export async function openStudio({ root = PLUGIN, gpu = false } = {}) {
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(`${base}/skills/${findModel(root, name).kit}/pieces/${name}/demo.html?bare&theme=${theme}`, { waitUntil: 'load' });
-    await page.waitForFunction((n) => customElements.get(n), name, { timeout: 10000 });
+    const tag = tagOf(root, name);
+    await page.waitForFunction((n) => customElements.get(n), tag, { timeout: 10000 });
     await page.evaluate(([n, width]) => {
       const box = document.createElement('div');
       box.style.width = `${width}px`;
@@ -54,8 +63,8 @@ export async function openStudio({ root = PLUGIN, gpu = false } = {}) {
       el.setAttribute('paused', '');
       box.append(el);
       document.body.replaceChildren(box);
-    }, [name, WIDTH_px]);
-    const el = await page.$(name);
+    }, [tag, WIDTH_px]);
+    const el = await page.$(tag);
     await page.waitForFunction((e) => e.ready && e.buffer && e.colors, el, { timeout: 30000 });
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
     if (errors.length) throw new Error(`${name} in ${theme}: ${errors.join('; ')}`);
