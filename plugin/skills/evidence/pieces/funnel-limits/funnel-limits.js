@@ -12,13 +12,16 @@
     for (; x < 15; x++) shift += Math.log(x); // at most 15 turns
     return (x - 0.5) * Math.log(x) - x + 0.5 * Math.log(2 * Math.PI) + 1 / (12 * x) - 1 / (360 * x ** 3) + 1 / (1260 * x ** 5) - shift;
   };
-  /* The count's distribution where it is not negligible: within 40 standard deviations of its mean.
+  /* The count's distribution within `reach` standard deviations of its mean, and 40 counts more.
+     40 covers every tail a double can hold. 12 is enough for limits: what lies beyond is under 1e-30, and the
+     smallest tail a level below 100 can ask for is 7e-17.
      proportion: Binomial(size, p). ratio: Poisson(size * p). */
-  const distribution = (kind, size, p) => {
+  const LIMITS_REACH = 12;
+  const distribution = (kind, size, p, reach = 40) => {
     const mean = size * p, ratio = kind === 'ratio';
     const sd = Math.sqrt(ratio ? mean : mean * (1 - p));
     const max = ratio ? Infinity : size;
-    const lo = Math.max(0, Math.floor(mean - 40 * sd - 40)), hi = Math.min(max, Math.ceil(mean + 40 * sd + 40));
+    const lo = Math.max(0, Math.floor(mean - reach * sd - 40)), hi = Math.min(max, Math.ceil(mean + reach * sd + 40));
     const pmf = new Float64Array(hi - lo + 1);
     /* The likeliest count in log space, then each neighbour by the ratio of consecutive terms: exact, and
        far cheaper than three lgammas a term for a unit with millions of cases. */
@@ -59,7 +62,7 @@
   };
   const tailOf = (level) => (100 - level) / 200;
   const cutsFor = (kind, size, p, levels) => {
-    const d = distribution(kind, size, p); // one distribution serves every level
+    const d = distribution(kind, size, p, LIMITS_REACH); // one distribution serves every level
     return levels.map((level) => cuts(d, tailOf(level), kind === 'ratio' ? Infinity : size));
   };
   v.funnelCuts = (kind, size, p, level) => cutsFor(kind, size, p, [level])[0];
@@ -110,7 +113,7 @@
     units.forEach((u) => {
       Object.assign(u, { value: u.k / u.size, zone: 0, side: null, zone_raw: 0, side_raw: null, limits: [] });
       if (degenerate) return;
-      const d = distribution(kind, u.size, b), max = kind === 'ratio' ? Infinity : u.size;
+      const d = distribution(kind, u.size, b, LIMITS_REACH), max = kind === 'ratio' ? Infinity : u.size;
       levels.forEach((level, i) => {
         const { high, low, highAt, lowAt } = cuts(d, tailOf(level), max);
         const side = u.k >= high ? 'above' : u.k <= low ? 'below' : null;
