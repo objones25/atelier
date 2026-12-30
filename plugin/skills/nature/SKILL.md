@@ -1,6 +1,6 @@
 ---
 name: nature
-description: Trees, a lake view and a mountain stream drawn as engraved plates, live in WebGL2 and coloured only from theme tokens, as dependency-free custom elements (an oak in or out of leaf, a spruce, a dead snag, swaying in gusts; a far shore under a peak whose reflection the wind breaks up; flowing water over a ledge between boulders; a real named mountain lit by the sun). Use when a landing hero, about page, empty state or 404 should have a real tree, a lake, a river or a named mountain as its subject. Not for charts of several values, icons, game sprites, or animals (the creatures kit).
+description: Trees, a lake view and a mountain stream drawn as engraved plates, live in WebGL2 and coloured only from theme tokens, as dependency-free custom elements (an oak in or out of leaf, a spruce, a dead snag, swaying in gusts; a far shore under a peak whose reflection the wind breaks up; flowing water over a ledge between boulders; a real named mountain lit by the sun; a river in section at its measured stage). Use when a landing hero, about page, empty state or 404 should have a real tree, a lake, a river or a named mountain as its subject, or a flood or field-station page should show a river's level against its flood stages and past crests. Not for charts of several values, icons, game sprites, or animals (the creatures kit).
 ---
 
 # atelier nature
@@ -19,7 +19,7 @@ Living and weathered things that are not animals, as engraved plates with their 
 
 This kit's folder is `${CLAUDE_SKILL_DIR}/`. Piece READMEs write it as CLAUDE_SKILL_DIR, and the plugin's folder as CLAUDE_PLUGIN_ROOT (here `${CLAUDE_PLUGIN_ROOT}/`); neither is substituted in files you open, so put these paths in their place.
 
-`<peak-plate>` does not use the steps below; its files and load order are in `pieces/peak-plate/README.md`.
+`<peak-plate>` and `<river-gauge>` do not use the steps below; their files and load order are in `pieces/peak-plate/README.md` and `pieces/river-gauge/README.md`.
 
 1. Copy `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/atelier.js`; `creature-geom.js`, `machine-geom.js` and `creature-base.js` from `${CLAUDE_PLUGIN_ROOT}/skills/creatures/assets/`; `${CLAUDE_SKILL_DIR}/assets/tree-geom.js`; and `${CLAUDE_SKILL_DIR}/pieces/engraved-tree/engraved-tree.js` `${CLAUDE_SKILL_DIR}/pieces/lake-view/lake-view.js` or `${CLAUDE_SKILL_DIR}/pieces/mountain-stream/mountain-stream.js`.
 2. Load them as classic scripts in this order: `atelier.js`, `creature-geom.js`, `machine-geom.js`, `creature-base.js`, `tree-geom.js`, then the piece.
