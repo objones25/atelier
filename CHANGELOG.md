@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.10.1, 2026-12-30
+
+The `atelier` router skill now starts from the subject's own image instead of a theme or a kit. A review of 11 real uses found that kits were never loaded through their skills, that recoloring a page left it looking generic, and that the results people liked were recognizable before reading a word.
+
+### Changed
+
+- The first step scans the one-line summary of every piece in `gallery/atlas.json`, then opens pieces from at least two kits. It used to say to load only one kit.
+- Directions are drawn as quick running sketches with the project's real data. They were described in a line, next to a link to the gallery.
+- A new test for the page's image: it is recognizable at a glance, makes sense for the subject, and doesn't replace a form the subject already has.
+- Work inside an existing app or site keeps that app's theme and skips the theme install steps.
+- For charts, Claude reads the dataviz and evidence tables before choosing a form.
+- The skill's description also covers sections that look boring or should be more interesting.
+- `foundations` says that a forged theme changes color and type only.
+
 ## 1.10.0, 2026-12-30
 
 236 pieces in 17 kits (1.9.0 had 229).

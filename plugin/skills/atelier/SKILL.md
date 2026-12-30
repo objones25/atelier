@@ -1,11 +1,11 @@
 ---
 name: atelier
-description: Designs and builds HTML, CSS and JavaScript interfaces from a drop-in library of themes on one token contract, a theme forge that passes WCAG contrast, and pieces for motion, print textures, canvas backgrounds, charts, evidence figures (is a change real, which units differ, will a target be met), live instruments, app components, page layouts, type and network views, engraved buildings, streets, skylines and bridges, vehicles, spacecraft, science-fiction subjects, animals, trees, lakes, rivers and mountains. Use for design or restyling requests, a color theme or palette, a dashboard, a chart, an animation, a texture or background, a UI component or page layout, an animal, landscape, building, bridge, vehicle or spacecraft drawing; when a page looks generic or AI-made; or when the user names a piece or theme from this library or asks to see it.
+description: Designs and builds HTML, CSS and JavaScript interfaces from a drop-in library of themes on one token contract, a theme forge that passes WCAG contrast, and pieces for motion, print textures, canvas backgrounds, charts, evidence figures (is a change real, which units differ, will a target be met), live instruments, app components, page layouts, type and network views, engraved buildings, streets, skylines and bridges, vehicles, spacecraft, science-fiction subjects, animals, trees, lakes, rivers and mountains. Use for design or restyling requests, a color theme or palette, a dashboard, a chart, an animation, a texture or background, a UI component or page layout, an animal, landscape, building, bridge, vehicle or spacecraft drawing; when a page or section looks generic, boring or AI-made, or should be more interesting or exciting; or when the user names a piece or theme from this library or asks to see it.
 ---
 
 # Atelier
 
-A router. Read the rules, pick the kit, then load only that kit.
+A router. Read the rules, find the subject's own image, then scan every piece's one-line summary in `${CLAUDE_PLUGIN_ROOT}/gallery/atlas.json` (`nodes`, each with `area`, `id` and `summary`; cut each summary to 90 characters). Open the READMEs of the few that could carry the image, from at least two kits.
 
 ## Rules that hold
 
@@ -24,8 +24,10 @@ The usual failure is a page assembled from pasted snippets: a theme taken from t
 
 1. **The goal beyond the goal.** One line on what the page is for, past what was asked. "A dashboard of build times" is for "a team that notices a slow build the day it lands". Find it in the project, its data and the conversation. It decides what the page's one moment is.
 2. **What an expert in the subject would do.** Name concrete moves from the subject's own trade, not a job title. A timetable designer sets times in tabular figures on a fixed grid and marks delays in the margin. A museum label gives a date, a material and one sentence. Find two or three such moves, then the pieces, knobs and tokens that carry them.
-3. **Three directions that differ.** One line each, each drawn from a different source in the subject: its materials, its instruments, its era, its documents. Beside them, write the generic page this request would get by default, and drop any direction close to it. Pick one and say why. If the user hasn't seen the library this session, start the gallery (see "Show the library") and give them the link with the directions, so they react to running pieces rather than descriptions. Ask them to choose only when the choice changes what they get; otherwise state the pick and go on.
+3. **Three directions that differ.** One line each, each drawn from a different source in the subject: its materials, its instruments, its era, its documents. Beside them, write the generic page this request would get by default, and drop any direction close to it. Pick one and say why. Draw each direction as a quick running sketch with the project's real data and open them, so the user reacts to something real rather than a description. Offer the gallery link too (see "Show the library"). Ask them to choose only when the choice changes what they get; otherwise state the pick and go on.
 4. **Recombine, then retune.** No piece ships at its demo defaults. Use a piece for something its demo doesn't show (`field-contour` drawn from the project's own grid, `split-flap` for a job queue, a chart printed through `riso-overprint`), or pair kits that no single kit suggests. Change knobs, accent, type and `--ease-*` until the page could not be moved onto another subject.
+
+**Test the image.** Someone should recognize it before reading a word, and it should make sense for this subject. If the subject already has a form (a map, a score, a ship), draw that form; don't swap it for a chart or a library piece. Pieces are material to adapt, and drawing your own is fine.
 
 For a large or high-stakes page, add range: after the first draft, review it in turn as an editor (what to cut), a hurried user of this data (what they can't find in five seconds) and a print designer (type, grid, rhythm), then fold the findings into one revision.
 
@@ -37,6 +39,8 @@ Before handing back, pass these checks. "Looks good" is not one of them.
 - Zero console errors, and `check-theme.mjs` prints "all 23 pairs pass" for the page's theme.
 
 ### Install checklist
+
+Adding to an existing app or site? Keep its theme and skip steps 1 to 4. Map only the tokens your pieces read, and check the contrast of the colors you use; the 23-pair check is for theme files. A new palette alone won't fix a page that looks generic.
 
 Copy this checklist and tick it off:
 
@@ -87,7 +91,7 @@ Each folder holds `SKILL.md` (the piece table and install steps) and `pieces/<pi
 
 In kit and piece files, CLAUDE_PLUGIN_ROOT means `${CLAUDE_PLUGIN_ROOT}/` and CLAUDE_SKILL_DIR means that kit's folder; neither is substituted in files you open.
 
-For charts, a general chart-design skill (such as `dataviz`) decides the form if one is installed, and these dataviz pieces draw it in the theme.
+For charts, read the tables in atelier's dataviz and evidence kits before choosing a form. A general chart skill can check the result.
 
 ## Themes
 

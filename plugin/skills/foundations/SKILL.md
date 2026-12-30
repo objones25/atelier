@@ -52,7 +52,7 @@ All sixteen pass the 23 WCAG 2 pairs that `${CLAUDE_PLUGIN_ROOT}/scripts/check-t
 
 ## Make a new theme
 
-- Quick identity: open `${CLAUDE_SKILL_DIR}/pieces/theme-forge/demo.html`, or call `forgeTheme({ name, hue: hueFromText(projectName), ... })`. It repairs lightness until all pairs pass.
+- Quick identity (color and type only; it won't make a generic layout interesting): open `${CLAUDE_SKILL_DIR}/pieces/theme-forge/demo.html`, or call `forgeTheme({ name, hue: hueFromText(projectName), ... })`. It repairs lightness until all pairs pass.
 - A world with a concept (a print process, a device, a place): write it by hand, starting from the closest existing theme. Change the motion tokens too, because character is also how things move (`steps()` for terminals, `steps(2, jump-none)` for e-ink).
 
 ## Taste rules
