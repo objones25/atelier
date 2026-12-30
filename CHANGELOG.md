@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.10.3, 2026-12-30
+
+### Fixed
+
+- `check-theme.mjs` reads the last declaration of a theme block when it has no closing semicolon, as minifiers write it. It used to report that color as missing, and the contrast hook then said nothing about the theme, even when its text was too faint to read.
+
 ## 1.10.2, 2026-12-30
 
 Fixes to the router instructions that 1.10.1 rewrote. Followed as written, they could leave pieces in an existing app without spacing, radius or transitions, and with unchecked contrast.

@@ -31,6 +31,15 @@ test('check-theme fails a low-contrast theme and names the pair', () => {
   assert.match(r.stdout, /--ink-3 on --bg/);
 });
 
+test('check-theme reads a last declaration that has no closing semicolon', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'atelier-'));
+  const css = forgeTheme({ name: 'x', hue: 200 }).css.replace(/--ink-3: [^;]+;/, '').replace(/;?\s*\}/, '; --ink-3: #bbbbbb}');
+  writeFileSync(join(dir, 'x.css'), css);
+  const r = spawnSync('node', [join(here, 'check-theme.mjs'), join(dir, 'x.css')], { encoding: 'utf8' });
+  assert.match(r.stdout, /--ink-3 on --bg/, r.stderr);
+  assert.equal(r.status, 1);
+});
+
 test('forge-cli rejects a missing name with a reason', () => {
   const r = spawnSync('node', [join(here, 'forge-cli.mjs'), '--hue', '20'], { encoding: 'utf8' });
   assert.equal(r.status, 2);
