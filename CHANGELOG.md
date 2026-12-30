@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.10.0, 2026-12-30
+
+236 pieces in 17 kits (1.9.0 had 229).
+
+### New in structures
+
+Seven buildings, streets and bridges drawn as engraved line plates, each showing data. They need no WebGL2. The research, with sources, is in `research/structures-*.md` and `research/subjects-bridges.md`.
+
+- `lift-span`: a progress bar as a vertical-lift bridge. The channel opens at 100%.
+- `truss-span`: load against capacity on a truss bridge, with the force in every member worked out and the one that governs marked.
+- `interchange`: a cloverleaf with simulated traffic, which shows where the queue forms for the volumes you give it.
+- `street-lots`: up to 40 records as houses. The house type is the category, the lot width a quantity, and closed blinds mean inactive.
+- `cutaway-house`: the state of up to 8 parts of a system, as rooms.
+- `slab-block`: which of 2 to 370 units need attention, as an apartment block. `noun` says what the units are.
+- `skyline-years`: dated items as a skyline that builds up year by year, height for size.
+
+### Changed
+
+- `facade.js` holds the element helpers that each structures piece used to carry. If you copied `crane-progress`, `elevation-plate` or `city-skyline`, copy `facade.js` again along with the piece.
+- The repo's own release skill is `/release`. It was `/ship`, a name Claude Code now uses itself.
+
 ## 1.9.0, 2026-12-30
 
 229 pieces in 17 kits (1.8.0 had 223).
