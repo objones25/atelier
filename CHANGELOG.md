@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.10.2, 2026-12-30
+
+Fixes to the router instructions that 1.10.1 rewrote. Followed as written, they could leave pieces in an existing app without spacing, radius or transitions, and with unchecked contrast.
+
+### Fixed
+
+- Adding pieces to an existing app always loads `tokens.css`, maps the app's colors in a block around the pieces, and checks contrast on a scratch copy that holds the real color values.
+- Claude reads the `SKILL.md` of every kit it uses. Some rules, such as setting `color-scheme` for instruments, are written only there.
+- The router gives a command that prints every piece's summary. `gallery/atlas.json` is a single line too long to open.
+- The three sketches are for new pages and restyles, not for adding a piece, and they are kept outside the project.
+- A restyle request changes the app's theme; only adding pieces keeps it.
+- When no dataviz or evidence piece answers a chart question, Claude draws another form with the theme's tokens.
+- `foundations` says that a forged theme also sets radii, corner shapes, frame, heading rule and backdrop. 1.10.1 said color and type only.
+- `npm test` fails when `gallery/atlas.json` is out of date, because the router would not find a new piece.
+
 ## 1.10.1, 2026-12-30
 
 The `atelier` router skill now starts from the subject's own image instead of a theme or a kit. A review of 11 real uses found that kits were never loaded through their skills, that recoloring a page left it looking generic, and that the results people liked were recognizable before reading a word.
