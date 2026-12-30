@@ -50,29 +50,88 @@ The materials proposed in [machines.md](machines.md) (metal, chrome, glass, rubb
 Kit `vehicles`. A 20-tonne crawler excavator.
 
 - Use: progress (truck bed or trench fills with the task), a "building" or maintenance page, 404 over a hole it is digging.
-- Reference drawings: Cat 320 [technical specifications](https://www.zeppelin.cz/fileadmin/helios_files/JPG/ToM/HEXMD/320/320-07E_AEXQ2214-05_Tech_Specs.pdf): side and rear general arrangement with dimension lines, and a working-range envelope on a metre grid. The best drawing found for any road subject.
+- Reference drawing: Cat 320 [technical specifications](https://www.zeppelin.cz/fileadmin/helios_files/JPG/ToM/HEXMD/320/320-07E_AEXQ2214-05_Tech_Specs.pdf), R2.9B1 stick: dimension side view (p. 4) and working-range chart (p. 6). The best drawing found for any road subject.
+
+Frame for every coordinate below: metres, origin on the ground at the swing axis, x forward, y up. Scale of the side view: 244 px/m in a 600 dpi render. Its printed dimensions give 241 to 247.5 px/m, so **read every "drawing" number as ±1.5%, pins ±3 cm**. The chart's grid is about 6% wider horizontally than vertically while the machine art on it is not stretched, so never scale art by the horizontal grid.
 
 | Dimension | Value | Tag |
 |---|---|---|
 | Boom / stick / bucket tip radius | 5.70 / 2.90 / 1.57 m | sourced |
-| Transport length × top of cab | 9.53 × 2.96 m (3.2 : 1 length to cab height) | sourced, ratio computed |
-| Tail swing radius / counterweight clearance | 2.83 / 1.05 m | sourced |
-| Track length / between roller centres / gauge | 4.45 / 3.65 / 2.38 m | sourced |
-| Shoe width / shoes per side / ground clearance | 0.60 m / 49 / 0.47 m | sourced |
-| Track height | 0.82 m | estimated from GA drawing |
-| Shoe pitch | 0.20 m (loop 2 × 3.65 + π × 0.82 = 9.88 m over 49) | computed |
-| Boom foot pin | 2.0 m above ground, 0.1 m behind the swing axis | design, fitted so reach matches |
-| Max dig depth / reach at ground / cut height / load height | 6.72 / 9.86 / 9.37 / 6.49 m | sourced |
-| Boom, stick, bucket cylinder bore × stroke | 120 × 1260, 140 × 1504, 120 × 1104 mm | sourced |
+| Transport length × top of cab | 9.53 × 2.96 m | sourced |
+| Tail swing radius / counterweight clearance / ground clearance | 2.83 / 1.05 / 0.47 m | sourced |
+| Track length / between roller centres / gauge / shoe width | 4.45 / 3.65 / 2.38 / 0.60 m | sourced |
+| Per side: shoes / track rollers / carrier rollers | 49 / 8 / 2 | sourced |
+| Track height | 0.80 m | estimated from side view |
+| Shoe pitch | 0.20 m (2 × 3.65 + π × 0.82 = 9.88 m over 49) | computed |
+| Max dig depth / reach at ground / cut height / load height / min load height | 6.72 / 9.86 / 9.37 / 6.49 / 2.17 m | sourced |
+| Cylinders bore × stroke: boom, stick, bucket | 120 × 1260, 140 × 1504, 120 × 1104 mm | sourced |
 
-- Joint ranges (**computed** from the published envelope with the design pivot, a straight-link approximation of a bent boom): boom −48° to +46° from horizontal. Fully extended length 10.17 m then gives 9.87 m reach at ground; the pivot's x was chosen to get that, so it is a fit, not a check. Stick 30° to 160° interior angle to the boom and bucket 180° of curl are **design**.
-- Cylinders: length = sqrt(a² + b² − 2ab·cos γ) between the two pin offsets a, b. Starting values that respect the strokes (**computed**): boom a 0.85, b 2.40, γ 35° to 129° gives 1.77 to 3.01 m (1.24 used of 1.26); stick a 0.87, b 3.00, γ 35° to 165° gives 2.34 to 3.85 (1.51 of 1.504, so stop at 164°). Bucket is driven through a four-bar link, visible in the drawing.
-- Parts in order: two tracks (stadium-shaped loop); swing ring; house with rounded counterweight; cab on one side; gooseneck boom; stick; bucket with teeth of unequal wear; three cylinder sets (boom is a pair); link; hoses as tubes; handrails.
-- Primitives: `tube`/`loft` for cylinders, hoses, rails; `loft` for the tapered boom only if a flat-shaded box section exists. Missing: chamfered prism, track-shoe instancing along a loop, a two-circle linkage solver (`twoBone` covers the bend, not the four-bar).
-- Motion: dig, curl, lift, swing 90°, dump, return in about 18 s (**design**; no cycle-time source). Swing speed 11.3 rpm **sourced**, so 90° takes 1.3 s at full rate (**computed**) plus easing; use 2.5 s. Travel 5.7 km/h **sourced** = 1.58 m/s = 7.9 shoes/s (**computed**, under 15 Hz, draw it true). Hover: cutaway of one cylinder showing piston and rod, or walk forward.
+#### Pins, drawn (transport) pose
+
+All **estimated from side view** unless marked.
+
+| Pin | x, y |
+|---|---|
+| Boom foot F (hidden behind cab) | 0.24, 1.35: **computed**, see below, ±0.15 |
+| Boom cylinder base (hidden) | 0.80, 1.10: **design**, constrained, ±0.25 |
+| Boom cylinder rod, on boom | 2.54, 2.71 |
+| Stick cylinder base, on boom | 3.47, 2.83 |
+| Boom-stick pin S | 5.92, 1.51 |
+| Stick cylinder rod, on stick tail | 6.75, 1.47 |
+| Bucket cylinder base, on stick | 5.76, 0.77 |
+| Linkage: guide link on stick G | 3.52, 0.76 |
+| Linkage: cylinder rod / both links D | 3.36, 0.14 |
+| Linkage: power link on coupler C | 2.82, 0.39 |
+| Stick tip pin T | 3.12, 0.71 |
+| Bucket hinge H / second bucket pin | 2.82, 0.79 / 2.49, 0.51 |
+| Bucket tooth tip | 2.16, 2.21 |
+
+Four-bar (**computed** from those pins): GD 0.63, DC 0.59, CT 0.44, TG 0.40 m. S to T is 2.91 m, against 2.90 published. The drawing has a quick coupler: the coupler and bucket are one body turning about T. H to tip is 1.57 m, the published tip radius; T to tip is 1.78 m.
+
+**F** is hidden, so it was fitted from three drawn poses (side view and the two booms on the chart, whose art scale is 123.2 px/m): the boom cylinder pin and S each stay a constant distance from F. Free fit: (0.38, 1.43), boom 5.56 m, rms 1.6 cm. With the boom held at the published 5.70 m: (0.24, 1.35), rms 4.9 cm. Use the second.
+
+#### Outlines (estimated from side view)
+
+- Cab: (1.31, 1.24) (1.36, 1.63) (1.26, 2.37) (1.13, 2.89) (0.40, 2.95) (−0.41, 2.95) (−0.48, 2.57) (−0.43, 2.33) (−0.49, 2.16) (−0.49, 1.24).
+- Deck skirt: x 1.32 to −2.23, y 1.05 to 1.24. Swing ring: y 0.82 to 1.05, x ±0.66 at the top, ±0.56 at the bottom.
+- House and counterweight: (−0.49, 2.16) (−0.81, 2.18) (−1.03, 2.43) (−2.23, 2.44) (−2.65, 2.43) (−2.70, 2.31) (−2.73, 2.25) (−2.80, 1.51) (−2.75, 1.39) (−2.80, 1.26) (−2.77, 1.10) (−2.67, 1.05) (−2.23, 1.05). Exhaust top (−1.81, 2.61), handrail top (−1.05, 2.93).
+- Track: idler (1.83, 0.41), sprocket (−1.83, 0.41), carriers (0.53, 0.69) and (−0.50, 0.69), rollers at y 0.22, x = 1.39, 1.09, 0.66, 0.24, −0.18, −0.59, −1.00, −1.31.
+- Boom, in its own frame (u along F to S, chord 5.68 m as drawn; v up). Top: (1.06, 1.16) (1.39, 1.35) (1.72, 1.48) (2.30, 1.54) (2.66, 1.51) (3.07, 1.36) (3.43, 1.17) (4.28, 0.81) (5.21, 0.39). Bottom: (1.68, 0.82) (1.95, 0.86) (2.30, 0.86) (2.81, 0.74) (3.34, 0.58) (4.27, 0.28) (5.08, 0.02). The bend is at u ≈ 2.2; depth about 0.7 m there and 0.4 m near the nose. Below u = 1.1 it is hidden: taper to a pin boss (**design**). Cylinder pins: (2.34, 1.30) and stick cylinder base (3.27, 1.39).
+- Stick, in its own frame (u along S to T; v positive toward the boom side as drawn). Top: (−0.81, −0.20) (−0.63, −0.27) (−0.38, −0.06) (−0.01, 0.12) (0.55, 0.12) (1.70, 0.10) (2.90, 0.08). Bottom: (−0.58, −0.42) (−0.02, −0.60) (0.36, −0.59) (1.41, −0.39) (2.46, −0.18) (2.93, −0.09). Greatest depth 0.71 m.
+- Bucket, in its own frame (origin H, u toward the tip, v negative = curved back), from an unobstructed bucket on the chart: (1.57, 0) (1.43, −0.20) (1.27, −0.40) (1.13, −0.52) (0.97, −0.73) (0.85, −0.88) (0.70, −1.00) (0.51, −1.10) (0.34, −1.12) (0.15, −1.03) (−0.03, −0.93) (0.01, −0.74) (0.04, −0.52) (−0.12, −0.53) (−0.22, −0.37) (−0.13, −0.20) (−0.09, 0.01) (−0.06, 0.12) (0.06, 0.11) (0.20, −0.13) (0.52, −0.20) (0.88, −0.24) (0.89, −0.16) (1.39, −0.03).
+
+#### Joint limits
+
+**Computed** (node): four limits fitted to five published figures, with F as above and tip radius 1.57 m from the stick tip (no coupler offset).
+
+| Joint | Range |
+|---|---|
+| Boom chord F to S, from horizontal | −39° to +68° (the chart's two posed booms read −41° and +69°) |
+| Stick S to T, relative to boom chord | −155° to −41° (interior angle 25° to 139°) |
+| Bucket | 173° total: tip direction relative to stick from −136° (curled) to +37° (open); drawn pose −74° |
+
+| Published | Model | Residual |
+|---|---|---|
+| Dig depth 6.72 | 6.72 | 0.00 |
+| Reach at ground 9.86 | 9.83 | −0.03 |
+| Cut height 9.37 | 9.50 | +0.13 |
+| Load height 6.49 | 6.36 | −0.13 |
+| Min load height 2.17 | 2.16 | −0.01 |
+
+This is a weak check (four unknowns, five figures). Independent ones: the stick range uses 1.39 m of the 1.504 m stick cylinder stroke (lengths 2.10 to 3.49 m); a 2.44 m level floor at 6.55 m depth gets 2.35 m of tip travel. Vertical-wall depth was not checked. With the drawn coupler's 1.78 m radius the residuals do not hold: run envelope tests at 1.57 m.
+
+- Bucket cylinder: the linkage gives 173° with lengths 1.66 to 2.76 m (**computed**, stroke 1.104).
+- Boom cylinder: from the design base pin it runs 2.04 to 2.99 m, 0.95 of the 1.26 m stroke (**computed**). The drawn rod axes miss a common base point by up to 0.3 m, so do not test this cylinder against the drawing.
+
+#### Motion and drawing
+
+- Cycle: [Caterpillar Performance Handbook ed. 50](https://wheelercat.com/wp-content/uploads/2025/03/Cat-Performance-Handbook-Edition-50-June-2022.pdf) pp. 5-24, 5-25, 20 t column: typical range about 18 to 21 s (**estimated from** the chart's bars, ±2.5 s; whole column about 13 to 26 s). Its four parts are load, swing loaded, dump, swing empty; the charted typical values assume a 60° to 90° swing. Use 20 s. Split (**design**): load 8, swing 5, dump 3, return 4.
+- Swing speed 11.3 rpm **sourced**, so 90° takes at least 1.3 s (**computed**). Travel 5.7 km/h **sourced** = 1.58 m/s = 7.9 shoes/s (**computed**, draw it true). Hover: cutaway of one cylinder showing piston and rod, or walk forward.
+- Parts in order: two tracks; swing ring; house with rounded counterweight; cab on one side; bent boom; stick; coupler and bucket with teeth of unequal wear; three cylinder sets (boom is a pair); links; hoses as tubes; handrails.
+- Primitives: `tube`/`loft` for cylinders, hoses, rails. Missing: chamfered prism, track-shoe instancing along a loop, a two-circle linkage solver.
 - Engraving: boom and house are flat painted plate, strokes along each member's own axis; cylinder rods chrome with a hard bare band, barrels metal; track shoes dark with a light edge; spoil heap in short contour flicks. Accent: the beacon or the bucket-full marker, one only.
 - Still: stick half in, bucket full, boom raised mid-swing, soil falling from two teeth.
-- Failure modes: rods that pass out of their barrels or change the total past the stroke (test it); a straight boom (it is bent); tracks like two sausages (show rollers, sprocket, idler, shoe gaps); house centred on the tracks (the counterweight overhangs to 2.83 m); cylinders floating off their pins.
+- Failure modes: rods that pass out of their barrels or exceed the stroke (test it); a straight boom; tracks like two sausages; house centred on the tracks (the counterweight overhangs to 2.80 m); cylinders floating off their pins.
 - `describe()`: "Excavator swinging a full bucket, boom at 25 degrees."
 
 ### 2. `semi-truck`
@@ -173,26 +232,72 @@ Kit `vehicles`. A contemporary two-door-plus-rear-platform London-type bus, no o
 
 ### 6. `ladder-truck`
 
-Kit `vehicles`. A rear-mount 100 ft aerial platform fire apparatus.
+Kit `vehicles`. A rear-mount 100 ft class aerial ladder (straight ladder, no platform).
 
 - Use: deploy or release progress (ladder extension equals percent), incident status.
-- Reference drawings: [US2732992 aerial extension ladder](https://patents.google.com/patent/US2732992): turntable plan, side elevation showing ladder lowered and raised, ladder cross-section, lift cylinders. Numbers: [E-ONE HP 100](https://e-one.com/product/hp-100), [Pierce Ascendant 107](https://www.piercemfg.com/trucks/aerials/ascendant/107-ladder).
+- Reference drawing, one real unit: Sutphen [SLR 108 literature](https://dealers.sutphen.com/wp-content/uploads/sutphen-slr-108-literature.pdf), p. 2: dimensioned side, plan and rear views. Ladder section widths, elevation range and tyre codes come from another maker, a [Pierce Ascendant 107 proposal](https://metrofire.ca.gov/files/64e75b3d5/7.25.2024+Board+Attachment+Item+3+-+Ladder+Truck+Aerial+Proposal+Package+-+17+July+24.pdf). [US2732992](https://patents.google.com/patent/US2732992) (not reopened) shows the mechanism.
+
+Frame: metres, origin on the ground at the turntable rotation axis, x forward, y up. Scale 141.8 px/m in a 400 dpi render; the 95, 236, 499 and 144.12 in dimensions agree within 0.2%, so **drawing numbers are ±3 cm**.
 
 | Dimension | Value | Tag |
 |---|---|---|
-| Overall length / wheelbase / travel height | 14.30 m (46 ft 11 in) / 6.35 m (250 in) / 3.63 m, length : height 3.9 | sourced (E-ONE), computed |
-| Vertical / horizontal reach, sections | 30.5 / 27.9 m, three | sourced (E-ONE) |
-| Outrigger spread | 4.72 m (15 ft 6 in) | sourced (E-ONE) |
-| Elevation range | −10° to +77° | sourced (Pierce, a different maker's unit) |
-| Ladder pivot height | 3.0 m | design |
-| Ladder length, sections | 28 m from three 11 m sections overlapping 2.4 m | computed from reach and the design pivot |
+| Overall length / wheelbase (front axle to tandem centre) | 12.67 m (499 in) / 5.99 m (236 in) | sourced (drawing). The brochure text says 47 ft 7 in, which contradicts the drawing's 41 ft 7 in; use the drawing |
+| Travel height / cab roof / width | 3.66 (144.12 in) / 2.74 (108 in) / 2.49 m (98 in) | sourced (drawing) |
+| Vertical / horizontal reach, sections | 32.9 m (108 ft) / 30.1 m (98 ft 8 in), four | sourced (Sutphen) |
+| Jack spread, two sets underslung | 4.88 m (16 ft) | sourced (Sutphen) |
+| Elevation range / rotation | −10° to +77° / 360° | sourced (Pierce) |
 
-- Parts in order: chassis and low compartment body with roll-up door slats; flat-fronted crew cab; turntable above the rear axle; outriggers; three nested trusses (two side rails, rungs, diagonals); lift cylinder pair; extension cylinder and cables; platform.
+#### Side view (estimated from the Sutphen drawing)
+
+| Part | Coordinates |
+|---|---|
+| Front axle / rear axles | x 7.69 / 2.37 and 1.02, y 0.55 |
+| Cab outline | (9.51, 0.51) (9.51, 1.27) (9.49, 1.69) (9.20, 2.74) (6.12, 2.74) (6.12, 0.51) |
+| Front bumper | x 9.31 to 10.11, y 0.49 to 0.79 |
+| Pump panel | x 5.06 to 6.05, y 0.56 to 2.74 |
+| Tall compartments | x 3.09 to 5.03, y 0.59 to 2.53 |
+| Rear body, behind x 0.71 | x −1.69 to 0.71, y 0.51 to 2.30; tail step to x −2.01 |
+| Turntable deck | x −1.67 to 0.83, y 2.30 to 2.37; swing circle radius 1.87 (plan) |
+| Ladder heel pin | (−1.10, 2.95) |
+| Lift cylinder, turntable pin and ladder pin | (−0.30, 2.43) and (0.92, 3.57) |
+| Rear guard rail and console | x −1.71 to −1.00, up to y 3.45; console x −0.89 to −0.48, y 3.14 to 3.51 |
+| Bedded ladder | heel to fly tip at (10.67, 3.66); stack from y 2.86 to 3.66 |
+| Section front ends, three inner to base | x 9.10 to 9.27; the fly reaches 1.4 m further |
+| Jack housings (my identification, unlabelled) | x 4.39 and −1.20, pad about y 0.41 |
+
+The turntable axis is **behind** both rear axles (1.0 m behind the rearmost), and the ladder overhangs the bumper by 0.56 m.
+
+#### Ladder sections
+
+| Section | Inside width | Handrail above rung centres | Tag |
+|---|---|---|---|
+| Base | 1.064 m (41.87 in) | 0.667 m (26.28 in) | sourced (Pierce) |
+| Lower mid | 0.886 m (34.88 in) | 0.576 m (22.68 in) | sourced (Pierce) |
+| Upper mid | 0.708 m (27.87 in) | 0.510 m (20.06 in) | sourced (Pierce) |
+| Fly | 0.549 m (21.63 in) | 0.440 m (17.32 in) | sourced (Pierce) |
+
+Each section runs inside the one before, narrower and shallower, on wear pads, extended by wire rope (sourced, Pierce). Each side is a welded truss with rungs and K-bracing. The Sutphen ladder's own widths are not published.
+
+- Full length from the heel: 31.2 m, and 74° elevation gives both Sutphen reach figures (**computed**: reach 30.07 from the axis plus the heel's 1.10; assumes both are measured to the fly tip).
+- Base section about 10.3 m (**estimated from** the drawing). Travel per moving section (31.2 − 11.8) / 3 = 6.5 m (**computed**). Four equal 10.3 m sections would overlap 3.8 m at full extension (**design**: individual lengths are not published).
+
+#### Wheels
+
+- Front tyre 1.12 m diameter, rear 1.07 m, front rim 0.59 m (**estimated from** drawing). The Pierce unit fits 425/65R22.5 front (1124 mm, **computed** with the [tyre code](https://en.wikipedia.org/wiki/Tire_code) formula), which matches the drawing, and eight 12R22.5 rear (**sourced**), whose diameter was not checked.
+
+#### Motion
+
+- Limit: with stabilizers set, a ladder of 110 ft or less goes from bedded to full elevation and extension and rotates 90° within 120 s, functions overlapping if wanted ([NFPA 1901, 2016 ed.](https://miweblink.metro-inet.us/LakeElmoPublic/0/edoc/340115/Fire%20apparatus%20standards.pdf), 19.2.12; NFPA 1900, which replaced it, was not opened).
+- Jacks: under 45 s for E-ONE's HP 100 ([dealer brochure](https://www.greenwoodev.com/GEV/wp-content/uploads/2021/05/HP-100-Platform_site.pdf), another maker).
+- Real-time plan (**design**): jacks 30 s, raise 30 s, rotate 25 s, extend 45 s (100 s against the 120 s limit). On screen play it at 3×, about 45 s, and give both times in the caption. Keyboard up and down set elevation; hover replays. Beacons flash at 1 Hz (**design**).
+
+#### Drawing
+
+- Parts in order: chassis and compartment body with roll-up door slats; flat-fronted crew cab; pump panel; turntable over the tail; jacks; four nested trusses; lift cylinder pair; extension cylinder and cables.
 - Primitives: `tube` for rails and rungs. Missing: truss generator (shared with cranes and bridges), cable with pulleys, telescoping group.
-- Motion: idle with beacons. Deploy: outriggers out then down, ladder raises, turntable rotates 90°, flies extend. About 40 s on screen (**design**; no raise or rotation time was found in any opened source). The patent's cable reeving multiplies one piston's stroke about 7 to 1 (sourced); in the model the flies move together, each in proportion (**design**). Rotation continuous 360°. Hover: replay; keyboard up and down set elevation.
-- Engraving: ladder stays unhatched ink line work against paper so the truss reads; body panels metal with diamond plate as sparse ticks; accent on the beacons only, which flash at 1 Hz (**design**, keep under 3 flashes a second).
-- Still: 60° elevation, two thirds extended, outriggers planted, wheels just off the ground line.
-- Failure modes: a household ladder on a red box; sections that all have one width (each nests inside the last, narrower); extending with no outriggers; the ladder pivoting about its end with no turntable; a bedded ladder that does not overhang the cab.
+- Engraving: ladder stays unhatched ink line work against paper so the truss reads; body panels metal with diamond plate as sparse ticks; accent on the beacons only.
+- Still: 60° elevation, two thirds extended, jacks planted, wheels just off the ground line.
+- Failure modes: a household ladder on a red box; sections that all have one width; extending with no jacks; no turntable; a bedded ladder that does not overhang the cab; the turntable drawn over the axles.
 
 ### 7. `farm-tractor`
 
@@ -278,6 +383,8 @@ Read as text: every other link above, plus [Semi-trailer](https://en.wikipedia.o
 
 Failed, and not used: ops.fhwa.dot.gov size report and FAQ (HTTP 500); Triumph .com specification (403; the .co.uk page also refused the text fetcher and was read in Chrome); Deere 6155M product page (404); Firestone data book, Bridgestone tyre guide, thebigredguide, eng-tips, USD880366 PDF (403); Montgomery County truck sheet, Spartan aerial brochure, E-ONE sell sheet, Burlington chart (404); Pierce single-axle spec PDF and Chalmers vehicle dynamics compendium (over the fetch size limit).
 
-Gaps: no source for pitch or roll per g, truck or bus ride frequency, aerial raise and rotation times, excavator cycle time, excavator joint limits, or dimensioned drawings of the motorcycle and bus.
+Second pass, 2026-12-28 (`excavator` and `ladder-truck` only). PDFs rendered and looked at: the Cat 320 specification, Performance Handbook ed. 50 (dealer copy), Sutphen SLR 108, [Sutphen SL 100](https://sutphen.com/wp-content/uploads/2025/03/sl-100-aerial-ladder-brochure.pdf) (dimensioned, but mid-mount, so not used) and a [Seagrave 75 ft brochure](https://www.hudsonvalleyfire.com/content/rearmount/file/MEANSTICK.pdf) (not used). Read as text: the Pierce proposal, NFPA 1901 copy, E-ONE HP 100 dealer sheet, [E-ONE 100 ft brochure](https://literature.puertoricosupplier.com/015/VE15035.pdf), [a secondary summary of handbook ed. 29](https://github.com/dtt-github/construction-site-simulation/blob/main/reports/Earthmoving%20productivity%20reference%20figures.md) and the tyre code page. Searched by keyword only: [E-ONE platform manual](https://e-one.com/wp-content/uploads/2026/02/E-ONE-PLT-AL-95-100-2601.pdf), [Smeal ladder manual](https://spartaner.s3.amazonaws.com/wp-content/uploads/2024/02/SFA-RML-ST-057-127-24-01-01.pdf). Failed: ringpower.com handbook copy (404), Spartan aerial brochure (404), sutphen.com SLR 108 copy (404), an Allegiance Fire listing that returned no drawing link.
+
+Gaps: no source for pitch or roll per g, truck or bus ride frequency, or dimensioned drawings of the motorcycle and bus. Still design or fitted: excavator boom cylinder base pin, hidden boom root, cycle split; ladder section lengths, on-screen timing.
 
 Injection attempts: none seen.

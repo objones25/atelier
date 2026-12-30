@@ -1,6 +1,6 @@
 ---
 name: craft
-description: Water, air and space craft drawn as engraved plates, live in WebGL2 and coloured only from theme tokens, as dependency-free custom elements (the Apollo lunar module), with the method for building the next one (ships, submarines, planes, helicopters, airships, rockets, capsules, stations). Use when a release or launch page, mission or science page, empty state or 404 should have a real craft as its subject, or when a new ship, aircraft or spacecraft model is wanted. Not for road or rail (the vehicles kit), progress bars, game sprites or icons.
+description: Water, air and space craft drawn as engraved plates, live in WebGL2 and coloured only from theme tokens, as dependency-free custom elements (a lumber schooner, a fleet submarine, a light plane, a Zeppelin and the Apollo lunar module), with the method for building the next one (ships, submarines, planes, helicopters, airships, rockets, capsules, stations). Use when a release or launch page, mission or science page, empty state or 404 should have a real craft as its subject, when storage, depth or progress should read off one large drawing, or when a new ship, aircraft or spacecraft model is wanted. Not for road or rail (the vehicles kit), small progress bars, game sprites or icons.
 ---
 
 # atelier craft
@@ -10,19 +10,23 @@ Craft that move through water, air or vacuum, as engraved plates: true proportio
 | Element | What it does | Action on hover, focus or click | Files |
 | --- | --- | --- | --- |
 | `<lunar-lander>` | the Apollo lunar module holds a hover, trimming with thruster puffs | lands: the Apollo 11 powered descent, 25 times fast | `pieces/lunar-lander/` |
+| `<lumber-schooner>` | the schooner C.A. Thayer (1895) under sail; `progress` 0 to 1 sets her six sails in turn | a gust heels her and she recovers | `pieces/schooner/` |
+| `<fleet-submarine>` | a Balao-class boat in a section of the sea with a depth scale; `depth` 0 to 120 m dives her | dives and comes back | `pieces/submarine/` |
+| `<light-plane>` | a Cessna 172R flown by its control surfaces; `flaps` 0 to 30 degrees; drag to turn it | flies a standard-rate turn | `pieces/light-plane/` |
+| `<rigid-airship>` | the Zeppelin LZ 129 cut open; `filled` 0 to 16 gas cells works as a storage gauge; drag to turn it | the rudders go over and the ship answers slowly | `pieces/rigid-airship/` |
 
 ## Install
 
 This kit's folder is `${CLAUDE_SKILL_DIR}/`. Piece READMEs write it as CLAUDE_SKILL_DIR, and the plugin's folder as CLAUDE_PLUGIN_ROOT (here `${CLAUDE_PLUGIN_ROOT}/`); neither is substituted in files you open, so put these paths in their place.
 
-1. Copy `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/atelier.js`; `creature-geom.js`, `machine-geom.js` and `creature-base.js` from `${CLAUDE_PLUGIN_ROOT}/skills/creatures/assets/`; and `${CLAUDE_SKILL_DIR}/pieces/lunar-lander/lunar-lander.js`.
-2. Load them as classic scripts in this order: `atelier.js`, `creature-geom.js`, `machine-geom.js`, `creature-base.js`, then the piece.
+1. Copy `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/atelier.js`; `creature-geom.js`, `machine-geom.js` and `creature-base.js` from `${CLAUDE_PLUGIN_ROOT}/skills/creatures/assets/`; and the piece's script from `${CLAUDE_SKILL_DIR}/pieces/<piece>/`. All but the lunar lander also need `vehicle-geom.js`, and the plane and airship `turntable.js`, from the same assets folder.
+2. Load them as classic scripts in this order: `atelier.js`, `creature-geom.js`, `machine-geom.js`, `vehicle-geom.js` if needed, `creature-base.js`, `turntable.js` if needed, then the piece.
 3. Provide the tokens: include `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/tokens.css` and a theme, or define on your root the ones the runtime reads: `--ink --ink-2 --surface --accent --line-strong --focus --font-body --text-s --text-xs --space-1 --space-2 --space-3 --border-w --radius-control --corner-shape-control --dur-3`.
 4. Give the element a width; its height follows from the view. Needs WebGL2.
 
 ## Building a new subject
 
-A subject is one classic script that extends the engraving runtime the creatures use. Don't fork the renderer. Read `machine-geom.js` in `${CLAUDE_PLUGIN_ROOT}/skills/creatures/assets/` (short), the header comment of `creature-base.js`, and the worked example `${CLAUDE_SKILL_DIR}/pieces/lunar-lander/` (script, test, demo); `${CLAUDE_PLUGIN_ROOT}/skills/vehicles/pieces/subway-car/` shows glass, doors and rolling wheels before writing.
+A subject is one classic script that extends the engraving runtime the creatures use. Don't fork the renderer. Read `machine-geom.js` in `${CLAUDE_PLUGIN_ROOT}/skills/creatures/assets/` (short), the header comment of `creature-base.js`, and the worked example `${CLAUDE_SKILL_DIR}/pieces/lunar-lander/` (script, test, demo); `${CLAUDE_PLUGIN_ROOT}/skills/vehicles/pieces/subway-car/` shows glass, doors and rolling wheels, `pieces/schooner/` a lofted hull and the sea, and `pieces/light-plane/` wings and turning, before writing.
 
 ### 1. Numbers first
 
@@ -69,6 +73,10 @@ Metres, y up. A mesh is `C.createMesh()`; a vertex is `x y z, nx ny nz, u v w, m
 | `displayRate(rps, n, { limit = 12 })` | the rev/s to draw `n` identical parts at |
 
 `creature-geom.js` adds `loft` and `paint` for round struts and repainting a range of vertices.
+
+`vehicle-geom.js` (load it after `machine-geom.js`) adds what several of these share: `turn` (a part about a line), `spar`, `loftHull` (a hull from stations), `foil` and `flap` (wings and control surfaces), `ramLength`, `ramAngle` and `ram` (hydraulic cylinders that set a joint), `line` (ropes and wires, with sag), `propeller`, and `sea` (waves and a wake). Its comments give the arguments.
+
+To let people turn the model round, load `turntable.js` after `creature-base.js` and define the element with `C.turntable(MySubject, { sides, reset })`. It adds the drag, a "Turn" slider and a reset button; the piece keeps its own framing at every angle and names the side in `describe()`. Its header has the details.
 
 ### 4. Materials
 

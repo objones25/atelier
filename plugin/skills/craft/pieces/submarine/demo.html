@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Submarine · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <script src="../../../creatures/assets/creature-geom.js"></script>
+  <script src="../../../creatures/assets/machine-geom.js"></script>
+  <script src="../../../creatures/assets/vehicle-geom.js"></script>
+  <script src="../../../creatures/assets/creature-base.js"></script>
+  <script src="submarine.js"></script>
+  <style>
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); line-height: var(--leading); }
+    main { max-width: 76rem; margin: 0 auto; padding: var(--space-6) var(--space-5) var(--space-8); display: grid; gap: var(--space-8); grid-template-columns: minmax(0, 1fr); }
+    h1, h2 { font-family: var(--font-display); font-weight: var(--weight-display); line-height: var(--leading-tight); letter-spacing: var(--tracking-display); margin: 0 0 var(--space-3); text-wrap: balance; }
+    h1 { font-size: var(--text-3xl); } h2 { font-size: var(--text-xl); }
+    p { color: var(--ink-2); max-width: 34rem; margin: 0 0 var(--space-3); }
+    .focus { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
+    .focus fleet-submarine { width: 100%; max-width: 68rem; justify-self: center; }
+    /* The plate keeps sky above the water for her periscopes when she surfaces, which at rest is a gap. On a wide page
+       the words stand in that sky, left of where she breaks the surface. */
+    .focus > div { position: relative; z-index: 2; justify-self: start; }
+    @media (min-width: 64rem) { .focus fleet-submarine { margin-top: -10%; } }
+    .focus label { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); font-size: var(--text-s); }
+    .focus input { flex: 1 1 10rem; max-width: 15rem; min-height: 28px; accent-color: var(--accent); }
+    .focus input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+    output { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .empty { width: 100%; max-width: 44rem; justify-self: center; text-align: center; border-top: var(--border-w) solid var(--line); padding-top: var(--space-6); }
+    .empty fleet-submarine { width: 100%; }
+    .empty p { margin-inline: auto; }
+    .empty h2 { margin-top: var(--space-5); }
+    .empty .creature__caption { text-align: left; }
+  </style>
+</head>
+<body><main>
+  <section class="focus">
+    <div>
+      <h1>Forty minutes of deep work</h1>
+      <p>Notifications are held while the boat is down, and it goes deeper the longer you stay. Sample session.</p>
+      <label>Minutes so far <input type="range" id="minutes" min="0" max="40" step="1" value="12"> <output for="minutes">12&nbsp;of&nbsp;40</output></label>
+    </div>
+    <fleet-submarine id="gauge" depth="36"></fleet-submarine>
+  </section>
+  <section class="empty">
+    <fleet-submarine depth="19"></fleet-submarine>
+    <h2>This page has gone down</h2>
+    <p>Error 404. All that shows of it is a periscope. There is nothing at this address in this sample site, so check the link or go back to the start.</p>
+  </section>
+</main>
+<script>
+  const range = document.getElementById('minutes');
+  range.addEventListener('input', () => {
+    document.getElementById('gauge').setAttribute('depth', range.value * 3);
+    range.nextElementSibling.textContent = `${range.value}\u00a0of\u00a040`;
+  });
+</script>
+</body></html>

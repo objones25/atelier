@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Rigid airship · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <script src="../../../creatures/assets/creature-geom.js"></script>
+  <script src="../../../creatures/assets/machine-geom.js"></script>
+  <script src="../../../creatures/assets/vehicle-geom.js"></script>
+  <script src="../../../creatures/assets/creature-base.js"></script>
+  <script src="../../../creatures/assets/turntable.js"></script>
+  <script src="rigid-airship.js"></script>
+  <style>
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); line-height: var(--leading); }
+    main { max-width: 80rem; margin: 0 auto; padding: var(--space-6) var(--space-5) var(--space-8); display: grid; gap: var(--space-8); grid-template-columns: minmax(0, 1fr); }
+    h1, h2 { font-family: var(--font-display); font-weight: var(--weight-display); line-height: var(--leading-tight); letter-spacing: var(--tracking-display); margin: 0 0 var(--space-3); text-wrap: balance; }
+    h1 { font-size: var(--text-3xl); overflow-wrap: anywhere; } h2 { font-size: var(--text-xl); }
+    p { color: var(--ink-2); max-width: 34rem; margin: 0 0 var(--space-3); }
+    .gauge { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
+    .gauge rigid-airship { width: 100%; }
+    label { display: flex; align-items: center; gap: var(--space-3); min-height: 28px; font-size: var(--text-s); white-space: nowrap; }
+    input { accent-color: var(--accent); flex: 0 1 14rem; min-width: 4rem; min-height: 28px; }
+    input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+    output { font-family: var(--font-mono); white-space: nowrap; }
+    .empty { border-top: var(--border-w) solid var(--line); padding-top: var(--space-6); text-align: center; }
+    .empty rigid-airship { width: 100%; max-width: 62rem; margin-inline: auto; }
+    .empty > p { margin-inline: auto; }
+    .empty h2 { margin-top: var(--space-5); }
+    a { color: color-mix(in oklch, var(--accent) 70%, var(--ink)); display: inline-block; min-height: 28px; }
+    a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+    .empty .creature__caption, .empty .turntable__view { text-align: left; }
+    rigid-airship .creature__caption + .creature__bar { flex-basis: 100%; }
+  </style>
+</head>
+<body><main>
+  <section class="gauge">
+    <div>
+      <h1>Archive storage</h1>
+      <p>12 of 16 volumes are full. The ship fills one gas cell for each, from the stern forward. Sample data.</p>
+      <label>Volumes used <input id="used" type="range" min="0" max="16" step="1" value="12"> <output id="out">12 of 16</output></label>
+    </div>
+    <rigid-airship id="gauge" filled="12"></rigid-airship>
+  </section>
+  <section class="empty">
+    <rigid-airship></rigid-airship>
+    <h2>This page has drifted off</h2>
+    <p>There is nothing at /docs/mooring in this sample site.</p>
+    <p><a href="#">Back to the contents</a></p>
+  </section>
+</main>
+<script>
+  document.getElementById('used').addEventListener('input', (e) => {
+    document.getElementById('gauge').setAttribute('filled', e.target.value);
+    document.getElementById('out').textContent = `${e.target.value} of 16`;
+  });
+</script>
+</body></html>

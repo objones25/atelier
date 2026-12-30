@@ -1,29 +1,31 @@
 ---
 name: vehicles
-description: Road and rail vehicles drawn as engraved plates, live in WebGL2 and coloured only from theme tokens, as dependency-free custom elements (a New York R160 subway car), with the method for building the next one (cars, trucks, buses, locomotives, trams). Use when a transit status page, boarding or loading state, 404 or hero should have a real vehicle as its subject, or when a new road or rail model is wanted. Not for ships, aircraft or spacecraft (the craft kit), maps, route diagrams or icons.
+description: Road, rail and building-site vehicles drawn as engraved plates, live in WebGL2 and coloured only from theme tokens, as dependency-free custom elements (a New York R160 subway car, a diesel switcher, a crawler excavator and an aerial ladder fire truck), with the method for building the next one (cars, trucks, buses, locomotives, trams). Use when a transit status page, a rollout, job or incident with progress, a boarding or loading state, 404 or hero should have a real vehicle as its subject, or when a new road or rail model is wanted. Not for ships, aircraft or spacecraft (the craft kit), maps, route diagrams or icons.
 ---
 
 # atelier vehicles
 
-Road and rail vehicles as engraved plates: true proportions, a wheel that rolls exactly as far as the ground passes, and one behaviour on hover.
+Road, rail and building-site vehicles as engraved plates: true proportions, a wheel that rolls exactly as far as the ground passes, and one behaviour on hover.
 
 | Element | What it does | Action on hover, focus or click | Files |
 | --- | --- | --- | --- |
 | `<subway-car>` | a New York R160 A car runs over its track (`kmh` attribute, 0 to 88.5) | brakes into a station, cycles its doors and leaves | `pieces/subway-car/` |
 | `<diesel-switcher>` | an EMD GP38-2 road switcher idles, fans turning (`kmh` to run it) | opens the near hood on the V16 and generator | `pieces/diesel-switcher/` |
+| `<crawler-excavator>` | a 20 tonne excavator digs a trench, its joints set by its rams; `progress` 0 to 1 is how much is dug; drag to turn it | tucks its arm and tracks back | `pieces/excavator/` |
+| `<ladder-truck>` | an aerial ladder truck sets its jacks, raises, swings and extends; `progress` 0 to 1 is the ladder's extension; drag to turn it | replays the deployment | `pieces/ladder-truck/` |
 
 ## Install
 
 This kit's folder is `${CLAUDE_SKILL_DIR}/`. Piece READMEs write it as CLAUDE_SKILL_DIR, and the plugin's folder as CLAUDE_PLUGIN_ROOT (here `${CLAUDE_PLUGIN_ROOT}/`); neither is substituted in files you open, so put these paths in their place.
 
-1. Copy `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/atelier.js`; `creature-geom.js`, `machine-geom.js` and `creature-base.js` from `${CLAUDE_PLUGIN_ROOT}/skills/creatures/assets/`; and the piece's script from `${CLAUDE_SKILL_DIR}/pieces/<piece>/`.
-2. Load them as classic scripts in this order: `atelier.js`, `creature-geom.js`, `machine-geom.js`, `creature-base.js`, then the piece.
+1. Copy `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/atelier.js`; `creature-geom.js`, `machine-geom.js` and `creature-base.js` from `${CLAUDE_PLUGIN_ROOT}/skills/creatures/assets/`; and the piece's script from `${CLAUDE_SKILL_DIR}/pieces/<piece>/`. The excavator and ladder truck also need `vehicle-geom.js` and `turntable.js` from the same assets folder.
+2. Load them as classic scripts in this order: `atelier.js`, `creature-geom.js`, `machine-geom.js`, `vehicle-geom.js` if needed, `creature-base.js`, `turntable.js` if needed, then the piece.
 3. Provide the tokens: include `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/tokens.css` and a theme, or define on your root the ones the runtime reads: `--ink --ink-2 --surface --accent --line-strong --focus --font-body --text-s --text-xs --space-1 --space-2 --space-3 --border-w --radius-control --corner-shape-control --dur-3`.
 4. Give the element a width; its height follows from the view. Needs WebGL2.
 
 ## Building a new subject
 
-A subject is one classic script that extends the engraving runtime the creatures use. Don't fork the renderer. Read `machine-geom.js` in `${CLAUDE_PLUGIN_ROOT}/skills/creatures/assets/` (short), the header comment of `creature-base.js`, and the worked example `${CLAUDE_SKILL_DIR}/pieces/subway-car/` (script, test, demo) before writing.
+A subject is one classic script that extends the engraving runtime the creatures use. Don't fork the renderer. Read `machine-geom.js` in `${CLAUDE_PLUGIN_ROOT}/skills/creatures/assets/` (short), the header comment of `creature-base.js`, and the worked example `${CLAUDE_SKILL_DIR}/pieces/subway-car/` (script, test, demo) before writing. `pieces/excavator/` shows rams, dug ground and turning.
 
 ### 1. Numbers first
 
@@ -72,6 +74,10 @@ Strokes on a `prism` wall run along the extrusion when `depth` is at least the o
 | `displayRate(rps, n, { limit = 12 })` | the rev/s to draw `n` identical parts at |
 
 `creature-geom.js` adds `loft` and `paint` for round struts and repainting a range of vertices.
+
+`vehicle-geom.js` (load it after `machine-geom.js`) adds what several of these share: `turn` (a part about a line), `spar`, `loftHull` (a hull from stations), `foil` and `flap` (wings and control surfaces), `ramLength`, `ramAngle` and `ram` (hydraulic cylinders that set a joint), `line` (ropes and wires, with sag), `propeller`, and `sea` (waves and a wake). Its comments give the arguments.
+
+To let people turn the model round, load `turntable.js` after `creature-base.js` and define the element with `C.turntable(MySubject, { sides, reset })`. It adds the drag, a "Turn" slider and a reset button; the piece keeps its own framing at every angle and names the side in `describe()`. Its header has the details.
 
 ### 4. Materials
 
