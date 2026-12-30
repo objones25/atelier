@@ -1,5 +1,5 @@
 ---
-name: ship
+name: release
 description: Validate, bump the plugin version and write the changelog.
 argument-hint: "[patch|minor|major]"
 disable-model-invocation: true
