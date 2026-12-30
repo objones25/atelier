@@ -3,7 +3,6 @@
 // 4. theme contrast (WCAG 2) measured in Chromium   5. every demo loads with zero console errors
 import { readFileSync, readdirSync, existsSync, statSync, mkdirSync } from 'node:fs';
 import { join, extname, relative } from 'node:path';
-import { cpus } from 'node:os';
 import { createServer } from 'node:http';
 import { chromium } from 'playwright';
 import { buildAtlas } from './atlas-data.mjs';
@@ -130,7 +129,7 @@ for (const [t, rows] of Object.entries(contrast)) {
 }
 
 // ---------- 5 demos ----------
-const JOBS = Math.min(4, cpus().length); // pages open at once: one at a time, the library outgrew CI's 20 minutes
+const JOBS = 2; // pages open at once: at one the library outgrew CI's 20 minutes, at four its heaviest page took over a minute to load there
 const shots = join(REVIEW, 'screens');
 mkdirSync(shots, { recursive: true });
 const pages = [{ name: 'gallery', url: '/gallery/index.html' }, ...pieces.map((p) => ({ name: p.name, url: '/' + relative(ROOT, join(p.dir, 'demo.html')) }))];
