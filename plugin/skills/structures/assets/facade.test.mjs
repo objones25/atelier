@@ -130,3 +130,19 @@ test('glazing by tower type: curtain wall fills its cells, punched windows leave
   for (const panes of [curtain, punched, banded]) for (const p of panes) assert.ok(p.x >= 0 && p.x + p.w <= 40 + 1e-9);
   assert.throws(() => glazing('stained', 40, 4), RangeError);
 });
+
+test('node and html: make an element, fill it, append it to the parent when there is one', () => {
+  const made = (ns, tag) => ({ ns, tag, attrs: {}, kids: [], setAttribute(k, v) { this.attrs[k] = v; }, append(el) { this.kids.push(el); } });
+  globalThis.document = { createElement: (tag) => made(null, tag), createElementNS: made };
+  try {
+    const { node, html } = globalThis.structuresFacade;
+    const svg = node('svg', { width: 4 });
+    const line = node('path', { d: 'M0 0' }, svg);
+    assert.deepEqual([svg.ns, svg.tag, svg.attrs, svg.kids], ['http://www.w3.org/2000/svg', 'svg', { width: 4 }, [line]]);
+    const div = html('div', { className: 'x' });
+    const span = html('span', { textContent: 'a' }, div);
+    assert.deepEqual([div.ns, div.className, span.textContent, div.kids], [null, 'x', 'a', [span]]);
+  } finally {
+    delete globalThis.document;
+  }
+});

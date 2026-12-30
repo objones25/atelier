@@ -1,0 +1,71 @@
+skyline-years { display: block; min-width: 0; color: var(--ink); }
+.skyline-years__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--space-2) var(--space-4); }
+.skyline-years__title { font: var(--weight-display) var(--text-l) / var(--leading-tight) var(--font-display); }
+.skyline-years__summary { font: var(--text-s) var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink-2); text-wrap: balance; overflow-wrap: anywhere; }
+.skyline-years__drawing { margin-block: var(--space-3); min-width: 0; background: var(--skyline-years-paper, var(--surface)); }
+.skyline-years__drawing svg { display: block; overflow: visible; fill: none; stroke: var(--skyline-years-ink, var(--ink)); stroke-linejoin: round; }
+.skyline-years__mass { fill: var(--skyline-years-paper, var(--surface)); stroke-width: 1.75px; }
+.skyline-years__profile { stroke-width: 1.5px; }
+.skyline-years__opening { stroke-width: 1px; }
+.skyline-years__detail { stroke-width: 0.5px; }
+.skyline-years__building[data-tiny] .skyline-years__mass { fill: var(--skyline-years-ink, var(--ink)); stroke: none; }
+.skyline-years__building[data-accent] .skyline-years__solid { stroke: var(--skyline-years-accent, var(--accent)); }
+.skyline-years__building[data-accent] .skyline-years__mass { fill: color-mix(in oklab, var(--skyline-years-accent, var(--accent)) 18%, var(--skyline-years-paper, var(--surface))); }
+.skyline-years__ghost { stroke: var(--line-strong); stroke-width: 1px; stroke-dasharray: 4 3; display: none; }
+.skyline-years__scaffold { stroke: var(--line-strong); stroke-width: 0.6px; display: none; }
+.skyline-years__foot { stroke: var(--skyline-years-ink, var(--ink)); stroke-width: 1px; stroke-dasharray: 3 2; display: none; }
+.skyline-years__building[data-state="absent"] { display: none; }
+.skyline-years__building[data-state="removed"] > .skyline-years__foot { display: inline; }
+.skyline-years__building[data-state="removed"] > .skyline-years__solid,
+.skyline-years__building[data-state="building"] > .skyline-years__solid { display: none; }
+.skyline-years__building[data-state="building"] > :is(.skyline-years__ghost, .skyline-years__scaffold),
+.skyline-years__building[data-rising] > .skyline-years__ghost { display: inline; }
+.skyline-years__building[data-rising] > .skyline-years__solid { animation: skyline-years-rise var(--dur-4) var(--ease-in-out) both; }
+@keyframes skyline-years-rise { from { clip-path: inset(100% -20% 0 -20%); } to { clip-path: inset(-10% -20% 0 -20%); } }
+.skyline-years__ground { stroke-width: 2.5px; }
+.skyline-years__water { stroke: var(--ink-3); stroke-width: 0.75px; }
+.skyline-years__drawing text { stroke: none; fill: var(--ink-2); font: var(--text-xs) var(--font-mono); font-variant-numeric: tabular-nums; }
+.skyline-years__labels text { fill: var(--ink); paint-order: stroke; stroke: var(--skyline-years-paper, var(--surface)); stroke-width: 4px; pointer-events: none; }
+.skyline-years__labels .skyline-years__name { font-family: var(--font-body); }
+.skyline-years__scale path, .skyline-years__rule { stroke: var(--ink-3); stroke-width: 1px; }
+.skyline-years__stem { stroke: var(--ink-3); stroke-width: 0.75px; }
+skyline-years[data-narrow] .skyline-years__mass { stroke-width: 1.25px; }
+skyline-years[data-narrow] .skyline-years__profile { stroke-width: 1px; }
+.skyline-years__playhead { fill: var(--skyline-years-accent, var(--accent)); stroke: none; }
+.skyline-years__hit rect { fill: transparent; stroke: none; pointer-events: all; }
+.skyline-years__hit:focus { outline: none; }
+.skyline-years__hit:focus-visible rect { stroke: var(--focus); stroke-width: 2px; stroke-dasharray: 5 3; }
+.skyline-years__controls { display: flex; align-items: center; gap: var(--space-3); }
+.skyline-years__play { min-width: 7.5em; min-height: 32px; cursor: pointer; font: var(--text-xs) / 1 var(--font-mono); color: var(--ink); background: transparent; border: var(--border-w) solid var(--line-strong); border-radius: var(--radius-control); corner-shape: var(--corner-shape-control); padding: var(--space-2) var(--space-3); }
+.skyline-years__scrub { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-3); font: var(--text-xs) var(--font-mono); font-variant-numeric: tabular-nums; }
+.skyline-years__scrub input { flex: 1; min-width: 0; min-height: 24px; accent-color: var(--accent); }
+.skyline-years__play:focus-visible, .skyline-years__scrub input:focus-visible, .skyline-years__data summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.skyline-years__readout { min-height: 1.5em; margin: var(--space-2) 0 0; font: var(--text-s) var(--font-body); overflow-wrap: anywhere; }
+.skyline-years__note { margin: var(--space-1) 0 var(--space-2); font: var(--text-xs) / var(--leading) var(--font-mono); color: var(--ink-3); max-width: 80ch; }
+.skyline-years__data summary { cursor: pointer; font: var(--text-s) var(--font-body); min-height: 28px; }
+.skyline-years__data > div { overflow-x: auto; }
+.skyline-years__data table { border-collapse: collapse; font: var(--text-s) var(--font-body); font-variant-numeric: tabular-nums; }
+.skyline-years__data :is(th, td) { text-align: start; font-weight: inherit; padding: var(--space-1) var(--space-3) var(--space-1) 0; border-bottom: var(--border-w) solid var(--line); }
+.skyline-years__data thead th { color: var(--ink-2); }
+skyline-years[data-compact] > :not(.skyline-years__drawing) { display: none; }
+skyline-years[data-compact] .skyline-years__drawing { margin: 0; }
+skyline-years[data-compact] .skyline-years__mass { fill: var(--skyline-years-ink, var(--ink)); stroke: none; }
+skyline-years[data-compact] [data-accent] .skyline-years__mass { fill: var(--skyline-years-accent, var(--accent)); }
+skyline-years[data-compact] .skyline-years__ground { stroke-width: 1px; }
+skyline-years[data-error] :is(.skyline-years__drawing > svg, .skyline-years__controls, .skyline-years__readout, .skyline-years__note) { display: none; }
+skyline-years[data-error] .skyline-years__summary { color: var(--ink); font-weight: 700; }
+@media (forced-colors: active) {
+  .skyline-years__drawing svg, .skyline-years__ground, .skyline-years__foot, .skyline-years__water, .skyline-years__scale path, .skyline-years__rule, .skyline-years__stem,
+  .skyline-years__building[data-accent] .skyline-years__solid { stroke: CanvasText; }
+  .skyline-years__mass, .skyline-years__building[data-accent] .skyline-years__mass { fill: Canvas; }
+  .skyline-years__building[data-accent] .skyline-years__solid { stroke: Highlight; }
+  .skyline-years__ghost, .skyline-years__scaffold { stroke: GrayText; }
+  .skyline-years__drawing text { fill: CanvasText; }
+  .skyline-years__labels text { stroke: Canvas; }
+  .skyline-years__playhead, .skyline-years__building[data-tiny] .skyline-years__mass, skyline-years[data-compact] .skyline-years__mass { fill: CanvasText; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skyline-years__building[data-rising] > .skyline-years__solid { animation: none; }
+  .skyline-years__play { display: none; }
+}
+.skyline-years__data td a { display: inline-block; min-width: 24px; line-height: 24px; }

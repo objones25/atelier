@@ -5,6 +5,7 @@
    el.value and el.max are live. A rise of up to 3 floors is lifted one at a time; anything further behind just appears.
    craneProgress.floorsDone(value, max, floors), .catchUp(shown, target), .lift(site), .pose(lift, t_s), .describe(value, max, floors) */
 (function (g) {
+  const { node, html } = g.structuresFacade;
   // Potain MCT 78 data sheet: hoist 0.57 m/s loaded and 1.37 m/s empty, trolley 1.05 m/s
   const HOIST_LOADED_MPS = 0.57, HOIST_EMPTY_MPS = 1.37, TROLLEY_MPS = 1.05;
   const TIME_SCALE = 10, SET_S = 0.6, QUEUE_MAX = 3, FLOORS_MAX = 40, FRAME_STEP_MAX_S = 0.1;
@@ -45,15 +46,6 @@
 
   g.craneProgress = { floorsDone, catchUp, lift, pose, describe };
   if (!g.customElements) return;
-
-  const SVG = 'http://www.w3.org/2000/svg';
-  const node = (tag, attrs, parent) => {
-    const el = document.createElementNS(SVG, tag);
-    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
-    parent?.append(el);
-    return el;
-  };
-  const html = (tag, props, parent) => { const el = Object.assign(document.createElement(tag), props); parent?.append(el); return el; };
 
   // where things stand, in metres: mast at 0, counter-jib 13.7 to the left, the building and the pile under the jib
   const MAST_W = 1.6, COUNTER_M = 13.7, JIB_M = 31, BUILDING_X = 5, PICKUP_X = 25.5, SLAB_H = 0.45;

@@ -1,9 +1,10 @@
 /* The facade grammar of the structures kit: split rules that turn a few numbers into line work.
-   Metres, y up from the ground. Pure: no DOM.
+   Metres, y up from the ground. Pure, except node and html, which build elements when called.
      structuresFacade.split(length, [{ name, size } | { name, flex }]) -> [{ name, at, size }]
      structuresFacade.hatch(x, y, w, h, angle_deg, gap) -> [[[x, y], [x, y]], ...]
      structuresFacade.facade({ bays, floors, seed, plan }) -> { width, height, floors, marks, style }
      structuresFacade.glazing(type, width, rowH) -> [{ x, y, w, h }] one floor of a tower: curtain, punched or banded
+     structuresFacade.node(tag, attrs, parent), .html(tag, props, parent) -> an SVG or HTML element, appended to parent if given
    A mark is { part, floor, stage, weight, pts, closed?, role?, bay?, shape?, of? }. Lesser strokes are part "trim", of the part they dress.
    stage is the order a draughtsman works: 0 ground, 1 outline, 2 floor lines, 3 openings, 4 mouldings, 5 shade.
    weight follows the depth behind the edge: ground, profile, opening, detail.
@@ -351,5 +352,14 @@
   /* SVG path data for marks that share a style; X and Y map metres to the drawing's pixels */
   const path = (marks, X, Y) => marks.map((m) => `M${m.pts.map(([x, y]) => `${X(x).toFixed(1)} ${Y(y).toFixed(1)}`).join('L')}${m.closed ? 'Z' : ''}`).join('');
 
-  g.structuresFacade = { split, hatch, facade, path, random, glazing };
+  /* element helpers for the pieces; nothing here touches the DOM until it is called */
+  const node = (tag, attrs, parent) => {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    parent?.append(el);
+    return el;
+  };
+  const html = (tag, props, parent) => { const el = Object.assign(document.createElement(tag), props); parent?.append(el); return el; };
+
+  g.structuresFacade = { split, hatch, facade, path, random, glazing, node, html };
 })(globalThis);

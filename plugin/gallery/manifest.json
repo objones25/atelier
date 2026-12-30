@@ -2379,7 +2379,7 @@
       "kit": "structures",
       "letter": "K",
       "title": "structures",
-      "description": "Buildings and cityscapes drawn as engraved line plates, live and themed only from tokens, as dependency-free custom elements. A tower crane that builds floor by floor as a determinate progress bar, a building's front elevation drawn line by line for portfolio and docs heroes or a 404, and a skyline whose light, shadows and lit windows follow date, hour and latitude. Use when a page wants architecture as its subject, a progress indicator with real units, or a header that carries the time of day. Not for maps, floor plans or charts.",
+      "description": "Buildings, houses, neighbourhoods, skylines, bridges and highway junctions drawn as engraved line plates, live and themed only from tokens, as dependency-free custom elements. Progress bars (a tower crane, a lift bridge), a capacity gauge (a truss bridge), status of many parts (an apartment block, a cutaway house, a street of houses), skylines that follow the sun or a release history, a cloverleaf traffic queue, and a facade elevation for a hero or 404. Use when a page wants architecture, a street, a bridge or a road as its subject. Not for geographic maps, floor plans or precise charts.",
       "pieces": [
         {
           "id": "K-01",
@@ -2409,6 +2409,19 @@
         },
         {
           "id": "K-03",
+          "name": "cutaway-house",
+          "title": "Cutaway house",
+          "summary": "A foursquare house in true isometric with the near walls and most of the roof cut away, drawn in line on a section of earth. Its eight rooms are each one named part of a system, with a status. Use it to answer \"which part is affected?\" for a system people…",
+          "demo": "skills/structures/pieces/cutaway-house/demo.html",
+          "readme": "skills/structures/pieces/cutaway-house/README.md",
+          "files": [
+            "cutaway-house.css",
+            "cutaway-house.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "K-04",
           "name": "elevation-plate",
           "title": "Elevation plate",
           "summary": "One building's front elevation, generated from a few numbers and drawn line by line, with a lettered key and a scale bar. Use it as a portfolio or docs hero, a section header, or a 404. Do not use it to show data: every part is architecture.",
@@ -2417,6 +2430,86 @@
           "files": [
             "elevation-plate.css",
             "elevation-plate.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "K-05",
+          "name": "interchange",
+          "title": "Interchange",
+          "summary": "A full cloverleaf in plan, with traffic, that answers one question: where is the queue forming? Give it vehicles per hour for the twelve movements. Cars follow each other and change lanes by published driver models, so a queue appears only when the input…",
+          "demo": "skills/structures/pieces/interchange/demo.html",
+          "readme": "skills/structures/pieces/interchange/README.md",
+          "files": [
+            "interchange-sim.js",
+            "interchange.css",
+            "interchange.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "K-06",
+          "name": "lift-span",
+          "title": "Lift span",
+          "summary": "A vertical-lift bridge whose span rises between two towers while its counterweights fall. As a progress bar the span's height is the share done; with no value it is a status picture with a button that opens it for a boat. It says in words how far the span…",
+          "demo": "skills/structures/pieces/lift-span/demo.html",
+          "readme": "skills/structures/pieces/lift-span/README.md",
+          "files": [
+            "lift-span.css",
+            "lift-span.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "K-07",
+          "name": "skyline-years",
+          "title": "Skyline years",
+          "summary": "One building for each dated item: its height is the item's size, and a range input walks through the years. Use it to show what was added when and how big it was: buildings, releases, grants, datasets. Do not use it to compare widths or areas (they carry…",
+          "demo": "skills/structures/pieces/skyline-years/demo.html",
+          "readme": "skills/structures/pieces/skyline-years/README.md",
+          "files": [
+            "skyline-years.css",
+            "skyline-years.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "K-08",
+          "name": "slab-block",
+          "title": "Slab block",
+          "summary": "A long apartment slab on pilotis, after Le Corbusier's Unité d'Habitation in Marseille, where each flat is one record with a name and a status. Use it to answer \"which of these units need attention?\" for flats, rooms, berths or any set of 2 to 370…",
+          "demo": "skills/structures/pieces/slab-block/demo.html",
+          "readme": "skills/structures/pieces/slab-block/README.md",
+          "files": [
+            "slab-block.css",
+            "slab-block.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "K-09",
+          "name": "street-lots",
+          "title": "Street lots",
+          "summary": "A residential street where each house is one record: the house type is its category, the lot's frontage is a quantity in four bands with the exact value printed under it, and closed blinds, an unlit porch lamp, an empty drive and an open ring on the number…",
+          "demo": "skills/structures/pieces/street-lots/demo.html",
+          "readme": "skills/structures/pieces/street-lots/README.md",
+          "files": [
+            "street-lots-house.js",
+            "street-lots.css",
+            "street-lots.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "K-10",
+          "name": "truss-span",
+          "title": "Truss span",
+          "summary": "A through truss in side elevation as a capacity gauge. The load crosses it as a three-axle truck and every member's force is solved again as the truck moves. Each member's line follows the larger of its two peaks over a whole crossing, so it never changes…",
+          "demo": "skills/structures/pieces/truss-span/demo.html",
+          "readme": "skills/structures/pieces/truss-span/README.md",
+          "files": [
+            "truss-span.css",
+            "truss-span.js"
           ],
           "versions": 0
         }

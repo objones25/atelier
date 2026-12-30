@@ -9,7 +9,7 @@
   const SHADOW_MAX = 4, WINDOWS_MAX = 10000, PLAY_HOURS_PER_S = 0.1, PLAY_FRAME_MS = 66, FLOOR_M = 3.8, LAT_DEFAULT = 41.88;
   // the lowest storey each glazing can be drawn at; the nearer low street is drawn at twice the towers' scale
   const ROW_MIN_PX = { curtain: 3.5, punched: 4.5, banded: 4.5 }, NEAR = 2;
-  const { random, hatch, glazing } = g.structuresFacade;
+  const { random, hatch, glazing, html } = g.structuresFacade;
 
   /* NOAA General Solar Position Calculations: hour is true solar time, angles in degrees, azimuth clockwise from north */
   function sun(day, hour, lat) {
@@ -122,7 +122,6 @@
   g.citySkyline = { sun, shadowRatio, offShare, lit, sampleHeight, city, describe, layerKeys };
   if (!g.customElements) return;
 
-  const html = (tag, props, parent) => { const el = Object.assign(document.createElement(tag), props); parent?.append(el); return el; };
   const dayOfYear = (date) => Math.round((date - Date.UTC(date.getUTCFullYear(), 0, 0)) / 864e5);
 
   class CitySkyline extends HTMLElement {

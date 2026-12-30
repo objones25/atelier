@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Cutaway house · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="cutaway-house.css">
+  <style>
+    body { padding: var(--space-6) var(--space-5) var(--space-8); }
+    main { max-width: 64rem; margin-inline: auto; }
+    h1 { font-size: var(--text-2xl); }
+    h2 { font-size: var(--text-l); margin-top: var(--space-8); }
+    .lede { max-width: 62ch; color: var(--ink-2); }
+  </style>
+</head>
+<body>
+<main>
+<h1>Orchard Books, what is affected tonight</h1>
+<p class="lede">The shop's online system, one service to a room. Choose a room or its label to lift the floors above it. Sample system and sample statuses.</p>
+<cutaway-house data-preview-focus label="Production services" seed="3">
+  <ul>
+    <li data-room="attic" data-state="off">Old search index</li>
+    <li data-room="bathroom">Image resizer</li>
+    <li data-room="study">Admin console</li>
+    <li data-room="bedroom">Customer accounts</li>
+    <li data-room="kitchen" data-state="warn" data-note="queue 4 min behind">Order worker</li>
+    <li data-room="dining">Catalogue API</li>
+    <li data-room="living">Storefront</li>
+    <li data-room="cellar" data-state="bad" data-note="disk 97% full">Orders database</li>
+  </ul>
+</cutaway-house>
+
+<h2>14 Alder Street</h2>
+<p class="lede">A landlord's repair list for one house. The study and dining room have nothing on file, so they are drawn bare with a dashed outline instead of passing as fine. Sample records.</p>
+<cutaway-house label="Repairs on file" seed="8">
+  <ul>
+    <li data-room="attic" data-state="warn" data-note="thin insulation">Loft</li>
+    <li data-room="bathroom" data-state="bad" data-note="leak under the bath">Bathroom</li>
+    <li data-room="bedroom">Front bedroom</li>
+    <li data-room="kitchen">Kitchen</li>
+    <li data-room="living">Front room</li>
+    <li data-room="cellar" data-state="warn" data-note="boiler service due">Boiler and meters</li>
+  </ul>
+</cutaway-house>
+</main>
+<script src="../../assets/facade.js"></script>
+<script src="cutaway-house.js"></script>
+</body>
+</html>

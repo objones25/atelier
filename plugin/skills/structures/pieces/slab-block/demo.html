@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Slab block · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="slab-block.css">
+  <style>
+    body { padding: var(--space-6) var(--space-5) var(--space-8); }
+    main { max-width: 64rem; margin-inline: auto; }
+    h1 { font-size: var(--text-2xl); }
+    h2 { font-size: var(--text-l); margin-top: var(--space-8); }
+    .lede { max-width: 62ch; color: var(--ink-2); }
+    slab-block { margin-top: var(--space-5); }
+  </style>
+</head>
+<body>
+<main>
+<h1>Harbour Court, works this week</h1>
+<p class="lede">Each window on the west side is one flat. Choose one, and the cut end of the block shows how it fits round its corridor. Sample building and sample records.</p>
+<slab-block data-specimen data-preview-focus id="court" label="Block A" seed="4"><ul></ul></slab-block>
+
+<h2>Room keys before the autumn term</h2>
+<p class="lede">A hall of residence the size of the whole Marseille block: 362 of its 370 places have a record, and the eight without one are left as blank wall. Sample records.</p>
+<slab-block id="hall" label="North Hall" seed="11" bays="37" stacks="5"><ul></ul></slab-block>
+</main>
+<script src="../../assets/facade.js"></script>
+<script src="slab-block.js"></script>
+<script>
+  // sample records, one li per flat from the top left; a page would normally write these out itself
+  const sample = (id, count, marked) => {
+    const block = document.getElementById(id);
+    const p = slabBlock.plan(count, { bays: Number(block.getAttribute('bays')) || undefined, stacks: Number(block.getAttribute('stacks')) || undefined });
+    block.querySelector('ul').replaceChildren(...Array.from({ length: count }, (_, i) => {
+      const at = slabBlock.slot(i, p), li = document.createElement('li');
+      const floor = Math.round((at.y_m - slabBlock.DIMS.pilotis_m) / slabBlock.DIMS.storey_m) + 1;
+      li.textContent = `Flat ${floor * 100 + at.bay + 1}`;
+      if (marked[i]) [li.dataset.state, li.dataset.note] = marked[i];
+      return li;
+    }));
+  };
+  sample('court', 120, {
+    7: ['warn', 'kitchen fan replacement due'], 33: ['off'], 46: ['bad', 'water through the ceiling'], 58: ['off'],
+    71: ['warn', 'loggia door does not lock'], 72: ['off'], 104: ['warn', 'smoke alarm test overdue'],
+  });
+  sample('hall', 362, { 12: ['off'], 90: ['warn', 'one key not returned'], 141: ['off'], 203: ['bad', 'lock broken'], 288: ['warn', 'no spare key'] });
+</script>
+</body>
+</html>

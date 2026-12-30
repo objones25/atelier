@@ -57,7 +57,11 @@ const TOPICS = {
     'whole graph': 'layer-map adjacency-matrix ego-rings arc-diagram icicle flow-bands reading-map bundled-ring hive-plot',
   },
   creatures: { 'animals': 'creature-rattlesnake creature-trex creature-dragon creature-grizzly creature-shark creature-stegosaurus creature-bat creature-rabbit creature-beaver creature-orca creature-turtle creature-eagle creature-hummingbird creature-chameleon creature-octopus creature-sling-strider' },
-  structures: { 'buildings': 'crane-progress elevation-plate city-skyline' },
+  structures: {
+    'buildings': 'crane-progress elevation-plate cutaway-house slab-block',
+    'streets and skylines': 'city-skyline skyline-years street-lots',
+    'bridges and roads': 'lift-span truss-span interchange',
+  },
   vehicles: { 'rail': 'subway-car diesel-switcher', 'road and site': 'excavator ladder-truck' },
   craft: { 'water': 'schooner submarine', 'air': 'light-plane rigid-airship', 'space': 'lunar-lander' },
   nature: { 'trees': 'engraved-tree', 'water': 'lake-view mountain-stream river-gauge', 'mountains': 'peak-plate' },

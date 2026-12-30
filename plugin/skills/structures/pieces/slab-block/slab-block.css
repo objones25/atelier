@@ -1,0 +1,86 @@
+slab-block { display: block; min-width: 0; color: var(--ink); }
+/* the page's list is the data; the element draws its own text twin from it */
+slab-block[data-ready] > ul:not(.slab-block__legend, .slab-block__attention) { display: none; }
+slab-block[data-error] > .slab-block__drawing, slab-block[data-error] > .slab-block__legend, slab-block[data-error] > .slab-block__foot, slab-block[data-error] > .slab-block__all { display: none; }
+slab-block[data-error] .slab-block__count { color: var(--ink); font-weight: 700; }
+.slab-block__head, .slab-block__foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--space-2) var(--space-4); }
+.slab-block__title, .slab-block__count, .slab-block__readout, .slab-block__attention button, .slab-block__list button { overflow-wrap: anywhere; }
+.slab-block__title { font: var(--weight-display) var(--text-l) / var(--leading-tight) var(--font-display); }
+.slab-block__count { font: var(--text-s) var(--font-mono); font-variant-numeric: tabular-nums; }
+.slab-block__foot { align-items: center; }
+.slab-block__drawing { display: flex; justify-content: center; align-items: flex-end; margin-block: var(--space-3); min-width: 0; }
+.slab-block__drawing--stacked { flex-direction: column; align-items: center; gap: var(--space-4); }
+.slab-block__drawing svg { display: block; flex: none; max-width: 100%; fill: none; stroke: var(--slab-block-ink, var(--ink)); stroke-linejoin: miter; }
+.slab-block__elevation:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.slab-block__legend svg { flex: none; fill: none; stroke: var(--slab-block-ink, var(--ink)); }
+
+.slab-block__ground { stroke-width: 2.5px; }
+.slab-block__profile { stroke-width: 1.75px; }
+.slab-block__member, .slab-block__opening, .slab-block__shelf, .slab-block__wall { stroke-width: 1px; }
+.slab-block__figure { stroke-width: 1.1px; }
+.slab-block__detail { stroke-width: 0.6px; }
+.slab-block__grain { stroke: var(--line-strong); stroke-width: 0.6px; }
+.slab-block__louvre { stroke-width: 0.9px; }
+.slab-block__mass, .slab-block__wall, .slab-block__opening, .slab-block__shelf { fill: var(--slab-block-paper, var(--surface)); }
+.slab-block__mass { stroke: none; }
+.slab-block__wall-cut { stroke-width: 2.25px; }
+.slab-block__flat { fill: var(--slab-block-paper, var(--surface)); stroke: none; }
+/* heavier than the walls above: a toned face, so the piers have bulk */
+.slab-block__drawing .slab-block__pier { fill: color-mix(in oklch, var(--slab-block-ink, var(--ink)) 16%, var(--slab-block-paper, var(--surface))); stroke-width: 1.75px; }
+.slab-block__beam { fill: var(--slab-block-ink, var(--ink)); stroke: none; }
+.slab-block__solid, .slab-block__poche, .slab-block__window { fill: var(--slab-block-ink, var(--ink)); stroke: none; }
+.slab-block__elevation[role="img"] .slab-block__pier { fill: var(--slab-block-ink, var(--ink)); }
+.slab-block__stair { fill: var(--slab-block-ink, var(--ink)); stroke-width: 0.6px; }
+.slab-block__paper-line, .slab-block__board { stroke: var(--slab-block-paper, var(--surface)); stroke-width: 1px; }
+.slab-block__board { stroke-width: 2.25px; }
+.slab-block__pull { stroke-width: 1.5px; }
+.slab-block__blank { fill: var(--slab-block-paper, var(--surface)); stroke: var(--line-strong); stroke-width: 0.75px; stroke-dasharray: 2.5 2.5; }
+.slab-block__hit { fill: transparent; stroke: none; }
+.slab-block__ring { stroke: none; }
+.slab-block__cell[role] { cursor: pointer; }
+.slab-block__frame { pointer-events: none; }
+
+/* the accent marks the chosen flat and nothing else */
+.slab-block__cell[aria-selected] > :is(.slab-block__hit, .slab-block__opening, .slab-block__shelf),
+.slab-block__room[data-selected] > .slab-block__flat { fill: color-mix(in oklch, var(--slab-block-accent, var(--accent)) 55%, var(--slab-block-paper, var(--surface))); }
+.slab-block__cell[aria-selected] > .slab-block__ring { stroke: var(--slab-block-accent, var(--accent)); stroke-width: 3px; }
+/* a blind or a board covers the tint, so the solid itself takes the accent */
+.slab-block__cell[aria-selected] > .slab-block__solid { fill: var(--slab-block-accent, var(--accent)); }
+.slab-block__cell[aria-selected] > :is(.slab-block__board, .slab-block__paper-line) { stroke: var(--accent-ink); }
+.slab-block__elevation:focus-visible .slab-block__cell[aria-selected] > .slab-block__ring { stroke: var(--focus); }
+
+
+.slab-block__readout { font: var(--text-s) var(--font-body); min-width: 0; flex: 1 1 16rem; }
+.slab-block__step { display: flex; gap: var(--space-2); }
+.slab-block__step button { min-width: 7rem; min-height: 48px; cursor: pointer; font: var(--text-s) var(--font-body); color: var(--ink); background: transparent; border: var(--border-w) solid var(--line-strong); border-radius: var(--radius-control); corner-shape: var(--corner-shape-control); }
+.slab-block__step button[aria-disabled="true"] { color: var(--ink-3); border-color: var(--line); cursor: default; }
+.slab-block__scale { box-sizing: border-box; border: var(--border-w) solid var(--ink); border-top: 0; font: var(--text-xs) / 1.4 var(--font-mono); text-align: center; white-space: nowrap; color: var(--ink-2); }
+slab-block ul.slab-block__legend, slab-block ul.slab-block__attention, slab-block ul.slab-block__list { list-style: none; margin: var(--space-3) 0 0; padding: 0; }
+.slab-block__legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); font: var(--text-xs) var(--font-mono); color: var(--ink-2); }
+.slab-block__legend li { display: flex; align-items: center; gap: var(--space-2); white-space: nowrap; }
+.slab-block__attention { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr)); gap: 0 var(--space-4); }
+.slab-block__attention button, .slab-block__list button { width: 100%; min-height: 44px; background: none; border: 0; border-bottom: var(--border-w) solid var(--line); padding: var(--space-2) 0; color: var(--ink); font: var(--text-s) var(--font-body); text-align: left; cursor: pointer; }
+.slab-block__step button:focus-visible, .slab-block__attention button:focus-visible, .slab-block__list button:focus-visible, .slab-block__all summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* rows of one line and two start and end level with their neighbours */
+.slab-block__attention button { display: flex; align-items: flex-start; height: 100%; }
+.slab-block__all { margin-top: var(--space-3); font: var(--text-s) var(--font-body); }
+.slab-block__all summary { cursor: pointer; min-height: 24px; color: var(--ink-2); }
+slab-block ul.slab-block__list { columns: 16rem; }
+.slab-block__list li { break-inside: avoid; }
+
+@media (forced-colors: active) {
+  .slab-block__drawing svg, .slab-block__legend svg { stroke: CanvasText; }
+  .slab-block__mass, .slab-block__wall, .slab-block__opening, .slab-block__shelf, .slab-block__flat, .slab-block__drawing .slab-block__pier, .slab-block__blank { fill: Canvas; }
+  .slab-block__mass, .slab-block__flat { stroke: none; }
+  .slab-block__solid, .slab-block__poche, .slab-block__beam, .slab-block__window, .slab-block__stair { fill: CanvasText; }
+  .slab-block__elevation[role="img"] .slab-block__pier { fill: CanvasText; }
+  .slab-block__paper-line, .slab-block__board { stroke: Canvas; }
+  .slab-block__grain, .slab-block__blank { stroke: GrayText; }
+  .slab-block__cell[aria-selected] > :is(.slab-block__hit, .slab-block__opening, .slab-block__shelf),
+  .slab-block__room[data-selected] > .slab-block__flat { fill: Canvas; }
+  .slab-block__cell[aria-selected] > .slab-block__ring { stroke: Highlight; }
+  .slab-block__cell[aria-selected] > .slab-block__solid { fill: Highlight; }
+  .slab-block__cell[aria-selected] > :is(.slab-block__board, .slab-block__paper-line) { stroke: HighlightText; }
+  .slab-block__room[data-selected] > .slab-block__flat { fill: Highlight; }
+  .slab-block__scale { border-color: CanvasText; }
+}

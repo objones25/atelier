@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { open } from '../../assets/page.mjs';
+await import('../../assets/facade.js');
 await import('./crane-progress.js');
 const { floorsDone, catchUp, lift, pose, describe } = globalThis.craneProgress;
 

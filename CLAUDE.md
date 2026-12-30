@@ -35,7 +35,7 @@ A design library for HTML, CSS and JS, shipped as a Claude Code plugin. This rep
 4. Independent review (`/review`), then fix each finding with a failing test first.
 5. Unslop polish on every changed demo.
 6. Integrate: kit `SKILL.md`, manifest, atlas, gallery.
-7. Bump the version and validate (`/ship`).
+7. Bump the version and validate (`/release`).
 8. A push to `main` deploys `plugin/` to Pages.
 
 ## Commands

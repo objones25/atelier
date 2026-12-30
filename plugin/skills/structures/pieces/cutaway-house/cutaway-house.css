@@ -1,0 +1,84 @@
+cutaway-house { display: block; min-width: 0; color: var(--ink); }
+/* the page's list is the data; the element draws its own text twin from it */
+cutaway-house[data-ready] > ul { display: none; }
+cutaway-house[data-error] > .cutaway-house__drawing { display: none; }
+cutaway-house[data-error] .cutaway-house__count { color: var(--ink); font-weight: 700; }
+.cutaway-house__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--space-2) var(--space-4); }
+.cutaway-house__title, .cutaway-house__count { overflow-wrap: anywhere; }
+.cutaway-house__title { font: var(--weight-display) var(--text-l) / var(--leading-tight) var(--font-display); }
+.cutaway-house__count { font: var(--text-s) var(--font-mono); font-variant-numeric: tabular-nums; }
+.cutaway-house__drawing { position: relative; margin-top: var(--space-1); min-width: 0; }
+.cutaway-house__drawing > svg, .cutaway-house__swatch { display: block; max-width: 100%; fill: none; stroke: var(--cutaway-house-ink, var(--ink)); stroke-width: 1px; stroke-linejoin: round; }
+
+.cutaway-house__layer path { stroke-width: 0.9px; }
+.cutaway-house__wall, .cutaway-house__floor, .cutaway-house__thing, .cutaway-house__roof, .cutaway-house__lawn, .cutaway-house__earth, .cutaway-house__frame, .cutaway-house__glass { fill: var(--cutaway-house-paper, var(--surface)); }
+.cutaway-house__cut { fill: var(--surface-2); }
+.cutaway-house__layer .cutaway-house__cut { stroke-width: 1.4px; }
+.cutaway-house__layer .cutaway-house__roof, .cutaway-house__layer .cutaway-house__profile { stroke-width: 1.75px; }
+.cutaway-house__layer .cutaway-house__ground { stroke-width: 2.5px; }
+.cutaway-house__layer .cutaway-house__shade { stroke-width: 0.5px; }
+.cutaway-house__layer .cutaway-house__detail, .cutaway-house__layer .cutaway-house__course, .cutaway-house__layer .cutaway-house__line, .cutaway-house__layer .cutaway-house__grass { stroke-width: 0.6px; }
+.cutaway-house__layer .cutaway-house__stipple { stroke-width: 1.5px; stroke-linecap: round; }
+.cutaway-house__layer .cutaway-house__sill { stroke-width: 1.75px; }
+.cutaway-house__layer .cutaway-house__seam { stroke-width: 0.6px; }
+.cutaway-house__layer .cutaway-house__hatch { stroke-width: calc(var(--cutaway-house-px-per-m, 30) * 0.085px); }
+.cutaway-house__layer .cutaway-house__alarm { stroke-width: calc(var(--cutaway-house-px-per-m, 30) * 0.2px); stroke-linejoin: miter; }
+.cutaway-house__solid { fill: var(--cutaway-house-ink, var(--ink)); }
+.cutaway-house__layer .cutaway-house__board { stroke: var(--cutaway-house-paper, var(--surface)); stroke-width: 3px; }
+.cutaway-house__swatch .cutaway-house__board, .cutaway-house__thumb .cutaway-house__board { stroke: var(--cutaway-house-paper, var(--surface)); stroke-width: 2px; }
+.cutaway-house__blank { fill: var(--cutaway-house-paper, var(--surface)); stroke: var(--line-strong); stroke-dasharray: 4 3; }
+.cutaway-house__ring { fill: none; stroke: none; pointer-events: none; }
+.cutaway-house__floor[data-room] { cursor: pointer; }
+.cutaway-house__thumb path { stroke-width: 2px; }
+.cutaway-house__thumb .cutaway-house__ground { stroke-width: 3px; }
+
+.cutaway-house__leader { visibility: hidden; stroke: var(--ink); stroke-width: 1.25px; pointer-events: none; }
+.cutaway-house__leader[data-peek], .cutaway-house__leader[data-selected] { visibility: visible; }
+.cutaway-house__tag { cursor: pointer; }
+.cutaway-house__tag .cutaway-house__swatch { overflow: visible; }
+.cutaway-house__plate { fill: var(--cutaway-house-paper, var(--surface)); stroke-width: 2px; }
+.cutaway-house__cell { fill: var(--cutaway-house-paper, var(--surface)); stroke-width: 1px; }
+.cutaway-house__tag[data-state="bad"] .cutaway-house__plate { stroke-width: 3.5px; }
+.cutaway-house__tag[data-state="bad"] .cutaway-house__cell { fill: var(--cutaway-house-ink, var(--ink)); }
+.cutaway-house__tag[data-state="bad"] text { fill: var(--cutaway-house-paper, var(--surface)); }
+.cutaway-house__tag circle { fill: var(--cutaway-house-paper, var(--surface)); stroke-width: 1.25px; }
+.cutaway-house__tag text { fill: var(--ink); stroke: none; font: 600 11px var(--font-mono); text-anchor: middle; }
+
+/* the accent marks the chosen room and nothing else */
+.cutaway-house__room[data-selected] > .cutaway-house__floor { fill: color-mix(in oklch, var(--cutaway-house-accent, var(--accent)) 55%, var(--cutaway-house-paper, var(--surface))); }
+.cutaway-house__room[data-selected] > .cutaway-house__ring { stroke: var(--cutaway-house-accent, var(--accent)); stroke-width: 4px; }
+.cutaway-house__leader[data-selected] { stroke: var(--cutaway-house-accent, var(--accent)); stroke-width: 2px; }
+.cutaway-house__tag[data-selected] circle { fill: var(--cutaway-house-accent, var(--accent)); stroke: var(--cutaway-house-accent, var(--accent)); }
+.cutaway-house__tag[data-selected] .cutaway-house__cell { fill: var(--cutaway-house-accent, var(--accent)); }
+.cutaway-house__tag[data-selected] text { fill: var(--accent-ink); }
+
+cutaway-house ol.cutaway-house__labels { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); gap: 0 var(--space-4); }
+cutaway-house ol.cutaway-house__labels[hidden] { display: none; }
+cutaway-house ol.cutaway-house__labels li { margin: 0; min-width: 0; }
+cutaway-house .cutaway-house__drawing--wide ol.cutaway-house__labels { position: absolute; top: 0; right: 0; width: 246px; height: var(--cutaway-house-height); margin: 0; display: block; }
+.cutaway-house__drawing--wide .cutaway-house__labels li { position: absolute; left: 0; right: 0; transform: translateY(-50%); }
+.cutaway-house__labels button { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 44px; padding: var(--space-1) var(--space-2); background: none; border: var(--border-w) solid transparent; border-bottom-color: var(--line); border-radius: var(--radius-control); corner-shape: var(--corner-shape-control); color: var(--ink); font: var(--text-s) / 1.25 var(--font-body); text-align: left; cursor: pointer; }
+.cutaway-house__labels button[aria-pressed="true"] { border: 2px solid var(--cutaway-house-accent, var(--accent)); }
+.cutaway-house__labels button[aria-pressed="true"] .cutaway-house__name { font-weight: 800; }
+.cutaway-house__labels button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.cutaway-house__num { flex: none; width: 1.6em; font: 600 var(--text-xs) var(--font-mono); text-align: center; }
+.cutaway-house__swatch { flex: none; }
+.cutaway-house__words { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.cutaway-house__meta { font-size: var(--text-xs); color: var(--ink-2); }
+.cutaway-house__labels button[data-state="bad"] .cutaway-house__name, .cutaway-house__labels button[data-state="warn"] .cutaway-house__name { font-weight: 700; }
+
+@media (forced-colors: active) {
+  .cutaway-house__drawing > svg, .cutaway-house__swatch { stroke: CanvasText; }
+  .cutaway-house__wall, .cutaway-house__floor, .cutaway-house__thing, .cutaway-house__roof, .cutaway-house__lawn, .cutaway-house__earth, .cutaway-house__frame, .cutaway-house__glass, .cutaway-house__cut, .cutaway-house__blank, .cutaway-house__tag circle, .cutaway-house__plate, .cutaway-house__cell { fill: Canvas; }
+  .cutaway-house__solid, .cutaway-house__tag text { fill: CanvasText; }
+  .cutaway-house__layer .cutaway-house__board, .cutaway-house__swatch .cutaway-house__board, .cutaway-house__thumb .cutaway-house__board { stroke: Canvas; }
+  .cutaway-house__blank { stroke: GrayText; }
+  .cutaway-house__leader { stroke: CanvasText; }
+  .cutaway-house__tag[data-state="bad"] .cutaway-house__cell { fill: CanvasText; }
+  .cutaway-house__tag[data-state="bad"] text { fill: Canvas; }
+  .cutaway-house__room[data-selected] > .cutaway-house__floor { fill: Highlight; }
+  .cutaway-house__room[data-selected] > .cutaway-house__ring, .cutaway-house__leader[data-selected] { stroke: Highlight; }
+  .cutaway-house__tag[data-selected] circle, .cutaway-house__tag[data-selected] .cutaway-house__cell { fill: Highlight; stroke: Highlight; }
+  .cutaway-house__tag[data-selected] text { fill: HighlightText; }
+  .cutaway-house__labels button[aria-pressed="true"] { border-color: Highlight; }
+}

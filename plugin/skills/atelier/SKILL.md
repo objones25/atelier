@@ -1,6 +1,6 @@
 ---
 name: atelier
-description: Designs and builds HTML, CSS and JavaScript interfaces from a drop-in library of themes on one token contract, a theme forge that passes WCAG contrast, and pieces for motion, print textures, canvas backgrounds, charts, evidence figures (is a change real, which units differ, will a target be met), live instruments, app components, page layouts, type and network views, engraved buildings, vehicles, spacecraft, science-fiction subjects, animals, trees, lakes, rivers and mountains. Use for design or restyling requests, a color theme or palette, a dashboard, a chart, an animation, a texture or background, a UI component or page layout, an animal, landscape, building, vehicle or spacecraft drawing; when a page looks generic or AI-made; or when the user names a piece or theme from this library or asks to see it.
+description: Designs and builds HTML, CSS and JavaScript interfaces from a drop-in library of themes on one token contract, a theme forge that passes WCAG contrast, and pieces for motion, print textures, canvas backgrounds, charts, evidence figures (is a change real, which units differ, will a target be met), live instruments, app components, page layouts, type and network views, engraved buildings, streets, skylines and bridges, vehicles, spacecraft, science-fiction subjects, animals, trees, lakes, rivers and mountains. Use for design or restyling requests, a color theme or palette, a dashboard, a chart, an animation, a texture or background, a UI component or page layout, an animal, landscape, building, bridge, vehicle or spacecraft drawing; when a page looks generic or AI-made; or when the user names a piece or theme from this library or asks to see it.
 ---
 
 # Atelier
@@ -75,7 +75,7 @@ Why each step:
 | materials | Print and screen textures: grain, riso, halftone, dither, hatching, CRT | `/atelier:materials` | `${CLAUDE_PLUGIN_ROOT}/skills/materials/` |
 | instruments | Live state: split-flap, dials, seven-segment, strip chart, receipt log, annunciator | `/atelier:instruments` | `${CLAUDE_PLUGIN_ROOT}/skills/instruments/` |
 | networks | Linked data: neighbourhoods, paths, dependency trees, layer maps, matrices | `/atelier:networks` | `${CLAUDE_PLUGIN_ROOT}/skills/networks/` |
-| structures | Engraved buildings: crane progress bar, facade elevation, skyline that follows the sun | `/atelier:structures` | `${CLAUDE_PLUGIN_ROOT}/skills/structures/` |
+| structures | Engraved buildings, streets and bridges: progress bars (crane, lift bridge), a truss capacity gauge, status by flat, room or house, skylines by hour or by year, a cloverleaf queue, facade elevation | `/atelier:structures` | `${CLAUDE_PLUGIN_ROOT}/skills/structures/` |
 | creatures | Animals as engraved natural-history plates, live in WebGL2: snake, shark, T. rex, eagle, octopus and others | `/atelier:creatures` | `${CLAUDE_PLUGIN_ROOT}/skills/creatures/` |
 | evidence | Figures that work out a finding: real change or noise, units that differ, forecast record, retention, survival, what moved a total, target pace | `/atelier:evidence` | `${CLAUDE_PLUGIN_ROOT}/skills/evidence/` |
 | vehicles | Road, rail and building-site vehicles as engraved plates, live in WebGL2: a New York subway car, a diesel switcher, an excavator, an aerial ladder truck | `/atelier:vehicles` | `${CLAUDE_PLUGIN_ROOT}/skills/vehicles/` |

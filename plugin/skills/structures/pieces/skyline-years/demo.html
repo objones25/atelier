@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Skyline years · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="skyline-years.css">
+  <style>
+    body { padding: var(--space-6) var(--space-5) var(--space-8); }
+    main { max-width: 80rem; margin-inline: auto; }
+    h1 { font-size: var(--text-2xl); }
+    h2 { font-size: var(--text-l); margin-top: var(--space-8); }
+    .lede { max-width: 68ch; color: var(--ink-2); }
+    .source { max-width: 80ch; font-size: var(--text-s); color: var(--ink-2); }
+    .source a, .skyline-years__data a { color: color-mix(in oklch, var(--accent) 70%, var(--ink)); }
+    #releases { max-width: 52rem; }
+  </style>
+</head>
+<body>
+<main>
+<h1>Chicago, 1885 to 2023</h1>
+<p class="lede">Twenty-nine buildings in the order they went up, each drawn to its height. Drag or play the years to watch them arrive.</p>
+<p class="source">The heights mix measures: some are roof heights, some architectural heights (spires count) and some are figures the source states without saying which. The table gives each one's basis. Data from English Wikipedia (the <a href="https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Chicago">list of tallest buildings in Chicago</a> and building articles) and one Historic American Buildings Survey record; Wikipedia text is licensed <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
+<skyline-years data-specimen data-preview-focus id="chicago" unit="m" noun="buildings" era="calendar" ground="water" label="Chicago">
+  <table>
+    <thead><tr><th>Building</th><th>Year</th><th>Height (m)</th><th>Removed</th><th>Basis</th><th>Source</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Home Insurance</th><td>1885</td><td>55</td><td>1931</td><td>after two added floors</td><td><a href="https://en.wikipedia.org/wiki/Home_Insurance_Building">Wikipedia</a></td></tr>
+      <tr><th scope="row">Rookery</th><td>1888</td><td>55</td><td></td><td>roof</td><td><a href="https://en.wikipedia.org/wiki/Rookery_Building">Wikipedia</a></td></tr>
+      <tr><th scope="row">Auditorium</th><td>1889</td><td>73</td><td></td><td>tower</td><td><a href="https://en.wikipedia.org/wiki/Auditorium_Building">Wikipedia</a></td></tr>
+      <tr><th scope="row">Monadnock</th><td>1893</td><td>66</td><td></td><td>roof</td><td><a href="https://en.wikipedia.org/wiki/Monadnock_Building">Wikipedia</a></td></tr>
+      <tr><th scope="row">Reliance</th><td>1895</td><td>61</td><td></td><td>roof</td><td><a href="https://tile.loc.gov/storage-services/master/pnp/habshaer/il/il0000/il0041/data/il0041data.pdf">HABS</a></td></tr>
+      <tr><th scope="row">Wrigley</th><td>1921</td><td>134</td><td></td><td>spire (roof 130 m)</td><td><a href="https://en.wikipedia.org/wiki/Wrigley_Building">Wikipedia</a></td></tr>
+      <tr><th scope="row">Tribune Tower</th><td>1925</td><td>141</td><td></td><td>roof (mast 151 m)</td><td><a href="https://en.wikipedia.org/wiki/Tribune_Tower">Wikipedia</a></td></tr>
+      <tr><th scope="row">35 East Wacker</th><td>1927</td><td>159</td><td></td><td>roof</td><td><a href="https://en.wikipedia.org/wiki/35_East_Wacker">Wikipedia</a></td></tr>
+      <tr><th scope="row">Carbide &amp; Carbon</th><td>1929</td><td>153</td><td></td><td>roof</td><td><a href="https://en.wikipedia.org/wiki/Carbide_%26_Carbon_Building">Wikipedia</a></td></tr>
+      <tr><th scope="row">Merchandise Mart</th><td>1930</td><td>104</td><td></td><td>roof</td><td><a href="https://en.wikipedia.org/wiki/Merchandise_Mart">Wikipedia</a></td></tr>
+      <tr><th scope="row">Board of Trade</th><td>1930</td><td>184</td><td></td><td>stated</td><td><a href="https://en.wikipedia.org/wiki/Chicago_Board_of_Trade_Building">Wikipedia</a></td></tr>
+      <tr><th scope="row">Field Building</th><td>1934</td><td>163</td><td></td><td>roof</td><td><a href="https://en.wikipedia.org/wiki/Field_Building_(Chicago)">Wikipedia</a></td></tr>
+      <tr><th scope="row">Inland Steel</th><td>1958</td><td>101</td><td></td><td>roof</td><td><a href="https://en.wikipedia.org/wiki/Inland_Steel_Building">Wikipedia</a></td></tr>
+      <tr><th scope="row">Daley Center</th><td>1965</td><td>198</td><td></td><td>architectural</td><td><a href="https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Chicago">Wikipedia</a></td></tr>
+      <tr><th scope="row">Lake Point Tower</th><td>1968</td><td>197</td><td></td><td>roof</td><td><a href="https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Chicago">Wikipedia</a></td></tr>
+      <tr><th scope="row">Marina City</th><td>1968</td><td>179</td><td></td><td>roof</td><td><a href="https://en.wikipedia.org/wiki/Marina_City">Wikipedia</a></td></tr>
+      <tr><th scope="row">875 North Michigan</th><td>1969</td><td>344</td><td></td><td>architectural (tip 457 m)</td><td><a href="https://en.wikipedia.org/wiki/875_North_Michigan_Avenue">Wikipedia</a></td></tr>
+      <tr><th scope="row">Chase Tower</th><td>1969</td><td>265</td><td></td><td>stated</td><td><a href="https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Chicago">Wikipedia</a></td></tr>
+      <tr><th scope="row">Aon Center</th><td>1973</td><td>346</td><td></td><td>architectural</td><td><a href="https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Chicago">Wikipedia</a></td></tr>
+      <tr><th scope="row">Willis Tower</th><td>1974</td><td>442</td><td></td><td>architectural</td><td><a href="https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Chicago">Wikipedia</a></td></tr>
+      <tr><th scope="row">333 Wacker</th><td>1983</td><td>149</td><td></td><td>roof</td><td><a href="https://en.wikipedia.org/wiki/333_Wacker_Drive">Wikipedia</a></td></tr>
+      <tr><th scope="row">One Magnificent Mile</th><td>1983</td><td>205</td><td></td><td>stated</td><td><a href="https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Chicago">Wikipedia</a></td></tr>
+      <tr><th scope="row">900 North Michigan</th><td>1989</td><td>266</td><td></td><td>stated</td><td><a href="https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Chicago">Wikipedia</a></td></tr>
+      <tr><th scope="row">311 South Wacker</th><td>1990</td><td>293</td><td></td><td>architectural</td><td><a href="https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Chicago">Wikipedia</a></td></tr>
+      <tr><th scope="row">Two Prudential Plaza</th><td>1990</td><td>303</td><td></td><td>architectural</td><td><a href="https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Chicago">Wikipedia</a></td></tr>
+      <tr><th scope="row">Aqua</th><td>2009</td><td>262</td><td></td><td>stated</td><td><a href="https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Chicago">Wikipedia</a></td></tr>
+      <tr><th scope="row">Trump Tower</th><td>2009</td><td>423</td><td></td><td>spire</td><td><a href="https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Chicago">Wikipedia</a></td></tr>
+      <tr><th scope="row">St. Regis</th><td>2020</td><td>363</td><td></td><td>stated (its article says 365 m)</td><td><a href="https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Chicago">Wikipedia</a></td></tr>
+      <tr><th scope="row">Salesforce Tower</th><td>2023</td><td>255</td><td></td><td>stated</td><td><a href="https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Chicago">Wikipedia</a></td></tr>
+    </tbody>
+  </table>
+</skyline-years>
+
+<h2>Download size by release</h2>
+<p class="lede">The same drawing for software releases: height is the installer's size, and 3.1 was withdrawn. Sample data.</p>
+<skyline-years id="releases" unit="MB" noun="releases" removed="withdrawn" label="Tidepool releases">
+  <table>
+    <thead><tr><th>Release</th><th>Date</th><th>Installer (MB)</th><th>Withdrawn</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">1.0</th><td>2019-03</td><td>18</td><td></td></tr>
+      <tr><th scope="row">1.1</th><td>2019-07</td><td>19</td><td></td></tr>
+      <tr><th scope="row">1.2</th><td>2019-11</td><td>21</td><td></td></tr>
+      <tr><th scope="row">2.0</th><td>2020-09</td><td>46</td><td></td></tr>
+      <tr><th scope="row">2.1</th><td>2020-12</td><td>47</td><td></td></tr>
+      <tr><th scope="row">2.2</th><td>2021-04</td><td>52</td><td></td></tr>
+      <tr><th scope="row">3.0</th><td>2022-02</td><td>88</td><td></td></tr>
+      <tr><th scope="row">3.1</th><td>2022-04</td><td>121</td><td>2022-05</td></tr>
+      <tr><th scope="row">3.1.1</th><td>2022-05</td><td>90</td><td></td></tr>
+      <tr><th scope="row">3.4</th><td>2023-06</td><td>97</td><td></td></tr>
+      <tr><th scope="row">4.0</th><td>2024-10</td><td>64</td><td></td></tr>
+      <tr><th scope="row">4.2</th><td>2025-03</td><td>68</td><td></td></tr>
+      <tr><th scope="row">4.5</th><td>2025-11</td><td>71</td><td></td></tr>
+      <tr><th scope="row">5.0</th><td>2026-09</td><td>132</td><td></td></tr>
+    </tbody>
+  </table>
+</skyline-years>
+</main>
+<script src="../../../foundations/assets/atelier.js"></script>
+<script src="../../assets/facade.js"></script>
+<script src="skyline-years.js"></script>
+</body>
+</html>

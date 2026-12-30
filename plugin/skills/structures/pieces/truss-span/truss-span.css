@@ -1,0 +1,72 @@
+truss-span { display: block; min-width: 0; color: var(--ink); }
+.truss-span__head, .truss-span__foot, .truss-span__under { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2) var(--space-4); }
+.truss-span__title { font: var(--weight-display) var(--text-l) / var(--leading-tight) var(--font-display); }
+.truss-span__load { font: var(--text-s) var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink-2); }
+truss-span[data-over] .truss-span__load { color: var(--ink); font-weight: 700; }
+.truss-span__drawing { margin-block: var(--space-3); min-width: 0; }
+.truss-span__drawing:focus-visible, .truss-span__foot button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.truss-span__drawing svg { display: block; overflow: hidden; fill: none; stroke: var(--truss-span-ink, var(--ink)); stroke-linejoin: round; }
+.truss-span__ground { stroke-width: 2.5px; }
+.truss-span__outline { stroke-width: 1.75px; }
+.truss-span__member { fill: none; stroke: var(--truss-span-ink, var(--ink)); stroke-width: 1px; }
+.truss-span__member--compression { stroke-width: 3px; stroke-linecap: butt; }
+.truss-span__member--tension { stroke-width: 0.8px; }
+.truss-span__member--tension.truss-span__member--heavy { stroke-width: 1.25px; }
+.truss-span__member--idle { stroke-width: 0.8px; stroke-dasharray: 4 3; }
+.truss-span__tiny { stroke-width: 1px; }
+.truss-span__tiny--chord { stroke-width: 1.8px; }
+.truss-span__tiny-pier { fill: var(--truss-span-ink, var(--ink)); stroke: none; }
+.truss-span__member[data-slack] { stroke-width: 0.55px; stroke: var(--line-strong); }
+.truss-span__member[data-worst] { stroke: var(--truss-span-accent, var(--accent)); }
+.truss-span__detail { stroke-width: 0.55px; }
+.truss-span__rail { stroke-width: 0.75px; }
+.truss-span__frame { stroke-width: 1px; }
+.truss-span__stone, .truss-span__body { stroke-width: 1.25px; fill: var(--truss-span-paper, var(--surface)); }
+.truss-span__solid { fill: var(--truss-span-ink, var(--ink)); stroke: none; }
+.truss-span__hub { fill: var(--truss-span-paper, var(--surface)); stroke: none; }
+.truss-span__joint { stroke-width: 1px; fill: var(--truss-span-paper, var(--surface)); }
+.truss-span__water { stroke: var(--line-strong); stroke-width: 0.8px; }
+.truss-span__halo { stroke: var(--focus); stroke-width: 13px; stroke-linecap: round; opacity: 0.35; }
+.truss-span__mark, .truss-span__swatch--worst { fill: var(--truss-span-accent, var(--accent)); stroke: none; }
+.truss-span__swatch--tension { stroke: var(--truss-span-ink, var(--ink)); stroke-width: 0.8px; }
+.truss-span__swatch--compression { stroke: var(--truss-span-ink, var(--ink)); stroke-width: 3px; }
+.truss-span__swatch--idle { stroke: var(--truss-span-ink, var(--ink)); stroke-width: 0.8px; stroke-dasharray: 4 3; }
+.truss-span__hit { stroke: transparent; stroke-width: 12px; pointer-events: stroke; }
+.truss-span__foot { min-height: 28px; flex-wrap: nowrap; }
+/* room for two lines, so a longer member name never moves what is under it */
+.truss-span__member-text { font: var(--text-s) var(--font-body); font-variant-numeric: tabular-nums; min-width: 0; min-height: 2lh; }
+/* on a narrow host the button goes under, and the line keeps room for its longest reading */
+truss-span[data-narrow] .truss-span__foot { flex-wrap: wrap; }
+truss-span[data-narrow] .truss-span__member-text { flex-basis: 100%; min-height: 4lh; }
+.truss-span__foot button { flex: none; min-height: 28px; cursor: pointer; font: var(--text-xs) / 1 var(--font-mono); color: var(--ink); background: transparent; border: var(--border-w) solid var(--line-strong); border-radius: var(--radius-control); corner-shape: var(--corner-shape-control); padding: var(--space-2) var(--space-3); }
+.truss-span__foot button[hidden] { display: none; }
+.truss-span__under { margin-top: var(--space-2); }
+.truss-span__scale { box-sizing: border-box; border: var(--border-w) solid var(--ink); border-top: 0; font: var(--text-xs) / 1.4 var(--font-mono); text-align: center; white-space: nowrap; color: var(--ink-2); }
+.truss-span__key { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: 0; padding: 0; list-style: none; font: var(--text-xs) var(--font-mono); color: var(--ink-2); }
+.truss-span__key li { display: flex; align-items: center; gap: var(--space-2); white-space: nowrap; }
+.truss-span__key svg { flex: none; }
+.truss-span__note { margin: var(--space-2) 0 0; font: var(--text-xs) var(--font-mono); color: var(--ink-3); }
+.truss-span__twin { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* a thumbnail is the drawing alone; the words stay for screen readers */
+truss-span[data-compact] :is(.truss-span__head, .truss-span__foot, .truss-span__under, .truss-span__note) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+truss-span[data-compact] .truss-span__drawing { margin: 0; }
+truss-span[data-compact] .truss-span__member--compression { stroke-width: 1.75px; }
+truss-span[data-compact] .truss-span__member--idle { stroke-dasharray: none; stroke-width: 0.6px; }
+@media (forced-colors: active) {
+  .truss-span__drawing svg, .truss-span__member, .truss-span__water, .truss-span__member[data-slack], .truss-span__member[data-worst] { stroke: CanvasText; }
+  .truss-span__stone, .truss-span__body, .truss-span__hub, .truss-span__joint { fill: Canvas; }
+  .truss-span__solid, .truss-span__tiny-pier { fill: CanvasText; }
+  /* Highlight is pale in several palettes, so the member that governs is told by weight: the rest are held thin */
+  .truss-span__member--compression:not([data-worst]) { stroke-width: 3px !important; }
+  .truss-span__member[data-worst] { stroke-width: 5px !important; }
+  .truss-span__member--compression[data-worst] { stroke-width: 8px !important; }
+  truss-span[data-compact] .truss-span__member--compression:not([data-worst]) { stroke-width: 1.75px !important; }
+  truss-span[data-compact] .truss-span__member[data-worst] { stroke-width: 4px !important; }
+  .truss-span__halo { stroke: Highlight; }
+  .truss-span__mark, .truss-span__swatch--worst { fill: CanvasText; }
+  .truss-span__swatch { stroke: CanvasText; }
+  .truss-span__hit { stroke: transparent; }
+  .truss-span__scale { border-color: CanvasText; }
+}
+/* nothing here animates in CSS; under reduced motion the script leaves the truck at the third point */
+@media (prefers-reduced-motion: reduce), print { .truss-span__foot button { display: none; } }
