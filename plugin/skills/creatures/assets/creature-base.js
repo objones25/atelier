@@ -753,6 +753,10 @@
     set paused(on) { this.toggleAttribute('paused', !!on); }
 
     connectedCallback() {
+      /* a bad attribute throws here, before anything is built, so that putting it right can still start the piece */
+      this.refused = true;
+      for (const name of this.constructor.observedAttributes) void this[name];
+      this.refused = false;
       this.classList.add('creature');
       if (!this.stage) this.markup();
       this.abort = new AbortController();
@@ -796,7 +800,10 @@
     }
 
     attributeChangedCallback(name) {
-      if (!this.abort) return;
+      if (!this.abort) {
+        if (this.refused && this.isConnected) this.connectedCallback();
+        return;
+      }
       if (name !== 'paused') this.draw();
       this.sync();
     }
@@ -965,8 +972,13 @@
         last_ms = now_ms;
         const from_ms = performance.now();
         this.burst_s = Math.max(0, this.burst_s - dt_s);
-        this.step(dt_s * this.knobs.speed, this.held);
-        this.draw();
+        try {
+          this.step(dt_s * this.knobs.speed, this.held);
+          this.draw();
+        } catch (error) {
+          this.stop(); // reported once, not every frame; the next good attribute starts it again
+          throw error;
+        }
         this.script_ms = (this.script_ms ?? 0) * 0.95 + (performance.now() - from_ms) * 0.05;
       };
       this.raf = requestAnimationFrame(tick);

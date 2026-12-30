@@ -153,8 +153,15 @@ for (const motion of ['no-preference', 'reduce']) {
         if (blue) fail(pg.name, `${blue} form control(s) without accent-color: var(--accent)`);
       }
       errors.forEach((e) => fail(`${pg.name} [${theme}, ${motion}]`, e.slice(0, 200)));
-      if (!quick) await page.screenshot({ path: join(shots, `${pg.name}--${theme}${motion === 'reduce' ? '--reduced' : ''}.png`) })
-        .catch((e) => { throw new Error(`screenshot of ${pg.name} [${theme}, ${motion}]: ${e.message}`); });
+      /* without a graphics card a heavy page (the gallery draws for over 4 seconds) holds the browser, and Chromium then
+         refuses to capture the page beside it: that one error is worth waiting out, any other is not */
+      for (let tries = 1; !quick; tries++) {
+        const error = await page.screenshot({ path: join(shots, `${pg.name}--${theme}${motion === 'reduce' ? '--reduced' : ''}.png`) }).then(() => null, (e) => e);
+        if (!error) break;
+        if (tries === 20 || !error.message.includes('Unable to capture screenshot')) throw new Error(`screenshot of ${pg.name} [${theme}, ${motion}], try ${tries}: ${error.message}`);
+        console.log(`screenshot of ${pg.name} [${theme}, ${motion}] refused, try ${tries}`);
+        await page.waitForTimeout(500);
+      }
       await page.close();
     }
   };

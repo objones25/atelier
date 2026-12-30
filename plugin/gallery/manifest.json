@@ -2764,7 +2764,7 @@
       "kit": "vehicles",
       "letter": "N",
       "title": "vehicles",
-      "description": "Road and rail vehicles drawn as engraved plates, live in WebGL2 and coloured only from theme tokens, as dependency-free custom elements (a New York R160 subway car), with the method for building the next one (cars, trucks, buses, locomotives, trams). Use when a transit status page, boarding or loading state, 404 or hero should have a real vehicle as its subject, or when a new road or rail model is wanted. Not for ships, aircraft or spacecraft (the craft kit), maps, route diagrams or icons.",
+      "description": "Road, rail and building-site vehicles drawn as engraved plates, live in WebGL2 and coloured only from theme tokens, as dependency-free custom elements (a New York R160 subway car, a diesel switcher, a crawler excavator and an aerial ladder fire truck), with the method for building the next one (cars, trucks, buses, locomotives, trams). Use when a transit status page, a rollout, job or incident with progress, a boarding or loading state, 404 or hero should have a real vehicle as its subject, or when a new road or rail model is wanted. Not for ships, aircraft or spacecraft (the craft kit), maps, route diagrams or icons.",
       "pieces": [
         {
           "id": "N-01",
@@ -2780,6 +2780,30 @@
         },
         {
           "id": "N-02",
+          "name": "excavator",
+          "title": "Excavator",
+          "summary": "A 20 tonne crawler excavator as an engraved plate, at the proportions of Cat's 320 side view. It digs a trench and piles the spoil on a 20 second cycle: load, swing 60 degrees, dump, swing back. Its motion comes from the cylinders. Boom, stick and bucket…",
+          "demo": "skills/vehicles/pieces/excavator/demo.html",
+          "readme": "skills/vehicles/pieces/excavator/README.md",
+          "files": [
+            "excavator.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "N-03",
+          "name": "ladder-truck",
+          "title": "Ladder truck",
+          "summary": "A rear-mount aerial ladder fire apparatus as an engraved plate, at the proportions of Sutphen's SLR 108. It sets its outriggers, which take the weight off the tyres, raises four nested sections on two lift cylinders, turns them on the turntable and slides…",
+          "demo": "skills/vehicles/pieces/ladder-truck/demo.html",
+          "readme": "skills/vehicles/pieces/ladder-truck/README.md",
+          "files": [
+            "ladder-truck.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "N-04",
           "name": "subway-car",
           "title": "Subway car",
           "summary": "A New York R160 A car as an engraved plate, at the proportions of the agency's data sheet: 18.35 m long and 3.66 m from rail to roof, four double-leaf doors a side, two trucks whose side frames cover the upper middle of each wheel, and the end of the next…",
@@ -2796,10 +2820,22 @@
       "kit": "craft",
       "letter": "O",
       "title": "craft",
-      "description": "Water, air and space craft drawn as engraved plates, live in WebGL2 and coloured only from theme tokens, as dependency-free custom elements (the Apollo lunar module), with the method for building the next one (ships, submarines, planes, helicopters, airships, rockets, capsules, stations). Use when a release or launch page, mission or science page, empty state or 404 should have a real craft as its subject, or when a new ship, aircraft or spacecraft model is wanted. Not for road or rail (the vehicles kit), progress bars, game sprites or icons.",
+      "description": "Water, air and space craft drawn as engraved plates, live in WebGL2 and coloured only from theme tokens, as dependency-free custom elements (a lumber schooner, a fleet submarine, a light plane, a Zeppelin and the Apollo lunar module), with the method for building the next one (ships, submarines, planes, helicopters, airships, rockets, capsules, stations). Use when a release or launch page, mission or science page, empty state or 404 should have a real craft as its subject, when storage, depth or progress should read off one large drawing, or when a new ship, aircraft or spacecraft model is wanted. Not for road or rail (the vehicles kit), small progress bars, game sprites or icons.",
       "pieces": [
         {
           "id": "O-01",
+          "name": "light-plane",
+          "title": "Light plane",
+          "summary": "A Cessna 172R in flight, drawn as an engraved plate and moved by its control surfaces. At rest it cruises in light air, rocking about 2 degrees while the ailerons and rudder correct. Hover, focus or \"Fly a turn\" and it flies a standard-rate turn to the…",
+          "demo": "skills/craft/pieces/light-plane/demo.html",
+          "readme": "skills/craft/pieces/light-plane/README.md",
+          "files": [
+            "light-plane.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "O-02",
           "name": "lunar-lander",
           "title": "Lunar lander",
           "summary": "The Apollo lunar module, drawn as an engraved plate: an eight-sided descent stage in crinkled foil on four trussed legs with dished pads and three sensing probes, and above it the lopsided ascent stage with its triangular windows, thruster quads and…",
@@ -2807,6 +2843,42 @@
           "readme": "skills/craft/pieces/lunar-lander/README.md",
           "files": [
             "lunar-lander.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "O-03",
+          "name": "rigid-airship",
+          "title": "Rigid airship",
+          "summary": "A Zeppelin of the LZ 129 type, drawn as an engraved plate, with its cover opened right through to show the rings, wires and gas cells. The filled value inflates the 16 cells from the stern forward, so it works as a storage or capacity gauge; with no value…",
+          "demo": "skills/craft/pieces/rigid-airship/demo.html",
+          "readme": "skills/craft/pieces/rigid-airship/README.md",
+          "files": [
+            "rigid-airship.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "O-04",
+          "name": "schooner",
+          "title": "Schooner",
+          "summary": "The three-masted lumber schooner C.A. Thayer (1895) under sail, as an engraved plate: the hull lofted from her table of offsets, six sails on their real corners, standing and running rigging, and a moving sea with her wake. The wind from port sets…",
+          "demo": "skills/craft/pieces/schooner/demo.html",
+          "readme": "skills/craft/pieces/schooner/README.md",
+          "files": [
+            "schooner.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "O-05",
+          "name": "submarine",
+          "title": "Submarine",
+          "summary": "A US Balao-class fleet submarine of the Second World War as an engraved plate, seen three-quarter from the starboard side in a section of the sea, with a depth scale. The marker measures her keel depth amidships. She has the long flat casing, raked bow,…",
+          "demo": "skills/craft/pieces/submarine/demo.html",
+          "readme": "skills/craft/pieces/submarine/README.md",
+          "files": [
+            "submarine.js"
           ],
           "versions": 0
         }

@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.9.0, 2026-12-30
+
+229 pieces in 17 kits (1.8.0 had 223).
+
+### New vehicles and craft
+
+Six models drawn live as engraved plates, each moved the way the real machine moves. The dimensions and motion, with sources, are in `research/subjects-road.md`, `subjects-water.md` and `subjects-air.md`.
+
+- `excavator` (vehicles): a 20 tonne crawler excavator that digs a trench, its joints set by its hydraulic rams. `progress` is how much of the job is dug.
+- `ladder-truck` (vehicles): an aerial ladder fire truck that sets its jacks, raises, swings and extends. `progress` is the ladder's extension.
+- `schooner` (craft): the lumber schooner C.A. Thayer, heeled and driven by the wind. `progress` sets her sails in turn.
+- `submarine` (craft): a Balao-class submarine in a section of the sea, with a depth scale. `depth` dives her, to 120 m.
+- `light-plane` (craft): a Cessna 172R flown by its control surfaces, with `flaps`.
+- `rigid-airship` (craft): the Zeppelin LZ 129 cut open. `filled` inflates its 16 gas cells, as a storage gauge.
+
+The excavator, ladder truck, plane and airship can be turned by dragging, or with a slider.
+
+### New shared parts
+
+- `vehicle-geom.js`: lofted hulls, wings and control surfaces, hydraulic rams, rigging, propellers and the sea.
+- `turntable.js`: the drag, the slider and the reset button that turn a model.
+
+### Fixed
+
+- `funnel-limits` works out its limits about three times faster, with the same results.
+- Every model on the shared drawing runtime: a bad attribute value is reported once instead of on every frame, and the model starts, or carries on, as soon as the value is put right. Before, one that was bad when the element was added left it blank for good.
+
 ## 1.8.0, 2026-12-29
 
 223 pieces in 17 kits (1.7.0 had 218 in 16).

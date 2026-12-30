@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Light plane · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <script src="../../../creatures/assets/creature-geom.js"></script>
+  <script src="../../../creatures/assets/machine-geom.js"></script>
+  <script src="../../../creatures/assets/vehicle-geom.js"></script>
+  <script src="../../../creatures/assets/creature-base.js"></script>
+  <script src="../../../creatures/assets/turntable.js"></script>
+  <script src="light-plane.js"></script>
+  <style>
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); line-height: var(--leading); }
+    main { max-width: 76rem; margin: 0 auto; padding: var(--space-6) var(--space-5) var(--space-8); display: grid; gap: var(--space-8); grid-template-columns: minmax(0, 1fr); }
+    h1, h2 { font-family: var(--font-display); font-weight: var(--weight-display); line-height: var(--leading-tight); letter-spacing: var(--tracking-display); margin: 0 0 var(--space-3); text-wrap: balance; }
+    h1 { font-size: var(--text-3xl); overflow-wrap: anywhere; } h2 { font-size: var(--text-xl); }
+    p { color: var(--ink-2); max-width: 34rem; margin: 0 0 var(--space-3); }
+    .hero { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
+    .hero light-plane { width: 100%; max-width: 60rem; justify-self: center; }
+    fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); font-size: var(--text-s); }
+    legend { padding: 0; }
+    fieldset label { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 28px; white-space: nowrap; }
+    input { accent-color: var(--accent); }
+    input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+    .empty { width: 100%; max-width: 40rem; justify-self: center; text-align: center; border-top: var(--border-w) solid var(--line); padding-top: var(--space-6); }
+    .empty light-plane { width: 100%; }
+    .empty p { margin-inline: auto; }
+    .empty h2 { margin-top: var(--space-5); }
+    .empty .creature__caption { text-align: left; }
+  </style>
+</head>
+<body><main>
+  <section class="hero">
+    <div>
+      <h1>Learn to fly a traffic pattern</h1>
+      <p>Twelve short lessons on the controls, from the first turn to the landing. Sample course page.</p>
+      <fieldset id="flaps">
+        <legend>Flaps, degrees</legend>
+        <label><input type="radio" name="flaps" value="0" checked> 0</label>
+        <label><input type="radio" name="flaps" value="10"> 10</label>
+        <label><input type="radio" name="flaps" value="20"> 20</label>
+        <label><input type="radio" name="flaps" value="30"> 30</label>
+      </fieldset>
+    </div>
+    <light-plane id="hero" flaps="0"></light-plane>
+  </section>
+  <section class="empty">
+    <light-plane></light-plane>
+    <h2>No flight plan on file</h2>
+    <p>The page /lessons/13 is not in this sample course. Check the address, or go back to the lesson list.</p>
+  </section>
+</main>
+<script>
+  document.getElementById('flaps').addEventListener('change', (e) => document.getElementById('hero').setAttribute('flaps', e.target.value));
+</script>
+</body></html>
