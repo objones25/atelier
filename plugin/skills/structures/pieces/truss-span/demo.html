@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Truss span · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="truss-span.css">
+  <style>
+    body { padding: var(--space-6) var(--space-5) var(--space-8); }
+    main { max-width: 60rem; margin-inline: auto; }
+    h1 { font-size: var(--text-2xl); }
+    h2 { font-size: var(--text-l); margin-top: var(--space-8); }
+    .lede { max-width: 62ch; color: var(--ink-2); }
+    .control { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-block: var(--space-4); font-size: var(--text-s); }
+    .control input { accent-color: var(--accent); width: min(16rem, 100%); min-height: 24px; }
+    .pick { display: inline-flex; align-items: center; gap: var(--space-3); }
+    .control select { min-height: 28px; font: var(--text-s) var(--font-body); color: var(--ink); background: var(--surface); border: var(--border-w) solid var(--line-strong); border-radius: var(--radius-control); corner-shape: var(--corner-shape-control); }
+    .control input:focus-visible, .control select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  </style>
+</head>
+<body>
+<main>
+<h1>How full is the ingest queue?</h1>
+<p class="lede">The queue's depth crosses the bridge as a truck, and every member shows what it carries. Point at a member, or focus the drawing and use the arrow keys. Sample queue.</p>
+<truss-span data-specimen id="queue" load="62" capacity="100" unit="k" label="Ingest queue, messages"></truss-span>
+<p class="control">
+  <label for="depth">Queue depth</label><input id="depth" type="range" min="0" max="130" value="62">
+  <span class="pick"><label for="shape">Truss</label>
+  <select id="shape"><option value="parker">Parker</option><option value="pratt">Pratt</option><option value="warren">Warren</option><option value="k">K</option></select></span>
+</p>
+
+<h2>Past the limit</h2>
+<p class="lede">A licence has 40 seats and 46 people are signed in. The reading says it is over the limit, and the members are drawn heavier. Sample account.</p>
+<truss-span type="pratt" load="46" capacity="40" unit="seats" label="Design tool seats"></truss-span>
+</main>
+<script src="../../assets/facade.js"></script>
+<script src="../../assets/truss.js"></script>
+<script src="truss-span.js"></script>
+<script>
+  const queue = document.getElementById('queue');
+  document.getElementById('depth').addEventListener('input', (e) => { queue.load = e.target.value; });
+  document.getElementById('shape').addEventListener('change', (e) => { queue.setAttribute('type', e.target.value); });
+</script>
+</body>
+</html>

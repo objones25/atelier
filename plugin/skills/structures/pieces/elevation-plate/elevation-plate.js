@@ -4,8 +4,7 @@
    el.describe() -> the plate in words. */
 (function (g) {
   if (!g.customElements) return;
-  const { facade, path } = g.structuresFacade;
-  const SVG = 'http://www.w3.org/2000/svg';
+  const { facade, path, node, html } = g.structuresFacade;
   // the lettered parts, named for the style the seed picked
   const parts = (style) => [
     ['parapet', { balustrade: 'Balustrade', panels: 'Panelled parapet', mansard: 'Mansard roof' }[style.roof]],
@@ -19,13 +18,6 @@
   const BASE_WORDS = { arcade: 'A rusticated arcade', shops: 'Shopfronts', square: 'A plain ground floor' };
   const WALL_WORDS = { stucco: '', brick: ' in brick', banded: ' in banded stone' };
   const SCALE_M = 5, SIDE_M = 1.4, KEY_PX = 26, PX_PER_M_MAX = 30, LABEL_GAP_PX = 17;
-  const node = (tag, attrs, parent) => {
-    const el = document.createElementNS(SVG, tag);
-    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
-    parent?.append(el);
-    return el;
-  };
-  const html = (tag, props, parent) => { const el = Object.assign(document.createElement(tag), props); parent?.append(el); return el; };
 
   class ElevationPlate extends HTMLElement {
     static observedAttributes = ['bays', 'floors', 'seed', 'label', 'unbuilt'];

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Street lots · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="street-lots.css">
+  <style>
+    body { padding: var(--space-6) var(--space-5) var(--space-8); }
+    main { max-width: 80rem; margin-inline: auto; }
+    h1 { font-size: var(--text-2xl); margin-bottom: var(--space-2); }
+    h2 { font-size: var(--text-l); margin-top: var(--space-8); }
+    .lede { max-width: 62ch; color: var(--ink-2); }
+    .short { max-width: 46rem; }
+  </style>
+</head>
+<body>
+<main>
+<h1>Who ordered this season</h1>
+<p class="lede">The twelve members of a vegetable box round, in delivery order. The house says what kind of member, the lot how many boxes they have had, and closed blinds mean none this month. Sample data.</p>
+<street-lots data-specimen label="Delivery round" bands="10,25,50" unit="boxes">
+  <ul>
+    <li data-category="Household" data-value="14">R. Okafor</li>
+    <li data-category="Café" data-value="31">Linden Café</li>
+    <li data-category="School" data-value="8">Hill School</li>
+    <li data-category="Household" data-value="22" data-inactive>M. Sato</li>
+    <li data-category="Shop" data-value="64">Corner Store</li>
+    <li data-category="Household" data-value="17">A. Petrov</li>
+    <li data-category="Café" data-value="42">Blue Door</li>
+    <li data-category="Household" data-value="6">J. Mbeki</li>
+    <li data-category="School" data-value="19" data-inactive>Nursery</li>
+    <li data-category="Household" data-value="27">L. Novak</li>
+    <li data-category="Shop" data-value="12">Refill Shop</li>
+    <li data-category="Café" data-value="55">The Larder</li>
+  </ul>
+</street-lots>
+
+<h2>Five neighbours in a tool library</h2>
+<p class="lede">The house says whether a neighbour lends, borrows or both, and the lot how many loans they have had this year. Sample data.</p>
+<div class="short">
+<street-lots label="Tool library neighbours" bands="4,10,20" unit="loans" seed="4">
+  <ul>
+    <li data-category="Lends" data-value="23">D. Arslan</li>
+    <li data-category="Borrows" data-value="7">K. Haile</li>
+    <li data-category="Borrows" data-value="2" data-inactive>P. Duarte</li>
+    <li data-category="Both" data-value="12">S. Kim</li>
+    <li data-category="Lends" data-value="5">T. Berg</li>
+  </ul>
+</street-lots>
+</div>
+
+<h2>A canal street association</h2>
+<p class="lede">Homes and businesses on an attached street. The house says which, the lot how many volunteer hours they gave this year, and closed blinds mean the dues have lapsed. Sample data.</p>
+<street-lots street="attached" label="Canal Row" bands="5,15,30" unit="hours" key="rowhouse=Home, neck-gable=Business">
+  <ul>
+    <li data-category="Home" data-value="12">E. Visser</li>
+    <li data-category="Business" data-value="34">Lock Bakery</li>
+    <li data-category="Home" data-value="3" data-inactive>H. Mendes</li>
+    <li data-category="Home" data-value="18">The Osei family</li>
+    <li data-category="Business" data-value="9">Rope Loft Press</li>
+    <li data-category="Home" data-value="41">W. Tanaka</li>
+    <li data-category="Business" data-value="2" data-inactive>Quay Cycles</li>
+    <li data-category="Home" data-value="7">R. Iyer</li>
+  </ul>
+</street-lots>
+</main>
+<script src="../../assets/facade.js"></script>
+<script src="street-lots-house.js"></script>
+<script src="street-lots.js"></script>
+</body>
+</html>

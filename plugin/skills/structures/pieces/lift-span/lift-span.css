@@ -1,0 +1,63 @@
+lift-span { display: block; min-width: 0; color: var(--ink); }
+.lift-span__head, .lift-span__foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2) var(--space-4); }
+.lift-span__title { font: var(--weight-display) var(--text-l) / var(--leading-tight) var(--font-display); }
+/* its own line with room for two, so a longer state never pushes the drawing down */
+.lift-span__state { flex-basis: 100%; min-height: 2lh; font: var(--text-s) var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.lift-span__drawing { margin-block: var(--space-3); min-width: 0; }
+.lift-span__drawing:focus-visible, .lift-span__buttons button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.lift-span__drawing svg { display: block; overflow: hidden; fill: none; stroke: var(--lift-span-ink, var(--ink)); stroke-linejoin: round; }
+.lift-span__ground { stroke-width: 2.5px; }
+.lift-span__profile { stroke-width: 1.75px; }
+.lift-span__chord { stroke-width: 1.5px; }
+.lift-span__member { stroke-width: 1px; }
+.lift-span__detail { stroke-width: 0.55px; }
+.lift-span__rope { stroke-width: 0.75px; }
+.lift-span__sheave { stroke-width: 1.5px; fill: var(--lift-span-paper, var(--surface)); }
+.lift-span__stone { stroke-width: 1.25px; fill: var(--lift-span-paper, var(--surface)); }
+.lift-span__house { stroke-width: 1px; fill: var(--lift-span-paper, var(--surface)); }
+/* solid ink on every theme: the heaviest mass on the plate, with the hatching cut out of it */
+.lift-span__weight { stroke-width: 1.75px; fill: var(--lift-span-ink, var(--ink)); }
+.lift-span__weight-hatch { stroke: var(--lift-span-paper, var(--surface)); stroke-width: 0.6px; }
+.lift-span__accent { stroke: var(--lift-span-accent, var(--accent)); stroke-width: 3px; }
+.lift-span__solid { fill: var(--lift-span-ink, var(--ink)); stroke: none; }
+.lift-span__hub { fill: var(--lift-span-paper, var(--surface)); stroke: none; }
+.lift-span__gate-halo { stroke: var(--lift-span-paper, var(--surface)); stroke-width: 10px; }
+.lift-span__gate { stroke-width: 6px; }
+.lift-span__gate-stripes { stroke: var(--lift-span-paper, var(--surface)); stroke-width: 3px; stroke-dasharray: 5 5; }
+.lift-span__tiny-deck { stroke-width: 2px; }
+.lift-span__tiny-span { stroke-width: 1.5px; fill: var(--lift-span-paper, var(--surface)); }
+.lift-span__hull path { vector-effect: non-scaling-stroke; }
+.lift-span__boat { opacity: 0; transition: opacity var(--dur-3); }
+lift-span[data-boat] .lift-span__boat { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .lift-span__boat { transition: none; } }
+.lift-span__water { stroke: var(--line-strong); stroke-width: 0.8px; stroke-dasharray: 17 3 6 3; animation: lift-span-water calc(var(--dur-4) * 14) linear infinite; }
+lift-span[data-still] .lift-span__water { animation-play-state: paused; }
+@keyframes lift-span-water { to { stroke-dashoffset: 58px; } }
+.lift-span__rule { opacity: 0; transition: opacity var(--dur-2) var(--ease-out); }
+.lift-span__drawing:hover .lift-span__rule, .lift-span__drawing:focus-visible .lift-span__rule { opacity: 1; }
+.lift-span__rule path { stroke-width: 0.8px; }
+.lift-span__rule .lift-span__was { stroke-dasharray: 3 4; stroke: var(--line-strong); }
+.lift-span__rule text { stroke: var(--lift-span-paper, var(--surface)); stroke-width: 3px; paint-order: stroke; fill: var(--ink); font: var(--text-xs) var(--font-mono); white-space: nowrap; }
+.lift-span__foot { min-height: 28px; }
+.lift-span__scale { box-sizing: border-box; border: var(--border-w) solid var(--ink); border-top: 0; font: var(--text-xs) / 1.4 var(--font-mono); text-align: center; white-space: nowrap; color: var(--ink-2); }
+.lift-span__buttons { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.lift-span__buttons button { min-height: 28px; cursor: pointer; font: var(--text-xs) / 1 var(--font-mono); color: var(--ink); background: transparent; border: var(--border-w) solid var(--line-strong); border-radius: var(--radius-control); corner-shape: var(--corner-shape-control); padding: var(--space-2) var(--space-3); }
+.lift-span__buttons button:disabled { opacity: 0.55; cursor: default; }
+.lift-span__buttons button[hidden] { display: none; }
+.lift-span__note { margin: var(--space-2) 0 0; font: var(--text-xs) var(--font-mono); color: var(--ink-3); }
+.lift-span__note:empty { display: none; }
+/* a thumbnail is the drawing alone; the words stay for screen readers */
+lift-span[data-compact] :is(.lift-span__head, .lift-span__foot, .lift-span__note) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+lift-span[data-compact] .lift-span__drawing { margin: 0; }
+lift-span[data-compact] .lift-span__accent { stroke-width: 2px; }
+@media (forced-colors: active) {
+  .lift-span__drawing svg, .lift-span__water { stroke: CanvasText; }
+  .lift-span__stone, .lift-span__house, .lift-span__sheave, .lift-span__hub { fill: Canvas; }
+  .lift-span__weight, .lift-span__solid { fill: CanvasText; }
+  .lift-span__weight-hatch, .lift-span__gate-halo, .lift-span__gate-stripes { stroke: Canvas; }
+  .lift-span__tiny-span { fill: Canvas; }
+  .lift-span__accent { stroke: Highlight; }
+  .lift-span__rule text { stroke: Canvas; fill: CanvasText; }
+  .lift-span__scale { border-color: CanvasText; }
+}
+@media (prefers-reduced-motion: reduce), print { .lift-span__water { animation: none; } .lift-span__rule { transition: none; } }

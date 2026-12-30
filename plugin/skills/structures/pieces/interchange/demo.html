@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Interchange · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="interchange.css">
+  <style>
+    body { padding: var(--space-6) var(--space-5) var(--space-8); }
+    main { max-width: 56rem; margin-inline: auto; }
+    h1 { font-size: var(--text-2xl); }
+    h2 { font-size: var(--text-l); margin-top: var(--space-8); }
+    .lede { max-width: 62ch; color: var(--ink-2); }
+  </style>
+</head>
+<body>
+<main>
+<h1>Where the evening peak backs up</h1>
+<p class="lede">Twelve turning movements through one cloverleaf. Raise the left turns and watch the weaving lanes between the loops. Sample volumes, in vehicles per hour.</p>
+<interchange-plan data-specimen data-preview-focus label="Sample junction, evening peak" seed="3"
+  volumes='{"westbound":{"through":2600,"left":1000,"right":200},"southbound":{"through":1800,"left":500,"right":250},"eastbound":{"through":1900,"left":500,"right":250},"northbound":{"through":1700,"left":1000,"right":200}}'></interchange-plan>
+
+<h2>The same junction at midday</h2>
+<p class="lede">Lighter volumes, and every movement keeps moving. Sample volumes.</p>
+<interchange-plan label="Sample junction, midday" seed="4"
+  volumes='{"westbound":{"through":1300,"left":250,"right":250},"southbound":{"through":1100,"left":200,"right":200},"eastbound":{"through":1200,"left":250,"right":200},"northbound":{"through":1000,"left":200,"right":200}}'></interchange-plan>
+</main>
+<script src="../../../foundations/assets/atelier.js"></script>
+<script src="../../assets/facade.js"></script>
+<script src="interchange-sim.js"></script>
+<script src="interchange.js"></script>
+</body>
+</html>

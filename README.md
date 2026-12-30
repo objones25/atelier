@@ -31,7 +31,7 @@ Without Claude Code, copy `tokens.css`, a theme from `plugin/skills/foundations/
 | materials | Print and screen textures |
 | instruments | Split-flap, dials, strip chart, annunciator |
 | networks | Neighbourhoods, paths, dependency trees, matrices |
-| structures | Engraved buildings: crane progress bar, facade elevation, city skyline |
+| structures | Engraved buildings, streets and bridges: crane and lift-bridge progress bars, truss gauge, apartment block, cutaway house, street of lots, skylines by hour and by year, cloverleaf interchange, facade elevation |
 | creatures | Animated animals drawn as engraved plates |
 | evidence | Figures that work out a finding from raw data: real change or noise, which units differ, forecast record, retention, what moved a total, target pace |
 | vehicles | Road and rail vehicles as engraved plates: a subway car |
@@ -53,7 +53,7 @@ npm test
 npm run serve
 ```
 
-Read [CLAUDE.md](CLAUDE.md) and [CONVENTIONS.md](CONVENTIONS.md). In Claude Code, the repo has `/research`, `/extract`, `/survey`, `/build`, `/theme`, `/qa`, `/review` and `/ship`, and a `data-figures` skill for choosing and building charts. New behaviour comes with a test, and a pull request passes CI. Don't copy other people's code or art.
+Read [CLAUDE.md](CLAUDE.md) and [CONVENTIONS.md](CONVENTIONS.md). In Claude Code, the repo has `/research`, `/extract`, `/survey`, `/build`, `/theme`, `/qa`, `/review` and `/release`, and a `data-figures` skill for choosing and building charts. New behaviour comes with a test, and a pull request passes CI. Don't copy other people's code or art.
 
 ## Licence
 

@@ -55,7 +55,7 @@ Kit `structures`. A vertical-lift bridge whose span rises between two towers as 
 
 **Load path:** ropes in tension over the sheaves, both sides equal; tower posts in compression with twice the rope tension (span share plus counterweight); lift truss as subject 3.
 
-**Motion:** the invariant to test: counterweight drop = span rise, exactly, and rope length constant. Sheave angle = rise / radius; sheave diameter is not dimensioned (design: 15 ft, so 75 ft is 1.6 turns, computed; no aliasing). Real time: Multnomah County gives [eight minutes on average for a whole opening](https://multco.us/info/vertical-lift-bridge) of the Hawthorne Bridge (110 ft lift, [450-ton counterweights, 165 ft towers](https://multco.us/info/hawthorne-bridge), 24 cables each, two 150 hp motors). No lift-only duration was found: show travel in 8 to 10 s (design) and caption the time compression.
+**Motion:** the invariant to test: counterweight drop = span rise, exactly, and rope length constant. Sheave angle = rise / radius. The Tacoma sheets do not dimension the sheaves; published diameters on other lift bridges are [10 ft 6 in, Portsmouth Memorial, 1922, 300 ft span](https://heavymovablestructures.org/wp-content/uploads/2017/12/Making-Waddell-Work-in-the-21st-Century.pdf) and [17 ft, Danziger, New Orleans, 1987](https://heavymovablestructures.org/wp-content/uploads/2017/12/00358.pdf) (sourced). A 15 ft sheave for this plate stays a design value inside that range (75 ft is 1.6 turns, computed; no aliasing). Real time: Multnomah County gives [eight minutes on average for a whole opening](https://multco.us/info/vertical-lift-bridge) of the Hawthorne Bridge (110 ft lift, [450-ton counterweights, 165 ft towers](https://multco.us/info/hawthorne-bridge), 24 cables each, two 150 hp motors). Lift only: the Danziger bridge takes [less than 2 minutes to raise or lower its span the full 75 ft, locking included, at a maximum 0.9 ft/s](https://heavymovablestructures.org/wp-content/uploads/2017/12/00358.pdf) (sourced; the same travel as Murray Morgan, but a 1987 bridge; 75 ft at 0.9 ft/s is 83 s, computed, without acceleration). No duration for Murray Morgan or Hawthorne was opened. Show travel in 8 to 10 s (design) and caption about 10x (computed).
 
 - Idle: span down, one vehicle crossing now and then.
 - Hover, focus or button: gates drop, span rises with ease-in and ease-out, boat passes, span returns.
@@ -328,7 +328,7 @@ Not covered: swing bridge and transmission tower (ranked below these eight; no d
 
 ## Gaps to close before building
 
-- No lift-only duration for a vertical lift; no sheave diameter.
+- Lift duration and sheave diameter for a lift span are sourced from the Danziger and Portsmouth bridges, not from Murray Morgan or Hawthorne.
 - No dimensioned drawing for Tower Bridge, Sydney or Hoover.
 - Vehicle speeds on all plates except the Forth limits are design.
 - Øresund deck depth and height above deck are estimates.
@@ -338,6 +338,8 @@ Not covered: swing bridge and transmission tower (ranked below these eight; no d
 Viewed in Chrome (drawings): the Commons HAER sheets linked above (Tacoma 1 and 2, Starrucca 2, Wyman 1, Yellow Mill 38 and 39), the Forth plate, the NPS truss poster PDF, the Millau paper PDF, Reclamation PAP-0862 PDF, and Commons media search pages.
 
 Read in Chrome as text: imeche.org; towerbridge.org.uk ask-an-expert; networkrail.co.uk Forth history; multco.us Hawthorne; oresundsbron.com facts (cookie dialog present, not accepted); heritage.engineersaustralia.org.au (cookie bar, not clicked).
+
+Read 2026-12-28 for the sheave diameter and lift duration: the Portsmouth Memorial paper (PDF text) and the Danziger paper (scanned PDF, pages viewed), both linked above; hmdb.org marker 197161 returned HTTP 403 and nothing rests on it.
 
 Fetched as text: en.wikipedia.org (Tower_Bridge, Bascule_bridge, Forth_Bridge, Ribblehead_Viaduct, Cable-stayed_bridge, Øresund_Bridge, Sydney_Harbour_Bridge; long pages read for their first 100,000 characters only); towerbridge.org.uk/discover/history (nothing usable); multco.us vertical-lift-bridge and bridge-types; usbr.gov damfaqs and tunlfaqs; asce.org Hoover.
 
