@@ -481,3 +481,142 @@ test('in the page: named lots on a roving tab stop, arrows and Home and End, a t
     assert.match(errors.at(-1) ?? '', /3 categories but the attached street has 2/);
   } finally { await browser.close(); }
 });
+
+async function withStreet(run, { records = RECORDS, width = 640, context = {} } = {}) {
+  const browser = await chromium.launch();
+  try {
+    const page = await (await browser.newContext(context)).newPage(), errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.setContent(`<body style="margin:0"><div id="box" style="width:${width}px"><street-lots label="Alder Street" bands="10,25,50" unit="orders"><ul>${records}</ul></street-lots></div>`);
+    await page.addStyleTag({ path: at('../../../foundations/assets/tokens.css') });
+    await page.addStyleTag({ path: at('./street-lots.css') });
+    for (const f of ['../../assets/facade.js', './street-lots-house.js', './street-lots.js']) await page.addScriptTag({ path: at(f) });
+    await run(page, errors);
+  } finally { await browser.close(); }
+}
+
+const MANY = Array.from({ length: 41 }, (_, i) => li(`N${i}`, 'bakery', 5)).join('');
+const state = (page) => page.evaluate(() => {
+  const el = document.querySelector('street-lots'), shown = (s) => Boolean(el.querySelector(s)?.getClientRects().length);
+  return { lots: el.querySelectorAll('.street-lots__lot, .street-lots__sheet').length, table: el.querySelectorAll('table').length, list: shown(':scope > ul'), message: shown('.street-lots__error') ? el.querySelector('.street-lots__error').textContent : '', said: el.describe() };
+});
+const failed = (s, why) => {
+  assert.deepEqual([s.lots, s.table, s.list], [0, 0, true]);
+  assert.match(s.message, why);
+  assert.match(s.said, why);
+  assert.doesNotMatch(s.said, /street of \d/i);
+};
+
+test('bad data on first render: a message and the list, no houses claimed, and the error still thrown', async () => {
+  for (const [records, why] of [[MANY, /41 records/], [li('Ada', 'bakery', 'n/a'), /not a quantity/]]) {
+    for (const width of [640, 120]) {
+      await withStreet(async (page, errors) => {
+        failed(await state(page), why);
+        assert.match(errors[0] ?? '', why);
+      }, { records, width });
+    }
+  }
+});
+
+test('bad data after a good render: refresh() throws, the stale street goes, and good data brings it back', async () => {
+  await withStreet(async (page) => {
+    assert.equal((await state(page)).list, false);
+    const thrown = await page.evaluate(() => {
+      const el = document.querySelector('street-lots');
+      el.querySelector('li').dataset.value = 'n/a';
+      try { el.refresh(); return ''; } catch (e) { return e.message; }
+    });
+    assert.match(thrown, /not a quantity/);
+    failed(await state(page), /not a quantity/);
+    await page.evaluate(() => { const el = document.querySelector('street-lots'); el.querySelector('li').dataset.value = '5'; el.refresh(); });
+    const s = await state(page);
+    assert.deepEqual([s.table, s.list, s.message], [1, false, '']);
+    assert.match(s.said, /street of 6 houses/);
+  });
+});
+
+test('a resize keeps focus on the table summary and does not hand it to a lot', async () => {
+  await withStreet(async (page) => {
+    await page.locator('summary').focus();
+    await page.evaluate(() => { document.querySelector('#box').style.width = '900px'; });
+    await page.waitForFunction(() => document.querySelector('street-lots').width_px === 900);
+    assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Table of the street');
+  });
+});
+
+test('a resize puts focus back on the lot that had it', async () => {
+  await withStreet(async (page) => {
+    await page.locator('.street-lots__lot').nth(2).focus();
+    await page.evaluate(() => { document.querySelector('#box').style.width = '900px'; });
+    await page.waitForFunction(() => document.querySelector('street-lots').width_px === 900);
+    assert.match(await page.evaluate(() => document.activeElement.getAttribute('aria-label') ?? ''), /^Lot 3 of 6/);
+  });
+});
+
+test('arrows, Home and End with Alt, Ctrl or Meta are left to the browser', async () => {
+  await withStreet(async (page) => {
+    await page.locator('.street-lots__lot').nth(1).focus();
+    const taken = await page.evaluate(() => ['altKey', 'ctrlKey', 'metaKey'].flatMap((mod) => ['ArrowLeft', 'ArrowRight', 'Home', 'End'].filter((key) => !document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key, [mod]: true, bubbles: true, cancelable: true }))).map((key) => `${mod} ${key}`)));
+    assert.deepEqual(taken, []);
+    assert.match(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), /^Lot 2 of 6/);
+  });
+});
+
+test('a removed element stops watching its size', async () => {
+  await withStreet(async (page) => {
+    const widths = await page.evaluate(async () => {
+      const el = document.querySelector('street-lots'), frames = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 50))));
+      await frames();
+      el.remove();
+      await frames();
+      return el.width_px;
+    });
+    assert.equal(widths, 640, 'the observer still fired');
+  });
+});
+
+test('forced colours: lines, paper, the lit lot and the scale bar take system colours over the knobs', async () => {
+  await withStreet(async (page) => {
+    await page.locator('.street-lots__lot').first().focus();
+    const got = await page.evaluate(() => {
+      const el = document.querySelector('street-lots');
+      for (const k of ['ink', 'paper', 'accent']) el.style.setProperty(`--street-lots-${k}`, 'rgb(1, 2, 3)');
+      el.style.setProperty('--ink', 'rgb(1, 2, 3)');
+      const probe = document.body.appendChild(document.createElement('i'));
+      const system = (name) => { probe.style.color = name; return getComputedStyle(probe).color; };
+      const css = (s, p) => getComputedStyle(el.querySelector(s))[p];
+      return [
+        [css('.street-lots__part--wall', 'stroke'), system('CanvasText')],
+        [css('.street-lots__part--wall.street-lots__line--closed', 'fill'), system('Canvas')],
+        [css('.street-lots__lot-art[data-active] .street-lots__part--lot', 'stroke'), system('Highlight')],
+        [css('.street-lots__number', 'fill'), system('CanvasText')],
+        [css('.street-lots__scale', 'borderLeftColor'), system('CanvasText')],
+      ];
+    });
+    for (const [is, want] of got) assert.equal(is, want);
+  }, { context: { forcedColors: 'active' } });
+});
+
+test('key: a house type or a category named twice throws', () => {
+  assert.throws(() => S.assign(['A', 'B'], 'detached', 'ranch=A, ranch=B'), /"ranch" twice/);
+  assert.throws(() => S.assign(['A', 'B'], 'detached', 'ranch=A, bungalow=A'), /"A" twice/);
+});
+
+test('describe: an empty street gets a sentence of its own', () => {
+  assert.equal(S.describe('', []), 'A street with no houses.');
+  assert.equal(S.describe('Alder Street', []), 'Alder Street: a street with no houses.');
+});
+
+test('a 120 character word in the label, a category or a name stays inside a 600 px container', async () => {
+  const long = 'x'.repeat(120);
+  await withStreet(async (page, errors) => {
+    const wide = await page.evaluate((text) => {
+      const el = document.querySelector('street-lots');
+      el.setAttribute('label', text);
+      el.querySelector('details').open = true;
+      return el.scrollWidth;
+    }, long);
+    assert.ok(wide <= 600, `${wide} px`);
+    assert.deepEqual(errors, []);
+  }, { records: li(long, long, 5), width: 600 });
+});

@@ -336,3 +336,82 @@ test('key, sentence and table show one measurement, running and paused; the anno
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
+
+test('a theme change that stops or starts motion resets the plate; any other only restyles it', async () => {
+  const { browser, page, errors, ready } = await open();
+  try {
+    for (const t of ['paper', 'nocturne', 'brutalist']) await page.addStyleTag({ path: at(`../../../foundations/assets/themes/${t}.css`) });
+    const el = page.locator('interchange-plan');
+    const theme = (t) => page.evaluate((name) => new Promise((done) => { document.documentElement.dataset.theme = name; setTimeout(done, 50); }), t);
+    await theme('paper');
+    await ready();
+    await el.evaluate((e) => { e.was = e.sim; });
+    await theme('nocturne');
+    assert.equal(await el.evaluate((e) => e.sim === e.was), true, 'a plain theme change restarted the model');
+
+    await theme('brutalist');
+    await ready();
+    assert.deepEqual(await el.evaluate((e) => [e.sim.t, e.raf]), [600, 0]);
+    assert.equal(await el.locator('button').isVisible(), false);
+    assert.match(await el.locator('.interchange__note').textContent(), /A still after 10 minutes/);
+
+    await theme('paper');
+    await ready();
+    await page.waitForFunction(() => document.querySelector('interchange-plan').raf > 0, null, { timeout: 5000 });
+    assert.equal(await el.locator('button').isVisible(), true);
+    assert.match(await el.locator('.interchange__note').textContent(), /real time/);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test('an instance that has not run says so in the sentence, the table and describe(), not "No queue"', async () => {
+  for (const context of [{}, { reducedMotion: 'reduce' }]) {
+    const { browser, page, errors, ready } = await open(context);
+    try {
+      await ready();
+      const el = page.locator('interchange-plan');
+      // below the fold, then new input: reset, and nothing runs it
+      await el.evaluate((e) => { e.style.marginTop = '5000px'; });
+      await page.waitForFunction(() => !document.querySelector('interchange-plan').visible);
+      await el.evaluate((e) => e.setAttribute('seed', '9'));
+      assert.equal(await el.evaluate((e) => e.sim.t), 0);
+      assert.equal(await el.locator('.interchange__said').textContent(), 'The model has not run yet.');
+      assert.equal(await el.evaluate((e) => e.describe()), 'The model has not run yet.');
+      const cells = await el.locator('.interchange__data table + table tbody td').allTextContents();
+      assert.deepEqual(cells, Array(16).fill('not run yet'));
+      assert.deepEqual(errors, []);
+    } finally { await browser.close(); }
+  }
+});
+
+test('the table counts vehicles waiting to enter even when too few to be reported as a queue', async () => {
+  const { browser, page } = await staged(900);
+  try {
+    const cell = await page.locator('interchange-plan').evaluate((e) => {
+      e.sim.waiting = (a) => (a === 2 ? 3 : 0);
+      e.queues = [];
+      e.draw();
+      return e.queueCells[2][1].textContent;
+    });
+    assert.equal(cell, '3');
+  } finally { await browser.close(); }
+});
+
+test('part way through the run-up, the table still fits a 342 px column in a wide typeface', async () => {
+  const { browser, page } = await staged(342);
+  try {
+    const [width, content] = await page.locator('interchange-plan').evaluate((e) => {
+      e.style.fontFamily = 'Courier, monospace';
+      // the test page is in quirks mode, where a table does not inherit the font size
+      for (const table of e.querySelectorAll('table')) table.style.fontSize = '15px';
+      e.warm = 5;
+      e.queues = [];
+      e.sim = Object.create(e.sim, { t: { value: 9 } });
+      e.tell();
+      const details = e.querySelector('details');
+      details.open = true;
+      return [details.clientWidth, details.scrollWidth];
+    });
+    assert.ok(content <= width, `content ${content} px in a ${width} px box`);
+  } finally { await browser.close(); }
+});

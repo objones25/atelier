@@ -274,3 +274,125 @@ test('urgent comes before needs attention, then list order: in the start, the at
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
+
+const count = (page) => page.locator('.slab-block__count').textContent();
+const focused = (page) => page.evaluate(() => `${document.activeElement.closest('ul')?.className ?? document.activeElement.tagName} ${document.activeElement.textContent}`);
+const settle = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+
+test('in the page: a list with a class of its own is read, hidden and followed', async () => {
+  const { browser, page, errors } = await open('slab-block', '<slab-block><ul class="rooms"><li data-state="bad">Flat 1</li><li>Flat 2</li></ul></slab-block>');
+  try {
+    assert.equal(await count(page), '1 of 2 needs attention');
+    assert.equal(await page.locator('ul.rooms').evaluate((ul) => getComputedStyle(ul).display), 'none');
+    await page.locator('ul.rooms li').nth(1).evaluate((li) => { li.dataset.state = 'warn'; });
+    await settle(page);
+    assert.equal(await count(page), '2 of 2 need attention');
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test('in the page: focus stays on the same record when the data changes', async () => {
+  const { browser, page, errors } = await open('slab-block', `<slab-block>${list(6, { 2: 'data-state="warn"', 4: 'data-state="warn"' })}</slab-block>`);
+  try {
+    await page.locator('.slab-block__attention button', { hasText: 'Flat 5' }).focus();
+    await page.locator('li').nth(0).evaluate((li) => { li.dataset.state = 'bad'; });
+    await settle(page);
+    assert.equal(await focused(page), 'slab-block__attention Flat 5, needs attention');
+    await page.locator('slab-block > ul:not([class]) > li').nth(0).evaluate((li) => li.before(Object.assign(document.createElement('li'), { textContent: 'Flat 0' })));
+    await settle(page);
+    assert.equal(await focused(page), 'slab-block__attention Flat 5, needs attention', 'records shifted');
+    await page.locator('summary').click();
+    await page.locator('.slab-block__list button', { hasText: 'Flat 2,' }).focus();
+    await page.locator('slab-block').evaluate((el) => el.setAttribute('label', 'B'));
+    assert.equal(await focused(page), 'slab-block__list Flat 2, no issues');
+    await page.locator('.slab-block__attention button', { hasText: 'Flat 5' }).focus();
+    await page.getByText('Flat 5', { exact: true }).evaluate((li) => { li.dataset.state = 'ok'; });
+    await settle(page);
+    assert.equal(await focused(page), 'slab-block__list Flat 5, no issues', 'gone from the attention list');
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test('in the page: the grid leaves Alt, Ctrl and Meta combinations to the browser', async () => {
+  const { browser, page, errors } = await open('slab-block', `<slab-block>${list(20)}</slab-block>`);
+  try {
+    const taken = await page.locator('[role="grid"]').evaluate((g) => ['altKey', 'ctrlKey', 'metaKey'].flatMap((mod) => ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'Home', 'Enter']
+      .filter((key) => !g.dispatchEvent(new KeyboardEvent('keydown', { key, [mod]: true, bubbles: true, cancelable: true })))));
+    assert.deepEqual(taken, []);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test('in the page: select refuses a flat that has no record', async () => {
+  const { browser, page } = await open('slab-block', `<slab-block>${list(2)}</slab-block>`);
+  try {
+    const got = await page.locator('slab-block').evaluate((el) => [2, 99, -1, 0.5, '1'].map((i) => { try { el.select(i); return `took ${i}`; } catch (e) { return e.name; } }));
+    assert.deepEqual(got, Array(5).fill('RangeError'));
+    assert.match(await page.locator('.slab-block__readout').textContent(), /^Flat 1,/);
+  } finally { await browser.close(); }
+});
+
+test('in the page: an error leaves no step buttons, and an empty block has no tab stop', async () => {
+  const { browser, page } = await open('slab-block', '<slab-block><ul><li data-state="broken">Flat 1</li></ul></slab-block><slab-block id="none"><ul></ul></slab-block>');
+  try {
+    assert.equal(await page.locator('slab-block').first().getByRole('button').count(), 0);
+    assert.equal(await page.locator('#none [role="grid"]').getAttribute('tabindex'), null);
+  } finally { await browser.close(); }
+});
+
+test('in the page: a long unbroken name stays inside its container', async () => {
+  const long = 'W'.repeat(120);
+  const { browser, page, errors } = await open('slab-block', `<div style="width:600px"><slab-block label="${long}"><ul><li data-state="bad">${long}</li></ul></slab-block></div>`);
+  try {
+    await page.locator('summary').click();
+    const out = await page.locator('slab-block').evaluate((el) => [...el.querySelectorAll('span, button, button > *')].filter((e) => {
+      const r = document.createRange();
+      r.selectNodeContents(e);
+      return r.getBoundingClientRect().right > el.getBoundingClientRect().right + 1;
+    }).map((e) => e.className || e.tagName));
+    assert.deepEqual(out, []);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test('in the page: a resize does not rewrite the live line with the same words', async () => {
+  const { browser, page, errors } = await open('slab-block', `<div style="width:600px"><slab-block>${list(20)}</slab-block></div>`);
+  try {
+    await page.evaluate(() => { window.writes = 0; new MutationObserver((l) => { window.writes += l.length; }).observe(document.querySelector('.slab-block__readout'), { childList: true, characterData: true, subtree: true }); });
+    await page.locator('div').first().evaluate((d) => { d.style.width = '500px'; });
+    await page.waitForFunction(() => document.querySelector('slab-block').width_px === 500);
+    assert.equal(await page.evaluate(() => window.writes), 0);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test('in the page: a removed block stops watching its list and its size', async () => {
+  const { browser, page, errors } = await open('slab-block', `<slab-block>${list(4)}</slab-block>`);
+  try {
+    const got = await page.evaluate(async () => {
+      const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const el = document.querySelector('slab-block'), width = el.width_px;
+      el.remove();
+      el.querySelector('li').dataset.state = 'bad';
+      // the drawing alone goes back on the page, so only a live observer would redraw it
+      document.body.append(el.drawing);
+      el.drawing.style.width = '300px';
+      await frames();
+      return [el.count.textContent, el.width_px === width];
+    });
+    assert.deepEqual(got, ['0 of 4 need attention', true]);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test('in the page: forced colours use system colours in place of the knobs', async () => {
+  const { browser, page, errors } = await open('slab-block', `<slab-block style="--slab-block-ink: rgb(200, 0, 0); --slab-block-paper: rgb(0, 200, 0)">${list(4, { 1: 'data-state="bad"' })}</slab-block>`);
+  try {
+    const paints = () => page.evaluate(() => [['.slab-block__elevation', 'stroke'], ['.slab-block__legend svg', 'stroke'], ['.slab-block__mass', 'fill'], ['.slab-block__beam', 'fill']]
+      .map(([s, p]) => getComputedStyle(document.querySelector(s))[p]));
+    const knobs = await paints();
+    await page.emulateMedia({ forcedColors: 'active' });
+    (await paints()).forEach((c, i) => assert.notEqual(c, knobs[i]));
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});

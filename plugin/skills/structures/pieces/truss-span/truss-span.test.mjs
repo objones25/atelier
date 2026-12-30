@@ -226,3 +226,31 @@ test('at 390 px the readout keeps one height whatever it says, so nothing under 
     } finally { await browser.close(); }
   }
 });
+
+test('in the page: a bad load raises an error, changes nothing shown, and a later good one works', async () => {
+  const { browser, page, errors } = await show('<truss-span load="20" capacity="100"></truss-span>');
+  try {
+    const el = page.locator('truss-span');
+    const shown = () => el.evaluate((e) => [e.meter.textContent, e.meter.getAttribute('aria-valuenow'), e.meter.getAttribute('aria-valuetext')]);
+    await page.waitForTimeout(100);
+    const before = await shown();
+    await el.evaluate((e) => { e.rest_s = 0; e.load = -5; });
+    await page.waitForTimeout(100);
+    assert.match(errors.join(), /load -5 of 100/);
+    assert.deepEqual(await shown(), before);
+    const from = await el.evaluate((e) => { e.load = 62; e.rest_s = 0; return e.truck.front_ft; });
+    await page.waitForFunction((x) => document.querySelector('truss-span').truck.front_ft !== x, from, { timeout: 3000 });
+  } finally { await browser.close(); }
+});
+
+test('in the page: a member being read is let go when focus leaves, so the truck drives on', async () => {
+  const { browser, page, errors } = await show('<truss-span load="62"></truss-span><button id="next">next</button>');
+  try {
+    const slider = page.locator('[role=slider]');
+    await slider.press('ArrowRight');
+    await page.locator('#next').focus();
+    assert.equal(await page.locator('truss-span').evaluate((e) => e.selected), null);
+    assert.match(await slider.getAttribute('aria-valuetext'), /^Governs the crossing: /);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});

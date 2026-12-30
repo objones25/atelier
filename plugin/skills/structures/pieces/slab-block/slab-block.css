@@ -1,9 +1,10 @@
 slab-block { display: block; min-width: 0; color: var(--ink); }
 /* the page's list is the data; the element draws its own text twin from it */
-slab-block[data-ready] > ul:not([class]) { display: none; }
-slab-block[data-error] > .slab-block__drawing, slab-block[data-error] > .slab-block__legend, slab-block[data-error] > .slab-block__all { display: none; }
+slab-block[data-ready] > ul:not(.slab-block__legend, .slab-block__attention) { display: none; }
+slab-block[data-error] > .slab-block__drawing, slab-block[data-error] > .slab-block__legend, slab-block[data-error] > .slab-block__foot, slab-block[data-error] > .slab-block__all { display: none; }
 slab-block[data-error] .slab-block__count { color: var(--ink); font-weight: 700; }
 .slab-block__head, .slab-block__foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--space-2) var(--space-4); }
+.slab-block__title, .slab-block__count, .slab-block__readout, .slab-block__attention button, .slab-block__list button { overflow-wrap: anywhere; }
 .slab-block__title { font: var(--weight-display) var(--text-l) / var(--leading-tight) var(--font-display); }
 .slab-block__count { font: var(--text-s) var(--font-mono); font-variant-numeric: tabular-nums; }
 .slab-block__foot { align-items: center; }

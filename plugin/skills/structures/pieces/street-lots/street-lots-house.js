@@ -38,6 +38,9 @@
       const [type, category] = pair.split('=').map((s) => s.trim());
       if (!types.includes(type)) throw new RangeError(`street-lots: key names "${type}"; the ${street} street has ${types.join(', ')}`);
       if (!found.includes(category)) throw new RangeError(`street-lots: key names the category "${category}", which no record has`);
+      for (const [what, twice] of [[type, [...out.values()].includes(type)], [category, out.has(category)]]) {
+        if (twice) throw new RangeError(`street-lots: key names "${what}" twice`);
+      }
       out.set(category, type);
     }
     const free = types.filter((t) => ![...out.values()].includes(t));
@@ -646,6 +649,7 @@
     const count = new Map();
     for (const r of records) count.set(r.category, (count.get(r.category) ?? 0) + 1);
     const away = records.filter((r) => !r.active).map((r) => r.name);
+    if (!records.length) return `${label ? `${label}: a` : 'A'} street with no houses.`;
     const what = `${label ? `${label}: a` : 'A'} street of ${records.length} house${records.length === 1 ? '' : 's'}.`;
     return `${what} ${[...count].map(([c, k]) => `${k} ${c}`).join(', ')}. ${records.length - away.length} active, ${away.length ? `${away.length} inactive: ${away.join(', ')}` : 'none inactive'}.`;
   }
@@ -665,5 +669,5 @@
     ];
   }
 
-  g.streetLotsHouse = { bend, streetscape, TYPES, LOT_FT, STREET, DIM, DEPTH, band, assign, house, lot, layout, move, describe, glyph };
+  g.streetLotsHouse = { LOTS_MAX, bend, streetscape, TYPES, LOT_FT, STREET, DIM, DEPTH, band, assign, house, lot, layout, move, describe, glyph };
 })(globalThis);

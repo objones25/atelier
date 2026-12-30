@@ -42,7 +42,7 @@ lift-span[data-still] .lift-span__water { animation-play-state: paused; }
 .lift-span__scale { box-sizing: border-box; border: var(--border-w) solid var(--ink); border-top: 0; font: var(--text-xs) / 1.4 var(--font-mono); text-align: center; white-space: nowrap; color: var(--ink-2); }
 .lift-span__buttons { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .lift-span__buttons button { min-height: 28px; cursor: pointer; font: var(--text-xs) / 1 var(--font-mono); color: var(--ink); background: transparent; border: var(--border-w) solid var(--line-strong); border-radius: var(--radius-control); corner-shape: var(--corner-shape-control); padding: var(--space-2) var(--space-3); }
-.lift-span__buttons button:disabled { opacity: 0.55; cursor: default; }
+.lift-span__buttons button[aria-disabled="true"] { opacity: 0.55; cursor: default; }
 .lift-span__buttons button[hidden] { display: none; }
 .lift-span__note { margin: var(--space-2) 0 0; font: var(--text-xs) var(--font-mono); color: var(--ink-3); }
 .lift-span__note:empty { display: none; }
@@ -59,5 +59,6 @@ lift-span[data-compact] .lift-span__accent { stroke-width: 2px; }
   .lift-span__accent { stroke: Highlight; }
   .lift-span__rule text { stroke: Canvas; fill: CanvasText; }
   .lift-span__scale { border-color: CanvasText; }
+  .lift-span__buttons button[aria-disabled="true"] { color: GrayText; border-color: GrayText; }
 }
 @media (prefers-reduced-motion: reduce), print { .lift-span__water { animation: none; } .lift-span__rule { transition: none; } }

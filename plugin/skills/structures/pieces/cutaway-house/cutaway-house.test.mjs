@@ -277,3 +277,134 @@ test('in the page: the band above the house is one lift deep, and no lift is cro
     } finally { await browser.close(); }
   }
 });
+
+const settle = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+const focused = (page) => page.evaluate(() => `${document.activeElement.dataset.room} ${document.activeElement.querySelector('.cutaway-house__name')?.textContent}`);
+
+test('in the page: a list with a class of its own is read, hidden and followed', async () => {
+  const { browser, page, errors } = await wide('<cutaway-house><ul class="parts"><li data-state="bad">DB</li><li>Web</li></ul></cutaway-house>');
+  try {
+    const count = () => page.locator('.cutaway-house__count').textContent();
+    assert.equal(await count(), '1 of 2 needs attention');
+    assert.equal(await page.locator('ul.parts').evaluate((ul) => getComputedStyle(ul).display), 'none');
+    await page.locator('ul.parts li').nth(1).evaluate((li) => { li.dataset.state = 'warn'; });
+    await settle(page);
+    assert.equal(await count(), '2 of 2 need attention');
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test('in the page: focus stays on the same record when the data changes', async () => {
+  const { browser, page, errors } = await wide('<cutaway-house><ul><li>Web</li><li>DB</li></ul></cutaway-house>');
+  try {
+    await page.getByRole('button', { name: /DB/ }).focus();
+    await page.locator('li', { hasText: 'Web' }).first().evaluate((li) => { li.dataset.state = 'bad'; });
+    await settle(page);
+    assert.equal(await focused(page), 'bathroom DB');
+    await page.locator('cutaway-house > ul').evaluate((ul) => ul.insertAdjacentHTML('afterbegin', '<li>Cache</li>'));
+    await settle(page);
+    assert.equal(await focused(page), 'study DB', 'the record moved down a room');
+    await page.getByRole('button', { name: /cellar/ }).focus();
+    await page.locator('cutaway-house').evaluate((el) => el.setAttribute('seed', '2'));
+    assert.equal(await focused(page), 'cellar No record');
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test('in the page: a thumbnail shows no labels and has no tab stops', async () => {
+  const { browser, page, errors } = await open('cutaway-house', `<div style="width:180px">${house()}</div>`);
+  try {
+    assert.equal(await page.locator('button:visible').count(), 0);
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement.tagName), 'BODY');
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+const NOTE = 'disk is ninety seven percent full and the replica has fallen four hours behind since Tuesday night';
+const noted = (note) => `<cutaway-house><ul>${H.PLACES.map((p, i) => `<li data-room="${p.key}" data-state="bad" ${note && i % 4 !== 3 ? `data-note="${note}"` : ''}>Service ${i}</li>`).join('')}</ul></cutaway-house>`;
+
+test('in the page: long notes never print over each other, and every leader ends at its label inside the drawing', async () => {
+  for (const [width, note] of [[640, NOTE], [1100, NOTE], [1100, NOTE.repeat(3)]]) {
+    const { browser, page, errors } = await open('cutaway-house', `<div style="width:${width}px">${noted(note)}</div><p id="after">after</p>`);
+    try {
+      const got = await page.evaluate(() => {
+        const rects = [...document.querySelectorAll('.cutaway-house__labels li')].map((li) => li.getBoundingClientRect());
+        const svg = document.querySelector('.cutaway-house__drawing > svg').getBoundingClientRect();
+        const ends = [...document.querySelectorAll('.cutaway-house__leader')].map((p) => p.getPointAtLength(p.getTotalLength()).y + svg.top);
+        return {
+          overlap: rects.slice(1).filter((r, i) => r.top < rects[i].bottom - 1).length,
+          astray: ends.filter((y, i) => Math.abs(y - (rects[i].top + rects[i].height / 2)) > 1).length,
+          unordered: ends.slice(1).filter((y, i) => y <= ends[i]).length,
+          spill: Math.max(...rects.map((r) => r.bottom)) - svg.bottom > 1 || svg.top - rects[0].top > 1,
+          under: document.getElementById('after').getBoundingClientRect().top < rects.at(-1).bottom,
+        };
+      });
+      assert.deepEqual(got, { overlap: 0, astray: 0, unordered: 0, spill: false, under: false }, `at ${width}, ${note.length} characters`);
+      assert.ok((await page.getByRole('button', { name: /Service 0/ }).textContent()).includes(note), 'the whole note');
+      assert.deepEqual(errors, []);
+    } finally { await browser.close(); }
+  }
+});
+
+test('in the page: labels that grow after the drawing, as a late font does, are spaced again', async () => {
+  const { browser, page, errors } = await wide(noted(''));
+  try {
+    await page.addStyleTag({ content: '.cutaway-house__meta { line-height: 4 }' });
+    await page.waitForFunction(() => {
+      const r = [...document.querySelectorAll('.cutaway-house__labels li')].map((li) => li.getBoundingClientRect());
+      return r[0].height > 58 && r.slice(1).every((b, i) => b.top >= r[i].bottom - 1);
+    }, null, { timeout: 3000 });
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test('in the page: a long unbroken name stays inside its container', async () => {
+  const long = 'W'.repeat(120);
+  const { browser, page, errors } = await open('cutaway-house', `<div style="width:600px"><cutaway-house label="${long}"><ul><li data-state="bad">${long}</li></ul></cutaway-house></div>`);
+  try {
+    const out = await page.locator('cutaway-house').evaluate((el) => [...el.querySelectorAll('span')].filter((e) => {
+      const r = document.createRange();
+      r.selectNodeContents(e);
+      return r.getBoundingClientRect().right > el.getBoundingClientRect().right + 1;
+    }).map((e) => e.className));
+    assert.deepEqual(out, []);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test('in the page: a removed house stops watching its list, its size, the motion setting, and stops its lift', async () => {
+  const { browser, page, errors } = await wide(house());
+  try {
+    const before = await page.evaluate(() => {
+      const el = document.querySelector('cutaway-house'), paint = el.paint;
+      el.style.setProperty('--dur-4', '400ms');
+      el.select('kitchen');
+      el.remove();
+      el.paints = 0;
+      el.paint = (...a) => { el.paints++; return paint.apply(el, a); };
+      el.querySelector('li').dataset.state = 'bad';
+      // the drawing alone goes back on the page, so only a live observer would redraw it
+      document.body.append(el.drawing);
+      el.drawing.style.width = '300px';
+      return { at: [...el.at], width: el.width_px, count: el.count.textContent, el: void (window.gone = el) };
+    });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.waitForTimeout(600);
+    const after = await page.evaluate(() => ({ at: [...window.gone.at], width: window.gone.width_px, count: window.gone.count.textContent, paints: window.gone.paints }));
+    assert.deepEqual(after, { at: before.at, width: before.width, count: before.count, paints: 0 });
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test('in the page: forced colours use system colours in place of the knobs', async () => {
+  const { browser, page, errors } = await wide(house('style="--cutaway-house-ink: rgb(200, 0, 0); --cutaway-house-paper: rgb(0, 200, 0)"'));
+  try {
+    const paints = () => page.evaluate(() => [['.cutaway-house__drawing > svg', 'stroke'], ['.cutaway-house__wall', 'fill'], ['.cutaway-house__solid', 'fill'], ['.cutaway-house__tag circle', 'fill']]
+      .map(([s, p]) => getComputedStyle(document.querySelector(s))[p]));
+    const knobs = await paints();
+    await page.emulateMedia({ forcedColors: 'active' });
+    (await paints()).forEach((c, i) => assert.notEqual(c, knobs[i]));
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});

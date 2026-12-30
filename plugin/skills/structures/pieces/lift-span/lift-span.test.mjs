@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { open } from '../../assets/page.mjs';
 await import('../../assets/facade.js');
 await import('./lift-span.js');
-const { SPEC, DESIGN, rig, riseFor, travel, drive, describe } = globalThis.liftSpan;
+const { SPEC, DESIGN, rig, riseFor, drive, describe } = globalThis.liftSpan;
 const near = (a, b, what, tol = 1e-9) => assert.ok(Math.abs(a - b) <= tol, `${what}: ${a}, expected ${b}`);
 
 test('HAER WA-100 sheet 1 (https://commons.wikimedia.org/wiki/File:City_Waterway_Bridge,_Spanning_City_Waterway_at_State_Route_509,_Tacoma,_Pierce_County,_WA_HAER_WASH,27-TACO,9-_(sheet_1_of_2).png): lift span 214 ft 3 in, side spans 189 ft, travel 75 ft, clearance 60 ft', () => {
@@ -44,13 +44,6 @@ test('value and max: clamped to the travel, bad input fails loudly', () => {
   assert.equal(riseFor(9, 5), 75);
   assert.throws(() => riseFor(NaN, 5), RangeError);
   assert.throws(() => riseFor(1, 0), RangeError);
-});
-
-test('the lift eases in and out over its duration', () => {
-  assert.equal(travel(0), 0);
-  assert.equal(travel(1), 1);
-  near(travel(0.5), 0.5, 'half way');
-  assert.ok(travel(0.05) < 0.05 && travel(0.95) > 0.95);
 });
 
 test('the car wheels roll without skating, and it waits at a closed gate', () => {
@@ -106,7 +99,7 @@ test('in the page: progress moves the span after the gates drop; with no value t
   const { browser, page, errors } = await show('<lift-span value="0"></lift-span><lift-span id="b" label="Draw bridge"></lift-span>');
   try {
     const first = page.locator('lift-span').first();
-    await first.evaluate((el) => { el.pause(); el.value = 40; el.step(0.1); });
+    await first.evaluate((el) => { window.requestAnimationFrame = () => 1; el.stop(); el.value = 40; el.step(0.1); });
     assert.equal(await first.evaluate((el) => el.rise_ft), 0, 'gates first');
     await first.evaluate((el) => { for (let i = 0; i < 300; i++) el.step(0.1); });
     near(await first.evaluate((el) => el.rise_ft), 30, 'settles at the value', 1e-6);
@@ -255,4 +248,105 @@ test('in the page: with motion paused, the span still follows the value, so the 
     }
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
+});
+
+test('in the page: pause() from a script shows the value at once, as the button does', async () => {
+  const { browser, page, errors } = await show('<lift-span value="0"></lift-span>');
+  try {
+    const s = await page.locator('lift-span').evaluate((el) => {
+      const read = () => ({ rise: el.rise_ft, boat: el.hasAttribute('data-boat'), said: el.querySelector('.lift-span__state').textContent });
+      el.value = 40; el.pause();
+      const first = read();
+      el.value = 100;
+      return [first, read()];
+    });
+    assert.deepEqual(s, [{ rise: 30, boat: false, said: describe(40, 100) }, { rise: 75, boat: true, said: describe(100, 100) }]);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+/* drive the element by hand, 60 frames to the second, with its own frames held */
+const run = (el, seconds, each) => { for (let i = 0; i < seconds * 60; i++) { each?.(i / 60); el.step(1 / 60); } };
+
+test('in the page: a value that changes every frame does not freeze the span', async () => {
+  const { browser, page, errors } = await show('<lift-span value="0"></lift-span>');
+  try {
+    const rise = await page.locator('lift-span').evaluate((el, r) => { window.requestAnimationFrame = () => 1; el.stop(); new Function(`return ${r}`)()(el, 9.5, (t) => { el.value = t * 10; }); return el.rise_ft; }, run.toString());
+    assert.ok(rise > 55 && rise <= 0.75 * 95, `followed to ${rise} ft`);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test('in the page: one change still takes about LIFT_S over the full travel, starting and stopping softly', async () => {
+  const { browser, page, errors } = await show('<lift-span value="0"></lift-span>');
+  try {
+    const rises = await page.locator('lift-span').evaluate((el) => {
+      window.requestAnimationFrame = () => 1; el.stop(); el.value = 100;
+      const out = [];
+      for (let i = 0; i < 900; i++) { el.step(1 / 60); out.push(el.rise_ft); }
+      return out;
+    });
+    const moving = rises.filter((r) => r > 0 && r < 75).length / 60;
+    near(moving, DESIGN.LIFT_S, 'seconds under way', 0.3);
+    const v = rises.map((r, i) => (r - (rises[i - 1] ?? 0)) * 60);
+    assert.ok(Math.max(...v) <= 13.2 && Math.min(...v) >= -1e-9, `speed ${Math.max(...v)}`);
+    for (const [i, x] of v.entries()) assert.ok(Math.abs(x - (v[i - 1] ?? 0)) * 60 <= 5, `a jolt at frame ${i}`);
+    assert.equal(rises.at(-1), 75);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test('in the page: a bad value raises an error and a later good one works, even as the first value', async () => {
+  for (const first of ['0', 'n/a']) {
+    const { browser, page, errors } = await show(`<lift-span value="${first}"></lift-span>`);
+    try {
+      await page.waitForTimeout(100);
+      await page.locator('lift-span').evaluate((el) => { el.value = 'n/a'; });
+      await page.waitForTimeout(100);
+      assert.match(errors.join(), /is not a number/);
+      await page.locator('lift-span').evaluate((el) => { el.value = 90; });
+      await page.waitForFunction(() => document.querySelector('lift-span').rise_ft > 0, null, { timeout: 6000 });
+    } finally { await browser.close(); }
+  }
+});
+
+test('in the page: the button keeps focus while the channel is open, and ignores a second press', async () => {
+  const { browser, page, errors } = await show('<lift-span></lift-span>');
+  try {
+    const button = page.getByRole('button', { name: 'Open the channel' });
+    await button.press('Enter');
+    await button.press('Enter');
+    const s = await button.evaluate((b) => ({ focused: document.activeElement === b, aria: b.getAttribute('aria-disabled'), opacity: getComputedStyle(b).opacity, cycle: b.closest('lift-span').cycle }));
+    assert.deepEqual(s, { focused: true, aria: 'true', opacity: '0.55', cycle: 'raise' });
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test('in the page: the status line is written only when its words change', async () => {
+  const { browser, page, errors } = await show('<lift-span></lift-span>');
+  try {
+    const written = await page.locator('lift-span').evaluate((el, r) => {
+      el.pause(); el.raise(); el.pause();
+      const seen = new MutationObserver(() => {}), out = [];
+      seen.observe(el.bar, { childList: true });
+      new Function(`return ${r}`)()(el, 40, () => { if (seen.takeRecords().length) out.push(el.bar.textContent); });
+      return out;
+    }, run.toString());
+    assert.ok(written.length >= 3, `${written}`);
+    written.forEach((w, i) => assert.notEqual(w, written[i - 1]));
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test('in the page: with value removed, nothing of the progressbar is left behind', async () => {
+  const { browser, page, errors } = await show('<lift-span value="40" label="Deploy"></lift-span>');
+  try {
+    const attrs = await page.locator('lift-span').evaluate((el) => { el.removeAttribute('value'); return el.bar.getAttributeNames().sort(); });
+    assert.deepEqual(attrs, ['class', 'role']);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test('text twin: short of the top, the height never reads as the full travel', () => {
+  assert.equal(describe(99.9, 100), '99% done: span raised 74 of 75 ft, channel not yet open');
 });

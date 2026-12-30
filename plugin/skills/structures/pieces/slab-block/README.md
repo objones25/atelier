@@ -20,20 +20,20 @@ Copy `${CLAUDE_SKILL_DIR}/assets/facade.js`, `${CLAUDE_SKILL_DIR}/pieces/slab-bl
 <script src="slab-block.js"></script>
 ```
 
-One `<li>` per flat, in reading order: top row first, left to right. Flats fill in list order, so inserting or removing a record moves every one after it to a different window; keep a place for each flat in the list (`data-state="off"` if it is empty). `data-state` is `ok` (the default, an open loggia), `off` (closed shutter), `warn` (blind half down) or `bad` (boarded). `warn` and `bad` count as needing attention. `data-note` is added to the words. Changes to the list redraw the block.
+One `<li>` per flat, in reading order: top row first, left to right. Flats fill in list order, so inserting or removing a record moves every one after it to a different window; keep a place for each flat in the list (`data-state="off"` if it is empty). `data-state` is `ok` (the default, an open loggia), `off` (closed shutter), `warn` (blind half down) or `bad` (boarded). `warn` and `bad` count as needing attention. `data-note` is added to the words. Any `<ul>` that is a direct child is read, whatever its class. Changes to the list redraw the block, and focus stays on the same record.
 
-Places with no record are drawn as blank wall. More records than places, an empty name or an unknown state raise an error, and the block shows the message in place of the drawing.
+Places with no record are drawn as blank wall. More records than places, an empty name or an unknown state raise an error, and the block shows the message in place of the drawing and the step buttons.
 
 ## Knobs
 
 - `bays` (1 to 37) and `stacks` (1 to 5, three floors each). Both default to fit the records: 12 to 37 bays, and 37 bays by 5 stacks above 288.
 - `seed` (loggia furnishings and concrete grain), `label`.
 - `--slab-block-ink`, `--slab-block-paper`, `--slab-block-accent` (the chosen flat only).
-- `el.select(i)`, `el.describe()`; `slabBlock.plan`, `.slot`, `.move` and `.describe` work without the element.
+- `el.select(i)` (a `RangeError` for a flat with no record), `el.describe()`; `slabBlock.plan`, `.slot`, `.move` and `.describe` work without the element.
 
 ## Accessibility and motion
 
-A flat is always chosen: at first the first urgent one, else the first that needs attention, else the first flat, and it follows the data until somebody chooses. The flats are a grid with one tab stop: arrow keys, Home and End move and choose. A line below reads the chosen flat, with large Previous and Next buttons for touch, where a flat is too small to aim at. Flats that need attention are listed as buttons under it, urgent ones first and then in list order, and every flat is a button in the list that opens from "All flats". Status is told by shutter shape and words, not colour. Nothing animates.
+A flat is always chosen: at first the first urgent one, else the first that needs attention, else the first flat, and it follows the data until somebody chooses. The flats are a grid with one tab stop: arrow keys, Home and End move and choose; with Alt, Ctrl or Meta held they are left to the browser. With no records it is not a tab stop. A line below reads the chosen flat, with large Previous and Next buttons for touch, where a flat is too small to aim at. Flats that need attention are listed as buttons under it, urgent ones first and then in list order, and every flat is a button in the list that opens from "All flats". Status is told by shutter shape and words, not colour. Nothing animates.
 
 Under 200 px wide the element draws one end of an apartment block instead, seven floors on short piers, with no grid and no statuses; the count, lists and buttons stay.
 

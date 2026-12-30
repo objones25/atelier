@@ -1,6 +1,7 @@
 // Run: node --test plugin/skills/structures/pieces/skyline-years/skyline-years.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { open } from '../../assets/page.mjs';
@@ -335,4 +336,229 @@ test('at 64 px a simpler skyline: few buildings, setbacks and a taper, gaps, no 
     assert.ok(got.drawn.some((b) => b.form === 'taper'));
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
+});
+
+/* a page holding these rows as [name, date, size, removed, start] */
+const cityOf = (rows, attrs = 'unit="m" noun="buildings" era="calendar" label="City"') => `<skyline-years ${attrs}><table><tbody>${rows
+  .map(([name, date, size, removed = '', start]) => `<tr${start ? ` data-start="${start}"` : ''}><th scope="row">${name}</th><td>${date}</td><td>${size}</td><td>${removed}</td></tr>`).join('')}</tbody></table></skyline-years>`;
+async function within(html, check, context) {
+  const { browser, page, errors } = await open('skyline-years', html, context);
+  try { await check(page, errors, page.locator('skyline-years')); } finally { await browser.close(); }
+}
+const frames = (page) => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done)))));
+
+test('long names and large values stay inside the element; the readout and table keep the full name', async () => {
+  const spaced = 'Regional Water Infrastructure Resilience and Modernisation Programme for Smaller Rural Utilities 2024', solid = 'x'.repeat(100);
+  for (const name of [spaced, solid]) await within(cityOf([['Seed', '2019', '40,000'], [name, '2023', '2,500,000']], 'unit="USD" noun="grants" label="Grants" style="width:374px"'), async (page, errors, host) => {
+    await host.evaluate((el) => el.querySelector('.skyline-years__hit[data-i="1"]').focus());
+    const got = await host.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      return {
+        out: [...el.querySelectorAll('svg text')].map((t) => [t.textContent, t.getBoundingClientRect()]).filter(([, b]) => b.left < box.left - 0.5 || b.right > box.right + 0.5).map(([t]) => t),
+        label: [...el.querySelectorAll('.skyline-years__labels tspan.skyline-years__name')].map((t) => t.textContent),
+        readout: el.querySelector('.skyline-years__readout').textContent, table: el.querySelector('tbody').textContent,
+        over: el.scrollWidth - el.clientWidth,
+      };
+    });
+    assert.deepEqual(got.out, []);
+    assert.ok(got.label.some((t) => t.endsWith('…') && name.startsWith(t.slice(0, -1).trimEnd()) && t.length > 10), `${got.label}`);
+    assert.ok(got.readout.startsWith(name) && got.table.includes(name));
+    assert.ok(got.over <= 0, `overflows by ${got.over}`);
+    assert.deepEqual(errors, []);
+  });
+});
+
+test('the axis covers the slider range: a removal or data-start outside the build years moves the playhead', async () => {
+  const cases = [[[['Old', '1900', '50', '2030'], ['New', '1910', '80']], [1910, 1950, 2000, 2029, 2030]], [[['Late', '1974', '442', '', '1900'], ['Later', '1980', '100']], [1900, 1930, 1960, 1973, 1980]]];
+  for (const [rows, years] of cases) await within(cityOf(rows), async (page, errors, host) => {
+    const got = await host.evaluate((el, years) => ({
+      heads: years.map((y) => { el.year = y; return el.querySelector('.skyline-years__playhead').transform.baseVal[0].matrix.e; }),
+      marks: [...el.querySelectorAll('.skyline-years__axis text')].map((t) => Number(t.textContent)),
+      W: el.width_px,
+    }), years);
+    for (let i = 1; i < years.length; i++) assert.ok(got.heads[i] > got.heads[i - 1] + 1, `${years}: ${got.heads}`);
+    assert.ok(got.heads[0] >= 0 && got.heads.at(-1) <= got.W, `${got.heads} in ${got.W}`);
+    assert.ok(got.marks.some((v) => v > years[1] - 30 && v < years.at(-1) - 20), `marks ${got.marks}`);
+    assert.deepEqual(errors, []);
+  });
+});
+
+const shownYear = (host) => host.evaluate((el) => [el.year, Number(el.querySelector('input[type=range]').value), el.querySelector('output').textContent, el.querySelector('.skyline-years__summary').textContent.slice(0, 7)]);
+
+test('the year attribute follows the setter: rounded and checked from the start, and removed means the last year', async () => {
+  await within(CITY.replace('<skyline-years', '<skyline-years year="1995.5"'), async (page, errors, host) => {
+    assert.deepEqual(await shownYear(host), [1996, 1996, '1996', 'By 1996']);
+    await host.evaluate((el) => el.removeAttribute('year'));
+    assert.deepEqual(await shownYear(host), [2009, 2009, '2009', 'By 2009']);
+    assert.deepEqual(errors, []);
+  });
+  await within(CITY.replace('<skyline-years', '<skyline-years year="abc"'), async (page, errors, host) => {
+    await frames(page);
+    assert.deepEqual(await shownYear(host), [2009, 2009, '2009', 'By 2009']);
+    assert.match(errors.join(), /year "abc" is not a number/);
+  });
+});
+
+test('live regions: the summary is polite from the start and quiet only while playing; the year output never announces', async () => {
+  await within(CITY, async (page, errors, host) => {
+    const live = () => host.evaluate((el) => [el.querySelector('.skyline-years__summary').getAttribute('aria-live'), el.querySelector('output').getAttribute('aria-live')]);
+    assert.deepEqual(await live(), ['polite', 'off']);
+    // the jump back to the first year on pressing Play is already quiet
+    const atReset = await host.evaluate((el) => new Promise((done) => {
+      const summary = el.querySelector('.skyline-years__summary');
+      const show = el.show.bind(el);
+      el.show = (rising) => { done(summary.getAttribute('aria-live')); show(rising); };
+      el.play();
+    }));
+    assert.equal(atReset, null);
+    await host.evaluate((el) => el.stop());
+    assert.deepEqual(await live(), ['polite', 'off']);
+    assert.deepEqual(errors, []);
+  });
+});
+
+test('a re-render keeps keyboard focus on the same building: theme, width, label and unit', async () => {
+  await within(CITY, async (page, errors, host) => {
+    await page.locator('.skyline-years__hit[tabindex="0"]').focus();
+    await page.keyboard.press('Home');
+    await page.keyboard.press('ArrowRight');
+    const active = () => page.evaluate(() => { const a = document.activeElement; return a.classList.contains('skyline-years__hit') ? a.dataset.i : a.tagName; });
+    assert.equal(await active(), '1');
+    for (const [what, change] of [['theme', () => { document.documentElement.dataset.theme = 'nocturne'; }], ['width', () => { document.body.style.width = '500px'; }],
+      ['label', (el) => el.setAttribute('label', 'Town')], ['unit', (el) => el.setAttribute('unit', 'ft')]]) {
+      await host.evaluate((el) => { el.old = el.querySelector('svg').firstElementChild; });
+      await host.evaluate(change);
+      await page.waitForFunction(() => { const el = document.querySelector('skyline-years'); return !el.old.isConnected; });
+      assert.equal(await active(), '1', what);
+    }
+    assert.deepEqual(errors, []);
+  });
+});
+
+test('too many items in one year is said in the element, and a wider element recovers', async () => {
+  const rows = Array.from({ length: 90 }, (_, i) => [`r${i}`, '2024', String(10 + i)]);
+  await within(cityOf(rows, 'noun="releases" label="Releases" style="width:300px"'), async (page, errors, host) => {
+    const summary = page.locator('.skyline-years__summary');
+    assert.equal(await summary.isVisible(), true);
+    assert.equal(await summary.textContent(), '90 items in 2024 need a wider element');
+    assert.match(await host.evaluate((el) => el.describe()), /need a wider element/);
+    assert.equal(await page.locator('input[type=range]').isVisible(), false);
+    await host.evaluate((el) => { el.year = 2024; el.style.width = '600px'; });
+    await page.waitForFunction(() => document.querySelectorAll('.skyline-years__building').length === 90);
+    assert.match(await summary.textContent(), /^By 2024: 90 releases standing/);
+    assert.equal(await page.locator('input[type=range]').isVisible(), true);
+    await host.evaluate((el) => { el.style.width = '300px'; });
+    await page.waitForFunction(() => document.querySelector('skyline-years').hasAttribute('data-error'));
+    assert.equal(await page.locator('.skyline-years__building').count(), 0);
+    assert.ok(errors.length >= 1 && errors.every((m) => /need a wider element/.test(m)), `${errors}`);
+  });
+});
+
+const local = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
+
+test('the functions the header and README list all exist', () => {
+  for (const text of [local('skyline-years.js').split('(function')[0], local('README.md')]) {
+    const list = /`?skylineYears\.parse[^\n]*? (?:are pure|work without)/.exec(text)[0];
+    const names = [...list.matchAll(/\.(\w+)/g)].map((m) => m[1]);
+    assert.ok(names.length >= 8);
+    for (const name of names) assert.equal(typeof globalThis.skylineYears[name], 'function', name);
+  }
+});
+
+test('Chase Tower 265 m is the list page standard height, not its roof, https://en.wikipedia.org/wiki/Chase_Tower_(Chicago)', () => {
+  assert.match(local('demo.html'), /Chase Tower<\/th><td>1969<\/td><td>265<\/td><td><\/td><td>stated<\/td>/);
+});
+
+test('labels are measured again when web fonts finish loading', async () => {
+  await within(CITY, async (page, errors) => {
+    const xs = await page.evaluate(() => {
+      const at = () => [...document.querySelectorAll('.skyline-years__labels tspan.skyline-years__name')].find((t) => t.textContent === 'Aqua').getAttribute('x');
+      const before = at(), real = SVGTextContentElement.prototype.getComputedTextLength;
+      // the font that arrives is wider than the fallback that was measured
+      SVGTextContentElement.prototype.getComputedTextLength = function () { return real.call(this) * 3; };
+      document.fonts.dispatchEvent(new Event('loadingdone'));
+      return [before, at()];
+    });
+    assert.notEqual(xs[1], xs[0]);
+    assert.deepEqual(errors, []);
+  });
+});
+
+/* how many times a change of theme redraws the element */
+const redraws = (page) => page.evaluate(async () => {
+  const el = window.kept ?? document.querySelector('skyline-years'), real = el.render;
+  let n = 0;
+  el.render = () => { n += 1; real.call(el); };
+  document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'riso' ? 'paper' : 'riso';
+  await new Promise((done) => setTimeout(done, 50));
+  delete el.render;
+  return n;
+});
+
+test('moved while the document is still loading, it subscribes once', async () => {
+  const scripts = ['../../../foundations/assets/atelier.js', '../../assets/facade.js', 'skyline-years.js'].map((f) => `<script>${local(f)}</script>`).join('');
+  const { browser, page, errors } = await open('skyline-years', '');
+  try {
+    const fresh = await (await browser.newContext()).newPage();
+    fresh.on('pageerror', (e) => errors.push(e.message));
+    await fresh.setContent(`${scripts}<body style="width:640px">${CITY}<script>document.body.append(document.querySelector('skyline-years'));</script>`);
+    await fresh.waitForFunction(() => document.querySelectorAll('.skyline-years__building').length === 5);
+    assert.equal(await redraws(fresh), 1);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test('a year set before the element is defined is kept', async () => {
+  const { browser, page, errors } = await open('skyline-years', '');
+  try {
+    const fresh = await (await browser.newContext()).newPage();
+    fresh.on('pageerror', (e) => errors.push(e.message));
+    await fresh.setContent(`<body style="width:640px">${CITY}`);
+    await fresh.evaluate(() => { document.querySelector('skyline-years').year = 1930; });
+    for (const f of ['../../assets/facade.js', 'skyline-years.js']) await fresh.addScriptTag({ path: fileURLToPath(new URL(f, import.meta.url)) });
+    assert.deepEqual(await shownYear(fresh.locator('skyline-years')), [1930, 1930, '1930', 'By 1930']);
+    await fresh.locator('input[type=range]').fill('1974');
+    assert.deepEqual(await shownYear(fresh.locator('skyline-years')), [1974, 1974, '1974', 'By 1974']);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test('removed from the page: play stops and nothing redraws it', async () => {
+  await within(CITY, async (page, errors, host) => {
+    await host.evaluate((el) => { window.kept = el; el.year = 1885; el.play(); el.remove(); });
+    assert.equal(await page.evaluate(() => kept.timer), null);
+    await page.evaluate(() => { window.n = 0; kept.render = () => { n += 1; }; });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await frames(page);
+    assert.equal(await page.evaluate(() => n), 0, 'media query');
+    await page.evaluate(() => { delete kept.render; });
+    assert.equal(await redraws(page), 0, 'theme');
+    assert.deepEqual(errors, []);
+  });
+});
+
+test('a change of theme redraws it, once', async () => {
+  await within(CITY, async (page, errors) => {
+    assert.equal(await redraws(page), 1);
+    assert.deepEqual(errors, []);
+  });
+});
+
+test('put back after removal, it listens again: theme, motion setting and hidden tab', async () => {
+  await within(CITY, async (page, errors, host) => {
+    await host.evaluate((el) => { el.remove(); document.body.append(el); });
+    assert.equal(await redraws(page), 1, 'theme');
+    await host.evaluate((el) => { window.n = 0; const real = el.render; el.render = () => { n += 1; real.call(el); }; });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.waitForFunction(() => n === 1, null, { timeout: 2000 });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await host.evaluate((el) => {
+      el.year = 1885;
+      el.play();
+      Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    assert.equal(await host.evaluate((el) => el.timer), null);
+    assert.deepEqual(errors, []);
+  });
 });

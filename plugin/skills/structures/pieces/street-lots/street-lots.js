@@ -56,7 +56,9 @@
 
     records() {
       const items = [...this.querySelectorAll(':scope > ul > li')];
-      const limits = this.limits;
+      const limits = this.limits, max = g.streetLotsHouse.LOTS_MAX;
+      // checked here as well as in layout(), so that no thumbnail or sentence claims more than a street can show
+      if (items.length > max) throw new RangeError(`street-lots: ${items.length} records; show ${max} at most`);
       const records = items.map((li) => {
         const name = li.textContent.trim(), { category, value } = li.dataset;
         if (!category || !value) throw new TypeError(`<street-lots> "${name}" needs data-category and data-value`);
@@ -72,15 +74,37 @@
       return { records, types, limits };
     }
 
-    describe() { return g.streetLotsHouse.describe(this.getAttribute('label') || '', this.records().records); }
+    describe() {
+      const label = this.getAttribute('label') || '';
+      if (this.failed) return label ? `${label}: ${this.failed}` : this.failed;
+      return g.streetLotsHouse.describe(label, this.records().records);
+    }
 
     amount(value) { const unit = this.getAttribute('unit'); return `${value.toLocaleString('en-US')}${unit ? `\u00a0${unit}` : ''}`; }
 
     render() {
-      const S = g.streetLotsHouse;
       this.width_px = this.clientWidth;
       if (!this.width_px) return;
-      const held = this.view.contains(document.activeElement) ? this.current : null;
+      const focused = document.activeElement;
+      const held = this.lots?.includes(focused) ? this.current : null;
+      const onSummary = focused === this.view.querySelector('summary');
+      this.failed = '';
+      try {
+        this.build(held);
+      } catch (error) {
+        // say it on the page too, over the author's list: a stale or blank street would read as the data
+        this.failed = error.message.replace(/^<?street-lots>?:?\s*/, '');
+        this.lots = [];
+        this.removeAttribute('data-ready');
+        this.view.replaceChildren(html('p', { className: 'street-lots__error', textContent: this.failed }));
+        throw error;
+      }
+      this.setAttribute('data-ready', '');
+      if (onSummary) this.view.querySelector('summary')?.focus();
+    }
+
+    build(held) {
+      const S = g.streetLotsHouse;
       const { records, types, limits } = this.records();
       this.view.replaceChildren();
       this.lots = [];
@@ -154,7 +178,7 @@
         draw(scape.marks, X, Y, node('g', {}, sheet));
       }
       if (this.lots.length) this.rove(Math.min(held ?? this.current ?? 0, this.lots.length - 1));
-      if (held !== null) this.lots[this.current].focus();
+      if (held !== null) this.lots[this.current]?.focus();
       this.foot(records, types, limits, s);
     }
 

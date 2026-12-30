@@ -20,8 +20,9 @@
     return `${where}: ${[road, waiting].filter(Boolean).join(', ')}`;
   }
 
-  function describe({ queues, missed, capped }) {
-    const parts = [queues.length ? `Longest queue at the ${words(queues[0])}.` : 'No queue anywhere.'];
+  function describe({ queues, missed, capped, pending }) {
+    // until the run-up ends, an empty list of queues is not yet a finding
+    const parts = [pending ? `The model ${pending}.` : queues.length ? `Longest queue at the ${words(queues[0])}.` : 'No queue anywhere.'];
     if (missed) parts.push(`${missed}\u00a0driver${missed === 1 ? '' : 's'} gave up and missed an exit.`);
     if (capped) parts.push(`${capped}\u00a0arrivals were turned away: an entry queue is full.`);
     return parts.join(' ');
@@ -51,7 +52,8 @@
       matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => this.reset(), { signal });
       matchMedia('(forced-colors: active)').addEventListener('change', () => this.restyle(), { signal });
       document.addEventListener('visibilitychange', () => this.sync(), { signal });
-      this.offTheme = g.atelier?.onTheme(() => this.restyle());
+      // a theme that stops or starts motion changes what is run, not only how it is painted
+      this.offTheme = g.atelier?.onTheme(() => (this.motionless === this.still ? this.restyle() : this.reset()));
       this.io = new IntersectionObserver((e) => { this.visible = e.at(-1).isIntersecting; this.sync(); });
       this.io.observe(this);
       this.ro = new ResizeObserver(() => { if (this.stage.clientWidth !== this.W) this.restyle(); });
@@ -133,7 +135,8 @@
       this.said.textContent = '';
       this.heard.textContent = '';
       this.stage.setAttribute('aria-label', `${this.getAttribute('label') || 'Cloverleaf interchange'}, plan`);
-      this.warm = Math.round((this.motionless ? STILL_S : WARM_S) / g.interchangeSim.DT);
+      this.still = this.motionless;
+      this.warm = Math.round((this.still ? STILL_S : WARM_S) / g.interchangeSim.DT);
       this.warmFrom = this.warm;
       this.queues = [];
       this.history = new Map();
@@ -188,19 +191,23 @@
 
     state() {
       const { missed, capped } = this.sim.totals;
-      return { queues: this.queues, missed: missed.reduce((a, b) => a + b, 0), capped };
+      return { queues: this.queues, missed: missed.reduce((a, b) => a + b, 0), capped, pending: this.pending() };
     }
+
+    pending() { return this.warm > 0 && !this.queues.length ? (this.sim.t ? 'is still running ahead' : 'has not run yet') : ''; }
 
     describe() { return describe(this.state()); }
 
     /* the sentence and the table, from the measurement the key was just written from */
     tell() {
       write(this.said, this.describe());
+      const pending = this.pending();
       APPROACHES.forEach((_, a) => {
-        const q = this.queues.find((x) => x.a === a && x.link === `main${a}`), worst = this.queues.find((x) => x.a === a);
         const cells = this.queueCells[a];
+        if (pending) return cells.forEach((cell) => write(cell, this.sim.t ? '\u2026' : 'not run yet'));
+        const worst = this.queues.find((x) => x.a === a);
         write(cells[0], worst?.length_m ? `${metres(worst.length_m)}, ${worst.place}` : 'none');
-        write(cells[1], q?.waiting ? String(q.waiting) : '0');
+        write(cells[1], String(this.sim.waiting(a)));
         write(cells[2], String(this.speeds[a]));
         write(cells[3], String(this.sim.totals.missed[a]));
       });
@@ -230,7 +237,11 @@
       ctx.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
       ctx.clearRect(0, 0, this.W, this.W);
       // a reduced-motion reader gets one still at the end, not a film of the catching up
-      if (this.glyph || (warming && motionless)) { for (const l of [...this.labels, ...this.badges]) l.hidden = true; return; }
+      if (this.glyph || (warming && motionless)) {
+        if (!this.glyph) this.tell();
+        for (const l of [...this.labels, ...this.badges]) l.hidden = true;
+        return;
+      }
       this.measure();
       this.traffic(ctx);
       this.marks(ctx);

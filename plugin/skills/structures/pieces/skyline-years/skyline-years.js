@@ -2,7 +2,7 @@
      <table><thead>...</thead><tbody><tr data-start="1970"><th scope="row">Willis Tower</th><td>1974</td><td>442</td><td></td></tr>...</tbody></table>
    </skyline-years>
    One building for each dated item; height is size. Cells are name, date, size, removed. Load ../../assets/facade.js first.
-   el.year is live. skylineYears.parse, .formOf, .formYear, .widthM, .building, .pack, .fit, .stateAt, .describe are pure. */
+   el.year is live. skylineYears.parse, .formOf, .formYear, .widthM, .building, .layout, .yearScale, .fit, .stateAt, .describe are pure. */
 (function (g) {
   const { random, hatch, glazing, node, html } = g.structuresFacade;
 
@@ -350,20 +350,34 @@
       this._year = year;
       this.show(year > before);
     }
-    describe() { return describe(this.items, this.year, { ...this.options, shown: this.geometry?.compact ? undefined : this.shown?.length }); }
+    describe() {
+      if (this.hasAttribute('data-error')) return this.summary.textContent;
+      return describe(this.items, this.year, { ...this.options, shown: this.geometry?.compact ? undefined : this.shown?.length });
+    }
 
     connectedCallback() {
       if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', () => this.isConnected && this.connectedCallback(), { once: true }); return; }
-      if (!this.drawing) this.build();
+      // moved during parsing, it has two DOMContentLoaded listeners waiting
+      if (this.abort) return;
+      const fresh = !this.drawing;
+      if (fresh) this.build();
       this.abort = new AbortController();
       const signal = this.abort.signal;
       matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => this.render(), { signal });
       document.addEventListener('visibilitychange', () => document.hidden && this.stop(), { signal });
+      // labels and the left margin are sized from text, first measured in the fallback font
+      document.fonts.addEventListener('loadingdone', () => this.render(), { signal });
       this.offTheme = g.atelier?.onTheme(() => this.render());
       this.io = new IntersectionObserver((e) => { if (!e.at(-1).isIntersecting) this.stop(); });
       this.io.observe(this);
       this.ro = new ResizeObserver(() => { if (this.drawing.clientWidth !== this.width_px) this.render(); });
       this.ro.observe(this.drawing);
+      if (fresh) {
+        // el.year set before the element was defined is an own property hiding the accessor
+        const early = Object.hasOwn(this, 'year') ? this.year : this.getAttribute('year');
+        delete this.year;
+        if (early !== null) this.year = early;
+      }
       this.render();
     }
 
@@ -378,7 +392,7 @@
 
     attributeChangedCallback(name, old, value) {
       if (!this.drawing || old === value) return;
-      if (name === 'year') { this.year = value; return; }
+      if (name === 'year') { this.year = value ?? this.last; return; }
       this.read();
       if (this.abort) this.render();
     }
@@ -403,6 +417,7 @@
       const head = html('div', { className: 'skyline-years__head' });
       this.heading = html('span', { className: 'skyline-years__title' }, head);
       this.summary = html('span', { className: 'skyline-years__summary' }, head);
+      this.summary.setAttribute('aria-live', 'polite');
       this.drawing = html('div', { className: 'skyline-years__drawing' });
       this.svg = node('svg', { role: 'group' }, this.drawing);
       const controls = html('div', { className: 'skyline-years__controls' });
@@ -411,6 +426,8 @@
       html('span', { textContent: 'Year' }, field);
       this.range = html('input', { type: 'range', step: 1 }, field);
       this.output = html('output', {}, field);
+      // an output is a live region unless told otherwise, and this one ticks during play
+      this.output.setAttribute('aria-live', 'off');
       this.readout = html('p', { className: 'skyline-years__readout' });
       this.note = html('p', { className: 'skyline-years__note' });
       const data = html('details', { className: 'skyline-years__data' });
@@ -418,7 +435,7 @@
       html('div', {}, data).append(this.table);
       this.append(head, this.drawing, controls, this.readout, this.note, data);
       this.read();
-      this._year = this.hasAttribute('year') ? Math.min(this.last, Math.max(this.first, Number(this.getAttribute('year')))) : this.last;
+      this._year = this.last;
       this.range.addEventListener('input', () => { this.stop(); this.year = this.range.value; });
       this.button.addEventListener('click', () => (this.timer ? this.stop() : this.play()));
       this.svg.addEventListener('keydown', (e) => this.key(e));
@@ -431,9 +448,9 @@
 
     play() {
       if (this.motionless) return;
+      this.summary.removeAttribute('aria-live');
       if (this.year >= this.last) this.year = this.first;
       this.button.textContent = 'Pause';
-      this.summary.removeAttribute('aria-live');
       this.timer = setInterval(() => { this.year += 1; if (this.year >= this.last) this.stop(); }, PLAY_MS);
     }
 
@@ -467,7 +484,8 @@
       this.toggleAttribute('data-narrow', narrow);
       const items = this.items, { unit } = this.options;
       const max = Math.max(...items.map((i) => i.size)) || 1;
-      const left = compact ? 0 : 46, right = compact ? 0 : 6, PW = W - left - right;
+      const ticks = compact ? [] : this.ticks(max);
+      const left = compact ? 0 : this.margin(ticks, unit), right = compact ? 0 : 6, PW = W - left - right;
       const plot = Math.round(compact ? W * 0.72 : W <= 640 ? Math.min(270, W * 0.75) : Math.min(430, W * 0.36));
       const top = compact ? 1 : 70, ground = top + plot;
       const water = this.getAttribute('ground') === 'water' ? (compact ? 3 : 14) : compact ? 1 : 7;
@@ -490,17 +508,32 @@
         // equal heights in the call: nothing overlaps here
         const boxes = picked.map((f) => ({ ...sized(f, Math.max(4, SMALL_W[f.form] * k)), h: 1 }));
         placed = { shown: picked.map((f) => f.i), w: boxes.map((b) => b.w), x: boxes.length ? layout(boxes, PW, 1.5) ?? [] : [] };
-      } else placed = fit(forms.map((f) => sized(f, f.w * px_per_m)), PW);
+      } else try {
+        placed = fit(forms.map((f) => sized(f, f.w * px_per_m)), PW);
+      } catch (error) {
+        this.fail(error);
+        throw error;
+      }
+      this.removeAttribute('data-error');
       this.shown = placed.shown;
+      let points = placed.shown.map((i, n) => sized(forms[i], placed.w[n])), xs = placed.x;
+      if (!compact && points.length) {
+        const end = (year) => ({ t: year, year, h: 0, w: 0 });
+        const lead = this.first < points[0].year ? [end(this.first)] : [], tail = this.last > points.at(-1).year ? [end(this.last)] : [];
+        const all = [...lead, ...points, ...tail], x = layout(all, PW, GAP_PX);
+        // shortcut: with no spare pixel the outside years get no room; reserve it inside fit() if that is ever seen
+        if (x) { points = all; xs = x; placed.x = x.slice(lead.length, x.length - tail.length); }
+      }
       this.geometry = { left, ground, top, W, compact };
 
-      const svg = this.svg;
+      const svg = this.svg, active = this.getRootNode().activeElement;
+      const held = svg.contains(active) ? active.dataset.i : null;
       svg.replaceChildren();
       for (const [k, v] of Object.entries({ viewBox: `0 0 ${W} ${H}`, width: W, height: H })) svg.setAttribute(k, v);
       svg.setAttribute('aria-label', `${this.getAttribute('label') || 'Skyline'}: ${this.options.noun} by date, height shows size${compact ? `. ${describe(items, this.year, this.options)}` : ''}`);
       const d = (pts, closed, X, Y) => `M${pts.map(([x, y]) => `${X(x).toFixed(2)} ${Y(y).toFixed(2)}`).join('L')}${closed ? 'Z' : ''}`;
 
-      if (!compact) this.scaleBar(svg, max, plot, ground, unit);
+      if (!compact) this.scaleBar(svg, ticks, { left, max, plot, ground, unit });
       this.parts = [];
       const hits = [];
       placed.shown.forEach((i, n) => {
@@ -542,7 +575,7 @@
       for (const i of hits) front.append(this.parts[i].hit);
       this.at = null;
       if (!compact && placed.shown.length) {
-        const scale = yearScale(placed.shown.map((i, n) => ({ year: items[i].year, w: placed.w[n] })), placed.x);
+        const scale = yearScale(points, xs);
         this.at = (year) => left + scale(year);
         this.drawAxis(ground + water);
       }
@@ -551,19 +584,46 @@
       this.button.hidden = this.motionless;
       this.note.textContent = `Height shows size. Width and architecture are drawing, not portraits; forms follow ${era === 'calendar' ? 'the year built' : 'the data\u2019s own span, first date to last, not the calendar'}. The year scale is not even: each building takes room, and the space between grows with the time between.`;
       this.show(false);
+      if (held !== null) (this.parts[held] ?? this.parts[this.sel])?.hit.focus({ preventScroll: true });
+    }
+
+    /* said on the page too: a throw alone would leave a blank box */
+    fail(error) {
+      this.stop();
+      this.parts = null;
+      this.svg.replaceChildren();
+      this.toggleAttribute('data-error', true);
+      this.heading.textContent = this.getAttribute('label') || '';
+      this.summary.textContent = error.message.replace(/^skyline-years:\s*/, '');
+      this.readout.textContent = '';
     }
 
     stopIfMotionless() { if (this.motionless) this.stop(); }
 
-    scaleBar(svg, max, plot, ground, unit) {
-      const step = niceStep(max / 4), g_ = node('g', { class: 'skyline-years__scale', 'aria-hidden': 'true' }, svg);
-      let d = `M34 ${ground}V${ground - plot}`;
-      for (let v = 0, i = 0; v <= max * 1.0001 && i < 12; v += step, i++) {
+    ticks(max) {
+      const step = niceStep(max / 4), ticks = [];
+      for (let v = 0, i = 0; v <= max * 1.0001 && i < 12; v += step, i++) ticks.push([v, Number(v.toPrecision(6)).toLocaleString('en-US')]);
+      return ticks;
+    }
+
+    /* room for the widest figure left of the ticks, and for the unit centred over the rule */
+    margin(ticks, unit) {
+      const probe = node('text', {}, this.svg);
+      const width = (text) => { probe.textContent = text; return probe.getComputedTextLength(); };
+      const figures = Math.max(...ticks.map(([, text]) => width(text))), name = width(unit);
+      probe.remove();
+      return Math.ceil(Math.max(46, figures + 19, name / 2 + 12));
+    }
+
+    scaleBar(svg, ticks, { left, max, plot, ground, unit }) {
+      const g_ = node('g', { class: 'skyline-years__scale', 'aria-hidden': 'true' }, svg), rule = left - 12;
+      let d = `M${rule} ${ground}V${ground - plot}`;
+      for (const [v, text] of ticks) {
         const y = ground - (v * plot) / max;
-        d += `M30 ${y}H38`;
-        node('text', { x: 27, y: y + 3.5, 'text-anchor': 'end' }, g_).textContent = Number(v.toPrecision(6)).toLocaleString('en-US');
+        d += `M${rule - 4} ${y}H${rule + 4}`;
+        node('text', { x: rule - 7, y: y + 3.5, 'text-anchor': 'end' }, g_).textContent = text;
       }
-      node('text', { x: 34, y: ground - plot - 9, 'text-anchor': 'middle' }, g_).textContent = unit;
+      node('text', { x: rule, y: ground - plot - 9, 'text-anchor': 'middle' }, g_).textContent = unit;
       node('path', { d }, g_);
     }
 
@@ -586,7 +646,7 @@
 
     /* year marks where the bent scale puts them: round years first, as many as have room */
     drawAxis(from) {
-      const y = from + 4, years = this.shown.map((i) => this.items[i].year), first = Math.min(...years), end = Math.max(...years) + 1;
+      const y = from + 4, first = this.first, end = this.last + 1;
       node('path', { class: 'skyline-years__rule', d: `M${this.at(first)} ${y}H${this.at(end)}` }, this.axis);
       const rank = (v) => (v % 10 === 0 ? 0 : v % 5 === 0 ? 1 : v % 2 === 0 ? 2 : 3);
       const all = Array.from({ length: Math.min(2000, end - first + 1) }, (_, k) => first + k).sort((a, b) => rank(a) - rank(b) || a - b);
@@ -661,6 +721,13 @@
         const name = node('tspan', { class: 'skyline-years__name' }, text), value = node('tspan', {}, text);
         name.textContent = item.name;
         value.textContent = state(i) === 'building' ? 'building' : amount(item.size, unit);
+        const room = W - left - 4, full = name.getComputedTextLength();
+        if (full > room) {
+          const chars = Array.from(item.name);
+          let n = Math.floor((chars.length * room) / full);
+          do name.textContent = `${chars.slice(0, n).join('').trimEnd()}\u2026`;
+          while (name.getComputedTextLength() > room && --n > 0);
+        }
         const w = Math.max(name.getComputedTextLength(), value.getComputedTextLength()) + 4;
         const x = Math.min(W - w / 2, Math.max(left + w / 2, cx));
         // above every roof under the words, not only its own

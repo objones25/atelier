@@ -126,9 +126,9 @@
   }
 
   function spread(ys, gap, min, max) {
-    const out = [...ys];
-    for (let i = 0; i < out.length; i++) out[i] = Math.max(out[i], i ? out[i - 1] + gap : min);
-    for (let i = out.length - 1; i >= 0; i--) out[i] = Math.min(out[i], i < out.length - 1 ? out[i + 1] - gap : max);
+    const out = [...ys], above = (i) => gap[i] ?? gap; // one distance, or one per label
+    for (let i = 0; i < out.length; i++) out[i] = Math.max(out[i], i ? out[i - 1] + above(i) : min);
+    for (let i = out.length - 1; i >= 0; i--) out[i] = Math.min(out[i], i < out.length - 1 ? out[i + 1] - above(i + 1) : max);
     return out;
   }
   /* level from the room to a shared knee, then across to the label. Anchors and labels keep one order, so no two cross */
@@ -414,11 +414,17 @@
       if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', () => this.isConnected && this.connectedCallback(), { once: true }); return; }
       if (!this.drawing) this.build();
       this.mo = new MutationObserver((list) => {
-        if (list.some((m) => (m.target === this ? [...m.addedNodes, ...m.removedNodes].some((n) => n.nodeName === 'UL') : m.target.closest?.('ul:not([class])') ?? m.target.parentElement?.closest('ul:not([class])')))) this.update();
+        // the element draws no <ul> of its own, so every direct-child one is the page's data
+        const childOf = (n) => { while (n && n.parentNode !== this) n = n.parentNode; return n; };
+        if (list.some((m) => (m.target === this ? [...m.addedNodes, ...m.removedNodes].some((n) => n.nodeName === 'UL') : childOf(m.target)?.nodeName === 'UL'))) this.update();
       });
       this.mo.observe(this, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-room', 'data-state', 'data-note'], characterData: true });
-      this.ro = new ResizeObserver(() => { if (this.rooms && this.drawing.clientWidth !== this.width_px) this.render(); });
-      this.ro.observe(this.drawing);
+      // labels can grow after the drawing, as when a web font arrives
+      this.ro = new ResizeObserver(() => {
+        if (!this.rooms) return;
+        if (this.drawing.clientWidth !== this.width_px) this.render();
+        else if (this.leaderPaths && String(this.gaps()) !== this.spaced) requestAnimationFrame(() => this.render());
+      });
       this.abort = new AbortController();
       matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => this.paint(), { signal: this.abort.signal });
       this.update();
@@ -448,12 +454,15 @@
     }
 
     read() {
-      return [...this.querySelectorAll(':scope > ul:not([class]) > li')].map((li) => ({ name: li.textContent.trim(), place: li.dataset.room, state: li.dataset.state, note: li.dataset.note }));
+      return [...this.querySelectorAll(':scope > ul > li')].map((li) => ({ name: li.textContent.trim(), place: li.dataset.room, state: li.dataset.state, note: li.dataset.note }));
     }
 
     update() {
       this.label = this.getAttribute('label') || 'House';
       this.heading.textContent = this.label;
+      // the buttons are rebuilt below: note which record has focus
+      const button = this.getRootNode().activeElement;
+      const held = this.list.contains(button) ? this.rooms.find((r) => r.key === button.dataset.room) : null;
       try {
         this.rooms = assign(this.read());
       } catch (error) {
@@ -479,8 +488,16 @@
         html('span', { className: 'cutaway-house__meta', textContent: `${r.label}${r.state === 'none' ? '' : ` · ${WORDS[r.state]}`}${r.note ? ` · ${r.note}` : ''}` }, words);
         return li;
       }));
+      this.ro.disconnect();
+      for (const el of [this.drawing, ...this.list.children]) this.ro.observe(el);
       this.selected ??= null;
       this.render();
+      if (held) {
+        // a record without data-room can change rooms, so follow its name
+        const same = (r) => held.name && r.name === held.name;
+        const to = this.rooms.find((r) => r.key === held.key && same(r)) ?? this.rooms.find(same) ?? held;
+        this.list.querySelector(`button[data-room="${to.key}"]`).focus({ preventScroll: true });
+      }
     }
 
     describe() { return this.rooms ? describe(this.rooms, this.label) : `${this.label}: ${this.count.textContent}`; }
@@ -494,6 +511,12 @@
     clear() { this.selected = null; this.paint(); }
 
     toggle(key) { if (this.selected === key) this.clear(); else this.select(key); }
+
+    /* the least distance from each label's middle to the one above: more only where a long note needs it */
+    gaps() {
+      const h = [...this.list.children].map((li) => li.offsetHeight);
+      return h.map((v, i) => Math.max(LABEL_GAP_PX, ((h[i - 1] ?? v) + v) / 2));
+    }
 
     render() {
       const width = (this.width_px = this.drawing.clientWidth);
@@ -529,7 +552,6 @@
       svg.style.setProperty('--cutaway-house-px-per-m', s.toFixed(2));
       svg.setAttribute('width', width);
       svg.setAttribute('height', height);
-      this.drawing.style.setProperty('--cutaway-house-height', `${height}px`);
       this.layers = [0, 1, 2, 3, 4].map((i) => node('g', { class: 'cutaway-house__layer', 'data-layer': i }, svg));
       let group, key, on;
       for (const m of marks) {
@@ -542,7 +564,18 @@
       }
 
       this.anchors = PLACES.map((p) => xy(p.anchor));
-      const ys = wide ? spread(this.anchors.map((a) => a[1]), LABEL_GAP_PX, LABEL_GAP_PX / 2, height - LABEL_GAP_PX / 2) : [];
+      let ys = [], column_px = height;
+      if (wide) {
+        const gaps = this.gaps(), lis = [...this.list.children];
+        this.spaced = String(gaps);
+        // rounded down, so a label a pixel over its slot moves no label but the one it would cover
+        const [top, foot] = [lis[0], lis.at(-1)].map((li) => Math.floor(Math.max(LABEL_GAP_PX, li.offsetHeight) / 2));
+        // tall labels can need more than the house's height: the drawing grows under them
+        if (gaps.some((g) => g > LABEL_GAP_PX)) column_px = Math.max(height, Math.ceil(gaps.slice(1).reduce((a, b) => a + b, top + foot)));
+        ys = spread(this.anchors.map((a) => a[1]), gaps, top, column_px - foot);
+        svg.setAttribute('height', column_px);
+      }
+      this.drawing.style.setProperty('--cutaway-house-height', `${column_px}px`);
       this.label_x = width - COLUMN_PX + 4;
       this.ys = ys;
       this.leaderPaths = wide ? PLACES.map((p) => node('path', { class: 'cutaway-house__leader', 'data-room': p.key }, svg)) : null;

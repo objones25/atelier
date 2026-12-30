@@ -2,7 +2,7 @@
    <lift-span label="Draw bridge"></lift-span>                   no value: a button raises the span for a boat
    A vertical-lift bridge. Load ../../assets/facade.js and ../../assets/truss.js first.
    el.value and el.max are live; el.describe() -> the state in words.
-   liftSpan.rig(rise_ft), .riseFor(value, max), .travel(k), .drive(car, dt_s, open), .describe(value, max) */
+   liftSpan.rig(rise_ft), .riseFor(value, max), .drive(car, dt_s, open), .describe(value, max) */
 (function (g) {
   const { node, html } = g.structuresFacade;
   // HAER WA-100, City Waterway Bridge, Tacoma, sheet 1; tower and truss depths estimated from the elevation
@@ -10,7 +10,7 @@
   // no published figure found for these; see the README
   const DESIGN = {
     SHEAVE_DIAMETER_FT: 15,
-    LIFT_S: 9,
+    LIFT_S: 9, RAMP_S: 2.5, // of those, how long it takes to reach full speed, and to stop
     GATE_S: 1.5, OPEN_S: 5, MAST_FT: 100,
     CAR_FPS: 37, WHEEL_FT: 2.3, STOP_FT: -80, GATE_X_FT: -66, GATE_ARM_FT: 40,
     WEIGHT_H_FT: 30, WEIGHT_GAP_FT: 12,
@@ -18,6 +18,7 @@
   // Danziger Bridge, New Orleans: the same 75 ft of travel, at no more than 0.9 ft/s
   const DANZIGER_FPS_MAX = 0.9;
   const R_FT = DESIGN.SHEAVE_DIAMETER_FT / 2;
+  const LIFT_FPS = SPEC.travel_ft / (DESIGN.LIFT_S - DESIGN.RAMP_S), LIFT_FPS2 = LIFT_FPS / DESIGN.RAMP_S;
   const CAR_FROM_FT = -215, CAR_TO_FT = 430, FRAME_STEP_MAX_S = 0.1, COMPACT_PX = 260, TINY_PX = 100, STILL_RISE_FT = 50;
 
   function riseFor(value, max) {
@@ -36,9 +37,6 @@
     };
   }
 
-  /* share of the travel covered at share k of the time: slow away, slow to seat */
-  const travel = (k) => (1 - Math.cos(Math.PI * Math.min(1, Math.max(0, k)))) / 2;
-
   /* the car rolls right; a closed gate holds it at the stop line unless it is already past */
   function drive({ x_ft, wheel_rad }, dt_s, open) {
     let x = x_ft + DESIGN.CAR_FPS * dt_s;
@@ -51,11 +49,13 @@
   const BOAT_X_FT = SPEC.span_ft / 2 + 34, BOAT_Y_FT = -63;
 
   const ft = (n) => `${Math.round(n)}`;
+  // short of the top, never round up to the full travel
+  const short = (rise_ft) => Math.min(Math.round(rise_ft), SPEC.travel_ft - 1);
   // progress is a job that ends with the channel open; a status picture is about the road
   function state(rise_ft, progress) {
     const full = rise_ft >= SPEC.travel_ft;
     if (rise_ft <= 0) return progress ? 'span down, channel closed to boats' : 'span down, open to road traffic';
-    const height = full ? `span fully raised, ${SPEC.travel_ft} ft` : `span raised ${ft(rise_ft)} of ${SPEC.travel_ft} ft`;
+    const height = full ? `span fully raised, ${SPEC.travel_ft} ft` : `span raised ${short(rise_ft)} of ${SPEC.travel_ft} ft`;
     if (progress) return `${height}, channel ${full ? 'open to boats' : 'not yet open'}`;
     return `${height}, closed to road traffic${full ? ' and open to boats' : ''}`;
   }
@@ -64,7 +64,7 @@
     return `${Math.floor((rise / SPEC.travel_ft) * 100 + 1e-9)}% done: ${state(rise, true)}`;
   }
 
-  g.liftSpan = { SPEC, DESIGN, rig, riseFor, travel, drive, describe };
+  g.liftSpan = { SPEC, DESIGN, rig, riseFor, drive, describe };
   if (!g.customElements) return;
 
   const L = SPEC.span_ft, T = SPEC.tower_ft, WATER = -SPEC.clearance_ft;
@@ -103,9 +103,10 @@
       this.io.observe(this);
       this.ro = new ResizeObserver(() => { if (this.drawing.clientWidth !== this.width_px) this.render(); });
       this.ro.observe(this.drawing);
-      this.tween = null;
+      this.speed_fps = 0;
       this.cycle = null;
       this.car = { x_ft: -110, wheel_rad: 0 };
+      this.rise_ft = this.gate = 0; // somewhere to start from if the value is bad and a good one follows
       this.rise_ft = this.progress ? riseFor(this.value, this.max) : 0; // nothing is lifted on load
       this.gate = this.rise_ft > 0 ? 1 : 0;
       this.update();
@@ -136,7 +137,7 @@
       this.open.addEventListener('click', () => this.raise());
       this.halt = html('button', { type: 'button' }, buttons);
       // paused by hand, the span has nothing to move it, so from then on it goes straight to the value
-      this.halt.addEventListener('click', () => { if (this.paused) return this.play(); this.held = true; this.pause(); this.update(); });
+      this.halt.addEventListener('click', () => { if (this.paused) this.play(); else this.pause(); });
       this.note = html('p', { className: 'lift-span__note' });
       this.prepend(head, this.drawing, foot, this.note);
     }
@@ -147,8 +148,9 @@
       this.paused = false;
       this.sync();
     }
-    pause() { this.paused = true; this.sync(); }
-    play() { this.paused = this.held = false; this.sync(); }
+    // paused, the span stands at the value, so the drawing and the words agree
+    pause() { this.paused = true; this.sync(); if (this.abort) this.update(); }
+    play() { this.paused = false; this.sync(); }
 
     update() {
       const progress = this.progress;
@@ -156,15 +158,18 @@
       if (progress) {
         this.cycle = null;
         for (const [k, v] of Object.entries({ role: 'progressbar', 'aria-label': this.heading.textContent, 'aria-valuemin': 0, 'aria-valuemax': this.max, 'aria-valuenow': Math.min(this.max, Math.max(0, this.value)), 'aria-valuetext': describe(this.value, this.max) })) this.bar.setAttribute(k, v);
-      } else this.bar.setAttribute('role', 'status');
+      } else {
+        for (const k of ['aria-label', 'aria-valuemin', 'aria-valuemax', 'aria-valuenow', 'aria-valuetext']) this.bar.removeAttribute(k);
+        this.bar.setAttribute('role', 'status');
+      }
       if (this.motionless) {
-        this.tween = null;
+        this.speed_fps = 0;
         this.cycle = null;
         this.rise_ft = progress ? riseFor(this.value, this.max) : STILL_RISE_FT;
         this.gate = this.rise_ft > 0 ? 1 : 0;
       }
-      else if (this.held && progress) {
-        this.tween = null;
+      else if (this.paused && progress) {
+        this.speed_fps = 0;
         this.rise_ft = riseFor(this.value, this.max);
         this.gate = this.rise_ft > 0 ? 1 : 0;
       }
@@ -370,7 +375,8 @@
       if (this.said !== words || this.bar.textContent === '') {
         this.said = words;
         // the status line is read aloud when it changes, so it names states, not every foot
-        this.bar.textContent = this.progress ? words : rise > 0 && rise < SPEC.travel_ft && !this.motionless ? 'Span moving, closed to road traffic' : words;
+        const line = this.progress ? words : rise > 0 && rise < SPEC.travel_ft && !this.motionless ? 'Span moving, closed to road traffic' : words;
+        if (this.bar.textContent !== line) this.bar.textContent = line;
         this.drawing.setAttribute('aria-label', `A vertical-lift bridge between two towers with counterweights. ${words}.`);
       }
     }
@@ -411,6 +417,18 @@
       return this.cycle === 'raise' || this.cycle === 'open' ? SPEC.travel_ft : 0;
     }
 
+    /* towards want_ft under a speed and an acceleration limit, braking in time to stop on it */
+    lift(want_ft, dt_s) {
+      const a = LIFT_FPS2, gap = want_ft - this.rise_ft, dv = a * dt_s;
+      const aim = Math.sign(gap) * Math.min(LIFT_FPS, Math.sqrt((dv / 2) ** 2 + 2 * a * Math.abs(gap)) - dv / 2, Math.abs(gap) / dt_s);
+      let v = this.speed_fps + Math.min(dv, Math.max(-dv, aim - this.speed_fps)), rise = this.rise_ft + v * dt_s;
+      if (Math.abs(gap) <= Math.abs(v * dt_s) + 1e-9 && Math.abs(v) <= 2 * dv) { rise = want_ft; v = 0; }
+      // a target that moved behind it is overshot, but never past the piers or the towers
+      if (rise < 0 || rise > SPEC.travel_ft) { rise = Math.min(SPEC.travel_ft, Math.max(0, rise)); v = 0; }
+      this.rise_ft = rise;
+      this.speed_fps = v;
+    }
+
     /* one animation frame's work */
     step(dt_s) {
       const want = this.target();
@@ -419,17 +437,8 @@
       this.car = drive(this.car, dt_s, !closed);
       const clear = this.car.x_ft <= DESIGN.STOP_FT || this.car.x_ft > L + 20;
 
-      if (this.tween && this.tween.to !== want) this.tween = null;
-      if (!this.tween && want !== this.rise_ft && this.gate === 1 && clear) {
-        this.tween = { from: this.rise_ft, to: want, t: 0, duration_s: Math.max(1, (DESIGN.LIFT_S * Math.abs(want - this.rise_ft)) / SPEC.travel_ft) };
-      }
-      if (this.tween) {
-        const w = this.tween;
-        w.t += dt_s;
-        const k = w.t / w.duration_s;
-        this.rise_ft = k >= 1 ? w.to : w.from + (w.to - w.from) * travel(k);
-        if (k >= 1) this.tween = null;
-      }
+      // the gates and car are waited for only before setting off; a new value under way just changes where it is heading
+      if (dt_s > 0 && (this.speed_fps || (want !== this.rise_ft && this.gate === 1 && clear))) this.lift(want, dt_s);
       if (this.cycle === 'raise' && this.rise_ft >= SPEC.travel_ft) { this.cycle = 'open'; this.open_s = DESIGN.OPEN_S; }
       else if (this.cycle === 'open' && (this.open_s -= dt_s) <= 0) this.cycle = 'lower';
       else if (this.cycle === 'lower' && this.rise_ft <= 0) this.cycle = null;
@@ -441,19 +450,22 @@
       this.halt.textContent = this.paused ? 'Play motion' : 'Pause motion';
       const run = !this.paused && this.visible && !document.hidden && !this.motionless;
       this.toggleAttribute('data-still', !run);
-      this.open.disabled = !!this.cycle;
+      this.lock();
       if (!run) return this.stop();
       if (this.raf) return;
       let last_ms;
       const tick = (now_ms) => {
+        this.raf = requestAnimationFrame(tick); // first, so a frame that throws does not end the loop
         const dt_s = Math.min((now_ms - (last_ms ?? now_ms)) / 1000, FRAME_STEP_MAX_S);
         last_ms = now_ms;
         this.step(dt_s);
-        this.open.disabled = !!this.cycle;
-        this.raf = requestAnimationFrame(tick);
+        this.lock();
       };
       this.raf = requestAnimationFrame(tick);
     }
+
+    // aria-disabled, not disabled, which would drop focus; raise() ignores the press
+    lock() { this.open.setAttribute('aria-disabled', !!this.cycle); }
 
     stop() { cancelAnimationFrame(this.raf); this.raf = 0; }
   }

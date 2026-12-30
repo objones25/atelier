@@ -19,6 +19,8 @@
   const OUTLINE = { A: [[0, 0], [24, 0], [24, 1], [10.5, 1], [10.5, 2], [0, 2]], B: [[13.5, 1], [24, 1], [24, 3], [0, 3], [0, 2], [13.5, 2]] };
   const WORDS = { ok: 'no issues', off: 'empty', warn: 'needs attention', bad: 'urgent', none: 'no record' };
   const ATTENTION = ['warn', 'bad'];
+  // any list but the two this element puts among its own children; the CSS hides the same set
+  const DATA_LIST = 'ul:not(.slab-block__legend, .slab-block__attention)';
 
   function plan(n, { bays, stacks } = {}) {
     stacks ??= n <= 60 ? 2 : n <= 216 ? 3 : n <= 288 ? 4 : STACKS_FULL;
@@ -148,7 +150,9 @@
       if (!this.drawing) this.build();
       this.mo = new MutationObserver((list) => {
         // the page's own list, or a list it put in: not the parts this element draws
-        if (list.some((m) => (m.target === this ? [...m.addedNodes, ...m.removedNodes].some((n) => n.nodeName === 'UL') : m.target.closest?.('ul:not([class])') ?? m.target.parentElement?.closest('ul:not([class])')))) this.update();
+        const theirs = (n) => n?.nodeName === 'UL' && n.matches(DATA_LIST);
+        const childOf = (n) => { while (n && n.parentNode !== this) n = n.parentNode; return n; };
+        if (list.some((m) => (m.target === this ? [...m.addedNodes, ...m.removedNodes].some(theirs) : theirs(childOf(m.target))))) this.update();
       });
       this.mo.observe(this, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-state', 'data-note'], characterData: true });
       this.ro = new ResizeObserver(() => { if (this.records && this.drawing.clientWidth !== this.width_px) this.render(); });
@@ -197,7 +201,7 @@
       const cellOf = (e) => e.target.closest?.('[role="gridcell"]');
       this.grid.addEventListener('click', (e) => { const c = cellOf(e); if (c) this.select(Number(c.dataset.i)); });
       this.grid.addEventListener('keydown', (e) => {
-        if (!this.records?.length) return;
+        if (!this.records?.length || e.altKey || e.ctrlKey || e.metaKey) return;
         const i = e.key === 'Enter' || e.key === ' ' ? this.selected : move(this.selected, e.key, this.plan, this.records.length);
         if (i === undefined) return;
         e.preventDefault();
@@ -207,11 +211,11 @@
     }
 
     read() {
-      return [...this.querySelectorAll(':scope > ul:not([class]) > li')].map((li, i) => {
+      return [...this.querySelectorAll(`:scope > ${DATA_LIST} > li`)].map((li, i) => {
         const name = li.textContent.trim(), state = li.dataset.state || 'ok';
         if (!name) throw new TypeError(`<slab-block>: record ${i + 1} has no name`);
         if (state === 'none' || !Object.hasOwn(WORDS, state)) throw new TypeError(`<slab-block>: "${name}" has data-state="${state}"; use ok, off, warn or bad`);
-        return { name, state, note: li.dataset.note };
+        return { name, state, note: li.dataset.note, li };
       });
     }
 
@@ -219,6 +223,9 @@
       const num = (a) => (this.hasAttribute(a) ? Number(this.getAttribute(a)) : undefined);
       this.label = this.getAttribute('label') || 'Apartment block';
       this.heading.textContent = this.label;
+      // the lists' buttons are rebuilt below: note which record has focus
+      const button = this.getRootNode().activeElement?.closest('button[data-i]');
+      const held = button && this.contains(button) ? { list: button.closest('ul'), record: this.records[button.dataset.i] } : null;
       try {
         this.records = this.read();
         this.plan = plan(this.records.length, { bays: num('bays'), stacks: num('stacks') });
@@ -250,11 +257,26 @@
         return li;
       }));
       this.render();
+      if (held) this.refocus(held);
+    }
+
+    refocus({ list, record }) {
+      let i = this.records.findIndex((r) => r.li === record.li);
+      if (i < 0) i = this.records.findIndex((r) => r.name === record.name);
+      const find = (from) => from.querySelector(`button[data-i="${i}"]`);
+      (find(list) ?? find(this.full))?.focus({ preventScroll: true });
+      // gone from that list and the full one is closed, or the record itself is gone
+      if (!this.contains(this.getRootNode().activeElement)) this.grid.focus({ preventScroll: true });
     }
 
     describe() { return this.records ? describe(this.records, this.plan, this.label) : `${this.label}: ${this.count.textContent}`; }
 
-    select(i) { this.selected = i; this.chosen = true; this.paint(); }
+    select(i) {
+      if (!Number.isInteger(i) || i < 0 || (this.records && i >= this.records.length)) throw new RangeError(`slab-block: no flat ${i}`);
+      this.selected = i;
+      this.chosen = true;
+      this.paint();
+    }
 
     render() {
       const W = (this.width_px = this.drawing.clientWidth);
@@ -295,6 +317,7 @@
       const pn = pen(svg, s, height_m - FOOT_M, 1), { box, path, shape } = pn;
       svg.replaceChildren();
       for (const [k, v] of Object.entries({ width: pw.toFixed(1), height: ph.toFixed(1), viewBox: `0 0 ${pw} ${ph}`, 'aria-label': `${this.label}: flats`, role: 'grid', tabindex: 0 })) svg.setAttribute(k, v);
+      if (!this.records.length) svg.removeAttribute('tabindex');
       const back = node('g', { 'aria-hidden': 'true' }, svg), { pilotis_m: base, storey_m: st } = DIMS, L = p.length_m, deck = p.deck_m, top = DIMS.height_m - base - 17 * st;
 
       path('ground', [[[-1, 0], [L + 1, 0]]], back);
@@ -462,7 +485,9 @@
         room.toggleAttribute('data-selected', !!r && Number(room.parentElement.dataset.stack) === at.stack && room.dataset.flat === at.flat);
       }
       const way = at?.flat === 'A' ? 'down' : 'up';
-      this.readout.textContent = r ? `${nameOf(r)}. Enters from the corridor and goes ${way}.` : 'No flats have a record.';
+      const line = r ? `${nameOf(r)}. Enters from the corridor and goes ${way}.` : 'No flats have a record.';
+      // a live region: rewriting the same words on a resize would be read out again
+      if (this.readout.textContent !== line) this.readout.textContent = line;
       this.section.setAttribute('aria-label', r ? `Section: two duplex flats interlock round a corridor. ${r.name} enters from the corridor and goes ${way}.` : 'Section through the slab.');
     }
   }

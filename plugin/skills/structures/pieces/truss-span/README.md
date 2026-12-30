@@ -16,7 +16,7 @@ Copy `${CLAUDE_SKILL_DIR}/assets/facade.js`, `${CLAUDE_SKILL_DIR}/assets/truss.j
 
 ## Knobs
 
-- `load`, `capacity` (default 100), `unit`, `label`: the data. Both are live.
+- `load`, `capacity` (default 100), `unit`, `label`: the data. Both are live. A negative load or one that is not a number throws and changes nothing on the page; the next good one is shown.
 - `type`: `parker` (default, 170 ft in 10 panels), `pratt` and `warren` (170 ft, 8 panels) or `k` (320 ft, 8 panels).
 - `--truss-span-ink`, `--truss-span-paper`, `--truss-span-accent`.
 - `el.describe()`, `el.pause()`, `el.play()`; `trussSpan.analyse(truss, front_ft, load, capacity)` gives forces and shares without the element.
@@ -27,7 +27,7 @@ Pin joints, a pin at one end and a roller at the other, solved by the method of 
 
 ## Accessibility and motion
 
-The load is a `role="meter"` whose text names the limit and the member that governs. The drawing is one tab stop: arrow keys, Home and End read each member's force at this moment, worded as "now"; Escape goes back to the one that governs. A hidden table lists every member's role and peak over a crossing. The truck waits a third of the way over, then drives round; it stops while a member is being read, offscreen, on hidden tabs and with the pause button. Under reduced motion and in a theme with no motion it stands at the third point. Status never rests on colour: force is line shape, the governing member has a pointer and is named, and over limit is written with a glyph.
+The load is a `role="meter"` whose text names the limit and the member that governs. The drawing is one tab stop: arrow keys, Home and End read each member's force at this moment, worded as "now"; Escape goes back to the one that governs. A hidden table lists every member's role and peak over a crossing. The truck waits a third of the way over, then drives round; it stops while a member is being read (focus leaving lets the member go), offscreen, on hidden tabs and with the pause button. Under reduced motion and in a theme with no motion it stands at the third point. Status never rests on colour: force is line shape, the governing member has a pointer and is named, and over limit is written with a glyph.
 
 ## Source
 

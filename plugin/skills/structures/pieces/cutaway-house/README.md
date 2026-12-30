@@ -19,7 +19,7 @@ Copy `${CLAUDE_SKILL_DIR}/assets/facade.js`, `${CLAUDE_SKILL_DIR}/pieces/cutaway
 <script src="cutaway-house.js"></script>
 ```
 
-One `<li>` per part. `data-room` is `attic`, `bathroom`, `study`, `bedroom`, `kitchen`, `dining`, `living` or `cellar`; a record without it takes the next free room in that order. `data-state` is `ok` (the default), `off` (bare floorboards, no furniture), `warn` (striped floor, a blind half down) or `bad` (cross-hatched floor inside a heavy frame). The words are the same as in `slab-block`. A warn or bad room's number and window mark share one plate. A room with no record is bare with a dashed outline and reads "No record". More than eight records, a blank name, an unknown room or state, or two records for one room raise an error, and the element shows the message in place of the drawing. Changes to the list redraw the house.
+One `<li>` per part. `data-room` is `attic`, `bathroom`, `study`, `bedroom`, `kitchen`, `dining`, `living` or `cellar`; a record without it takes the next free room in that order. `data-state` is `ok` (the default), `off` (bare floorboards, no furniture), `warn` (striped floor, a blind half down) or `bad` (cross-hatched floor inside a heavy frame). The words are the same as in `slab-block`. A warn or bad room's number and window mark share one plate. A room with no record is bare with a dashed outline and reads "No record". More than eight records, a blank name, an unknown room or state, or two records for one room raise an error, and the element shows the message in place of the drawing. Any `<ul>` that is a direct child is read, whatever its class. Changes to the list redraw the house, and focus stays on the same record.
 
 ## Knobs
 
@@ -27,7 +27,7 @@ One `<li>` per part. `data-room` is `attic`, `bathroom`, `study`, `bedroom`, `ki
 - `--cutaway-house-ink`, `--cutaway-house-paper`, `--cutaway-house-accent` (the chosen room only).
 - `el.select(room)`, `el.clear()`, `el.describe()`.
 
-A line joins a room to its label only while that room is hovered, focused or selected. Under 640 px wide the labels go below the drawing, paired by number. Under 200 px the drawing becomes a plain flat section of the house with no labels.
+A line joins a room to its label only while that room is hovered, focused or selected. Beside the drawing, labels with long notes are spaced further apart, and the element grows if they need the room. Under 640 px wide the labels go below the drawing, paired by number. Under 200 px the drawing becomes a plain flat section of the house with no labels.
 
 ## Accessibility and motion
 

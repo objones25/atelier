@@ -1,5 +1,7 @@
-street-lots { display: block; min-width: 0; color: var(--ink); }
-street-lots > ul { display: none; }
+street-lots { display: block; min-width: 0; color: var(--ink); overflow-wrap: anywhere; }
+/* the list stands until the street is drawn, and again beside an error */
+street-lots[data-ready] > ul { display: none; }
+.street-lots__error { font-weight: 700; }
 .street-lots__row { display: grid; grid-template-rows: auto auto; margin-bottom: var(--space-5); }
 .street-lots__sheet { display: block; grid-area: 1 / 1 / 2 / -1; width: 100%; height: auto; overflow: visible; }
 .street-lots__glyph { grid-area: auto; }

@@ -189,6 +189,7 @@
         e.preventDefault();
         this.place();
       });
+      this.drawing.addEventListener('focusout', () => { this.selected = null; this.place(); });
       this.svg.addEventListener('pointerover', (e) => { const k = e.target.dataset?.k; if (k) { this.selected = Number(k); this.place(); } });
       this.svg.addEventListener('pointerleave', () => { this.selected = null; this.place(); });
     }
@@ -203,11 +204,12 @@
       }
       if (!this.truck || this.motionless) { this.truck = { front_ft: this.rest_ft, wheel_rad: 0 }; this.rest_s = DESIGN.REST_S; }
       const { load, capacity, unit, truss } = this;
+      const said = this.describe(); // throws on bad numbers, before anything on the page is changed
       const label = this.getAttribute('label') || 'Load';
       const c = crossing(truss), limit = c.perUnit * capacity;
       this.heading.textContent = label;
       this.meter.textContent = `${load > capacity ? '▲ Over limit · ' : ''}${amount(load)} of ${amount(capacity, unit)} · ${percent(load / capacity)}`;
-      for (const [k, v] of Object.entries({ 'aria-label': label, 'aria-valuemin': 0, 'aria-valuemax': capacity, 'aria-valuenow': Math.min(load, capacity), 'aria-valuetext': this.describe() })) this.meter.setAttribute(k, v);
+      for (const [k, v] of Object.entries({ 'aria-label': label, 'aria-valuemin': 0, 'aria-valuemax': capacity, 'aria-valuenow': Math.min(load, capacity), 'aria-valuetext': said })) this.meter.setAttribute(k, v);
       this.toggleAttribute('data-over', load > capacity);
       this.table.replaceChildren();
       html('caption', { textContent: `Each member over a whole crossing. ${governs(truss, load, capacity, unit)}.` }, this.table);
@@ -399,10 +401,10 @@
       if (this.raf) return;
       let last_ms;
       const tick = (now_ms) => {
+        this.raf = requestAnimationFrame(tick); // first, so a frame that throws does not end the loop
         const dt_s = Math.min((now_ms - (last_ms ?? now_ms)) / 1000, FRAME_STEP_MAX_S);
         last_ms = now_ms;
         if (this.selected === null) this.step(dt_s);
-        this.raf = requestAnimationFrame(tick);
       };
       this.raf = requestAnimationFrame(tick);
     }
