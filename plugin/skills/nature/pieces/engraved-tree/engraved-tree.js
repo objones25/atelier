@@ -313,8 +313,16 @@
     }
     get view() { return view(this.plan); }
 
+    connectedCallback() {
+      this.refused = true;
+      void this.plan; // throws on a bad value before anything is built, so that a good one can still start it
+      this.refused = false;
+      super.connectedCallback();
+    }
+
     attributeChangedCallback(name) {
       if (!ATTRS.includes(name)) return super.attributeChangedCallback(name);
+      if (this.refused && this.isConnected) return this.connectedCallback();
       if (!this.abort) return;
       this.stage.style.setProperty('--_creature-aspect', `${this.view.span[0]} / ${this.view.span[1]}`);
       this.fit();

@@ -333,6 +333,8 @@
 
     /* the parts that follow the data; bad data leaves the element empty, never showing an old reading */
     build() {
+      const stop = this.querySelector('.river-gauge__crest:focus') ?? this.querySelector('.river-gauge__crest[tabindex="0"]');
+      const focused = stop?.matches(':focus');
       this.rise?.reset();
       this.rise = this.m = this.shown = this.pressed = this.geo = null;
       this.replaceChildren();
@@ -376,7 +378,7 @@
         b.tabIndex = i ? -1 : 0;
         b.setAttribute('aria-pressed', 'false');
         b.setAttribute('aria-label', `${b.textContent}: raise the water to this crest`); // starts with the visible text
-        for (const type of ['click', 'focus', 'pointerenter']) b.addEventListener(type, () => this.rise.choose(c));
+        for (const type of ['click', 'focus', 'pointerenter']) b.addEventListener(type, () => this.refocusing || this.rise.choose(c));
         bar.append(b);
         return { el: b, z: c.stage, crest: c };
       });
@@ -421,6 +423,14 @@
       this.resize.disconnect();
       this.resize.observe(this.plate);
       this.draw();
+      /* new data keeps the keyboard where it was, and shows the new reading rather than raising the crest again */
+      const same = stop && crests.find((c) => c.el.textContent === stop.textContent)?.el;
+      if (!same) return;
+      crests.forEach((c) => { c.el.tabIndex = c.el === same ? 0 : -1; });
+      if (!focused) return;
+      this.refocusing = true;
+      same.focus({ preventScroll: true });
+      this.refocusing = false;
     }
 
     table(m) {

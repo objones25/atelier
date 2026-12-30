@@ -601,7 +601,7 @@
         if (this.near) { this.sketch(); kick(); }
       }, { rootMargin: '50% 0px' });
       this.close.observe(this);
-      this.ro = new ResizeObserver(() => { if (this.size && this.stage.clientWidth !== this.size.w) this.restyle(); });
+      this.ro = new ResizeObserver(() => { if (this.stage.clientWidth !== this.size?.w) this.restyle(); });
       this.ro.observe(this.stage);
       this.ready = this.load();
     }
@@ -650,12 +650,13 @@
     }
 
     async load() {
+      let s;
       try {
-        this.state = plan(Object.fromEntries(PeakPlate.observedAttributes.map((a) => [a, this.getAttribute(a)])));
-        const g = await grid(this.state.peak);
-        if (!this.abort) return;
+        s = this.state = plan(Object.fromEntries(PeakPlate.observedAttributes.map((a) => [a, this.getAttribute(a)])));
+        const g = await grid(s.peak);
+        if (!this.abort || this.state !== s) return; // a newer load has taken over
         this.grid = g;
-        const s = this.state, p = N.peaks[s.peak];
+        const p = N.peaks[s.peak];
         this.stage.setAttribute('aria-label', `Engraving of ${p.name} from ${p.from}`);
         this.credit.textContent = `${p.name} from ${p.from}, true angular scale, heights resampled, no cast shadows. 3DEP data courtesy of the U.S. Geological Survey. Data available from U.S. Geological Survey, National Geospatial Program.`;
         this.stations();
@@ -672,12 +673,13 @@
       if (!this.list) return;
       this.list.classList.add('peak-plate__list');
       for (const li of this.list.children) {
+        li.querySelector(':scope > .peak-plate__said')?.remove();
         const lat = Number(li.dataset.lat), lon = Number(li.dataset.lon);
         li.dataset.name ??= li.textContent.trim();
         if (!li.dataset.lat || !li.dataset.lon || !Number.isFinite(lat) || !Number.isFinite(lon)) throw new RangeError(`<peak-plate> station "${li.dataset.name}" needs data-lat and data-lon`);
         const at = station(this.grid, lat, lon), current = li.getAttribute('aria-current') !== null;
         const said = !at.inFrame ? 'outside this view' : `${Math.round(at.height_m)}\u00a0m${at.shown ? '' : ', hidden from here'}`;
-        li.textContent = `${li.dataset.name}, ${said}`;
+        el('span', 'peak-plate__said', li, `, ${said}`);
         if (!at.inFrame) continue;
         const mark = el('button', 'peak-plate__station', this.stage);
         mark.type = 'button';
