@@ -7,9 +7,17 @@ let browser;
 before(async () => { browser = await chromium.launch(); });
 after(() => browser.close());
 
-async function open(options = {}) {
+/* painted only for a test that compares pictures: without a graphics card a frame takes seconds, as on GitHub's machines */
+async function open({ painted = false, ...options } = {}) {
   const page = await browser.newPage({ viewport: { width: 1000, height: 700 }, ...options });
   await page.route(/^https?:/, (route) => route.abort()); /* webfonts */
+  if (!painted) await page.addInitScript(() => {
+    const define = CustomElementRegistry.prototype.define;
+    CustomElementRegistry.prototype.define = function (name, cls, ...rest) {
+      if (name === 'light-plane') cls.prototype.draw = function () { if (this.colors) { this.build(globalThis.atelierCreature.createMesh()); this.say(); } };
+      return define.call(this, name, cls, ...rest);
+    };
+  });
   await page.goto(new URL('demo.html', import.meta.url).href);
   await page.waitForFunction(() => document.querySelector('#hero')?.ready);
   const stage = page.locator('#hero .creature__stage');
@@ -70,7 +78,7 @@ test('the slider turns it from the keyboard, and Front view brings it back', asy
 
 test('paused and in reduced motion a drag redraws the still', async () => {
   for (const reduced of [false, true]) {
-    const { page, box } = await open({ reducedMotion: reduced ? 'reduce' : 'no-preference' });
+    const { page, box } = await open({ painted: true, reducedMotion: reduced ? 'reduce' : 'no-preference' });
     try {
       if (!reduced) await page.evaluate(() => { document.querySelector('#hero').paused = true; });
       const first = await picture(page);
