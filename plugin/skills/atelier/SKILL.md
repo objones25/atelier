@@ -78,8 +78,8 @@ Why each step:
 | structures | Engraved buildings: crane progress bar, facade elevation, skyline that follows the sun | `/atelier:structures` | `${CLAUDE_PLUGIN_ROOT}/skills/structures/` |
 | creatures | Animals as engraved natural-history plates, live in WebGL2: snake, shark, T. rex, eagle, octopus and others | `/atelier:creatures` | `${CLAUDE_PLUGIN_ROOT}/skills/creatures/` |
 | evidence | Figures that work out a finding: real change or noise, units that differ, forecast record, retention, survival, what moved a total, target pace | `/atelier:evidence` | `${CLAUDE_PLUGIN_ROOT}/skills/evidence/` |
-| vehicles | Road and rail vehicles as engraved plates, live in WebGL2: a New York subway car | `/atelier:vehicles` | `${CLAUDE_PLUGIN_ROOT}/skills/vehicles/` |
-| craft | Water, air and space craft as engraved plates, live in WebGL2: the Apollo lunar module | `/atelier:craft` | `${CLAUDE_PLUGIN_ROOT}/skills/craft/` |
+| vehicles | Road, rail and building-site vehicles as engraved plates, live in WebGL2: a New York subway car, a diesel switcher, an excavator, an aerial ladder truck | `/atelier:vehicles` | `${CLAUDE_PLUGIN_ROOT}/skills/vehicles/` |
+| craft | Water, air and space craft as engraved plates, live in WebGL2: a schooner, a submarine, a light plane, a Zeppelin, the Apollo lunar module | `/atelier:craft` | `${CLAUDE_PLUGIN_ROOT}/skills/craft/` |
 | scifi | Science-fiction subjects as engraved plates, live in WebGL2: a pulse ship, a job orrery, a rail-swinging robot progress bar, a cyborg beetle and manta, an approval airlock. Its invented alien is in creatures | `/atelier:scifi` | `${CLAUDE_PLUGIN_ROOT}/skills/scifi/` |
 | nature | Trees, a lake, a stream and real mountains as engraved plates, and a river gauge with its flood levels | `/atelier:nature` | `${CLAUDE_PLUGIN_ROOT}/skills/nature/` |
 

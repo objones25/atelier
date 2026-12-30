@@ -1,7 +1,7 @@
 {
   "name": "atelier",
-  "version": "1.8.0",
-  "description": "Design library for HTML, CSS and JS: themes on one token contract, motion, print materials, charts, evidence figures, instruments, components, layouts, type, network views, buildings, vehicles, spacecraft, science-fiction subjects, animals, trees, water and mountains.",
+  "version": "1.9.0",
+  "description": "Design library for HTML, CSS and JS: themes on one token contract, motion, print materials, charts, evidence figures, instruments, components, layouts, type, network views, buildings, vehicles, ships, aircraft, spacecraft, science-fiction subjects, animals, trees, water and mountains.",
   "author": { "name": "objones25" },
   "homepage": "https://objones25.github.io/atelier/",
   "repository": "https://github.com/objones25/atelier",
