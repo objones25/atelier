@@ -28,7 +28,7 @@ Copy `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/atelier.js`; `creature-geo
 
 ## Accessibility and motion
 
-- The drawing is `role="img"`, and the line under it says what she is doing, the angle, the keel depth and the screws. The scale's numbers are repeated by it and hidden from screen readers.
+- The drawing is `role="img"`, and the line under it says what she is doing, the angle, the keel depth and the screws. The scale's numbers are hidden from screen readers; the line gives her keel depth and says that the scale is compressed below 19 m.
 - The dive button and "Pause motion" are buttons with a visible focus ring. A dive once started runs to the end.
 - Under reduced motion, `--creature-speed: 0` or a theme with no motion it is a still: level at the set depth, or, with none set, mid-dive with the casing awash and 5 degrees down. It stops offscreen and on hidden tabs.
 - Forced colours use `CanvasText` and `Canvas`. Needs WebGL2.

@@ -25,6 +25,7 @@ The excavator, ladder truck, plane and airship can be turned by dragging, or wit
 ### Fixed
 
 - `funnel-limits` works out its limits about three times faster, with the same results.
+- Every model on the shared drawing runtime: a bad attribute value is reported once instead of on every frame, and the model starts, or carries on, as soon as the value is put right. Before, one that was bad when the element was added left it blank for good.
 
 ## 1.8.0, 2026-12-29
 

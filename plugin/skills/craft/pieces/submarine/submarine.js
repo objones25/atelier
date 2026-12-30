@@ -36,7 +36,6 @@
   const onScreen = (sx, sy, back = 0) => [0, 1, 2].map((j) => VIEW.at[j] + RIGHT[j] * sx + UP[j] * sy - TOWARD[j] * back);
   /* a camera turned and raised would tilt her length on the picture: shear it back, so level water stays level */
   const LEVEL = Math.sin(VIEW.yaw * RAD) * Math.tan(VIEW.pitch * RAD);
-  const level = ([x, y, z]) => [x, y + x * LEVEL, z];
   function shear(mesh) {
     for (let i = 0; i < mesh.v.length; i += 10) mesh.v[i + 1] += mesh.v[i] * LEVEL;
     return mesh;
@@ -353,7 +352,7 @@
     };
   }
   /* reduced motion: a set depth shown level; with none, mid-dive with the decks awash */
-  const still = (depth = 0) => (depth > DRAUGHT_m ? { ...rest(depth), turns: 0.04 } : {
+  const still = (depth = 0, set = depth > DRAUGHT_m) => (set ? { ...rest(depth), turns: 0.04 } : {
     ...rest(), t: 3.1, order_m: PERISCOPE_m, keel_m: 7.8, pitch_deg: -5, vents: 1, rig: 1, ballast: 0.7, bow_deg: 20, stern_deg: -6,
     speed_kn: KNOTS.leaving, rpm: RPM_FULL * KNOTS.leaving / KNOTS_FULL, air: 1, scope2: 0, turns: 0.04,
   });
@@ -583,12 +582,14 @@
     return `${who} ${where}; ${screws}.`;
   }
 
-  C.submarine = { actionLabel, TEST_m, PERISCOPE_m, TIME_x, VIEW, level, STATIONS, halfAt, drawnKeel, shownRpm, depthOf, boat, rest, still, advance, scene, describe };
+  C.submarine = { actionLabel, TEST_m, PERISCOPE_m, TIME_x, VIEW, STATIONS, halfAt, drawnKeel, shownRpm, depthOf, boat, rest, still, advance, scene, describe };
   if (!C.AtelierCreature) return;
 
   const style = document.createElement('style');
   style.textContent = `.fleet-submarine__depth { position: absolute; z-index: 1; transform: translate(-100%, -50%); pointer-events: none; white-space: nowrap;
-    font: var(--text-xs)/1 var(--font-body); font-variant-numeric: tabular-nums; color: var(--ink-2); }`;
+    font: var(--text-xs)/1 var(--font-body); font-variant-numeric: tabular-nums; color: var(--ink-2); }
+    /* on a narrow plate the numbers need more room left of the scale than the picture has */
+    fleet-submarine .creature__stage { width: auto; margin-inline-start: max(0px, calc(var(--text-xs) * 2.2 - 2.7%)); }`;
   document.head.append(style);
 
   class FleetSubmarine extends C.AtelierCreature {
@@ -620,12 +621,12 @@
       });
     }
     reset() { this.sub = rest(this.depth); this.drawn = this.depth; }
-    pose() { this.sub = still(this.depth); }
+    pose() { this.sub = still(this.depth, this.hasAttribute('depth')); }
     step(dt_s, held) { this.sub = advance(this.sub, dt_s, held, this.depth); }
     build(mesh) {
       const depth = this.depth;
       /* a still drawing has no dive to watch: a changed depth shows at once, in the picture and the words */
-      if (this.motionless) this.sub = still(depth);
+      if (this.motionless) this.pose();
       else if (this.paused && depth !== this.drawn) this.sub = rest(depth);
       this.drawn = depth;
       this.place();

@@ -352,3 +352,25 @@ test('a frame is written into the arrays of the one before, and reads the same a
   assert.equal(again.v, first.v);
   assert.deepEqual(again.v, fresh.v); assert.deepEqual(again.i, fresh.i);
 });
+
+test('two ships that differ in gas, side and size keep their own cover: neither rebuilds for the other', () => {
+  const C_ = globalThis.atelierCreature, a = C_.createMesh(), b = C_.createMesh();
+  m.scene(m.rest(12), 0, true, 0, a);
+  const kept = a.shell;
+  m.scene(m.rest(null), 45, false, 1, b);
+  m.scene(m.rest(12), 0, true, 0, a);
+  assert.ok(kept && a.shell === kept && b.shell !== kept);
+});
+
+test('after the still, motion resumes as a cruise: no turn until asked', () => {
+  run(m.still(), 60, false, null, (s) => assert.equal(s.mode, 'cruise'));
+  near(run(m.still(), 60, false).heading_deg, 0, 1, 'heading');
+});
+
+test('seen bow-on or stern-on the cover is closed, and describe() does not say it is opened', () => {
+  for (const turn of [66, -114]) {
+    assert.doesNotMatch(m.describe(m.rest(null), turn), /opened/);
+    assert.match(m.describe(m.rest(null), turn), /cover shows no opening/);
+  }
+  assert.match(m.describe(m.rest(null), 0), /opened over three/);
+});

@@ -505,7 +505,8 @@
   const still = (filled = null) => ({ ...rest(filled), still: true, mode: 'turn', rudder_deg: -18, rate_dps: -0.5, heading_deg: -5 });
 
   function advance(now, dt_s, held, filled = now.filled) {
-    const s = { ...now, still: false, clock_s: now.clock_s + dt_s, t_s: now.t_s + dt_s, wait_s: Math.max(0, now.wait_s - dt_s) };
+    /* the still is posed mid-turn: when motion returns it cruises, and turns only when asked */
+    const s = { ...now, mode: now.still ? 'cruise' : now.mode, still: false, clock_s: now.clock_s + dt_s, t_s: now.t_s + dt_s, wait_s: Math.max(0, now.wait_s - dt_s) };
     const enter = (mode) => { s.mode = mode; s.t_s = 0; };
     if (s.mode === 'cruise' && held && !s.wait_s) enter('turn');
     else if (s.mode === 'turn' && (s.heading_deg <= -OUT_deg || s.t_s > OUT_MAX_s)) enter('back');
@@ -524,10 +525,19 @@
 
   /* ---- a frame ---- */
 
-  const memo = (make) => { let key, value; return (k, ...args) => { if (k !== key) { key = k; value = make(...args); } return value; }; };
-  const fixedParts = memo((fine) => join(fins(), cars(fine), controlCar(fine), details(fine)));
-  /* the cover, its lines and the inside change only with the side it is seen from, the opening and the gas */
-  const shell = memo((filled, turn_deg, fine, flip) => join(fixedParts(fine, fine), hull(filled, turn_deg, fine, flip), frame(filled, turn_deg, fine), inner(filled, turn_deg, flip), gas(filled, turn_deg, flip, fine)));
+  /* built once per drawing size and never written to, so every ship shares them */
+  const fixed = {};
+  const fixedParts = (fine) => fixed[fine] ??= join(fins(), cars(fine), controlCar(fine), details(fine));
+  /* the cover, its lines and the inside change only with the side it is seen from, the opening and the gas. Kept on
+     the ship's own `into`: one cache for the page made two ships rebuild each other every frame */
+  function shell(into, filled, turn_deg, fine, flip) {
+    const key = `${filled} ${turn_deg} ${fine} ${flip}`;
+    if (into.key !== key) {
+      into.key = key;
+      into.shell = join(fixedParts(fine), hull(filled, turn_deg, fine, flip), frame(filled, turn_deg, fine), inner(filled, turn_deg, flip), gas(filled, turn_deg, flip, fine));
+    }
+    return into.shell;
+  }
 
   const PIVOT_x = VIEW.at[0];
   /* pitched about the middle, then yawed: one pass over the frame's own vertices */
@@ -559,7 +569,7 @@
 
   function scene(state, turn_deg = 0, fine = true, flip = 0, into = C.createMesh()) {
     const gauge = state.filled === null ? null : Math.round(state.filled * 20) / 20;
-    const mesh = assemble(into, [shell(`${gauge} ${turn_deg} ${fine} ${flip}`, gauge, turn_deg, fine, flip), ...Object.values(surfaces(state, turn_deg, flip)), propellers(state.clock_s, fine)]);
+    const mesh = assemble(into, [shell(into, gauge, turn_deg, fine, flip), ...Object.values(surfaces(state, turn_deg, flip)), propellers(state.clock_s, fine)]);
     attitude(mesh, state.pitch_deg, state.heading_deg);
     return { mesh, view: viewAt(turn_deg) };
   }
@@ -573,7 +583,8 @@
       : `rudders to port, the ship answering slowly, ${off}\u00a0degrees off its course`)
       : state.mode === 'back' ? `rudders turning it back to its course, ${off}\u00a0degrees to go` : 'cruising, the elevators holding it level';
     const n = state.filled === null ? null : Math.round(state.filled * 10) / 10;
-    const cells = n === null ? 'Its cover is opened over three of the 16 gas cells.'
+    const [lo, hi] = band(turn_deg), shut = hi - lo < 0.1; /* as hull() decides it */
+    const cells = n === null ? (shut ? 'Seen end-on, its cover shows no opening.' : 'Its cover is opened over three of the 16 gas cells.')
       : `${n} of 16 gas cells filled, from the stern forward, ${Math.round(share(n) * 100)}\u00a0percent of the gas.`;
     return `LZ 129 Zeppelin, ${doing}. ${cells} Seen from the ${C.turntable.viewedFrom(SIDES, VIEW.yaw + turn_deg)}. ${RATES}`;
   }

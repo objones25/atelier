@@ -410,3 +410,24 @@ test('the beacon is big enough to find: at least 22 cm across', () => {
 test('the blades are solid ink, so they are not hollow outlines on a dark theme', () => {
   assert.ok(verts(m.propeller(0)).every((v) => v[9] !== 8), 'a blade takes the background colour on dark themes');
 });
+
+test('"wings level within 2 degrees" is said only when they are', () => {
+  let banked = 0, started = false;
+  run(run(m.rest(0), 0.5, true), 40, false, 0, (s) => {
+    started ||= s.mode !== 'cruise';
+    const said = /wings level within 2/.test(m.describe(s));
+    if (s.mode !== 'cruise') return;
+    if (Math.abs(s.bank_deg) > 2) { banked++; assert.ok(!said, `bank ${s.bank_deg}`); assert.match(m.describe(s), /coming level, bank \d\u00a0degrees (left|right)/); }
+    else assert.ok(said, `bank ${s.bank_deg}`);
+  });
+  assert.ok(banked > 0);
+});
+
+test('two aircraft seen from different sides each keep their own airframe', () => {
+  const a = {}, b = {};
+  m.scene(m.rest(0), 0, a);
+  const kept = a.mesh;
+  m.scene(m.rest(0), 45, b);
+  m.scene(m.rest(0), 0, a);
+  assert.ok(kept && a.mesh === kept && b.mesh !== kept);
+});

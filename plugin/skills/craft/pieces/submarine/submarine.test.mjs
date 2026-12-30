@@ -200,11 +200,13 @@ test(`the stern casing stands at 2.0 to 2.2 m and the after wire sags to 6.5 m a
   assert.ok(extent(wire, 0)[0] > -38.5, `nothing strung aft of the last staff: ${extent(wire, 0)[0]}`);
 });
 
-test('three-quarter view: the deck is seen, and the centreline waterline stays level across the picture', () => {
-  const { up } = camera();
+test('three-quarter view: the deck is seen, and the drawn waterline stays level from stern to bow', () => {
+  const { right, up } = camera();
   assert.ok(m.VIEW.pitch >= 12 && m.VIEW.yaw >= 20);
-  const height = (x) => C.v.dot(C.v.sub(m.level([x, 0, 0]), m.VIEW.at), up);
-  near(height(-47), height(47), 0.01);
+  /* surfaced and at rest, the highest of what is under water is her waterline */
+  const wet = points(m.scene(m.rest(0), PIXEL).ghosts[0]).map((p) => C.v.sub(p, m.VIEW.at)).map((d) => [C.v.dot(d, right), C.v.dot(d, up)]);
+  const top = (end) => Math.max(...wet.filter(([x]) => x * end > 30).map(([, y]) => y));
+  near(top(-1), top(1), 1.2, 'waterline at stern and bow');
 });
 
 test('the hull is panelled: lower hull, saddle tank and casing take different materials or stroke directions', () => {
@@ -324,5 +326,51 @@ test('the depth scale is one line from 0 to 120 m, at least a pixel wide to its 
       const w = wide(extent(line.filter((p) => Math.abs(p[1] - end) < 0.01), 0));
       assert.ok(w >= pixel_m, `${w.toFixed(3)} m wide at its end; a pixel is ${pixel_m.toFixed(3)} m`);
     }
+  }
+});
+
+test(`the periscopes go down as she goes deep: the attack scope below 21.5 m, the search scope below 6 m (${PLANS}, design)`, () => {
+  const top = (s) => extent(points(m.boat(s).periscopes), 1)[1];
+  const at19 = run(m.rest(0), 40, false, 19), deep = run(at19, 40, false, 80);
+  near(at19.scope1, 1, 0.01); near(at19.scope2, 0, 0.01); near(top(at19), 15.7, 0.1);
+  near(deep.scope1, 0, 0.01); near(top(deep), 10.2, 0.1, 'both lowered');
+});
+
+test('a press holds her at periscope depth for 2 s before she goes back; a hover holds her as long as it lasts', () => {
+  let there_s = 0;
+  const count = (s) => { if (s.drill && s.order_m === m.PERISCOPE_m && Math.abs(s.keel_m - m.PERISCOPE_m) < 0.5 && Math.abs(s.pitch_deg) < 1) there_s += DT; };
+  run(m.advance(m.rest(0), DT, true, 0), 40, false, 0, count);
+  near(there_s, 2, 0.2, 'held');
+  near(run(m.rest(0), 60, true, 0).keel_m, 19, 0.3, 'hovered');
+});
+
+/* the element's own wiring, on a stand-in for the runtime's base class */
+async function element() {
+  let Element;
+  C.AtelierCreature = class {
+    static observedAttributes = [];
+    static define(_, cls) { Element = cls; }
+    constructor() { this.attrs = {}; this.knobs = { speed: 1, scale: 1 }; }
+    getAttribute(k) { return this.attrs[k] ?? null; }
+    hasAttribute(k) { return k in this.attrs; }
+  };
+  globalThis.document = { createElement: () => ({}), head: { append() {} } };
+  await import('./submarine.js?element');
+  delete globalThis.document;
+  C.submarine = m;
+  delete C.AtelierCreature;
+  return new Element();
+}
+
+test('reduced motion: a depth set on the surface is shown level and surfaced; with none set, mid-dive', async () => {
+  const el = await element();
+  Object.assign(el, { motionless: true, ticks: [] });
+  el.build(C.createMesh());
+  assert.match(el.describe(), /diving/);
+  for (const depth of ['0', '3', '4.65']) {
+    el.attrs.depth = depth;
+    el.build(C.createMesh());
+    assert.match(el.describe(), /surfaced/, depth);
+    near(el.sub.pitch_deg, 0, 0.01);
   }
 });

@@ -596,18 +596,19 @@
     return mesh;
   }
 
-  let built, airframe, seen;
+  let built, airframe;
   function raw() {
     if (built) return built;
     const { tail: flat, fin: fins } = empennage();
     return (built = { fuselage: fuselage(), nose: nose(), windscreen: windscreen(), rearWindow: rearWindow(), spinner: spinner(), wing: both(wingRight()), tail: flat, fin: fins, strut: both(strutRight()), gear: join(both(gearRight()), gearNose()) });
   }
   const parts = (turn_deg = 0) => Object.fromEntries(Object.entries(raw()).map(([name, mesh]) => [name, faced(mesh, turn_deg)]));
-  /* everything that does not move, faced once per turn: it changes only while the view is being turned */
-  function fixed(turn_deg) {
+  /* everything that does not move, faced once per turn: it changes only while the view is being turned. `kept` is the caller's own, so two aircraft
+     turned differently don't redo each other's every frame */
+  function fixed(turn_deg, kept) {
     airframe ??= gather(Object.values(raw()));
-    if (seen?.turn_deg !== turn_deg) seen = { turn_deg, mesh: faced(airframe, turn_deg) };
-    return seen.mesh;
+    if (kept.turn_deg !== turn_deg) Object.assign(kept, { turn_deg, mesh: faced(airframe, turn_deg) });
+    return kept.mesh;
   }
 
   /* ---- propeller ---- */
@@ -660,9 +661,9 @@
     return mesh;
   }
 
-  function scene(state, turn_deg = 0) {
+  function scene(state, turn_deg = 0, kept = {}) {
     const moving = join(C.createMesh(), ...Object.values(surfaces(state)), propeller(state.clock_s));
-    const mesh = join(C.createMesh(), fixed(turn_deg), moving); /* the big copy once: every append copies what came before */
+    const mesh = join(C.createMesh(), fixed(turn_deg, kept), moving); /* the big copy once: every append copies what came before */
     attitude(mesh, state.bank_deg, state.pitch_deg, state.heading_deg - state.camera_deg + state.slip_deg);
     return { mesh, ghosts: [air(state.clock_s, turn_deg)], view: viewAt(turn_deg) };
   }
@@ -676,7 +677,11 @@
     const side = `Seen from the ${viewedFrom(turn_deg)}.`;
     const flaps = state.flaps_deg < 0.5 ? 'Flaps up.' : `Flaps at ${degrees(state.flaps_deg)}.`;
     if (state.mode === 'cruise') {
-      const how = state.still ? 'in level flight, ailerons, rudder and elevator neutral' : 'cruising, wings level within 2\u00a0degrees, small corrections on the controls';
+      /* just out of a turn the bank is still coming off */
+      const off = Math.abs(state.bank_deg);
+      const how = state.still ? 'in level flight, ailerons, rudder and elevator neutral'
+        : off > 2 ? `cruising, wings coming level, bank ${degrees(off)} ${state.bank_deg < 0 ? 'left' : 'right'}`
+        : 'cruising, wings level within 2\u00a0degrees, small corrections on the controls';
       return `Cessna 172 ${how}. ${side} ${flaps} ${RATES}`;
     }
     const say = (v, plus, minus) => Math.abs(v) < 0.75 ? 'neutral' : v > 0 ? plus : minus;
@@ -701,7 +706,7 @@
     pose() { this.flight = still(this.flaps); }
     step(dt_s, held) { this.flight = advance(this.flight, dt_s, held, this.flaps ?? 0); }
     build(mesh) {
-      const drawn = scene(this.flight, this.turn);
+      const drawn = scene(this.flight, this.turn, this.kept ??= {});
       C.append(mesh, drawn.mesh);
       return { ghosts: drawn.ghosts };
     }

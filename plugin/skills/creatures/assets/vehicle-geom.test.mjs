@@ -304,3 +304,16 @@ test('sea: weight thins every stroke for a small drawing', () => {
   assert.equal(light.v.length, plain.v.length);
   for (let k = 8; k < plain.v.length; k += 10) near(light.v[k], plain.v[k] * 0.5);
 });
+
+test('sea.cut: an edge starting just above the highest water is cut where one starting just below it is', () => {
+  const s = sea({ T_s: 6, height_m: 0.9 }), highest = 0.45 * (1 + 0.36 + 0.24);
+  const at = (y) => {
+    const mesh = createMesh();
+    for (const p of [[0, y, 0], [10, -5, 0], [10, -5, 1]]) mesh.v.push(...p, 0, 0, 1, 0, 0, 1, 25);
+    mesh.i.push(0, 1, 2);
+    s.cut(mesh, 0);
+    return Math.max(...mesh.i.filter((k) => k > 2 && mesh.v[k * 10 + 2] === 0).map((k) => mesh.v[k * 10]));
+  };
+  const over = at(highest + 0.001), under = at(highest - 0.001);
+  assert.ok(Math.abs(over - under) < 0.05, `cut at x ${over.toFixed(3)} from just above, ${under.toFixed(3)} from just below`);
+});

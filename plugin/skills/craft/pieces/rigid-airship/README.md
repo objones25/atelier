@@ -29,9 +29,9 @@ Copy `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/atelier.js`; `creature-geo
 
 ## Accessibility and motion
 
-- The drawing is `role="img"` with a label, and the same line is shown under it: what the ship is doing, the cells filled and their share of the gas, the side it is seen from, and both propeller rates.
+- The drawing is `role="img"` with a label, and the same line is shown under it: what the ship is doing, the cells filled and their share of the gas, the side it is seen from, and both propeller rates. Seen end-on with no `filled`, the line says the cover shows no opening.
 - "Steer to port" and "Pause motion" are buttons; "Turn" is a slider that names the side. All have a visible focus ring.
-- Under reduced motion, `--creature-speed: 0` or a theme with no motion, it is a still with the rudders over and the ship a few degrees round. It stops offscreen and on hidden tabs.
+- Under reduced motion, `--creature-speed: 0` or a theme with no motion, it is a still with the rudders over and the ship a few degrees round; when motion returns it cruises back to its course and turns only when asked. It stops offscreen and on hidden tabs.
 - Forced colours use `CanvasText` and `Canvas`; the cell count stays in the caption. Needs WebGL2.
 
 ## Source

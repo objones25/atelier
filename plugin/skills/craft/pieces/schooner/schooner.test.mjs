@@ -281,3 +281,52 @@ test(`masts stand where their edges are drawn, from midway between the marked pe
     near(S.MASTS[name].truck[0], truck, 0.05, `${name} truck`);
   }
 });
+
+/* the element's own wiring, on a stand-in for the runtime's base class */
+let Element;
+async function element() {
+  C.AtelierCreature = class {
+    static observedAttributes = [];
+    static define(_, cls) { Element = cls; }
+    constructor() { this.attrs = {}; this.knobs = { speed: 1, scale: 1 }; }
+    getAttribute(k) { return this.attrs[k] ?? null; }
+    hasAttribute(k) { return k in this.attrs; }
+  };
+  await import('./schooner.js?element');
+  C.schooner = S;
+  delete C.AtelierCreature;
+  return new Element();
+}
+
+test('paused, a changed progress shows the heel and speed that go with it, and keeps the water where it was', async () => {
+  const el = await element();
+  el.reset();
+  for (let i = 0; i < 90; i++) el.step(1 / 30, false);
+  const { t, run: ran } = el.sailing;
+  el.paused = true;
+  el.attrs.progress = '0';
+  el.build(C.createMesh());
+  assert.equal(el.describe(), 'The schooner C.A. Thayer under bare poles, upright, riding to the swell.');
+  assert.deepEqual([el.sailing.t, el.sailing.run], [t, ran]);
+});
+
+test('paused, a redraw with the same progress changes nothing', async () => {
+  const el = await element();
+  el.reset();
+  el.build(C.createMesh());
+  el.sailing = { ...el.sailing, hoist: S.hoistOf(0.2) }; /* paused part way through a hoist */
+  el.paused = true;
+  const was = structuredClone(el.sailing);
+  el.build(C.createMesh());
+  assert.deepEqual(el.sailing, was);
+});
+
+test('describe() names a sail that is part way up, and keeps bare poles for none', () => {
+  assert.match(S.describe(S.STILL(0.1)), /Thayer with the foresail part way up,/);
+  assert.match(S.describe(S.STILL(0.4)), /with 2 of 6 sails set \(foresail and mainsail\) and the mizzen part way up,/);
+  assert.match(S.describe(S.STILL(0)), /under bare poles/);
+});
+
+test('describe() says 1 degree, not 1 degrees', () => {
+  assert.match(S.describe({ ...S.rest(1), heel: 1.2 }), /heeled 1\u00a0degree to leeward/);
+});

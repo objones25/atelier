@@ -27,7 +27,7 @@ Copy `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/atelier.js`; `creature-geo
 
 - The drawing is `role="img"`, and the line under it says which sails are set, the heel and the speed in knots.
 - "Send a gust" and "Pause motion" are buttons with a visible focus ring.
-- Under reduced motion, `--creature-speed: 0` or a theme with no motion it is a still: heeled 8 degrees, bow lifted, and a changed `progress` shows at once. It stops offscreen and on hidden tabs.
+- Under reduced motion, `--creature-speed: 0` or a theme with no motion it is a still: heeled 8 degrees, bow lifted, and a changed `progress` shows at once, as it does while paused. It stops offscreen and on hidden tabs.
 - Forced colors use `CanvasText` and `Canvas`. Needs WebGL2.
 
 ## Source

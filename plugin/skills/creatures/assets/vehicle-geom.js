@@ -278,11 +278,13 @@
         dry &&= wet[k] >= 0;
       }
       if (dry) return mesh;
+      /* well clear of the water, `wet` is only a lower bound: a crossing needs the height itself */
+      const depth = (k) => (v[k * 10 + 1] > highest ? v[k * 10 + 1] - height(v[k * 10], v[k * 10 + 2], t) : wet[k]);
       const meet = (a, b) => {
         const key = a < b ? a * wet.length + b : b * wet.length + a; /* a number: a string per edge is slow */
         let k = made.get(key);
         if (k !== undefined) return k;
-        const f = wet[a] / (wet[a] - wet[b]), row = new Array(10);
+        const wa = depth(a), f = wa / (wa - depth(b)), row = new Array(10);
         for (let j = 0; j < 10; j++) row[j] = (v[a * 10 + j] + (v[b * 10 + j] - v[a * 10 + j]) * (j === 9 ? 0 : f));
         const n = Math.hypot(row[3], row[4], row[5]) || 1;
         row[3] /= n; row[4] /= n; row[5] /= n;

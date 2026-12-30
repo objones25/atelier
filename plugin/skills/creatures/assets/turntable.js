@@ -63,6 +63,7 @@
         on(this.stage, 'pointermove', (e) => {
           const press = this.press;
           if (!press) return;
+          if (!e.buttons) { this.press = null; return; } /* let go of off the picture, where nothing here heard it */
           const dx = e.clientX - press.x;
           if (!press.moved) {
             if (Math.abs(dx) < SLOP_px || Math.abs(dx) < Math.abs(e.clientY - press.y)) return;
@@ -74,7 +75,9 @@
         });
         const release = (e) => {
           /* a tap flies, as it did before the picture could be dragged */
-          if (e.type === 'pointerup' && e.pointerType === 'touch' && this.press && !this.press.moved) this.burst_s = 0.2;
+          if (e.type === 'pointerup' && this.press && !this.press.moved) {
+            if (e.pointerType === 'touch') this.burst_s = 0.2; else this.spent = true;
+          }
           this.press = null;
           this.classList.remove('turntable--dragging');
         };
@@ -87,7 +90,9 @@
       }
 
       showView() {
-        this.slider.value = -wrap(this.turn);
+        /* -180 and 180 are one view: the slider stays at the end it is at */
+        const at = -wrap(this.turn);
+        if (Math.abs(at) < 180 || Math.abs(this.slider.value) < 180) this.slider.value = at;
         this.slider.setAttribute('aria-valuetext', `seen from the ${viewedFrom(sides, this.view.yaw + this.turn)}`);
       }
 

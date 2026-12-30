@@ -751,9 +751,13 @@
   const words = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]);
   function describe(state) {
     const up = NAMES.filter((_, k) => state.hoist[k] > 0.98);
-    const set = up.length === 6 ? 'under all six sails' : up.length ? `with ${up.length} of 6 sails set (${words(up)})` : 'under bare poles';
+    const hoisting = NAMES.filter((_, k) => state.hoist[k] > 0.02 && state.hoist[k] <= 0.98);
+    const rising = hoisting.length ? `the ${words(hoisting)} part way up` : '';
+    const set = up.length === 6 ? 'under all six sails'
+      : up.length ? `with ${up.length} of 6 sails set (${words(up)})${rising && ` and ${rising}`}`
+        : rising ? `with ${rising}` : 'under bare poles';
     const heel = Math.round(state.heel), knots = Math.round(state.speed * KNOT);
-    const lean = heel < 1 ? 'upright' : `heeled ${heel}\u00a0degrees to leeward`;
+    const lean = heel < 1 ? 'upright' : `heeled ${heel}\u00a0${heel === 1 ? 'degree' : 'degrees'} to leeward`;
     return `${state.gust_s > 0 ? 'A gust: the' : 'The'} schooner C.A. Thayer ${set}, ${lean}, ${knots ? `making ${knots}\u00a0knots` : 'riding to the swell'}.`;
   }
 
@@ -768,13 +772,18 @@
     get progress() { return progressOf(this.getAttribute('progress')); }
     set progress(n) { this.setAttribute('progress', n); }
 
-    reset() { this.sailing = rest(this.progress); }
+    reset() { this.sailing = rest(this.progress); this.drawn = this.progress; }
     pose() { this.sailing = STILL(this.progress); }
     step(dt_s, held) { this.sailing = advance(this.sailing, dt_s, held, this.progress); }
     build(mesh) {
       /* a still drawing has no hoist to watch: a changed progress shows at once, in the picture and the words */
-      if (this.motionless) this.sailing = STILL(this.progress);
-      else if (this.paused) this.sailing = { ...this.sailing, hoist: hoistOf(this.progress) };
+      const progress = this.progress;
+      if (this.motionless) this.sailing = STILL(progress);
+      else if (this.paused && progress !== this.drawn) {
+        const { t, run, heave, pitch } = this.sailing; /* the water and her ride on it stay where they were */
+        this.sailing = { ...rest(progress), t, run, heave, pitch };
+      }
+      this.drawn = progress;
       const drawn = scene(this.sailing, VIEW.span[0] / (this.w || 1000) / (this.knobs?.scale || 1), this.flip, (this.frame ??= C.createMesh()), this.knobs?.light);
       mesh.v = drawn.mesh.v; mesh.i = drawn.mesh.i; /* empty so far: the view has no ground */
       return { ghosts: drawn.ghosts };
