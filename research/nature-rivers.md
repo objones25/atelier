@@ -18,7 +18,7 @@ Two subjects are chosen: `river-gauge`, the only one a live number moves, and `m
 
 **Why.** `bullet-chart` can show a value against thresholds. It cannot show that 4.4 ft is a low river in a deep channel while 49.6 ft is water far up the bank, against a named flood.
 
-**Inputs.** `stage` (required), `forecast`, `flow`, `flow-ref`, `levels` (`action`, `minor`, `moderate`, `major`), `crests` (`[date, stage, flow]`), `lows` (record low stages), `datum-min`, `datum-max`, `bankfull`, `bed` (`[offset, elevation]` pairs).
+**Inputs.** `stage` (required), `forecast`, `flow`, `levels` (`action`, `minor`, `moderate`, `major`), `crests` (`[date, stage, flow]`), `lows` (record low stages), `datum-min`, `datum-max`, `bankfull`, `bed` (`[offset, elevation]` pairs).
 
 **Rule.**
 - **Stage is height above an arbitrary datum, not depth, and it can be negative.** The sample gauge's record lows run to -6.2 ft ([NWPS EADM7](https://api.water.noaa.gov/nwps/v1/gauges/EADM7), `flood.lowWaters.historic`). `datum-min` must be below the lowest of stage, forecast and lows, and `datum-max` at or above the highest of them, the levels and the crests. Defaults add 10% of that span at each end (design value). A `datum-min` that fails this throws. Caption: "stage is not depth".
@@ -27,7 +27,7 @@ Two subjects are chosen: `river-gauge`, the only one a live number moves, and `m
 - The floodplain shelf appears only when `bankfull` is given, and is left off at a walled or leveed site (a drawing choice; the service can still define a bankfull stage there from the vegetation line). Bankfull is not necessarily flood stage ([NWS terms](https://www.weather.gov/aprfc/terminology)).
 - Draw only the levels given. Action is where the service starts preparing, flood stage is where rising water becomes a hazard, and minor, moderate and major are set per gauge ([NWS terms](https://www.weather.gov/aprfc/terminology)). A level lower than the one before it throws.
 - `-9999` in a response means absent. So does a flow of 0 on the 1785 crest.
-- Labels sit in a column, keep their order, stay at least 14 px apart (design value) and get leader lines. At 390 px wide the sample's closest two are 7 px apart before this step (computed). If the labels cannot fit, list them under the plate.
+- Labels sit in a column, keep their order, stay at least 24 px apart and get leader lines; the build raised this from 14 px because each crest label is a button and needs a 24 px target. At 390 px wide the sample's closest two are 7 px apart before this step (computed). If the labels cannot fit, list them under the plate.
 - A compact tile (240 px and under, design value) draws the section, water, staff and unlabelled level ticks, and leaves the values to the text.
 - Hatch a band along the bed and banks only. A hatched whole bank reads as wallpaper.
 
@@ -36,12 +36,12 @@ Two subjects are chosen: `river-gauge`, the only one a live number moves, and `m
 **Silhouette.** Two solid banks holding a level water surface, and a tall white staff gauge with alternating E-shaped blocks, a pattern seen on boards in [photographs of staff gauges](https://commons.wikimedia.org/w/index.php?search=staff+gauge+river&title=Special%3AMediaSearch&type=image). Code usually draws a tank that fills, topped by a sine wave.
 
 **Motion.**
-- Idle: short level dashes drift. Base 12 px/s (design), scaled by `(flow/flow-ref)^0.34`, the at-a-station velocity exponent ([Leopold and Maddock](https://www.arlis.org/docs/vol1/AK_Heritage/USGS/ProfPaper/2/ProfPaper-252.pdf)). The caption calls it relative.
-- Focus or hover on a crest mark: the water rises to it over 1.2 s (design), holds and returns, with the date. The caption says the rise is not at real speed.
+- No idle motion. The build removed the drifting dashes: in a cross-section the river flows into the page, so a sideways drift reads as a cross-current. Flow is given as a figure.
+- Focus or hover on a crest mark: the water rises to it over 1.2 s (design), holds and returns. The date and flood rule change when the water arrives. The caption says the rise is not at real speed.
 
 **Use.** A flood or field-station dashboard tile. Empty state: a dry staff and "no reading", never a zero stage. It is for water; do not dress another threshold as a flood.
 
-**Build.** SVG. Reuse `hatch` and `random` from `skills/structures/assets/facade.js`. Knobs `--river-gauge-ink`, `--river-gauge-water`. Status is the category name in text plus a heavier rule. Crest marks are buttons; arrows move between them. Text twin: "Mississippi River at St. Louis, 4.4 ft, 23.6 ft below action stage", plus a table of levels and crests. Reduced motion: still dashes, crest selection jumps. Forced colours: fill and stroke from `CanvasText` and `Canvas`. Cost under 1 ms per frame (estimate).
+**Build.** SVG. `random` and `hachures` are in `skills/nature/assets/nature-plate.js`. `facade.js` is not reused: a kit does not load another kit's `assets/` ([nature-shared.md](nature-shared.md)), and its `hatch` fills a rectangle, not a band along a line. Knobs `--river-gauge-ink`, `--river-gauge-water`. Status is the category name in text plus a heavier rule. Crest marks are buttons; arrows move between them. Text twin: "Mississippi River at St. Louis, 4.4 ft, 23.6 ft below action stage", plus a table of levels and crests. Reduced motion: crest selection jumps. Forced colours: fill and stroke from `CanvasText` and `Canvas`. Cost under 1 ms per frame (estimate).
 
 **Data handling.** The piece takes values and never fetches. The demo ships the sample above, labelled as sample. The README shows the calls with a timeout and prints the reading's time and approval status:
 
@@ -63,13 +63,13 @@ Two subjects are chosen: `river-gauge`, the only one a live number moves, and `m
 |---|---|---|---|---|---|---|
 | 0 to 5 | boulder run | 0 | 0.60 | 1.67 | 0.69 | emergent boulder with a pillow and eddy |
 | 6.5 | brink | 0 | 0.47 (computed, critical) | 2.14 | 1.00 | tongue gathers, ledge rocks either side |
-| 8 | foot of the drop | -0.8 | 0.25 | 4.00 | 2.55 | the tongue's point |
-| 8 to 11.2 | jump | -0.8 | to 0.79 (computed) | to 1.27 | crosses 1 | foam, then patches |
-| 12 to 13.5 | pool | -1.3 | 1.29 | 0.78 | 0.22 | bare paper, bank reflections |
+| 8 | foot of the drop | -0.45 | 0.25 | 4.00 | 2.55 | the tongue's point |
+| 8 to 11.2 | jump | -0.45 | to 0.79 (computed) | to 1.27 | crosses 1 | foam, then patches |
+| 12 to 13.5 | pool | -1.1 | 1.29 | 0.78 | 0.22 | bare paper, bank reflections |
 | 15 to 20 | tail run | -0.75 | 0.55 | 1.82 | 0.78 | wave train, two boulders |
 
 **Rule.**
-- Total head `bed + depth + V²/2g` must never rise downstream (Bernoulli). Here it goes 0.74, 0.70, 0.27, 0.07, 0.02, -0.03 m at the rows, checked every centimetre outside the jump. Inside the jump the flow is a roller, not a uniform section, so only its two ends are compared.
+- Total head `bed + depth + V²/2g` must never rise downstream (Bernoulli). Here it goes 0.74, 0.70, 0.62, 0.42, 0.22, -0.03 m at the rows, checked every centimetre outside the jump. Inside the jump the flow is a roller, not a uniform section, so only its two ends are compared.
 - The jump's depth is `y2 = y1/2·(sqrt(1 + 8F²) − 1)` and its length 4 to 6.2 times `y2`; `F = 2.55` falls in the oscillating class, 2.5 to 4.5 ([Wikipedia](https://en.wikipedia.org/wiki/Hydraulic_jump)). Length here is 3.2 m, 4.1 `y2`.
 - A standing wave holds still where its phase speed equals the current, in water of that depth: `V² = (g/k)·tanh(kh)` ([dispersion](https://en.wikipedia.org/wiki/Dispersion_(water_waves))). In the tail this gives a wavelength of 2.35 m; the deep-water formula would give 2.12 m. **Where `Fr ≥ 1` there is no solution and no train**, so solve by bounded bisection and return nothing.
 - Wave height 0.15 m (design), checked against the breaking limit `H/λ ≤ 0.142·tanh(2πh/λ)` ([Miche criterion](https://en.wikipedia.org/wiki/Miche_criterion)), which allows 0.30 m here.

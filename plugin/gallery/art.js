@@ -1,5 +1,5 @@
 // The objects of the atlas, drawn procedurally on 2D canvases: ships, stations, comets, UFOs, asteroids, nebulae,
-// beings, satellites, lattices, helmets, settlements, lenses, wheels, airships and walkers. Every painter draws around (0, 0) with the object's radius as 1. `light` is the
+// beings, satellites, lattices, helmets, settlements, lenses, wheels, airships, walkers and planted moons. Every painter draws around (0, 0) with the object's radius as 1. `light` is the
 // unit direction toward the black hole, in canvas axes, so each thing is lit from the centre of the chart.
 const TAU = Math.PI * 2;
 
@@ -298,6 +298,48 @@ function walker(c, rnd, light, hue) {
   }
 }
 
+/* ---------- nature: a small moon with woods, one old tree or a range of peaks standing on it ---------- */
+function pine(c, h, light, hue) {
+  c.fillStyle = '#2a1c14'; c.fillRect(-.02, -h * .1, .04, h * .12);
+  for (let i = 0; i < 3; i++) { // three tiers, each lit on one half
+    const y = -h * (.05 + i * .28), w = h * (.27 - i * .06), top = y - h * .37;
+    poly(c, [[-w, y], [w, y], [0, top]], hsl(hue, 34, light > 0 ? 15 : 34), 'rgba(0,0,0,.35)');
+    poly(c, [[light > 0 ? w : -w, y], [0, y - h * .03], [0, top]], hsl(hue, 38, 48));
+  }
+}
+function bough(c, rnd, length, width, depth) {
+  c.lineWidth = width; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -length); c.stroke();
+  if (!depth) return;
+  for (const turn of [-.5 - rnd() * .3, .4 + rnd() * .35]) { c.save(); c.translate(0, -length); c.rotate(turn); bough(c, rnd, length * (.66 + rnd() * .14), width * .62, depth - 1); c.restore(); }
+}
+export const MOONLETS = 3;
+function moonlet(c, rnd, light, _, variant = 0) {
+  const r = [.58, .42, .58][variant], hue = 90 + rnd() * 60;
+  c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = .02;
+  c.translate(0, variant === 1 ? .62 : .42); // what grows stands on the upper side: trees all round read as a virus
+  const stand = (a, draw) => { c.save(); c.rotate(a); c.translate(0, -r * .97); draw(light[0] * Math.cos(a) + light[1] * Math.sin(a)); c.restore(); };
+  if (variant === 0) for (const a of [-1.25, 1.2, -.85, .8, -.45, .42, 0]) stand(a + (rnd() - .5) * .16, (side) => pine(c, .95 - Math.abs(a) * .34 + rnd() * .2, side, hue));
+  if (variant === 1) stand((rnd() - .5) * .4, () => { c.strokeStyle = metal(c, light, 28, 26); bough(c, rnd, .4, .15, 5); });
+  if (variant === 2) for (const a of [-1, .98, -.5, .52, 0]) stand(a + (rnd() - .5) * .14, (side) => {
+    const h = .8 - Math.abs(a) * .36 + rnd() * .2, w = .27 + rnd() * .06, lean = (rnd() - .5) * .1;
+    poly(c, [[-w, .08], [w, .08], [lean, -h]], hsl(215, 14, 24), 'rgba(0,0,0,.4)');
+    poly(c, [[side > 0 ? w : -w, .08], [lean * .4, .08], [lean, -h]], hsl(215, 14, 54));
+    const at = (s, k) => lean + (s * w - lean) * k;
+    poly(c, [[lean, -h], [at(1, .42), -h * .52], [at(.4, .34), -h * .6], [at(0, .46), -h * .46], [at(-.45, .34), -h * .6], [at(-1, .42), -h * .52]], '#eef4fb');
+  });
+  disc(c, 0, 0, r, radial(c, light[0] * r * .7, light[1] * r * .7, r * 1.9, [[0, hsl(hue, 34, 62)], [.45, hsl(hue, 34, 30)], [1, hsl(hue, 40, 6)]]));
+  c.save(); c.beginPath(); c.arc(0, 0, r, 0, TAU); c.clip();
+  // woods as dark patches, then a lake
+  for (let i = 0; i < 26; i++) disc(c, (rnd() - .5) * 2 * r, (rnd() - .5) * 2 * r, .03 + rnd() * .1, hsl(hue, 40, 10, .32));
+  {
+    const x = (rnd() - .5) * r, y = (rnd() - .3) * r, w = .13 + rnd() * .08, tilt = (rnd() - .5) * .8;
+    for (const [grow, colour] of [[.02, 'rgba(0,0,0,.35)'], [0, '#5f9fbd']]) { c.fillStyle = colour; c.beginPath(); c.ellipse(x, y, w + grow, w * .5 + grow, tilt, 0, TAU); c.fill(); }
+  }
+  disc(c, 0, 0, r, radial(c, light[0] * r * .7, light[1] * r * .7, r * 1.9, [[.4, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.75)']]));
+  c.restore();
+  if (variant === 1) stand(0, () => { c.strokeStyle = '#3a2a1e'; c.lineWidth = .05; for (const x of [-.17, -.06, .08, .19]) { c.beginPath(); c.moveTo(x * .3, -.02); c.quadraticCurveTo(x, .02, x * 1.5, .16); c.stroke(); } });
+}
+
 /* ---------- structures: a town on a rock of its own, each a different sort ---------- */
 const lamp = (rnd) => (rnd() > .82 ? '#9fe3ff' : '#ffd98a');
 function lights(c, rnd, x, top, w, foot, share = .5) {
@@ -524,7 +566,7 @@ export const SPRITES = {
   dart: { paint: dart, half: 1.3 }, freighter: { paint: freighter, half: 1.3 }, station: { paint: station, half: 1.15 }, cruiser: { paint: cruiser, half: 1.3 },
   comet: { paint: comet, half: 3 }, ufo: { paint: ufo, half: 1.25 }, asteroid: { paint: asteroid, half: 1.15 }, nebula: { paint: nebula, half: 1.45 },
   helmet: { paint: helmet, half: 1.45 }, settlement: { paint: settlement, half: 1.3 }, lens: { paint: lens, half: 1.45 },
-  wheel: { paint: wheel, half: 1.3 }, airship: { paint: airship, half: 1.35 }, walker: { paint: walker, half: 1.3 },
+  wheel: { paint: wheel, half: 1.3 }, airship: { paint: airship, half: 1.35 }, walker: { paint: walker, half: 1.3 }, moonlet: { paint: moonlet, half: 1.35 },
   satellite: { paint: satellite, half: 1.35 }, probe: { paint: probe, half: 1.45 }, dyson: { paint: dyson, half: 1.1 },
 };
 export const TOWNS = SKYLINES.length;

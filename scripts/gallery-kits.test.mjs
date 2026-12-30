@@ -30,8 +30,8 @@ test('every kit has a row in the router', () => {
   assert.deepEqual(kits.filter((k) => !router.includes(`| ${k} |`)), []);
 });
 
-test('creatures, structures, evidence, vehicles, craft and scifi each have their own object, varied by its seed', () => {
-  for (const [kit, kind] of [['creatures', 'helmet'], ['structures', 'settlement'], ['evidence', 'lens'], ['vehicles', 'wheel'], ['craft', 'airship'], ['scifi', 'walker']]) {
+test('creatures, structures, evidence, vehicles, craft, scifi and nature each have their own object, varied by its seed', () => {
+  for (const [kit, kind] of [['creatures', 'helmet'], ['structures', 'settlement'], ['evidence', 'lens'], ['vehicles', 'wheel'], ['craft', 'airship'], ['scifi', 'walker'], ['nature', 'moonlet']]) {
     const things = [0, 1, 2].map((i) => thingFor(`${kit}-${i}`, kit, i, i === 0));
     assert.deepEqual(things.map((t) => t.kind), [kind, kind, kind]);
     assert.equal(new Set(things.map((t) => t.seed)).size, 3);
@@ -55,6 +55,8 @@ test('the dashboard lays the kit tiles in full rows at every width, however many
       await page.waitForFunction((n) => document.querySelectorAll('.kits .kit').length === n && document.querySelector('.kits').dataset.rows, kits.length);
       const gap = await page.evaluate(() => document.querySelector('.kits').getBoundingClientRect().right - document.querySelector('.kits .kit:last-child').getBoundingClientRect().right);
       assert.ok(Math.abs(gap) < 1, `${width}: ${gap}px empty after the last of ${kits.length} tiles`);
+      const cut = await page.evaluate(() => [...document.querySelectorAll('.kits .kit')].filter((k) => [...k.querySelectorAll('.kit__meta *')].some((e) => e.getBoundingClientRect().right > k.getBoundingClientRect().right - 4)).map((k) => k.querySelector('button').textContent));
+      assert.deepEqual(cut, [], `${width}: words cut off at the tile's edge`);
     }
   } finally { await browser.close(); server.closeAllConnections(); server.close(); }
 });

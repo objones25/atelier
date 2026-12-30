@@ -27,6 +27,8 @@ const until = (page, flights) => page.waitForFunction((n) => { const el = docume
 test('the button flies the beetle every time it is pressed, while it keeps the keyboard focus', async () => {
   const page = await open(10);
   try {
+    /* the button is under test, not the picture: without a graphics card a frame can take over a second to draw */
+    await page.evaluate(() => { for (const el of document.querySelectorAll('courier-beetle')) el.draw = () => {}; });
     const button = page.locator('courier-beetle .creature__act').first();
     await page.keyboard.press('Shift'); /* the next focus counts as the keyboard's */
     await button.focus();

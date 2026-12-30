@@ -67,3 +67,12 @@ test('a creature whose own context is lost stops, and draws again once it is res
     await drawsLike(page, before);
   } finally { await page.close(); }
 });
+
+/* without a graphics card every branch of the shader costs time, taken or not */
+test('an animal does not carry the landscape materials in its shader', async () => {
+  const page = await open();
+  try {
+    const found = await page.evaluate(() => { const { gl, shade } = document.querySelector('creature-chameleon'); return ['light', 'rip', 'clock', 'tanp'].filter((u) => gl.getUniformLocation(shade, u)); });
+    assert.deepEqual(found, ['light']);
+  } finally { await page.close(); }
+});

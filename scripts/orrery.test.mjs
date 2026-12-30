@@ -9,8 +9,8 @@ import { thingFor } from '../plugin/gallery/sky.js';
 const node = (area, i, tokens = ['--ink']) => ({ id: `${area}-${i}`, area, topic: `${area}:t${i % 3}`, tokens, viaCore: [] });
 const kit = (area, n, tokens) => Array.from({ length: n }, (_, i) => node(area, i, tokens));
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-const KITS = ['components', 'dataviz', 'instruments', 'layouts', 'materials', 'motion', 'type', 'fields', 'networks', 'creatures', 'structures', 'vehicles', 'craft', 'scifi', 'foundations'];
-const SIZES = [47, 20, 14, 22, 14, 15, 14, 8, 12, 15, 3, 1, 1, 6, 1];
+const KITS = ['components', 'dataviz', 'instruments', 'layouts', 'materials', 'motion', 'type', 'fields', 'networks', 'creatures', 'structures', 'vehicles', 'craft', 'scifi', 'nature', 'foundations'];
+const SIZES = [47, 20, 14, 22, 14, 15, 14, 8, 12, 15, 3, 1, 1, 6, 6, 1];
 const library = (n = SIZES) => KITS.flatMap((a, i) => kit(a, n[i], Array.from({ length: 30 - i }, (_, t) => `--t${t}`)));
 
 test('the atlas modules still parse once the bundle has joined them into one', () => {
@@ -67,7 +67,7 @@ test('each kit has its own sort of object, the same every time, with variety ins
   const families = {
     foundations: ['blackhole'], layouts: ['gas', 'storm', 'rocky', 'ice', 'ringed', 'ocean', 'dune'], components: ['dart', 'freighter', 'station', 'cruiser'],
     motion: ['comet', 'ufo'], dataviz: ['star'], networks: ['dyson'], fields: ['nebula'], materials: ['asteroid'], type: ['jelly', 'watcher', 'tesseract'], instruments: ['satellite', 'probe'],
-    creatures: ['helmet'], structures: ['settlement'], evidence: ['lens'], vehicles: ['wheel'], craft: ['airship'], scifi: ['walker'],
+    creatures: ['helmet'], structures: ['settlement'], evidence: ['lens'], vehicles: ['wheel'], craft: ['airship'], scifi: ['walker'], nature: ['moonlet'],
   };
   for (const [name, family] of Object.entries(families)) {
     const make = () => Array.from({ length: 12 }, (_, i) => thingFor(`${name}-piece-${i}`, name, i));

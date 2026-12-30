@@ -129,19 +129,22 @@ for (const [t, rows] of Object.entries(contrast)) {
 }
 
 // ---------- 5 demos ----------
+const JOBS = 2; // pages open at once: at one the library outgrew CI's 20 minutes, at four its heaviest page took over a minute to load there
 const shots = join(REVIEW, 'screens');
 mkdirSync(shots, { recursive: true });
 const pages = [{ name: 'gallery', url: '/gallery/index.html' }, ...pieces.map((p) => ({ name: p.name, url: '/' + relative(ROOT, join(p.dir, 'demo.html')) }))];
 for (const motion of ['no-preference', 'reduce']) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, reducedMotion: motion });
-  for (const pg of pages) {
-    if (!existsSync(join(ROOT, pg.url))) continue;
-    for (const theme of motion === 'reduce' ? ['paper'] : ['paper', 'phosphor']) {
+  const loads = pages.filter((pg) => existsSync(join(ROOT, pg.url))).flatMap((pg) => (motion === 'reduce' ? ['paper'] : ['paper', 'phosphor']).map((theme) => ({ pg, theme })));
+  let next = 0;
+  const worker = async () => {
+    while (next < loads.length) {
+      const { pg, theme } = loads[next++];
       const page = await ctx.newPage();
       const errors = [];
       page.on('console', (m) => m.type() === 'error' && !/fonts\.g(oogleapis|static)/.test(m.text()) && errors.push(m.text()));
       page.on('pageerror', (e) => errors.push(e.message));
-      await page.goto(`${base}${pg.url}?theme=${theme}&bare`, { waitUntil: 'load', timeout: 20000 }).catch((e) => errors.push(e.message));
+      await page.goto(`${base}${pg.url}?theme=${theme}&bare`, { waitUntil: 'load', timeout: 60000 }).catch((e) => errors.push(e.message));
       await page.waitForTimeout(motion === 'reduce' ? 300 : 600);
       // a checkbox, radio or range left to the browser stays blue in every theme
       if (theme === 'paper' && motion === 'no-preference' && pg.name !== 'gallery') {
@@ -154,7 +157,8 @@ for (const motion of ['no-preference', 'reduce']) {
         .catch((e) => { throw new Error(`screenshot of ${pg.name} [${theme}, ${motion}]: ${e.message}`); });
       await page.close();
     }
-  }
+  };
+  await Promise.all(Array.from({ length: JOBS }, worker));
   await ctx.close();
 }
 await browser.close();
