@@ -627,9 +627,12 @@
      laid across the screen so that the drawing and the shadow are gone before the canvas edge */
   function ground(mesh, now, progress = null, turn = 0) {
     const { near, far } = lips(done(now, progress)), s = now.s, view = framing(turn, s), [c, sn] = dir(view.yaw + turn);
+    /* the fade's depth: turned, the tighter frame cuts the ground at the bottom, so it is gone by there */
+    const { up } = axes(turn), foot = (C.v.dot(PIVOT, up) - C.v.dot(view.at, up) + view.span[1] / 2) / dir(view.pitch)[1];
+    const deep = turn % 360 || s ? Math.min(9, foot / 0.82) : 9;
     const vertex = ([x, z]) => {
       const dx = x - view.at[0], dz = z - view.at[2];
-      return mesh.v.push(x, 0, z, 0, 1, 0, 0.86 * (dx * c - dz * sn) / (view.span[0] / 2), (dx * sn + dz * c) / 9, 0, 10) / 10 - 1;
+      return mesh.v.push(x, 0, z, 0, 1, 0, 0.86 * (dx * c - dz * sn) / (view.span[0] / 2), ((x - VIEW.at[0]) * sn + z * c) / deep, 0, 10) / 10 - 1;
     };
     const sheet = (a, b, d, e) => { const [i, j, k, l] = [a, b, d, e].map(vertex); mesh.i.push(i, j, k, i, k, l); };
     const X0 = -18, X1 = 24, Zf = 18, move = ([x, z]) => [x - s, z], N = near.map(move), F_ = far.map(move), last = N.length - 1;
@@ -688,21 +691,60 @@
   }
 
   const VIEW = { yaw: 196, pitch: 17, at: [3.02, 1.56, 0], span: [11.9, 7.6], radius: 11, ground: false };
-  /* turned or tracked away, the camera steps back to hold the arm and the site: this far at most */
-  const WIDE = { at: [4.5, 2.6, 0], width_m: 16.3 };
-  /* the view for a `turn` in degrees and `s` metres of travel: VIEW itself at rest, eased out to WIDE */
+  /* The frame that holds the whole cycle, every 15 degrees of turn: [across, up] of its centre on the picture
+     plane and its width, all metres. Measured from this model with 7% to spare; rerun the uncropped test after
+     changing the arm, the site or the dig path */
+  const STANDING = [
+    [-2.88,1.75,12.39], [-2.7,2.09,12.04], [-2.89,2.48,12.38], [-2.92,2.77,12.43], [-2.78,2.94,12.13], [-2.47,3.1,12.27],
+    [-1.35,3.16,12.78], [0.31,3.22,13.12], [1.86,3.27,13.27], [2.67,3.3,13.23], [2.91,3.33,13.01], [2.97,3.27,12.83],
+    [2.88,2.9,13.52], [2.7,2.52,14.05], [2.89,2.18,14.31], [2.92,1.9,14.31], [2.78,1.7,14.05], [2.47,1.55,13.66],
+    [1.35,1.46,13.18], [-0.31,1.46,12.62], [-1.86,1.31,12.76], [-2.67,1.28,12.73], [-2.91,1.33,12.74], [-2.97,1.5,12.6],
+  ];
+  const TRACKED = [ /* the same while the machine is away from its trench */
+    [-4.04,1.6,14.83], [-3.89,2.01,14.36], [-4.03,2.41,14.39], [-3.89,2.68,13.44], [-3.59,2.78,11.94], [-2.87,2.84,11.38],
+    [-0.94,2.76,12.26], [1.08,2.66,13.38], [2.94,2.54,13.75], [3.98,2.4,14.55], [4.3,2.26,15.39], [4.3,2.04,15.25],
+    [4.04,1.44,14.83], [3.89,0.88,14.36], [4.03,0.44,14.39], [3.89,0.17,13.44], [3.59,0.04,11.94], [2.87,0.04,11.28],
+    [0.94,0.12,12.26], [-1.08,0.23,13.38], [-2.94,0.26,13.75], [-3.98,0.51,14.55], [-4.3,0.83,15.39], [-4.3,1.24,15.25],
+  ];
+  const PIVOT = [VIEW.at[0], 0, 0]; /* the upright axis the model is turned about */
+  function axes(turn) {
+    const [c, sn] = dir(VIEW.yaw + turn), [cp, sp] = dir(VIEW.pitch);
+    return { right: [c, 0, -sn], up: [-sn * sp, cp, -c * sp] };
+  }
+  /* at turn 0 the picture is VIEW's, so its entry is read off VIEW */
+  const rest_frame = [...['right', 'up'].map((k) => C.v.dot(VIEW.at, axes(0)[k])), VIEW.span[0]];
+  STANDING[0] = rest_frame;
+  /* the view of the unturned model from `turn` degrees round, `s` metres from its trench: VIEW itself at rest */
   function framing(turn, s) {
-    const off = Math.abs(((turn + 180) % 360 + 360) % 360 - 180);
-    const k = smooth(Math.min(1, Math.max(off / 45, Math.abs(s) / 1.5)));
-    if (!k) return VIEW;
-    const mix = (a, b) => a + (b - a) * k, grow = mix(VIEW.span[0], WIDE.width_m) / VIEW.span[0];
-    return { ...VIEW, at: VIEW.at.map((a, i) => mix(a, WIDE.at[i])), span: VIEW.span.map((w) => w * grow) };
+    const t = ((turn % 360) + 360) % 360;
+    if (!t && !s) return VIEW;
+    const i = Math.floor(t / 15), f = t / 15 - i, away = smooth(Math.min(1, Math.abs(s) / 1.5));
+    const read = (table, k) => table[i][k] + (table[(i + 1) % 24][k] - table[i][k]) * f;
+    const [across, high, width] = [0, 1, 2].map((k) => read(STANDING, k) * (1 - away) + read(TRACKED, k) * away);
+    const { right, up } = axes(turn);
+    return { ...VIEW, at: right.map((r, j) => r * across + up[j] * high), span: [width, width * VIEW.span[1] / VIEW.span[0]] };
   }
 
+  /* What is drawn: the camera stays put and the model turns under it. It shows the same outlines as walking round,
+     with the light staying by the viewer, and the runtime's ground strokes, which run along world x, lie across it
+     at every angle as they do at rest: seen at a slant they stop dead at the edge of the fade */
+  function camera(turn, s) {
+    const view = framing(turn, s);
+    if (!(turn % 360)) return view;
+    const at = { v: [...view.at, 0, 0, 0, 0, 0, 0, 0] };
+    C.turn(at, PIVOT, [0, 1, 0], -turn);
+    return { ...view, yaw: VIEW.yaw - turn, at: at.v.slice(0, 3) };
+  }
+  function shot(mesh, now, progress = null, turn = 0) {
+    ground(mesh, now, progress, turn);
+    model(mesh, now, progress);
+    if (turn % 360) C.turn(mesh, PIVOT, [0, 1, 0], -turn);
+    return camera(turn, now.s);
+  }
   C.excavator = {
     framing,
     BOOM_m, STICK_m, TIP_m, GAUGE_m, SHOE_m, WHEELBASE_m, SHOES, ROLLERS, CARRIERS, RAMS, LIMITS, CYCLE_s, SWING_RPM, TRAVEL_ms, Z, VIEW,
-    framing, HEAP, ground, lengthOf, angleOf, stickTip, tipAt, pins, rest, still, transport, advance, load, done, falling, shoe, world, model, describe, parseProgress,
+    shot, framing, HEAP, ground, lengthOf, angleOf, stickTip, tipAt, pins, rest, still, transport, advance, load, done, falling, shoe, world, model, describe, parseProgress,
   };
   if (!C.AtelierCreature) return;
 
@@ -710,7 +752,7 @@
     static observedAttributes = [...C.AtelierCreature.observedAttributes, 'progress'];
     get animal() { return '20 tonne crawler excavator'; }
     get action() { return 'Track back'; }
-    get view() { return framing(this.turn, this.work?.s ?? 0); }
+    get view() { return camera(this.turn, this.work?.s ?? 0); }
     get progress() { return parseProgress(this.getAttribute('progress')); }
 
     reset() { this.work = rest(this.progress); }
@@ -720,11 +762,18 @@
       const p = this.progress;
       /* a changed attribute moves the arm and the site at once, even when paused */
       if (p !== this.drawn) { this.drawn = p; Object.assign(this.work, posed(this.work.t, this.work.w, p ?? DUG)); }
-      ground(mesh, this.work, p, this.turn);
-      model(mesh, this.work, p);
-      return { scroll: this.work.s };
+      shot(mesh, this.work, p, this.turn);
+      /* the ground slides across the picture only as far as the travel does */
+      return { scroll: this.work.s * dir(this.turn)[0] };
     }
     describe() { return describe(this.work, this.progress, this.turn); }
   }
-  C.AtelierCreature.define('crawler-excavator', C.turntable(Excavator, { sides: SIDES, reset: 'Rest view' }));
+  /* the turntable names the side from view.yaw + turn, which here never changes */
+  class Turning extends C.turntable(Excavator, { sides: SIDES, reset: 'Rest view' }) {
+    showView() {
+      super.showView();
+      this.slider.setAttribute('aria-valuetext', `seen from the ${C.turntable.viewedFrom(SIDES, VIEW.yaw + this.turn)}`);
+    }
+  }
+  C.AtelierCreature.define('crawler-excavator', Turning);
 })();

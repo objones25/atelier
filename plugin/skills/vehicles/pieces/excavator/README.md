@@ -21,7 +21,7 @@ Copy `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/atelier.js`, `creature-geo
 ## Knobs
 
 - `progress` attribute: 0 to 1, how much of the job is dug and piled. It sets the trench's depth and length and the heap's size, and changes them at once. Anything else throws a `RangeError`. Without it the cycle runs and the pile grows a load at a time until the twelfth.
-- `turn` attribute: degrees round from the side view. A sideways drag, the "Turn" slider and "Rest view" set it. Turned or tracked back, the camera steps out so the arm and the site stay in frame.
+- `turn` attribute: degrees round from the side view. A sideways drag, the "Turn" slider and "Rest view" set it. Turned or tracked back, the frame is fitted to the angle so the arm and the site stay in it.
 - The renderer's own: `--creature-ink`, `--creature-paper`, `--creature-accent` (the beacon), `--creature-speed` (time scale; 0 holds the still), `--creature-scale`, `--creature-light`, `--creature-line`. The `paused` attribute freezes it.
 
 ## Accessibility and motion

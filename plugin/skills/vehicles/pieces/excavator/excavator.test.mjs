@@ -360,3 +360,83 @@ test('the words name the side it is seen from as it is turned', () => {
     assert.ok(m.describe(m.rest(), null, turn).endsWith(`Seen from the ${side}.`), m.describe(m.rest(), null, turn));
   }
 });
+
+/* where a vertex falls in the picture, in half widths and half heights */
+const onScreen = (view, turn) => {
+  const { right, up } = eye(view, turn), w = view.span[0] / 2, h = view.span[1] / 2;
+  return (q) => [((q[0] - view.at[0]) * right[0] + (q[2] - view.at[2]) * right[2]) / w,
+    ((q[0] - view.at[0]) * up[0] + (q[1] - view.at[1]) * up[1] + (q[2] - view.at[2]) * up[2]) / h];
+};
+
+test('turned, the camera stays put and the model turns: the same picture, and the ground strokes lie as they do at rest', () => {
+  const s = run(m.rest(), 4.5);
+  for (const turn of [0, 45, 90, 225, -100]) {
+    const drawn = C.createMesh(), view = m.shot(drawn, s, null, turn);
+    near((((view.yaw + turn - m.VIEW.yaw) % 360) + 540) % 360 - 180, 0, 1e-9, `camera at turn ${turn}`);
+    const still = groundOf(s), from = still.v.length / 10;
+    m.model(still, s, null, {});
+    const framed = m.framing(turn, s.s), ours = onScreen(view, turn), theirs = onScreen(framed, turn);
+    for (let i = from; i < still.v.length / 10; i += 97) {
+      const k = i - from, a = theirs(still.v.slice(i * 10, i * 10 + 3));
+      const b = ours(drawn.v.slice(drawn.v.length - still.v.length + from * 10 + k * 10).slice(0, 3));
+      near(a[0], b[0], 1e-6, `x at turn ${turn}`); near(a[1], b[1], 1e-6, `y at turn ${turn}`);
+    }
+  }
+});
+
+/* the screen box of everything above ground over the whole cycle, standing at its trench, at one turn */
+const cycleBoxes = (turns) => {
+  const boxes = turns.map(() => [Infinity, -Infinity, Infinity, -Infinity]), maps = turns.map((t) => onScreen(m.framing(t, 0), t));
+  let i = 0;
+  for (const p of [null, 1]) for (const s of frames(p)) {
+    if (s.s !== 0 || i++ % 8) continue;
+    const { mesh } = build(s, p);
+    for (let j = 0; j < mesh.v.length; j += 20) {
+      if (mesh.v[j + 1] < 0) continue;
+      const q = [mesh.v[j], mesh.v[j + 1], mesh.v[j + 2]];
+      for (let t = 0; t < turns.length; t++) {
+        const [x, y] = maps[t](q), b = boxes[t];
+        if (x < b[0]) b[0] = x; if (x > b[1]) b[1] = x; if (y < b[2]) b[2] = y; if (y > b[3]) b[3] = y;
+      }
+    }
+  }
+  return boxes;
+};
+
+test('at every angle the whole cycle, trench and heap are uncropped, and turned it is centred and fills the frame', () => {
+  const turns = Array.from({ length: 72 }, (_, i) => i * 5);
+  cycleBoxes(turns).forEach(([x0, x1, y0, y1], i) => {
+    const turn = turns[i], seen = `turn ${turn}: ${[x0, x1, y0, y1].map((n) => n.toFixed(2)).join(' ')}`;
+    assert.ok(x0 >= -1 && x1 <= 1 && y0 >= -1 && y1 <= 1, `cropped at ${seen}`);
+    if (turn < 30 || turn > 330) return; /* the rest view keeps its own framing, with headroom for the boom */
+    assert.ok(Math.max(x1 - x0, y1 - y0) / 2 > 0.86, `small at ${seen}`);
+    assert.ok(Math.abs(x0 + x1) / 2 < 0.1 && Math.abs(y0 + y1) / 2 < 0.1, `off centre at ${seen}`);
+  });
+});
+
+/* the ground's fade coordinate under a point of the plane, interpolated as the rasteriser does; null in the trench */
+const fadeAt = (mesh, x, z) => {
+  for (let i = 0; i < mesh.i.length; i += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => mesh.v.slice(mesh.i[i + k] * 10, mesh.i[i + k] * 10 + 10));
+    const area = (b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2]);
+    const u = ((x - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (z - a[2])) / area, v = ((b[0] - a[0]) * (z - a[2]) - (x - a[0]) * (b[2] - a[2])) / area;
+    if (u >= -1e-9 && v >= -1e-9 && u + v <= 1 + 1e-9) return Math.hypot(...[6, 7].map((j) => a[j] + u * (b[j] - a[j]) + v * (c[j] - a[j])));
+  }
+  return null;
+};
+
+test('turned, the ground has faded out before the bottom edge of the picture', () => {
+  for (let turn = 0; turn < 360; turn += 15) {
+    const g = C.createMesh();
+    m.ground(g, m.rest(), null, turn);
+    const view = m.framing(turn, 0), { right, up, toward } = eye(view, turn), at = onScreen(view, turn);
+    for (let k = -1; k <= 1; k += 0.1) {
+      /* the point of the ground seen at (k, -1) */
+      const q = [0, 1, 2].map((j) => view.at[j] + right[j] * k * view.span[0] / 2 - up[j] * view.span[1] / 2);
+      const down = -q[1] / toward[1], x = q[0] + toward[0] * down, z = q[2] + toward[2] * down;
+      near(at([x, 0, z])[1], -1, 1e-6, 'on the bottom edge');
+      const fade = fadeAt(g, x, z);
+      assert.ok(fade === null || fade >= 0.78, `turn ${turn}, across ${k.toFixed(1)}: ${fade.toFixed(2)}`);
+    }
+  }
+});
