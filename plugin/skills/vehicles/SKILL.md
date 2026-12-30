@@ -104,7 +104,7 @@ To let people turn the model round, load `turntable.js` after `creature-base.js`
 - Dark themes: large areas of material 9 (pale) glare, and an ink ring round them merges into a white block. Keep pale to small parts and look at nocturne early.
 - Narrow screens: at 390 a whole vehicle is a few dozen pixels tall. Close in on the identifying end, as `subway-car` does below 560 px.
 - Register a new piece: add its row to the table above (the library's checker fails without it).
-- Script time at most 4 ms a frame at 1440, measured in GPU Chrome (script plus a canvas flush through a 1x1 side canvas); report it. Software WebGL is several times slower.
+- At 1440 in GPU Chrome, script averages at most 4 ms a frame, and the whole frame (script plus a canvas flush through a 1x1 side canvas) is at most 9 ms at p95; report both. Software WebGL is several times slower.
 - Tests first, in node: dimensions against the sources, rates, the state machine, framing, finite and bounded mesh.
 - Demo: two realistic uses (a hero and a 404 or empty state), sample data labelled. Look at it in three themes, light and dark, at rest and mid-action, and watch it move.
 

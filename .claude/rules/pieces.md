@@ -29,5 +29,7 @@ Each of these failed in a built piece and was caught late. Check them before han
 - Demos: the hero is capped to a readable width, and sample data is plausible and labelled as sample. An unslop pass follows the last visual change, and anything it changes is reported.
 - A piece cites its sources by URL in its README or test names, never by a path into `research/`, because `plugin/` may not point outside itself.
 - Once three pieces carry the same helper, it moves into the kit's `assets/` with tests, and the copies are deleted in the same change.
-
+- Every text that describes the drawing (key, caption, table, `describe()`) is written from one snapshot of the state. A traffic key updated every frame and its sentence every four seconds, so a pause left "steady" above "growing".
+- Labels placed by measuring text are placed again when a font or stylesheet arrives late. `skyline-years` put them in different places from one load to the next.
+- Input that can't be read is shown as unknown and never counted as good, so a summary doesn't say "all clear" over a value it failed to parse.
 - SVG `fill` and `stroke` are not replaced in forced colours, and the harness skips contrast there. Set them to `CanvasText` or `Canvas` in a `forced-colors: active` block and look at a forced-colours screenshot. Strip-map's labels vanished until this was done.

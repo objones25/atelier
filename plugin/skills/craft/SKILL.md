@@ -108,7 +108,7 @@ Propellers and rotors: keep `n x rev/s` of the drawn pattern at 12 or less with 
 - The frame holds the subject through the whole cycle and it fills the box. Test it by projecting every vertex through `view`, as both pieces' tests do.
 - Reduced motion shows `pose()`, a still chosen to say what the thing does, not a frozen first frame.
 - `describe()` is the text twin.
-- Script time at most 4 ms a frame at 1440, measured in GPU Chrome (script plus a canvas flush through a 1x1 side canvas); report it. Software WebGL is several times slower.
+- At 1440 in GPU Chrome, script averages at most 4 ms a frame, and the whole frame (script plus a canvas flush through a 1x1 side canvas) is at most 9 ms at p95; report both. Software WebGL is several times slower.
 - Tests first, in node: dimensions against the sources, rates, the state machine, framing, finite and bounded mesh.
 - Demo: two realistic uses (a hero and a 404 or empty state), sample data labelled. Look at it in three themes, light and dark, at rest and mid-action, and watch it move.
 

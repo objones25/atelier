@@ -90,7 +90,7 @@ export async function openStudio({ root = PLUGIN, gpu = false } = {}) {
 }
 
 /* rows of labelled pictures, as one PNG; a missing file is shown as missing */
-async function sheet(browser, file, rows, cell_px) {
+export async function sheet(browser, file, rows, cell_px) {
   const page = await browser.newPage({ viewport: { width: 200, height: 200 } });
   const src = (p) => `data:image/png;base64,${Buffer.isBuffer(p) ? p.toString('base64') : readFileSync(p).toString('base64')}`;
   const cell = ([label, p]) => `<figure>${Buffer.isBuffer(p) || existsSync(p) ? `<img src="${src(p)}">` : '<div>missing</div>'}<figcaption>${label}</figcaption></figure>`;
