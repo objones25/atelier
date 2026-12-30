@@ -250,7 +250,7 @@ test('start="bedded" begins the cycle on its wheels, for a page that should not 
   assert.equal(m.still(null, true).at_s, 0);
   assert.equal(m.parseStart(null), false);
   assert.throws(() => m.parseStart('up'), RangeError);
-  assert.equal(run(m.rest(null, true), 55).at_s, m.END_s, 'and it sets out: 8 s waiting, 43 s deploying');
+  assert.equal(run(m.rest(null, true), 55).at_s, m.END_s, 'and it sets out: 10 s waiting, 43 s deploying');
 });
 
 test('seen end-on to the truck the road is not ruled like rain: its sheet goes, and flat dashes under the truck stay', () => {
@@ -259,4 +259,103 @@ test('seen end-on to the truck the road is not ruled like rain: its sheet goes, 
   assert.ok(drawn(0).some((v) => v[9] === 10));
   const end = drawn(90 - view.yaw);
   assert.ok(end.length > 0 && end.every((v) => v[9] !== 10 && v[1] < 0.02));
+});
+
+test('the camera makes one slow move, out with the raise, and holds through the swing and the extension', () => {
+  for (const turn of [0, 90]) {
+    let last = m.frame(m.at(0), turn);
+    for (let at = 1; at <= m.END_s; at++) {
+      const v = m.frame(m.at(at), turn), grew = v.span[0] - last.span[0];
+      assert.ok(grew >= -1e-9 && grew < last.span[0] * 0.06, `${turn}, ${at} s: ${last.span[0]} to ${v.span[0]}`);
+      if (at > m.SEQUENCE_s.jacks + m.SEQUENCE_s.raise + m.SEQUENCE_s.rotate) assert.deepEqual([v.span, v.at], [last.span, last.at], `${at} s`);
+      last = v;
+    }
+  }
+});
+
+test('in front of and behind the truck the eye comes down, smoothly, so the truck is drawn larger', () => {
+  const pitch = (turn) => m.frame(m.rest(1), turn).pitch, yaw = m.frame(m.rest(1), 0).yaw;
+  for (const end of [90, 270]) assert.ok(pitch(end - yaw) <= 14, `${pitch(end - yaw)}`);
+  assert.equal(pitch(0), 26);
+  for (let turn = -180; turn < 180; turn += 2) assert.ok(Math.abs(pitch(turn + 2) - pitch(turn)) <= 1.5, `${turn}`);
+});
+
+test('the hose bed is low and dark, not a stack of pale pipes', () => {
+  const built = seen(m.rest(1), { pixel_m: 0.03 }), hose = verts(built, 'hosebed');
+  assert.ok(hose.length > 0);
+  assert.ok(Math.max(...hose.map((v) => v[1])) <= 2.45, 'no higher than its walls');
+  assert.equal(hose.filter((v) => v[9] === 9).length, 0, 'nothing bare white');
+});
+
+test('below the stripe the sides are mostly bare, so the body is calm', () => {
+  const { mesh } = build(bedded());
+  let bare = 0, total = 0;
+  for (let k = 0; k < mesh.i.length; k += 3) {
+    const [a, b, c] = [0, 1, 2].map((j) => mesh.v.slice(mesh.i[k + j] * 10, mesh.i[k + j] * 10 + 10));
+    const n = C.v.cross(C.v.sub(b.slice(0, 3), a.slice(0, 3)), C.v.sub(c.slice(0, 3), a.slice(0, 3))), area = Math.hypot(...n) / 2;
+    /* the proudest wide faces on the left side under the stripe */
+    if (![a, b, c].every((v) => v[2] < -1.25 && v[2] > -1.265 && v[1] < 1.3)) continue;
+    total += area;
+    if (a[9] === 9) bare += area;
+  }
+  assert.ok(total > 3 && bare / total > 0.9, `${bare} of ${total} m2`);
+});
+
+test('shutters stay open when small: slats never closer than 10 pixels, and a small door has none', () => {
+  for (const px of [0.008, 0.02, 0.05, 0.1]) for (const tall of [0.5, 0.64, 1.7]) {
+    const n = m.courses(tall, px);
+    assert.ok(Number.isInteger(n) && n >= 1 && (n === 1 || tall / n >= 10 * px), `${tall} at ${px}: ${n}`);
+  }
+  assert.ok(m.courses(1.7, 0.008) > 3);
+});
+
+const sheet = (turn, dark) => { const view = m.frame(m.rest(1), turn), mesh = C.createMesh(); m.ground(mesh, view, turn, dark); return Array.from({ length: mesh.v.length / 10 }, (_, i) => mesh.v.slice(i * 10, i * 10 + 10)).filter((v) => v[9] === 10); };
+
+test('the road ends unevenly, and on a dark theme there is no lit sheet, only strokes', () => {
+  assert.ok(new Set(sheet(0, false).map((v) => Math.abs(v[0]).toFixed(1))).size >= 8, 'ragged ends');
+  assert.ok(sheet(0, false).some((v) => Math.abs(v[7]) < 0.2), 'full on paper');
+  for (const turn of [0, 45, 90]) {
+    assert.equal(sheet(turn, true).length, 0, `${turn}`);
+    const view = m.frame(m.rest(1), turn), mesh = C.createMesh();
+    m.ground(mesh, view, turn, true);
+    assert.ok(mesh.i.length / 6 > 60, `${turn}: ${mesh.i.length / 6} strokes`);
+  }
+});
+
+test('seen end-on the truck still stands on something: flat strokes under its whole length', () => {
+  const view = m.frame(m.rest(1), 0), mesh = C.createMesh();
+  m.ground(mesh, view, 90 - view.yaw);
+  const x = [];
+  for (let i = 0; i < mesh.v.length; i += 10) if (Math.abs(mesh.v[i + 2]) <= 1.5 && mesh.v[i + 1] < 0.02) x.push(mesh.v[i]);
+  for (let at = -1.5; at < 10; at += 1) assert.ok(x.some((v) => Math.abs(v - at) < 0.5), `nothing near x ${at}`);
+});
+
+test('no ground stroke is cut off by the edge of the picture', () => {
+  for (const at of [0, 45, m.END_s]) for (let turn = -180; turn < 180; turn += 45) for (const dark of [false, true]) {
+    const v = m.frame(m.at(at), turn), y = (v.yaw + turn) * Math.PI / 180, mesh = C.createMesh();
+    const to = toward({ yaw: v.yaw + turn, pitch: v.pitch }), right = [Math.cos(y), 0, -Math.sin(y)], up = C.v.cross(to, right);
+    m.ground(mesh, v, turn, dark);
+    for (let i = 0; i < mesh.v.length; i += 10) {
+      if (mesh.v[i + 9] === 10) continue; /* the sheet fades itself */
+      const d = C.v.sub(mesh.v.slice(i, i + 3), v.at);
+      assert.ok(Math.abs(C.v.dot(d, right)) <= v.span[0] * 0.47 && Math.abs(C.v.dot(d, up)) <= v.span[1] * 0.47, `${at} s, turn ${turn}, dark ${dark}`);
+    }
+  }
+});
+
+test('seen end-on the flat strokes are thick enough to see, on paper and on dark', () => {
+  const yaw = m.frame(m.rest(1), 0).yaw;
+  for (const turn of [90 - yaw, 270 - yaw]) for (const dark of [false, true]) {
+    const view = m.frame(m.rest(1), turn), y = (view.yaw + turn) * Math.PI / 180, mesh = C.createMesh();
+    const up = C.v.cross(toward({ yaw: view.yaw + turn, pitch: view.pitch }), [Math.cos(y), 0, -Math.sin(y)]);
+    m.ground(mesh, view, turn, dark);
+    const thick_px = [];
+    for (let i = 0; i < mesh.v.length; i += 40) {
+      const h = [0, 1, 2, 3].map((j) => C.v.dot(mesh.v.slice(i + j * 10, i + j * 10 + 3), up));
+      thick_px.push((Math.max(...h) - Math.min(...h)) * 720 / view.span[0]);
+    }
+    thick_px.sort((a, b) => a - b);
+    const median = thick_px[thick_px.length >> 1];
+    assert.ok(median >= 1 && thick_px.at(-1) <= 2.5, `turn ${turn}, dark ${dark}: median ${median} px, most ${thick_px.at(-1)}`);
+  }
 });

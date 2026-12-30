@@ -2,7 +2,7 @@
 
 A rear-mount aerial ladder fire apparatus as an engraved plate, at the proportions of Sutphen's SLR 108. It sets its outriggers, which take the weight off the tyres, raises four nested sections on two lift cylinders, turns them on the turntable and slides them out together: each inner section moves the same distance on the one around it, as a cable reeving makes it. `progress` sets how far the ladder is out, so it suits a rollout or incident status. Without it the truck deploys, waits, stows and waits, which suits a 404 or empty state. Hover, focus or "Replay deployment" beds it and sets it out again, because that shows the whole mechanism in order; a replay ends at the progress value. Drag sideways to see it from any side. Under about 400 px wide a deployed truck is small and the ladder is what reads, so keep the number in text.
 
-The ladder swings 90 degrees to the near side and the camera sits high, which foreshortens its 31 m so that truck and lattice are drawn large. The camera pulls back while the ladder is raised and then holds still, so the extension and two `progress` values read against the same frame. Only the truss nearer the eye is drawn in full, and the four sections alternate solid and ruled so they can be told apart.
+The ladder swings 90 degrees to the near side and the camera sits high, which foreshortens its 31 m so that truck and lattice are drawn large. The camera makes one pull back while the ladder is raised and then holds still through the swing and the extension, so the extension and two `progress` values read against the same frame. Only the truss nearer the eye is drawn in full, and the four sections alternate solid and ruled so they can be told apart. Seen from in front or behind, the eye comes down and the truck stands on flat strokes of its own.
 
 ## Use
 
@@ -23,7 +23,7 @@ Copy `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/atelier.js`; `creature-geo
 ## Knobs
 
 - `progress`: 0 to 1, the share of the ladder's extension, from 11.8 m to 31.2 m. A change slides the sections there at the piece's pace. Anything else throws a `RangeError`.
-- `start`: `bedded` begins with the truck on its wheels and the ladder down, then deploys after 8 s. For a page that should not open on the deployed view; with reduced motion it is the still. Anything else throws a `RangeError`.
+- `start`: `bedded` begins with the truck on its wheels and the ladder down, then deploys after 10 s. For a page that should not open on the deployed view; with reduced motion it is the still. Anything else throws a `RangeError`.
 - `turn`: the view, in degrees round from the front-left rest view. Dragging and the "Turn" slider set it.
 - `paused` freezes it. The renderer's own knobs apply: `--creature-ink`, `--creature-paper`, `--creature-accent` (the reflective band on the body), `--creature-speed` (0 holds the still), `--creature-scale`, `--creature-light`, `--creature-line`.
 

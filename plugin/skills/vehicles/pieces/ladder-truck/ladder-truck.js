@@ -49,7 +49,7 @@
   const SEQUENCE_s = { jacks: 30, raise: 30, rotate: 25, extend: 45 };
   const RAISE_at = SEQUENCE_s.jacks, ROTATE_at = RAISE_at + SEQUENCE_s.raise, EXTEND_at = ROTATE_at + SEQUENCE_s.rotate;
   const END_s = EXTEND_at + SEQUENCE_s.extend;
-  const SPEEDUP = 3, HOLD_s = 8, RAISED_deg = 40, SWUNG_deg = -90, STILL_ext = 2 / 3;
+  const SPEEDUP = 3, HOLD_s = 10, RAISED_deg = 40, SWUNG_deg = -90, STILL_ext = 2 / 3;
 
   /* the pose of every mechanism `at_s` real seconds into the deployment; stowing runs it backwards */
   function at(at_s) {
@@ -206,16 +206,27 @@
   /* the bottom edge of a side wall, left to right, rising over each wheel */
   const bottom = (x0, x1, y, arches) => [[x0, y], ...arches.flatMap(([cx, r]) => [[cx - r, y], ...arch(cx, r), [cx + r, y]]), [x1, y]];
 
-  /* a roll-up shutter: the drum it winds on, horizontal courses with a shadow line between, and the lift bar */
+  /* slats across a shutter `tall_m` high, never closer than 12 px */
+  const courses = (tall_m, px) => Math.max(1, Math.floor(tall_m / Math.max(0.24, 12 * px)));
+  /* a roll-up shutter: the drum it winds on, horizontal slats with a shadow line between, and the lift bar */
   function door(mesh, side, x0, x1, y0, y1, px) {
-    const z = side * (W + 0.02), top = y1 - 0.11, courses = Math.max(2, Math.floor((top - y0) / Math.max(0.24, 9 * px))), tall = (top - y0) / courses;
-    for (let k = 0; k < courses; k++) {
-      plate(mesh, side, x0, x1, y0 + k * tall, y0 + (k + 1) * tall - 0.025, 0.02, PALE); /* bare aluminium */
-      rod(mesh, [x0, y0 + (k + 1) * tall - 0.012, z], [x1, y0 + (k + 1) * tall - 0.012, z], 0.01, px * 0.7);
-    }
+    const z = side * (W + 0.02), top = y1 - 0.11, n = courses(top - y0, px), tall = (top - y0) / n;
+    plate(mesh, side, x0, x1, y0, top, 0.02, PALE); /* bare aluminium */
+    for (let k = 1; k < n; k++) rod(mesh, [x0, y0 + k * tall, z + side * 0.004], [x1, y0 + k * tall, z + side * 0.004], 0.01, px * 0.6);
     plate(mesh, side, x0, x1, top, y1, 0.04, DARK);
     trace(mesh, corners(x0, x1, y0, y1), z + side * 0.008, 0.02, px);
     plate(mesh, side, x0 + 0.1, x1 - 0.1, y0 + 0.08, y0 + 0.13, 0.05, DARK);
+  }
+  /* a low compartment: a plain door, outline and handle only */
+  function flap(mesh, side, x0, x1, y0, y1, px) {
+    trace(mesh, corners(x0, x1, y0, y1), side * (W + 0.014), 0.014, px);
+    plate(mesh, side, x0 + 0.1, x0 + 0.28, y1 - 0.14, y1 - 0.09, 0.04, DARK);
+  }
+  /* the sides under the stripe, left bare so the body reads calm */
+  function skin(mesh, side) {
+    const z = side * (W + 0.004);
+    for (const outline of [[...bottom(-1.69, 3.09, 0.51, ARCHES.slice(0, 2)), [3.09, 1.29], [-1.69, 1.29]], corners(3.09, 5.03, 0.59, 1.29),
+      [...bottom(6.12, 9.46, 0.51, ARCHES.slice(2)), [9.46, 1.29], [6.12, 1.29]]]) slab(mesh, outline, z - 0.004, z + 0.004, PALE);
   }
   /* bare body between the doors: narrow upright sheets, so it is ruled up and down against the doors' courses */
   function sheets(mesh, side, x0, x1, y0, y1) {
@@ -232,8 +243,10 @@
     for (const side of [-1, 1]) {
       const z = side * (W + 0.004);
       for (const [x0, x1, y0, y1] of [[-1.62, -0.72, 1.47, 2.1], [-0.62, 0.45, 1.47, 2.1], [1.72, 2.98, 1.47, 2.1],
-        [-1.55, -0.55, 0.6, 1.24], [3.16, 4.02, 0.68, 2.44], [4.12, 4.96, 0.68, 1.24], [4.12, 4.96, 1.47, 2.44]]) door(mesh, side, x0, x1, y0, y1, px);
-      for (const [x0, x1, y0, y1] of [[0.53, 1.64, 1.45, 2.11], [-0.47, 0.35, 0.56, 1.24], [-1.69, -1.6, 0.56, 1.24]]) sheets(mesh, side, x0, x1, y0, y1);
+        [3.16, 4.02, 0.68, 2.44], [4.12, 4.96, 1.47, 2.44]]) door(mesh, side, x0, x1, y0, y1, px);
+      skin(mesh, side);
+      for (const [x0, x1, y0, y1] of [[-1.55, -0.55, 0.6, 1.24], [-0.47, 0.35, 0.6, 1.24], [4.12, 4.96, 0.68, 1.24]]) flap(mesh, side, x0, x1, y0, y1, px);
+      for (const [x0, x1, y0, y1] of [[0.53, 1.64, 1.45, 2.11]]) sheets(mesh, side, x0, x1, y0, y1);
       /* the one accent: a reflective band from the tail to the cab */
       plate(mesh, side, -1.69, 6.05, 1.29, 1.42, 0.045, ACCENT);
       /* the bare upper body, where the light falls */
@@ -256,15 +269,7 @@
       for (const x of JACK_x) trace(mesh, corners(x - 0.26, x + 0.26, 0.4, 0.66), z + side * 0.03, 0.02, px, DARK); /* jack housings */
     }
     /* crosslays: folded hose across the top of the pump house */
-    for (const [i, x] of [5.14, 5.34, 5.62, 5.82].entries()) box(mesh, x, x + 0.16, 2.74, 2.84, -W + 0.03, W - 0.03, i % 2 ? PALE : METAL);
-    /* side-stacker hose bed along the left, forward of the turntable: three layers of flat hose lying fold on
-       fold above the body, a dark line between them and a coupling where each ends */
-    box(mesh, 1.25, 3.05, 2.3, 2.32, -W, -0.62, DARK);
-    for (let k = 0; k < 3; k++) for (const [j, z] of [-1.13, -0.93, -0.73].entries()) {
-      const y = 2.39 + k * 0.12, x0 = 1.3 + 0.12 * ((j + k) % 3), x1 = 2.98 - 0.1 * ((j * 2 + k) % 3);
-      C.spar(mesh, [x0, y, z], [x1, y, z], 0.052, 0.052, PALE);
-      C.spar(mesh, [x1 - 0.09, y, z], [x1 + 0.03, y, z], 0.068, 0.068, k === 1 ? METAL : DARK);
-    }
+    for (const [i, x] of [5.14, 5.34, 5.62, 5.82].entries()) box(mesh, x, x + 0.15, 2.74, i % 2 ? 2.8 : 2.82, -W + 0.03, W - 0.03, METAL);
     /* tail: step, lamps, rear door and the access ladder on the right */
     box(mesh, -2.01, -1.69, 0.46, 0.58, -W, W, DARK);
     for (const z of [-1.0, 1.0]) for (const y of [1.0, 1.22]) box(mesh, -1.71, -1.69, y, y + 0.16, z - 0.12, z + 0.12, DARK);
@@ -276,6 +281,20 @@
     for (const z of [-0.45, 0.45]) box(mesh, -1.7, 9.3, 0.5, 0.78, z - 0.07, z + 0.07, DARK);
     for (const a of Object.values(AXLES)) C.spar(mesh, [a.x, a.d / 2, -1], [a.x, a.d / 2, 1], 0.09, 0.09, DARK);
     C.spar(mesh, [3.2, 0.5, -0.9], [5.0, 0.5, -0.9], 0.2, 0.2, METAL);
+  }
+
+  /* the hose bed along the left, forward of the turntable: flat hose lying in lanes on a dark floor, folding back
+     at alternate ends, below the low walls of the bed */
+  function hosebed(mesh) {
+    box(mesh, 1.25, 3.05, 2.3, 2.315, -1.22, -0.62, DARK);
+    const lane = (i) => -1.18 + i * 0.095;
+    for (let i = 0; i < 6; i++) {
+      const x0 = 1.34 + 0.09 * (i % 3), x1 = 2.96 - 0.11 * ((i + 1) % 3);
+      box(mesh, x0, x1, 2.315, 2.35, lane(i), lane(i) + 0.066);
+      if (i % 2) box(mesh, x1 - 0.07, x1, 2.315, 2.365, lane(i), lane(i) + 0.066, DARK); /* coupling */
+      else box(mesh, x0, x0 + 0.06, 2.315, 2.35, lane(i), lane(i + 1) + 0.066); /* fold */
+    }
+    for (const z of [-1.245, -0.62]) box(mesh, 1.2, 3.09, 2.3, 2.38, z, z + 0.025, DARK);
   }
 
   const CAB = [...bottom(6.12, 9.51, 0.51, ARCHES.slice(2)), [9.51, 1.27], [9.49, 1.69], [9.2, 2.74], [6.12, 2.74]];
@@ -333,7 +352,7 @@
 
   /* everything that only moves with the jacks, swing and ladder, built once for each line weight */
   const PARTS = {
-    body, bodywork, cabShell: (mesh) => slab(mesh, CAB, -W, W), cab, bumper,
+    body, bodywork, hosebed, cabShell: (mesh) => slab(mesh, CAB, -W, W), cab, bumper,
     wheelFront: (mesh) => wheels(mesh, AXLES.front), wheelMid: (mesh) => wheels(mesh, AXLES.mid), wheelRear: (mesh) => wheels(mesh, AXLES.rear),
     turntable,
   };
@@ -371,7 +390,7 @@
   function model(mesh, now, { pixel_m = 0.02, toward = towardOf(0), marks = {} } = {}) {
     const px = stepped(pixel_m), built = parts(px), lift = liftOf(now.jack), swing = now.swing_deg, deg = now.elev_deg;
     const part = (name, make) => { const from = mesh.v.length / 10; make(); marks[name] = [from, mesh.v.length / 10]; };
-    for (const name of ['body', 'bodywork', 'cabShell', 'cab', 'bumper', 'wheelFront', 'wheelMid', 'wheelRear']) part(name, () => stamp(mesh, built[name], { lift }));
+    for (const name of ['body', 'bodywork', 'hosebed', 'cabShell', 'cab', 'bumper', 'wheelFront', 'wheelMid', 'wheelRear']) part(name, () => stamp(mesh, built[name], { lift }));
     jacks(mesh, now.jack, marks);
     part('turntable', () => stamp(mesh, built.turntable, { swing, lift }));
     const starts = sectionStarts(now.ext), lay = { deg, origin: HEEL, swing, lift };
@@ -402,51 +421,86 @@
   /* the ladder swings out toward the near side and the eye is high: that foreshortens its 31 m, so truck and
      lattice are drawn large enough to read */
   const VIEW = { yaw: 146, pitch: 26 }, ASPECT = 1.35;
+  /* end-on the truck's length runs into the picture, so the eye comes down and the frame can be tighter */
+  const pitchAt = (turn_deg) => lerp(12, VIEW.pitch, smooth(Math.abs(Math.cos((VIEW.yaw + turn_deg) * RAD)) / 0.7));
   const towardOf = (turn_deg) => {
-    const yaw = (VIEW.yaw + turn_deg) * RAD, pitch = VIEW.pitch * RAD;
+    const yaw = (VIEW.yaw + turn_deg) * RAD, pitch = pitchAt(turn_deg) * RAD;
     return [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)];
   };
   const corner = (x, y, z) => x.flatMap((a) => y.flatMap((b) => z.map((c) => [a, b, c])));
-  /* the camera that holds the truck and the ladder, seen from `turn_deg` round: it pulls back while the ladder is
-     raised, to the room the whole ladder needs, and then stays, so the extension reads */
+  const onTable = (swing) => corner([-1.75, 0.6], [2.3, 3.6], [-1.2, 1.2]).map((p) => placer({ swing, lift: LIFTED_m })(...p));
+  const onLadder = (deg, swing, long) => corner([0, long + 0.05], [-0.3, 0.75], [-0.62, 0.62]).map((p) => placer({ deg, origin: HEEL, swing, lift: LIFTED_m })(...p));
+  const truckPoints = (jack) => [...corner([-2.02, 10.13], [0, 2.9], [-1.55, 1.55]),
+    ...corner([-1.55, 4.75], [0, 0.75], [-1, 1].map((s) => s * (lerp(1.0, 2.44, smooth(jack / 0.4)) + PAD_r)))];
+  /* the two pictures: bedded, and one that holds the raise, the whole swing and the ladder fully out */
+  const bedPoints = (jack) => [...truckPoints(jack), ...onTable(0), ...onLadder(0, 0, ladderLength(0))];
+  const WORK_POINTS = [...truckPoints(1),
+    ...[0, 0.5, 1].flatMap((k) => onLadder(k * RAISED_deg, 0, ladderLength(0))),
+    ...[0, 1 / 3, 2 / 3, 1].flatMap((k) => [...onTable(k * SWUNG_deg), ...onLadder(RAISED_deg, k * SWUNG_deg, ladderLength(0))]),
+    ...onLadder(RAISED_deg, SWUNG_deg, FULL_m)];
+
+  /* the camera that holds the truck and the ladder, seen from `turn_deg` round: one slow pull back as the ladder
+     is raised and turned, then still, so the extension reads */
   function frame(now, turn_deg = 0, aspect = ASPECT) {
     const yaw = (VIEW.yaw + turn_deg) * RAD, toward = towardOf(turn_deg);
     const right = [Math.cos(yaw), 0, -Math.sin(yaw)], up = C.v.cross(toward, right);
-    const lift = liftOf(now.jack), jackZ = lerp(1.0, 2.44, smooth(now.jack / 0.4)) + PAD_r;
-    const long = ladderLength(Math.max(now.ext, now.elev_deg / RAISED_deg));
-    const onTable = placer({ swing: now.swing_deg, lift }), onLadder = placer({ deg: now.elev_deg, origin: HEEL, swing: now.swing_deg, lift });
-    const points = [
-      ...corner([-2.02, 10.13], [0, 2.9], [-1.55, 1.55]),
-      ...corner([-1.55, 4.75], [0, 0.75], [-jackZ, jackZ]),
-      ...corner([-1.75, 0.6], [2.3, 3.6], [-1.2, 1.2]).map((p) => onTable(...p)),
-      ...corner([0, long + 0.05], [-0.3, 0.75], [-0.62, 0.62]).map((p) => onLadder(...p)),
-    ];
-    const span = (axis) => points.reduce(([lo, hi], p) => { const k = C.v.dot(p, axis); return [Math.min(lo, k), Math.max(hi, k)]; }, [Infinity, -Infinity]);
-    const [x0, x1] = span(right), [y0, y1] = span(up);
+    const bounds = (points) => [right, up].flatMap((axis) => points.reduce(([lo, hi], p) => { const k = C.v.dot(p, axis); return [Math.min(lo, k), Math.max(hi, k)]; }, [Infinity, -Infinity]));
+    const t = smooth((now.at_s - RAISE_at) / SEQUENCE_s.raise);
+    const bed = bounds(bedPoints(now.jack)), work = bounds(WORK_POINTS);
+    const [x0, x1, y0, y1] = bed.map((v, i) => lerp(v, work[i], t));
     const tall = Math.max((y1 - y0) * 1.05, (x1 - x0) * 1.04 / aspect);
     const centre = [2, 3, 0], mx = (x0 + x1) / 2 - C.v.dot(centre, right), my = (y0 + y1) / 2 - C.v.dot(centre, up);
     const middle = [0, 1, 2].map((i) => centre[i] + right[i] * mx + up[i] * my);
-    return { ...VIEW, at: middle, span: [tall * aspect, tall], radius: Math.max(7, tall * aspect * 0.55), ground: false };
+    return { yaw: VIEW.yaw, pitch: pitchAt(turn_deg), at: middle, span: [tall * aspect, tall], radius: Math.max(7, tall * aspect * 0.55), ground: false };
   }
 
-  /* the road, faded out before the picture's edge so no shadow is cut off. Its strokes run along the truck, so
-     seen end-on they stand up like rain: there the sheet shrinks away and dashes lying across the view stay */
-  function ground(mesh, view, turn_deg) {
+  /* the road, in strips along the truck that each give out at their own distance, so its edge is ragged; faded
+     before the picture's edge so no shadow is cut off. A dark theme (`dark`) would light the road as an oval, so
+     there it is strokes alone. Seen end-on the strips' strokes would stand up like rain: they shrink away, and
+     flat strokes lying across the view stand in for the shadow and the road */
+  function ground(mesh, view, turn_deg, dark = false) {
     const yaw = (view.yaw + turn_deg) * RAD, c = Math.cos(yaw), s = Math.sin(yaw), far = view.span[0];
-    const k = smooth((Math.abs(c) - 0.3) / 0.35), [cx, , cz] = view.at;
-    if (k > 0.05) {
-      const base = mesh.v.length / 10;
-      for (const [dx, dz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-        const x = cx + dx * far, z = cz + dz * far;
-        mesh.v.push(x, 0, z, 0, 1, 0, 0.9 * ((x - cx) * c - (z - cz) * s) / (far / 2) / k, ((x - cx) * s + (z - cz) * c) / (far * 0.4) / k, 0, 10);
+    const k = smooth((Math.abs(c) - 0.3) / 0.35), [cx, , cz] = view.at, odd = (i) => (i * 0.618034) % 1;
+    const STRIPS = 28, wide = (far * 2) / STRIPS;
+    if (!dark && k > 0.05) for (let i = 0; i < STRIPS; i++) {
+      const z0 = cz - far + i * wide;
+      for (const [end, seed] of [[-1, i], [1, i + STRIPS]]) {
+        const reach = 0.72 + 0.4 * odd(seed + 1), x = [cx, cx + end * far * (0.7 + 0.3 * odd(seed + 3))], base = mesh.v.length / 10;
+        for (const px of x) for (const z of [z0, z0 + wide]) {
+          const across = 0.9 * ((px - cx) * c - (z - cz) * s) / (far / 2) / k, depth = ((px - cx) * s + (z - cz) * c) / (far * 0.4) / k;
+          mesh.v.push(px, 0, z, 0, 1, 0, across / reach, depth / reach, 0, 10);
+        }
+        /* wound to face up whichever end it runs to */
+        mesh.i.push(...(end > 0 ? [0, 1, 3, 0, 3, 2] : [0, 3, 1, 0, 2, 3]).map((n) => base + n));
       }
-      mesh.i.push(base, base + 2, base + 1, base, base + 3, base + 2);
     }
-    if (k >= 1) return mesh;
-    const under = [[AXLES.front.x, W], [AXLES.mid.x, 2.6], [AXLES.rear.x, W], [-1.8, 3.4], [4.4, 3.1], [9.6, 2.2], [6, 4.3], [0, 4.6]];
-    for (const [i, [x, z]] of under.entries()) for (const side of [-1, 1]) {
-      const long = (1 - k) * (0.5 + 0.13 * (i % 3)), at = (m, up) => [x + c * m, up, side * z - s * m];
-      C.bar(mesh, at(-long, 0.008), at(long * (0.6 + 0.2 * (i % 2)), 0.008), 0.007 + 0.003 * (i % 2), INK);
+    const gone = dark ? 1 : 1 - k; /* how much of the drawn road is wanted */
+    if (gone <= 0) return mesh;
+    /* along the truck, turning to lie across the view as it comes end-on */
+    const ax = k * (Math.sign(c) || 1) + (1 - k) * c, az = -(1 - k) * s, len = Math.hypot(ax, az), dx = ax / len, dz = az / len;
+    /* a flat spindle from `from` to `to`, `r` half wide; end-on its width runs into the picture and is
+       foreshortened to nothing, so there it is at least a pixel thick on a 720 px picture */
+    const seen = view.span[0] / (1440 * Math.sin(view.pitch * RAD));
+    const toward = towardOf(turn_deg), right = [c, 0, -s], up = C.v.cross(toward, right), eye = view.at;
+    /* one that would reach the picture's edge is left out, not cut off */
+    const inside = (px, pz) => [right, up].every((axis, i) => Math.abs((px - eye[0]) * axis[0] - eye[1] * axis[1] + (pz - eye[2]) * axis[2]) < view.span[i] * 0.46);
+    const stroke = (x, z, from, to, r) => {
+      if (![from, to].every((along) => inside(x + dx * along, z + dz * along))) return;
+      const drawn = r * (dark ? 0.55 : 1), half = lerp(seen * (0.8 + 10 * r), drawn, k), base = mesh.v.length / 10;
+      for (const [along, over] of [[from, 0], [(from + to) / 2, half], [to, 0], [(from + to) / 2, -half]]) mesh.v.push(x + dx * along - dz * over, 0.008, z + dz * along + dx * over, 0, 1, 0, 0, 0, 0, INK);
+      mesh.i.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    };
+    /* the shadow under the truck; as the view turns from end-on they thin out in number, not in weight */
+    for (let i = 0; !dark && i < 30; i++) {
+      if (odd(i * 11 + 4) >= gone) continue;
+      stroke(-1.75 + i * 0.4 + 0.25 * odd(i + 2), 0.6 * (odd(i * 3 + 1) - 0.5), -(1.3 + 1.1 * odd(i * 5)), 1.4 + 1.6 * odd(i * 7 + 2), 0.03 + 0.06 * odd(i + 1));
+    }
+    /* the road round it, shorter and finer toward its edge: scattered by a hash, so it has no rows */
+    const any = (i, k) => Math.abs(Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1;
+    for (let i = 0; i < 150; i++) {
+      if (any(i, 1) >= gone) continue;
+      const r = Math.sqrt(any(i, 2)), a = any(i, 3) * 2 * Math.PI, fine = 1 - 0.6 * r, long = (0.2 + any(i, 4)) * fine;
+      stroke(4 + 8 * r * Math.cos(a), 5.5 * r * Math.sin(a), -long, long * (0.3 + 0.7 * any(i, 5)), (0.02 + 0.04 * any(i, 6)) * fine);
     }
     return mesh;
   }
@@ -470,7 +524,7 @@
 
   C.ladderTruck = {
     SECTIONS, RUNG_m, PAD_r, LIFT, ELEV_RANGE, SEQUENCE_s, END_s, SPEEDUP, RAISED_deg, SWUNG_deg,
-    ladderLength, tip, tipWorld, sectionStarts, liftLength, liftAngle, at, rest, still, advance, parseProgress, parseStart,
+    ladderLength, tip, tipWorld, sectionStarts, liftLength, liftAngle, at, rest, still, advance, parseProgress, parseStart, courses,
     rungEvery, model, frame, ground, describe,
   };
   if (!C.AtelierCreature) return;
@@ -495,7 +549,7 @@
     }
     build(mesh) {
       const view = this.view;
-      ground(mesh, view, this.turn);
+      ground(mesh, view, this.turn, this.flip === 1);
       model(mesh, this.work, { pixel_m: view.span[0] / (this.w || 720), toward: towardOf(this.turn) });
       return {};
     }
