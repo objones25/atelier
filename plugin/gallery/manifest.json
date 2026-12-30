@@ -2782,7 +2782,7 @@
           "id": "N-02",
           "name": "excavator",
           "title": "Excavator",
-          "summary": "A 20 tonne crawler excavator as an engraved plate, at the proportions of Cat's 320 side view. It digs a trench and piles the spoil on a 20 second cycle: load, swing about 65 degrees, dump, swing back. Its motion comes from the cylinders. Boom, stick and…",
+          "summary": "A 20 tonne crawler excavator as an engraved plate, at the proportions of Cat's 320 side view. It digs a trench and piles the spoil on a 20 second cycle: load, swing 60 degrees, dump, swing back. Its motion comes from the cylinders. Boom, stick and bucket…",
           "demo": "skills/vehicles/pieces/excavator/demo.html",
           "readme": "skills/vehicles/pieces/excavator/README.md",
           "files": [
