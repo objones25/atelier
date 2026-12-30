@@ -827,8 +827,9 @@
         this.stage.setAttribute('aria-label', this.caption.textContent);
         throw new Error(`<${this.localName}> needs WebGL2`);
       }
-      this.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.ready = false; this.stop(); });
-      this.canvas.addEventListener('webglcontextrestored', () => { this.build_gl(); this.refresh(); });
+      const { signal } = this.abort; /* disconnecting loses the old context, and that news can arrive after a move, when a new canvas is drawing */
+      this.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.ready = false; this.stop(); }, { signal });
+      this.canvas.addEventListener('webglcontextrestored', () => { this.build_gl(); this.fit(); }, { signal });
       this.build_gl();
     }
 

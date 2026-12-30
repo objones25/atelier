@@ -25,6 +25,12 @@
     .big { font: var(--weight-display) var(--text-2xl)/1.1 var(--font-display); font-variant-numeric: tabular-nums; margin-top: var(--space-3); }
     
     .map { height: 15rem; margin-top: var(--space-3); }
+    .arrival { width: 100%; margin-top: var(--space-3); border: var(--border-w) solid var(--line); }
+    .replay { margin-top: var(--space-2); font: var(--text-s) var(--font-body); color: var(--ink); background: var(--surface); border: var(--border-w) solid var(--line-strong); border-radius: var(--radius-control); corner-shape: var(--corner-shape-control); padding: var(--space-1) var(--space-3); min-height: 24px; cursor: pointer; }
+    .replay:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+    .arrivals { max-width: 46rem; }
+    .plan { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; fill: var(--ink-2); }
+    @media (forced-colors: active) { .plan { fill: CanvasText; } }
     .axis { display: flex; justify-content: space-between; font: var(--text-xs) var(--font-mono); color: var(--ink-3); margin-top: var(--space-1); }
   </style>
 </head>
@@ -45,6 +51,21 @@
     <field-contour class="map" id="load" unit="req/s"></field-contour>
     <div class="axis" aria-hidden="true"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>23:00</span></div>
   </section>
+  <section class="arrivals">
+    <h2>When the water reached the lower town</h2>
+    <p>Sample data. Hours after the Mill Race gate failed at 02:10, on a survey grid with 50 m spacing. A line each hour: close lines mean the water slowed.</p>
+    <field-contour class="arrival" id="flood" unit="h" interval="1" unreached="stayed dry" style="aspect-ratio: 24 / 16" aria-label="Flood arrival map"></field-contour>
+    <button class="replay" type="button" data-replay="flood">Replay flood</button>
+  </section>
+  <section class="arrivals">
+    <h2>Where the machine room heated first</h2>
+    <p>Sample data. Minutes after cooling unit 2 stopped until the air at each floor position passed 27&nbsp;°C. The solid bar is a containment wall. Hatched ground stayed under 27&nbsp;°C.</p>
+    <field-contour class="arrival" id="room" unit="min" interval="3" unreached="stayed under 27 °C" style="aspect-ratio: 20 / 12" aria-label="Machine room heating map">
+      <!-- the floor plan is the page's own: known beforehand, so there from the start. viewBox = the grid, (columns - 1) by (rows - 1) -->
+      <svg class="plan" viewBox="0 0 20 12" preserveAspectRatio="none" aria-hidden="true"><rect x="8.45" y="0" width="1.1" height="8.6"/></svg>
+    </field-contour>
+    <button class="replay" type="button" data-replay="room">Replay heating</button>
+  </section>
   <section>
     <h2>Cirque Lake snow depth</h2>
     <p>Probe survey of 21 December on a 6 by 9 grid, 20 m spacing.</p>
@@ -59,5 +80,44 @@
   map.setAttribute('rows', JSON.stringify(days));
   map.setAttribute('columns', JSON.stringify([...Array(24).keys()].map((h) => `${String(h).padStart(2, '0')}:00`)));
   map.elevation = scale.map((k) => [...Array(24).keys()].map((h) => Math.round(40 + k * (260 * peak(h, 7.5, 3.5) + 520 * peak(h, 12.5, 3) + 690 * peak(h, 20, 2.4)))));
+
+  /* made-up spread from one source, solved on a grid 8 times finer than the samples so open ground stays round.
+     speed(x, y) is in samples per unit of time, near 0 where nothing passes. Times beyond `last` were never reached */
+  function spread(width, height, [c, r], speed, last) {
+    const K = 8, W = (width - 1) * K + 1, H = (height - 1) * K + 1;
+    const d = Array.from({ length: H }, (_, b) => Array.from({ length: W }, (_, a) => {
+      const near = Math.hypot(a / K - c, b / K - r);
+      return near <= 1.5 ? near / speed(c, r) : Infinity;
+    }));
+    for (let pass = 0; pass < 12; pass++) { // fast sweeping: the four directions in turn
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const a = pass & 1 ? W - 1 - x : x, b = pass & 2 ? H - 1 - y : y;
+        const u = Math.min(d[b][a - 1] ?? Infinity, d[b][a + 1] ?? Infinity);
+        const v = Math.min(d[b - 1]?.[a] ?? Infinity, d[b + 1]?.[a] ?? Infinity);
+        const f = 1 / (speed(a / K, b / K) * K);
+        const next = Math.abs(u - v) >= f ? Math.min(u, v) + f : (u + v + Math.sqrt(2 * f * f - (u - v) ** 2)) / 2;
+        if (next < d[b][a]) d[b][a] = next;
+      }
+    }
+    return Array.from({ length: height }, (_, j) => Array.from({ length: width }, (_, i) =>
+      (d[j * K][i * K] <= last ? Math.round(d[j * K][i * K] * 10) / 10 : null)));
+  }
+
+  // the river runs fast; two rises of ground stay above the water
+  const river = (x) => 9 + 2.6 * Math.sin(x / 4.6 + 0.4);
+  const hill = (x, y, a, b, wide) => Math.hypot((x - a) / wide, (y - b) / (wide * 0.7)) < 1;
+  const flood = document.getElementById('flood');
+  flood.origin = [2, 10, 'gate failed 02:10'];
+  flood.arrival = spread(25, 17, [2, 10], (x, y) => (hill(x, y, 11.2, 0.8, 3.2) || hill(x, y, 19, 14.6, 3) ? 0.001
+    : 1.3 + 3.2 * Math.exp(-(((y - river(x)) / 2.2) ** 2))), 9.4);
+
+  // open floor but for the containment wall drawn above; the far corner is served by another unit
+  const room = document.getElementById('room');
+  room.origin = [3, 3, 'unit 2 off 14:05'];
+  room.arrival = spread(21, 13, [3, 3], (x, y) => ((x > 8.5 && x < 9.5 && y < 8.5) || Math.hypot(x - 20, y - 12) < 5.5 ? 0.0001 : 0.55), 36);
+
+  for (const button of document.querySelectorAll('[data-replay]')) {
+    button.addEventListener('click', () => document.getElementById(button.dataset.replay).replay());
+  }
 </script></body>
 </html>

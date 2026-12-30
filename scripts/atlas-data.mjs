@@ -23,6 +23,7 @@ const TOPICS = {
     'time series': 'line-chart fan-chart horizon-chart small-multiples sparkline-table chart-notes',
     'time and state': 'calendar-heatmap uptime-strip marey-chart string-timetable date-span',
     'schedules': 'lane-timeline threshold-curve',
+    'monitoring': 'signal-stack limit-bank',
     'distributions and change': 'ridgeline quantile-dots interval-plot slope-chart',
   },
   instruments: {
@@ -33,6 +34,7 @@ const TOPICS = {
   layouts: {
     'page skeletons': 'app-shell ops-grid long-read settings-page docs-page wall-board',
     'indexes and galleries': 'bar-list catalogue-grid column-nav index-menu split-plates viewing-room',
+    'dashboards and reports': 'shift-desk month-close public-account',
     'page patterns': 'step-figure step-form record status-page changelog line-diagram connector-lines iso-stack ticket-stub strip-map',
   },
   materials: {
@@ -43,9 +45,9 @@ const TOPICS = {
   motion: {
     'entrances': 'stagger-in press-registration load-handoff draw-in page-morph',
     'change': 'change-wake digit-roll rank-shift view-morph theme-wipe label-morph index-ruler figure-walk map-trail route-follow',
-    'feel': 'spring-lab press-feel saved-confirm',
+    'feel': 'spring-lab press-feel saved-confirm interlock',
   },
-  fields: { 'data fields': 'field-contour field-flow field-rain field-tide field-stripes field-units', 'quiet fields': 'field-dots field-engrave' },
+  fields: { 'data fields': 'field-contour field-flow field-rain field-tide field-stripes field-units field-marbled', 'quiet fields': 'field-dots field-engrave' },
   type: {
     'display': 'type-specimen fit-headline live-weight kinetic-line type-tester title-lockup',
     'reading and figures': 'editorial data-numerals figure-words footnote-pop margin-marks mid-truncate xref clauses',
@@ -54,12 +56,18 @@ const TOPICS = {
     'paths and neighbours': 'neighbourhood path-finder dependency-tree',
     'whole graph': 'layer-map adjacency-matrix ego-rings arc-diagram icicle flow-bands reading-map bundled-ring hive-plot',
   },
-  creatures: { 'animals': 'creature-rattlesnake creature-trex creature-dragon creature-grizzly creature-shark creature-stegosaurus creature-bat creature-rabbit creature-beaver creature-orca creature-turtle creature-eagle creature-hummingbird creature-chameleon creature-octopus' },
+  creatures: { 'animals': 'creature-rattlesnake creature-trex creature-dragon creature-grizzly creature-shark creature-stegosaurus creature-bat creature-rabbit creature-beaver creature-orca creature-turtle creature-eagle creature-hummingbird creature-chameleon creature-octopus creature-sling-strider' },
   structures: { 'buildings': 'crane-progress elevation-plate city-skyline' },
   vehicles: { 'rail': 'subway-car diesel-switcher' },
   craft: { 'space': 'lunar-lander' },
   nature: { 'trees': 'engraved-tree', 'water': 'lake-view mountain-stream river-gauge', 'mountains': 'peak-plate' },
+  scifi: { 'ships and robots': 'pulse-ship line-brachiator', 'status and schedules': 'job-orrery airlock-gate', 'mended animals': 'courier-beetle mended-manta' },
   foundations: { 'themes': 'theme-forge' },
+  evidence: {
+    'signal or chance': 'control-chart funnel-limits season-envelope agreement-plot',
+    'time and targets': 'survival-steps cohort-grid forecast-record target-path',
+    'parts and overlaps': 'bridge-chart set-matrix',
+  },
 };
 
 const read = (path) => readFileSync(path, 'utf8');

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Pulse ship · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <script src="../../../creatures/assets/creature-geom.js"></script>
+  <script src="../../../creatures/assets/machine-geom.js"></script>
+  <script src="../../../creatures/assets/creature-base.js"></script>
+  <script src="pulse-ship.js"></script>
+  <style>
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); line-height: var(--leading); }
+    main { max-width: 76rem; margin: 0 auto; padding: var(--space-6) var(--space-5) var(--space-8); display: grid; gap: var(--space-8); grid-template-columns: minmax(0, 1fr); }
+    h1, h2 { font-family: var(--font-display); font-weight: var(--weight-display); line-height: var(--leading-tight); letter-spacing: var(--tracking-display); margin: 0 0 var(--space-3); text-wrap: balance; }
+    h1 { font-size: var(--text-3xl); overflow-wrap: anywhere; } h2 { font-size: var(--text-xl); }
+    p { color: var(--ink-2); max-width: 34rem; margin: 0 0 var(--space-3); }
+    .hero { display: grid; gap: var(--space-5); grid-template-columns: minmax(0, 1fr); align-items: center; }
+    @media (min-width: 900px) { .hero { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); } }
+    .hero pulse-ship, .queue pulse-ship { max-width: 44rem; width: 100%; }
+    .steps { margin: 0 0 var(--space-3); padding: 0; list-style: none; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+    .steps li::before { content: '○'; display: inline-block; width: 1.5em; }
+    .steps li[data-done] { color: var(--ink); }
+    .steps li[data-done]::before { content: '●'; }
+    .queue { max-width: 34rem; width: 100%; justify-self: center; text-align: center; border-top: var(--border-w) solid var(--line); padding-top: var(--space-6); }
+    .queue p { margin-inline: auto; }
+    .queue h2 { margin-top: var(--space-5); font-variant-numeric: tabular-nums; }
+    .queue .creature__caption { text-align: left; }
+  </style>
+</head>
+<body><main>
+  <section class="hero">
+    <div>
+      <h1>Release 4.2 in six steps</h1>
+      <p>Start the engine and each charge ticks off one step. Sample release data.</p>
+      <ol class="steps"><li>Compile</li><li>Unit tests</li><li>Package</li><li>Sign</li><li>Smoke test</li><li>Publish</li></ol>
+      <p>The ship is drawn from General Atomic's Project Orion study of the 1960s. It was never flown.</p>
+    </div>
+    <pulse-ship id="release"></pulse-ship>
+  </section>
+  <section class="queue">
+    <pulse-ship id="jobs"></pulse-ship>
+    <h2><span id="left">900</span> jobs in the magazine</h2>
+    <p>One job leaves with each charge. Sample queue.</p>
+  </section>
+  <script>
+    document.getElementById('release').addEventListener('pulse', (e) => {
+      document.querySelectorAll('.steps li').forEach((li, i) => li.toggleAttribute('data-done', i < e.detail.fired));
+    });
+    let left = 900;
+    document.getElementById('jobs').addEventListener('pulse', () => {
+      document.getElementById('left').textContent = --left;
+    });
+  </script>
+</main></body>
+</html>

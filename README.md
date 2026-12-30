@@ -23,8 +23,8 @@ Without Claude Code, copy `tokens.css`, a theme from `plugin/skills/foundations/
 |---|---|
 | foundations | Token contract, themes, base styles, theme forge |
 | components | Command palette, toasts, data table, forms, menus, diffs, logs |
-| dataviz | Small SVG charts |
-| layouts | Whole pages: app shell, docs, settings, long read, status page |
+| dataviz | Small SVG charts, including live monitoring displays |
+| layouts | Whole pages: app shell, docs, settings, long read, status page, shift desk, month close, public report |
 | motion | Entrances, transitions, digit rolls, press feel |
 | type | Specimens, fitted headlines, editorial details |
 | fields | Canvas backgrounds and data fields |
@@ -33,8 +33,10 @@ Without Claude Code, copy `tokens.css`, a theme from `plugin/skills/foundations/
 | networks | Neighbourhoods, paths, dependency trees, matrices |
 | structures | Engraved buildings: crane progress bar, facade elevation, city skyline |
 | creatures | Animated animals drawn as engraved plates |
+| evidence | Figures that work out a finding from raw data: real change or noise, which units differ, forecast record, retention, what moved a total, target pace |
 | vehicles | Road and rail vehicles as engraved plates: a subway car |
 | craft | Water, air and space craft as engraved plates: a lunar lander |
+| scifi | Invented machines and mended animals as engraved plates: ship, robot, cyborgs, airlock, job orrery |
 
 ## Themes
 
@@ -51,7 +53,7 @@ npm test
 npm run serve
 ```
 
-Read [CLAUDE.md](CLAUDE.md) and [CONVENTIONS.md](CONVENTIONS.md). In Claude Code, the repo has `/research`, `/extract`, `/survey`, `/build`, `/theme`, `/qa`, `/review` and `/ship`. New behaviour comes with a test, and a pull request passes CI. Don't copy other people's code or art.
+Read [CLAUDE.md](CLAUDE.md) and [CONVENTIONS.md](CONVENTIONS.md). In Claude Code, the repo has `/research`, `/extract`, `/survey`, `/build`, `/theme`, `/qa`, `/review` and `/ship`, and a `data-figures` skill for choosing and building charts. New behaviour comes with a test, and a pull request passes CI. Don't copy other people's code or art.
 
 ## Licence
 

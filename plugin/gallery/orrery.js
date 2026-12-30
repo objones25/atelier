@@ -55,8 +55,9 @@ const COMPOSE = {
     return [x * .95 - y * .3, y * .95 + x * .3, a];
   },
   horizon: (i) => { const side = i % 2 ? 1 : -1, t = Math.floor(i / 2); return [side * (inner + 8 + t * 50), 14 + t * 16, 0]; }, // neighbours along a skyline
+  funnel: (i, n, u, v) => { const side = i % 2 ? 1 : -1, t = Math.floor(i / 2); return [inner + t * 44 - 40, side * (34 + 96 / (1 + t * .7)) + (v - .5) * 8, 0]; }, // two limits closing in
 };
-const COMPOSED = { layouts: 'spiral', components: 'flocks', motion: 'arms', dataviz: 'arms', networks: 'cloud', fields: 'filament', materials: 'belt', type: 'cloud', instruments: 'crescent', creatures: 'orbits', structures: 'horizon' };
+const COMPOSED = { layouts: 'spiral', components: 'flocks', motion: 'arms', dataviz: 'arms', networks: 'cloud', fields: 'filament', materials: 'belt', type: 'cloud', instruments: 'crescent', creatures: 'orbits', structures: 'horizon', evidence: 'funnel' };
 
 // Nudge pieces apart until none overlaps another or the hero, which stays put.
 function pack(members) {

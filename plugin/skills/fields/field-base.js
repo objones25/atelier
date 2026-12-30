@@ -2,7 +2,9 @@
    A field is a block that paints a canvas behind its own children.
    Motion started on its own settles after 5 s (WCAG 2.2.2). `pause-button` adds a control and keeps it moving;
    `endless` keeps it moving and leaves the control to the page. Pointer movement wakes it again.
-   Subclass hooks: setup() once, colors() on theme change, resize() on size change, draw(seconds). */
+   Subclass hooks: setup() once, colors() on theme change, resize() on size change, draw(seconds).
+   Canvas pixels are not replaced in forced colours: `this.forced` says when to paint with system colours
+   (CanvasText, Canvas, Highlight), and a change of mode calls refresh(). */
 (function () {
   if (window.AtelierField) return;
 
@@ -78,7 +80,9 @@
       this.abort = new AbortController();
       const signal = this.abort.signal;
       const motion = matchMedia('(prefers-reduced-motion: reduce)');
-      motion.addEventListener('change', () => this.sync(), { signal });
+      // refresh, not sync: a field stopped mid-play must draw its resting frame, not keep the last moving one
+      motion.addEventListener('change', () => this.refresh(), { signal });
+      matchMedia('(forced-colors: active)').addEventListener('change', () => this.refresh(), { signal });
       document.addEventListener('visibilitychange', () => this.sync(), { signal });
       if (document.readyState !== 'complete') addEventListener('load', () => this.refresh(), { signal });
       this.offTheme = atelier.onTheme(() => this.refresh());
@@ -130,6 +134,7 @@
       if (!this.abort || !this.w || !this.h) return;
       this.stepped = atelier.token(this, '--ease-out').startsWith('steps');
       this.frozen = parseFloat(atelier.token(this, '--dur-3')) === 0; // a theme with no motion (brutalist)
+      this.forced = matchMedia('(forced-colors: active)').matches;
       this.toggleAttribute('data-dark', getComputedStyle(this).colorScheme.includes('dark'));
       this.colors();
       this.draw(this.time_s);
@@ -191,8 +196,9 @@
     setup() {
       this.gl = this.canvas.getContext('webgl', { antialias: false });
       if (!this.gl) throw new Error(`<${this.localName}> needs WebGL; the content still renders without the backdrop`);
-      this.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.program = null; });
-      this.canvas.addEventListener('webglcontextrestored', () => { this.build(); this.refresh(); });
+      // hidden while lost: Chrome can paint a dead canvas as a white box with a broken-image icon
+      this.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.program = null; this.canvas.style.visibility = 'hidden'; });
+      this.canvas.addEventListener('webglcontextrestored', () => { this.build(); this.refresh(); this.canvas.style.visibility = ''; });
       this.build();
     }
 

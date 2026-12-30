@@ -7,6 +7,11 @@
   <link rel="stylesheet" href="../../assets/viz-core.css">
   <link rel="stylesheet" href="../../assets/demo.css">
   <link rel="stylesheet" href="line-chart.css">
+  <style>
+    /* the browser's own button grey fails contrast under dark themes */
+    #next { font: inherit; font-size: var(--text-s); padding: var(--space-2) var(--space-3); background: var(--surface-2); color: var(--ink); border: var(--border-w) solid var(--line-strong); border-radius: var(--radius-control); corner-shape: var(--corner-shape-control); cursor: pointer; }
+    #next:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  </style>
 </head>
 <body>
 <main class="demo">
@@ -16,6 +21,18 @@
 <h2>Soil moisture in the raised beds</h2>
 <p>Morning readings. The three end within two points of each other, so their labels are pushed apart and joined to their lines.</p>
 <div class="panel" id="soil" style="max-width: 24rem"></div>
+<h2>The finish date moved again</h2>
+<p>Work left on a venue fit-out, checked weekly and re-estimated when the plan changes. The button brings in the next re-estimate.</p>
+<div class="panel">
+  <p style="margin-top:0"><button type="button" id="next">Add the next forecast</button></p>
+  <div id="fitout"></div>
+</div>
+<h2>Heating spend against three budgets</h2>
+<p>Running total for the year, with each estimate of where it would end up. No finish line here, so the chart names the largest change.</p>
+<div class="panel" id="heating"></div>
+<h2>A changed definition and unfinished months</h2>
+<p>Nothing is joined across the change in how calls are counted, and the last two months may still move.</p>
+<div class="panel" id="calls"></div>
 </main>
 <script src="../../assets/viz-core.js"></script>
 <script src="line-chart.js"></script>
@@ -36,6 +53,50 @@ $('soil').append(V.lineChart([
   { name: 'Lettuce', values: [36, 33, 31, 28, 35, 33, 30] },
   { name: 'Herbs', values: [24, 23, 22, 21, 30, 29, 28] },
 ], { times: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], highlight: ['Tomatoes'], unit: '%', title: 'Soil moisture, week 50', height: 180 }));
+
+/* forecasts: from the measured value on the day each was made */
+const days = ['2 Feb', '9 Feb', '16 Feb', '23 Feb', '2 Mar', '9 Mar', '16 Mar', '23 Mar', '30 Mar', '6 Apr', '13 Apr', '20 Apr', '27 Apr', '4 May', '11 May', '18 May', '25 May', '1 Jun', '8 Jun'];
+const done = [100, 95, 88, 84, 81, 77, 72, 69];
+const measured = (to) => days.map((_, i) => (i <= to ? done[i] : null));
+const plan = (from, finish) => ({ made: days[from], values: days.map((_, i) => {
+  if (i <= from || i > finish) return null;
+  const q = (i - from) / (finish - from);
+  return Math.round(done[from] * (1 - q) * (1 + 0.2 * q));
+}) });
+const later = [{ forecast: plan(5, 14), to: 5 }, { forecast: plan(7, 18), to: 7 }];
+let fitout, step;
+const restart = () => {
+  step = 0;
+  fitout = V.lineChart([{ name: 'Work left', values: measured(2) }], { times: days, revisions: [plan(0, 9), plan(2, 11)], target: 0, every: [7, 'day'], unit: '%' });
+  $('fitout').replaceChildren(fitout);
+  $('next').textContent = 'Add the next forecast';
+};
+$('next').addEventListener('click', () => {
+  if (step === later.length) return restart();
+  const { forecast, to } = later[step++];
+  fitout.revise(forecast, measured(to));
+  if (step === later.length) $('next').textContent = 'Start again';
+});
+restart();
+
+const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const ahead = (made, values) => ({ made, values: months.map((_, i) => values[i - months.indexOf(made) - 1] ?? null) });
+$('heating').append(V.lineChart([{ name: 'Spent', values: [410, 790, 1120, 1360, 1490, 1560, null, null, null, null, null, null] }], {
+  times: months,
+  revisions: [
+    ahead('Jan', [760, 1040, 1230, 1330, 1380, 1420, 1470, 1600, 1830, 2130, 2480]),
+    ahead('Mar', [1340, 1470, 1540, 1590, 1650, 1780, 2020, 2340, 2720]),
+    ahead('May', [1570, 1630, 1690, 1830, 2080, 2420, 2810]),
+  ],
+  format: (n) => `£${n.toLocaleString('en-GB')}`,
+}));
+$('calls').append(V.lineChart([
+  { name: 'North', values: [412, 398, 405, 390, 402, 331, 322, 318, 325, 309, 296, 281] },
+  { name: 'South', values: [355, 362, 348, 351, 344, 290, 297, 284, 279, 286, 262, 241] },
+], {
+  times: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], highlight: ['North'], title: 'Emergency calls per month, sample data', height: 220,
+  breaks: [{ at: 'Jun', reason: 'Repeat calls counted once from June' }], provisionalFrom: 'Nov',
+}));
 </script>
 </body>
 </html>

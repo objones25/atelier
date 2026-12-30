@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Survival steps · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="../../../dataviz/assets/viz-core.css">
+  <link rel="stylesheet" href="../../../dataviz/assets/demo.css">
+  <link rel="stylesheet" href="survival-steps.css">
+  <style>
+    .report-head { border-bottom: 2px solid var(--ink); margin-bottom: var(--space-4); }
+    .report-head h1 { margin: 0; }
+    .report-head p { margin: var(--space-1) 0 var(--space-2); }
+    .report { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 18rem); gap: var(--space-5); align-items: start; }
+    .report-side { border-left: var(--border-w) solid var(--line-strong); padding-left: var(--space-4); font-size: var(--text-s); }
+    .demo .report-side h2 { font-size: var(--text-s); margin: var(--space-4) 0 var(--space-1); padding: 0; border: 0; }
+    .demo .report-side h2:first-child { margin-top: 0; }
+    .report-side p { margin: 0 0 var(--space-2); }
+    .report-side table { width: 100%; border-collapse: collapse; margin-bottom: var(--space-2); font-size: var(--text-xs); }
+    .report-side :is(th, td) { padding: var(--space-1) 0 var(--space-1) var(--space-2); border-bottom: var(--border-w) solid var(--line); text-align: right; vertical-align: top; font-weight: var(--weight-body); font-variant-numeric: tabular-nums; }
+    .report-side :is(th, td):first-child { padding-left: 0; text-align: left; }
+    .report-side thead th { font-weight: var(--weight-strong); }
+    @media (max-width: 54rem) {
+      .report { grid-template-columns: minmax(0, 1fr); }
+      .report-side { border-left: 0; padding-left: 0; border-top: var(--border-w) solid var(--line-strong); padding-top: var(--space-4); }
+    }
+  </style>
+</head>
+<body>
+<main class="demo">
+<header class="report-head">
+  <h1>Seal life test</h1>
+  <p>Report PS-14 · closed 18 December 2026 · sample data</p>
+</header>
+<div class="panel report">
+  <div id="seals"></div>
+  <aside class="report-side" aria-label="Test conditions and units removed">
+    <h2>Rig</h2>
+    <p>Water-glycol at 6&nbsp;bar and 80&nbsp;°C, shaft at 1,450&nbsp;rpm. A leak is the first drop at the weep hole. The test stopped at 2,000&nbsp;h.</p>
+    <h2>Sample</h2>
+    <p>One production lot of each material, 25&nbsp;mm shaft seals: 64 nitrile, 58 fluorocarbon.</p>
+    <h2>Why follow-up ended</h2>
+    <table id="reasons">
+      <thead><tr><th scope="col">Reason</th><th scope="col">Nitrile</th><th scope="col">Fluorocarbon</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p>Neither removal depended on a seal's condition, which the estimate assumes.</p>
+  </aside>
+</div>
+<h2>A pilot too small to read</h2>
+<p>Seven new hires, days until their first merged change. The figure draws what it has and gives no median.</p>
+<div class="panel" id="pilot" style="max-width: 34rem"></div>
+</main>
+<script src="../../../dataviz/assets/viz-core.js"></script>
+<script src="survival-steps.js"></script>
+<script>
+// sample data only, from a seeded generator
+const $ = (id) => document.getElementById(id);
+let seed = 17;
+const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+// exponential-ish lives, stopped at the end of the test; a few units pulled early
+const rig = (n, mean) => Array.from({ length: n }, () => {
+  const life = Math.round(-Math.log(1 - rnd()) * mean), pulled = rnd() < 0.2 ? Math.round(rnd() * 2000) : 2000;
+  return life <= pulled ? [life, true] : [pulled, false];
+});
+const seals = [
+  { name: 'Nitrile', rows: rig(64, 800) },
+  { name: 'Fluorocarbon', rows: rig(58, 3600) },
+];
+$('seals').append(atelierViz.survivalSteps(seals, { unit: 'h', title: 'Time to first leak', event: 'leaked', still: 'still dry', height: 300 }));
+// the reasons are counted from the same rows, so they add up to the figure's censored units
+const removed = seals.map(({ rows }) => rows.filter(([t, leaked]) => !leaked && t < 2000).length);
+[
+  ['Still dry at 2,000\u00a0h', seals.map(({ rows }) => rows.filter(([t, leaked]) => !leaked && t === 2000).length)],
+  ['Power cut on bay B, not restarted', removed.map((n) => Math.ceil(n * 0.6))],
+  ['Cut up for inspection, drawn at random', removed.map((n) => n - Math.ceil(n * 0.6))],
+].forEach(([reason, counts]) => {
+  const tr = $('reasons').tBodies[0].insertRow();
+  tr.append(Object.assign(document.createElement('th'), { scope: 'row', textContent: reason }));
+  for (const n of counts) tr.insertCell().textContent = n;
+});
+$('pilot').append(atelierViz.survivalSteps([
+  { name: 'Pilot', rows: [[3, true], [5, true], [6, false], [9, true], [12, false], [14, true], [20, false]] },
+], { unit: 'days', title: 'Time to first merged change', height: 200 }));
+</script>
+</body>
+</html>

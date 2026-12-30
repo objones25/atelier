@@ -313,3 +313,84 @@ test('in a browser: stacked under lane-timeline the now lines agree on both side
     assert.ok(Math.abs(lane - curve) <= 2, `${width}px at ${root}px: lane ${lane}, curve ${curve}`);
   }
 }, { width: 1200 }));
+
+const RISE = { points: [['01:00', 1], ['02:00', 2], ['03:00', 3]], threshold: 2.5, side: 'below' };
+
+test('hand case: an end past projectedFrom is worded as projected, one before it is not', () => {
+  assert.equal(T.sentence(T.model({ ...RISE, projectedFrom: '02:00' })), 'At or below 2.5 until a projected 02:30.');
+  assert.equal(T.sentence(T.model({ ...RISE, projectedFrom: '02:45' })), 'At or below 2.5 until 02:30.');
+  assert.equal(T.sentence(T.model(RISE)), 'At or below 2.5 until 02:30.');
+  assert.throws(() => T.model({ ...RISE, projectedFrom: 'soon' }), /threshold-curve/);
+});
+
+test('hand case: past midnight projectedFrom "00:00" is read as now is', () => {
+  const o = { points: [['23:00', 1], ['24:00', 2], ['25:00', 3]], threshold: 2.5, side: 'below' };
+  const m = T.model({ ...o, projectedFrom: '00:00', now: '00:00' });
+  assert.equal(m.projected, m.now);
+  assert.equal(T.sentence(m), T.sentence(T.model({ ...o, projectedFrom: '24:00' })));
+});
+
+test('drawn: from projected-from the line is dashed, and the strip and table say projected', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.setContent('<!doctype html><meta charset="utf-8"><body></body>');
+    for (const f of ['../../../foundations/assets/tokens.css', '../../assets/viz-core.css', './threshold-curve.css']) await page.addStyleTag({ path: fileURLToPath(new URL(f, import.meta.url)) });
+    for (const f of ['../../assets/viz-core.js', './threshold-curve.js']) await page.addScriptTag({ path: fileURLToPath(new URL(f, import.meta.url)) });
+    const read = (from) => page.evaluate(([o, from]) => {
+      const el = document.createElement('threshold-curve');
+      el.setAttribute('threshold', o.threshold);
+      el.setAttribute('side', o.side);
+      el.setAttribute('now', '02:00');
+      el.setAttribute('points', JSON.stringify(o.points));
+      if (from) el.setAttribute('projected-from', from);
+      document.body.replaceChildren(el);
+      const xs = (sel) => (el.querySelector(sel)?.getAttribute('d').match(/-?[\d.]+ -?[\d.]+/g) ?? []).map((p) => +p.split(' ')[0]);
+      const dashed = el.querySelector('.threshold-curve__curve--projected');
+      return {
+        solid: xs('.threshold-curve__curve:not(.threshold-curve__curve--projected)'), ahead: xs('.threshold-curve__curve--projected'),
+        dash: dashed && getComputedStyle(dashed).strokeDasharray, strip: el.querySelector('.threshold-curve__strip').textContent,
+        rows: [...el.querySelectorAll('tbody tr')].map((tr) => tr.firstChild.textContent), all: el.textContent,
+      };
+    }, [RISE, from]);
+    const got = await read('02:00');
+    assert.equal(Math.max(...got.solid), 500);
+    assert.equal(Math.min(...got.ahead), 500);
+    assert.notEqual(got.dash, 'none');
+    assert.match(got.strip, /projected 02:30/);
+    assert.deepEqual(got.rows, ['01:00', '02:00', '03:00, projected']);
+    const plain = await read(null);
+    assert.equal(plain.ahead.length, 0);
+    assert.equal(Math.max(...plain.solid), 1000);
+    assert.doesNotMatch(plain.all, /projected/);
+  } finally { await browser.close(); }
+});
+
+test("in a browser: a tick label that would touch the limit's is left out, and its gridline kept", () => inBrowser(async (page, put, errors) => {
+  await put(`<threshold-curve unit="°C" threshold="32" side="below" now="off" style="--threshold-curve-height:7rem" points='[["06:00",22],["07:00",33.8]]'></threshold-curve>`);
+  const read = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
+    const limit = document.querySelector('.threshold-curve__limit-text').getBoundingClientRect();
+    const ticks = [...document.querySelectorAll('.threshold-curve__gutter text:not(.threshold-curve__limit-text)')];
+    const shown = ticks.filter((t) => getComputedStyle(t).visibility !== 'hidden');
+    done({
+      touching: shown.filter((t) => { const b = t.getBoundingClientRect(); return b.top < limit.bottom && limit.top < b.bottom; }).map((t) => t.textContent),
+      shown: shown.map((t) => t.textContent.replace('\u00a0', ' ')),
+      rules: document.querySelectorAll('.threshold-curve__plot .threshold-curve__rule').length,
+    });
+  }))));
+  const small = await read();
+  assert.deepEqual(small.touching, []);
+  assert.ok(!small.shown.includes('30 °C') && small.shown.includes('25 °C'), String(small.shown));
+  assert.equal(small.rules, 4);
+  // with room for both, it comes back
+  await page.locator('threshold-curve').evaluate((n) => n.style.setProperty('--threshold-curve-height', '20rem'));
+  assert.ok((await read()).shown.includes('30 °C'));
+  assert.deepEqual(errors, []);
+}));
+
+test('in a browser: a value short of the limit is never printed as the limit', () => inBrowser(async (page, put) => {
+  await put(`<threshold-curve unit="m" digits="1" threshold="1.5" now="12:30" points='[["12:00",1.46],["13:00",1.46]]'></threshold-curve>`);
+  assert.match(await page.locator('.threshold-curve__says').innerText(), /At 12:30: 1\.46\s+m/);
+  await page.locator('[role="slider"]').focus();
+  assert.match(await page.locator('[role="slider"]').getAttribute('aria-valuetext'), /1\.46/);
+}));

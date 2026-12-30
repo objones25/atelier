@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Month close · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="../../../dataviz/assets/viz-core.css">
+  <link rel="stylesheet" href="../../../evidence/pieces/bridge-chart/bridge-chart.css">
+  <link rel="stylesheet" href="../../../evidence/pieces/control-chart/control-chart.css">
+  <link rel="stylesheet" href="../../../evidence/pieces/cohort-grid/cohort-grid.css">
+  <link rel="stylesheet" href="month-close.css">
+  <!-- the theme switcher is the demo's, not the page's: it stays off paper -->
+  <style>@media print { body > nav { display: none !important; } }</style>
+</head>
+<body>
+<main class="month-close">
+  <header class="month-close__head">
+    <h1></h1>
+    <p></p>
+  </header>
+  <section class="month-close__answer" aria-label="Answer">
+    <div class="month-close__top" id="answer" aria-live="polite"></div>
+    <dl class="month-close__follow">
+      <!-- The two answers are written by a person for one month (data-written). Nothing computes them:
+           rewrite them each month. For any other month the page shows the dd after each instead. -->
+      <div><dt>Is it more than the usual wobble?</dt>
+        <dd id="wobble" data-written="2026-02"><strong>Yes, for churn.</strong> 14.1&nbsp;k€ in the week of 8&nbsp;Feb and 12.8&nbsp;k€ in the week of 15&nbsp;Feb, above the 11.6&nbsp;k€ upper limit. February&rsquo;s churn was 44.8&nbsp;k€; four usual weeks come to 32.7&nbsp;k€. The new list price began 8&nbsp;Feb: timing only.</dd>
+        <dd data-unwritten="churn" hidden></dd></div>
+      <div><dt>Will it last?</dt>
+        <dd id="lasting" data-written="2026-02"><strong>Not known yet.</strong> The week of 22&nbsp;Feb, 9.5&nbsp;k€, is back inside the limits; one week settles nothing. The last renewals to meet the new price, 1 to 7&nbsp;Mar, are not in yet. February&rsquo;s 268&nbsp;new accounts have not all finished a first month.</dd>
+        <dd data-unwritten="cohort" hidden></dd></div>
+    </dl>
+  </section>
+  <section class="month-close__lead" aria-labelledby="h-bridge">
+    <h2 id="h-bridge"></h2>
+    <div id="bridge"></div>
+  </section>
+  <div class="month-close__support">
+    <section aria-labelledby="h-churn">
+      <h2 id="h-churn">Churn by week</h2>
+      <div id="churn"></div>
+    </section>
+    <section aria-labelledby="h-cohort">
+      <h2 id="h-cohort">Customers still paying, by joining month</h2>
+      <div id="cohort"></div>
+    </section>
+  </div>
+</main>
+<script type="application/json" id="month-close-data">
+{
+  "month": "2026-02",
+  "as_of": "4 Mar 2026",
+  "event": { "at": "2026-02-08", "text": "new list price" },
+  "mrr_k": { "start": 612.4, "new": 31.6, "expansion": 14.2, "contraction": -6.9, "end": 603.2 },
+  "new_accounts": 268,
+  "churn_weekly": [
+    ["2025-08-03", 7.6], ["2025-08-10", 8.9], ["2025-08-17", 7.2], ["2025-08-24", 8.4], ["2025-08-31", 9.3],
+    ["2025-09-07", 7.9], ["2025-09-14", 6.8], ["2025-09-21", 8.1], ["2025-09-28", 9], ["2025-10-05", 7.4],
+    ["2025-10-12", 8.6], ["2025-10-19", 7.7], ["2025-10-26", 9.4], ["2025-11-02", 8.2], ["2025-11-09", 7],
+    ["2025-11-16", 8.8], ["2025-11-23", 8], ["2025-11-30", 7.3], ["2025-12-07", 9.1], ["2025-12-14", 8.5],
+    ["2025-12-21", 10.2], ["2025-12-28", 7.1], ["2026-01-04", 6.9], ["2026-01-11", 8.3], ["2026-01-18", 9.2],
+    ["2026-01-25", 7.8], ["2026-02-01", 8.4], ["2026-02-08", 14.1], ["2026-02-15", 12.8], ["2026-02-22", 9.5]
+  ],
+  "cohorts": [
+    { "start": "2025-09-01", "size": 286, "retained": [286, 266, 253, 244, 237, 215] },
+    { "start": "2025-10-01", "size": 312, "retained": [312, 290, 276, 267, 243] },
+    { "start": "2025-11-01", "size": 298, "retained": [298, 275, 262, 237] },
+    { "start": "2025-12-01", "size": 251, "retained": [251, 233, 210] },
+    { "start": "2026-01-01", "size": 334, "retained": [334, 281] },
+    { "start": "2026-02-01", "size": 268, "retained": [268, { "value": 260, "incomplete": true }] }
+  ]
+}
+</script>
+<script src="../../../dataviz/assets/viz-core.js"></script>
+<script src="../../../evidence/pieces/bridge-chart/bridge-chart.js"></script>
+<script src="../../../evidence/pieces/control-chart/control-chart.js"></script>
+<script src="../../../evidence/pieces/cohort-grid/cohort-grid.js"></script>
+<script id="month-close-logic">
+const monthClose = (() => {
+  const v = globalThis.atelierViz;
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const date = (iso) => new Date(`${iso}T00:00:00Z`);
+  const short = (d) => `${d.getUTCDate()}\u00a0${MONTHS[d.getUTCMonth()]}`;
+  const tenth = (x) => Math.round(x * 10) / 10;
+  const monthName = (d, back = 0) => {
+    const [y, m] = d.month.split('-').map(Number);
+    return new Intl.DateTimeFormat('en-US', { month: 'long', timeZone: 'UTC' }).format(Date.UTC(y, m - 1 - back, 1));
+  };
+  const inMonth = (d) => d.churn_weekly.filter(([week]) => week.startsWith(d.month));
+  const money = (x) => v.formatter({ unit: 'k€', digits: 1 })(x).replaceAll(' ', '\u00a0');
+
+  /* the three figures' arguments. The bridge's churn step is summed from the weeks the chart draws */
+  const figures = (d) => {
+    // no rows is missing, not zero
+    const churn = !inMonth(d).length || inMonth(d).some(([, k]) => k === null) ? null : tenth(inMonth(d).reduce((a, [, k]) => a + k, 0));
+    const before = d.churn_weekly.filter(([week]) => week < d.month);
+    const m = d.mrr_k;
+    return {
+      bridge: [{
+        start: { label: `End of ${monthName(d, 1)}`, value: m.start },
+        steps: [
+          { label: 'New business', value: m.new, note: `${d.new_accounts} new accounts` },
+          { label: 'Expansion', value: m.expansion },
+          { label: 'Contraction', value: m.contraction },
+          { label: 'Churn', value: churn === null ? null : -churn, note: churn === null ? `Weekly figures missing for ${monthName(d)}` : 'Weekly figures below' },
+        ],
+        end: { label: `End of ${monthName(d)}`, value: m.end },
+      }, { unit: 'k€', digits: 1, layout: 'columns', asOf: d.as_of }],
+      churn: [d.churn_weekly.map(([week, value]) => ({ at: short(date(week)), value })),
+        { unit: 'k€', digits: 1, height: 260, asOf: d.as_of, stale: Boolean(d.churn_stale) || !inMonth(d).length, baseline: [short(date(before[0][0])), short(date(before.at(-1)[0]))] }],
+      cohorts: [d.cohorts, { period: 'month', measure: 'on', events: [{ at: d.event.at, text: `${d.event.text}, ${short(date(d.event.at))}` }], asOf: d.as_of }],
+    };
+  };
+
+  /* the bridge's finding in words for the reader, from its own rows. Anything else, a bridge that
+     cannot tell included, keeps the figure's words */
+  const say = (d, b, found) => {
+    // a closing bridge hands the line to another figure, whose words may name no month
+    if (b.state === 'quiet' && found.text !== b.text) return `${monthName(d)} close: ${found.text}`;
+    if (b.state === 'cannot-tell' || found.text !== b.text) return found.text;
+    const end = b.rows.at(-1).value, change = tenth(end - b.rows[0].value), gap = b.residual;
+    const most = b.rows.filter((r) => r.kind === 'step').sort((x, y) => Math.abs(y.value) - Math.abs(x.value))[0];
+    const way = change < 0 ? 'fall' : 'rise';
+    const moved = change ? `${change < 0 ? 'fell' : 'rose'} ${money(Math.abs(change))} to ${money(end)}` : `held at ${money(end)}`;
+    const rest = b.state === 'quiet' ? 'The drivers account for all of it.'
+      : Math.sign(gap) === Math.sign(change) && Math.abs(gap) <= Math.abs(change) ? `${money(Math.abs(gap))} of the ${way} has no explanation.`
+      : `The drivers leave ${money(Math.abs(gap))} unexplained.`;
+    return `In ${monthName(d)}, monthly recurring revenue ${moved}, and ${most.label.toLowerCase()}, ${money(Math.abs(most.value))} ${most.value < 0 ? 'lost' : 'added'}, moved it most. ${rest}`;
+  };
+    /* the page's words that only depend on the data's month */
+  const titles = (d) => {
+    const [y, m] = d.month.split('-').map(Number);
+    return {
+      name: `${monthName(d)} ${y}`,
+      head: `Sample data. Monthly recurring revenue to ${short(new Date(Date.UTC(y, m, 0)))}, read on ${d.as_of}.`,
+      lead: `Recurring revenue, ${monthName(d, 1)} to ${monthName(d)}`,
+    };
+  };
+  return { figures, say, titles };
+})();
+</script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const slots = ['bridge', 'churn', 'cohort'].map($);
+  // the worst finding leads, and names the panel it came from
+  let data, bridge; // what draw() last drew, and the bridge's arithmetic for it
+  const lead = () => {
+    const found = slots.map((slot) => slot.firstElementChild);
+    const top = atelierViz.headline(found);
+    const from = slots[found.findIndex((f) => f.finding.text === top.text)];
+    // written answers need their own month, and figures that can all judge it
+    const name = monthClose.titles(data).name, blind = found.some((f) => f.finding.state === 'cannot-tell');
+    for (const prose of document.querySelectorAll('[data-written]')) {
+      const own = prose.nextElementSibling, month = prose.dataset.written === data.month, shown = month && !blind;
+      prose.hidden = !shown;
+      own.hidden = shown;
+      own.textContent = shown ? '' : `${$(own.dataset.unwritten).firstElementChild.finding.text} The commentary for ${name} ${month ? 'is held back while a figure cannot tell' : 'isn’t written yet'}.`;
+    }
+    $('answer').textContent = '';
+    const line = atelierViz.finding($('answer'), { ...top, text: monthClose.say(data, bridge, top) });
+    if (!from) return;
+    const a = document.createElement('a');
+    a.className = 'month-close__from';
+    a.href = `#${from.id}`;
+    a.textContent = `From: ${from.closest('section').querySelector('h2').textContent}`;
+    line.append(' ', a);
+  };
+  const draw = (d) => {
+    data = d;
+    const f = monthClose.figures(d), t = monthClose.titles(d);
+    document.querySelector('.month-close h1').textContent = `${t.name} revenue close`;
+    document.querySelector('.month-close__head p').textContent = t.head;
+    $('h-bridge').textContent = t.lead;
+    bridge = atelierViz.bridge(...f.bridge);
+    $('bridge').replaceChildren(atelierViz.bridgeChart(...f.bridge));
+    $('churn').replaceChildren(atelierViz.controlChart(...f.churn));
+    $('cohort').replaceChildren(atelierViz.cohortGrid(...f.cohorts));
+    lead();
+  };
+  monthClose.draw = draw;
+  draw(JSON.parse($('month-close-data').textContent));
+  // a figure redrawn while the page is open moves the top line with it
+  const watch = new MutationObserver(lead);
+  for (const slot of slots) watch.observe(slot, { childList: true });
+})();
+</script>
+</body>
+</html>

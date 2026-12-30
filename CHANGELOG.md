@@ -1,5 +1,92 @@
 # Changelog
 
+## 1.7.0, 2026-12-27
+
+218 pieces in 16 kits (1.6.0 had 211 in 15).
+
+### New kit: scifi
+
+Six invented machines and mended animals, engraved live on the creatures runtime. Three of them show data (the robot, the orrery and the airlock); the other three are for heroes and empty states. The research, with sources, is in `research/scifi-*.md`.
+
+- `line-brachiator`: a progress bar with a robot that swings along it and hangs at the value.
+- `job-orrery`: scheduled jobs as arms on an orrery. Jobs that run at the same time meet at the striker, and a table beside it gives each overlap and its time.
+- `airlock-gate`: a two-stage approval. The outer hatch opens only once every check has seated its bolt.
+- `pulse-ship`: a ship pushed along by six charges, after Project Orion. It sends a `pulse` event for each.
+- `courier-beetle`: a flower beetle with a radio backpack that takes off, turns and lands again.
+- `mended-manta`: a manta ray with one living wing and one built as an open frame.
+
+### New piece
+
+- `creature-sling-strider` (creatures): an invented three-legged animal of a light world, led by its open throat.
+
+### Fixed
+
+- Creatures, vehicles and craft froze for good when their element was moved to another place in the page. They keep drawing now.
+- The same pieces came back blank after the browser lost and restored their WebGL context.
+
+### Changed
+
+- The atlas draws the new kit as three-legged walkers, and `/model` sends invented machines to it.
+
+## 1.6.0, 2026-12-27
+
+211 pieces in 15 kits (1.5.0 had 209).
+
+Motion that comes from the subject and tells the reader something. The research, with sources, is in `research/motion-from-life.md`.
+
+### New pieces
+
+- `field-marbled` (fields): amounts as drops of ink, each pushing the earlier ones aside, as in paper marbling. Area is the amount and position shows the order of arrival. It has a key that marks each band, and one button to pause and replay.
+- `interlock` (motion): a blocked button that says what holds it, links to it, and on press runs a line to it. The button stays in the tab order and the reason is announced.
+
+### New modes
+
+Existing uses of these pieces are unchanged.
+
+- `field-contour` takes `arrival`, a grid of times: a front crosses the map once and leaves a line per interval, with ground it never reached hatched.
+- `route-follow` takes `run` and `plan`, timestamped positions along a route: marks at equal times, stops labelled with how long they lasted, and the time ahead of or behind plan written out.
+- `line-chart` takes `revisions`: a forecast made several times, with up to three earlier versions kept behind the newest and the change written above the plot. `revise(next)` adds one.
+
+### Changed
+
+- The fields' shared base turns motion off or on when the reduced-motion setting changes while the page is open, and hides its canvas while the WebGL context is lost.
+
+## 1.5.0, 2026-12-27
+
+209 pieces in 15 kits (1.4.0 had 194 in 14).
+
+### New kit: evidence
+
+Ten figures that take raw data, do the arithmetic and print what it supports in words, or say that it cannot be told. Ask "is this change real or noise", "which sites are really different" or "will we hit the target" and there is now a figure for the answer.
+
+- `control-chart`: whether a change is more than ordinary noise, and the run that shows it.
+- `funnel-limits`: which units differ by more than chance, given their size.
+- `season-envelope`: where this week sits among past years.
+- `survival-steps`: how long until something happens, when some cases have not had it yet.
+- `cohort-grid`: whether newer customers stay longer, and what hit every cohort on one date.
+- `bridge-chart`: what moved a total, with any unexplained remainder shown as its own gap.
+- `forecast-record`: how good past forecasts were, beside a naive one.
+- `target-path`: whether the pace so far is enough to reach a target by its date.
+- `agreement-plot`: whether a new way of measuring can replace the old one.
+- `set-matrix`: which combinations occur together, and how often.
+
+### New pieces and options
+
+- `signal-stack`: up to eight unlike signals on one clock, showing which left its normal range first and how long after an event.
+- `limit-bank`: many readings against their own limits, showing which need you and whether each is current.
+- Three layouts: `shift-desk` for one person watching a night shift, `month-close` for a period-end review, `public-account` for a report on whether a public body keeps a promise.
+- `interval-plot` draws ratios on a log axis, with arrows for intervals that leave it and a pooled row. `line-chart` marks breaks in a series and provisional values. `kpi-tile` says when its value is stale. `threshold-curve` dashes a projection after `projected-from`, with times that carry on past midnight.
+- The chart core has numeric axes, a shared cursor and a printed finding, and `atelierViz.headline` picks the one line a page should lead with.
+
+### Changed
+
+- The gallery dashboard works out its rows of kit tiles from their number, and the last tile takes whatever is left of its row.
+
+### Fixed
+
+- `strip-chart` no longer draws a live line when its source has stopped sending. It says since when there has been no signal, and `expires` sets how long that takes.
+- `threshold-curve` hides a tick label that would touch the limit's own label.
+
 ## 1.4.0, 2026-12-27
 
 194 pieces in 14 kits (1.3.0 had 191 in 12).

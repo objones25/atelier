@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Set matrix · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="../../../dataviz/assets/viz-core.css">
+  <link rel="stylesheet" href="../../../dataviz/assets/demo.css">
+  <link rel="stylesheet" href="set-matrix.css">
+  <style>
+    .decide { max-width: 76rem; }
+    .decide h1 { margin-bottom: var(--space-3); }
+    /* the lead is the share sentence, or the figure's finding when nothing is picked. Both hold the same
+       cell, so changing the pick does not move the buttons under the pointer */
+    #lead { display: grid; margin-bottom: var(--space-5); }
+    #lead > * { grid-area: 1 / 1; display: block; margin: 0; max-width: 80ch; font-size: var(--text-l); line-height: 1.4; color: var(--ink); }
+    .decide__finding { visibility: hidden; }
+    .sets__shares:empty ~ .decide__finding { visibility: visible; }
+    #clients .viz__finding { margin-top: var(--space-4); }
+    .decide:has(#lead .sets__shares:empty) #clients .viz__finding { visibility: hidden; }
+    #clients { --sets-column: 1fr; --sets-height: 14rem; }
+    .decide__notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 0 var(--space-7); margin-top: var(--space-5); }
+    .decide__notes h2 { font-size: var(--text-m); margin: var(--space-4) 0 var(--space-2); }
+    .decide__notes p { margin: 0 0 var(--space-2); font-size: var(--text-s); }
+    .decide__notes table { width: 100%; border-collapse: collapse; font-size: var(--text-s); font-variant-numeric: tabular-nums; }
+    .decide__notes :is(th, td) { padding: var(--space-2) 0 var(--space-2) var(--space-3); border-bottom: var(--border-w) solid var(--line); text-align: right; vertical-align: baseline; font-weight: var(--weight-body); }
+    .decide__notes tr > :first-child { padding-left: 0; text-align: left; }
+    .decide__notes thead th { color: var(--ink-3); font-size: var(--text-xs); }
+  </style>
+</head>
+<body>
+<main class="demo decide">
+<h1>Which client should we support next?</h1>
+<div id="lead"></div>
+<div id="clients"></div>
+<div class="decide__notes">
+  <section>
+    <h2>What is on the table</h2>
+    <table>
+      <thead><tr><th scope="col">Next piece of work</th><th scope="col">Accounts on that client</th><th scope="col">Also on the web</th><th scope="col">Engineer-weeks</th></tr></thead>
+      <tbody id="options"></tbody>
+    </table>
+  </section>
+  <section>
+    <h2>Reading the counts</h2>
+    <p>Each account is counted once, in the column for exactly its clients. An account counts for a client if it signed in, or sent an API call, at least once in November. Sample data.</p>
+    <p>The counts do not show revenue per account, what non-users asked for, or why an account stays on one client.</p>
+  </section>
+</div>
+<h2>A week of failed builds, one log missing</h2>
+<p>Sample data.</p>
+<div id="builds" style="max-width: 34rem"></div>
+</main>
+<script src="../../../dataviz/assets/viz-core.js"></script>
+<script src="set-matrix.js"></script>
+<script>
+// sample data only
+const $ = (id) => document.getElementById(id);
+const row = (count, ...sets) => ({ sets, count });
+const clients = [
+  row(412, 'Web'), row(268, 'Web', 'iOS'), row(171, 'iOS'), row(143, 'Android'),
+  row(97, 'Web', 'Android'), row(64, 'Web', 'API'), row(58, 'API'),
+  row(41, 'Web', 'iOS', 'API'), row(22, 'Web', 'iOS', 'Android'), row(12, 'iOS', 'Android'),
+  row(9, 'Web', 'iOS', 'Android', 'API'), row(4, 'Android', 'API'), row(2, 'iOS', 'API'),
+  row(87),
+];
+const options = { sets: ['Web', 'iOS', 'Android', 'API'], top: 9, picked: 'iOS', noun: 'accounts' };
+$('clients').append(atelierViz.setMatrix(clients, options));
+// the page leads with the figure's own sentences: the shares, which keep updating, and its finding, which moves under the matrix
+const figure = $('clients').firstElementChild;
+$('lead').append(figure.querySelector('.sets__shares'));
+atelierViz.html('p', { class: 'decide__finding' }, $('lead'), figure.finding.text);
+figure.querySelector('.sets__scroll').after(figure.querySelector('.viz__finding'));
+
+const counts = atelierViz.setCounts(clients, options);
+for (const [work, set, weeks] of [['Offline mode on Android', 'Android', 9], ['Home screen widgets on iOS', 'iOS', 4], ['Bulk export in the API', 'API', 3]]) {
+  const total = counts.sets.find((s) => s.name === set).total;
+  const web = atelierViz.setShares(counts, set).Web.share;
+  const tr = atelierViz.html('tr', {}, $('options'));
+  atelierViz.html('th', { scope: 'row' }, tr, work);
+  for (const cell of [total, `${Math.round(100 * web)}%`, weeks]) atelierViz.html('td', {}, tr, String(cell));
+}
+
+$('builds').append(atelierViz.setMatrix([
+  row(14, 'Linux'), row(9, 'Windows'), row(6, 'macOS', 'Windows'), row(3, 'Linux', 'macOS', 'Windows'),
+  { sets: ['macOS'], count: null }, row(0),
+], { sets: ['Linux', 'macOS', 'Windows'], noun: 'tests', title: 'Platforms each test failed on' }));
+</script>
+</body>
+</html>

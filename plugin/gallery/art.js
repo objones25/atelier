@@ -1,5 +1,5 @@
 // The objects of the atlas, drawn procedurally on 2D canvases: ships, stations, comets, UFOs, asteroids, nebulae,
-// beings, satellites, lattices, helmets, settlements, wheels and airships. Every painter draws around (0, 0) with the object's radius as 1. `light` is the
+// beings, satellites, lattices, helmets, settlements, lenses, wheels, airships and walkers. Every painter draws around (0, 0) with the object's radius as 1. `light` is the
 // unit direction toward the black hole, in canvas axes, so each thing is lit from the centre of the chart.
 const TAU = Math.PI * 2;
 
@@ -265,6 +265,39 @@ function airship(c, rnd, light) {
   for (const dx of [-.14, -.02, .1]) disc(c, x + dx, fat + .07, .03, '#ffe2a0');
 }
 
+/* ---------- scifi: a three-legged walker with a lit visor ---------- */
+function walker(c, rnd, light, hue) {
+  rnd(); rnd(); // a small seed's first draws are all small
+  const form = Math.floor(rnd() * 3); // a dome, a flat lens or a tall pod
+  const wide = [.55, .82, .34][form] + rnd() * .12, high = [.62, .34, .92][form] + rnd() * .1;
+  const knee = .72 + rnd() * .3, lean = (rnd() - .5) * .3, hip = -.18, top = hip - .08 - high;
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  // the far leg first, thinner and darker, then the two near ones
+  for (const [from, bend, foot, w] of [[lean * .5, lean * 1.4, lean * 2, .085], [-wide * .6, -knee, -knee - .22 - rnd() * .12, .13], [wide * .6, knee, knee + .22 + rnd() * .12, .13]]) {
+    c.strokeStyle = metal(c, light, hue, w < .1 ? 8 : 16); c.lineWidth = w;
+    c.beginPath(); c.moveTo(from, hip); c.lineTo(bend, .3 + rnd() * .12); c.lineTo(foot, 1.04); c.stroke();
+    disc(c, bend, .34, w * .62, metal(c, light, hue, 30, .2));
+    c.fillStyle = metal(c, light, hue, 12); c.fillRect(foot - .14, 1.01, .28, .09);
+  }
+  // hull over a flat belly
+  c.fillStyle = metal(c, light, hue, 18);
+  c.beginPath(); c.ellipse(0, hip - .08, wide + .14, high, 0, Math.PI, TAU); c.closePath(); c.fill();
+  poly(c, [[-wide - .14, hip - .08], [wide + .14, hip - .08], [wide * .6, hip + .14], [-wide * .6, hip + .14]], metal(c, light, hue, 30), 'rgba(0,0,0,.5)');
+  const y = hip - .08 - high * .48, lamp = (hue + 180) % 360;
+  if (rnd() < .5) {
+    c.strokeStyle = '#0b0e14'; c.lineWidth = .17; c.beginPath(); c.moveTo(-wide * .7, y); c.quadraticCurveTo(0, y + .1, wide * .7, y); c.stroke();
+    glow(c, (rnd() - .5) * wide * .8, y + .05, .3, lamp, .95);
+  } else {
+    disc(c, 0, y, .17, '#0b0e14'); glow(c, 0, y, .34, lamp, .95);
+  }
+  c.strokeStyle = hsl(hue, 12, 62); c.lineWidth = .035;
+  for (let i = 0, n = 1 + Math.floor(rnd() * 3); i < n; i++) {
+    const x = (rnd() - .5) * wide, tip = top - .14 - rnd() * .12;
+    c.beginPath(); c.moveTo(x * .6, top + .06); c.lineTo(x, tip); c.stroke();
+    disc(c, x, tip, .045, i ? '#9fe3ff' : '#ffd98a');
+  }
+}
+
 /* ---------- structures: a town on a rock of its own, each a different sort ---------- */
 const lamp = (rnd) => (rnd() > .82 ? '#9fe3ff' : '#ffd98a');
 function lights(c, rnd, x, top, w, foot, share = .5) {
@@ -344,6 +377,80 @@ function settlement(c, rnd, light, _, variant = 0) {
   SKYLINES[variant](c, rnd, light, hue, ground);
 }
 
+/* ---------- evidence: a reading glass, each holding a different figure ---------- */
+const stroke = (c, points, colour, width = .05) => {
+  c.strokeStyle = colour; c.lineWidth = width; c.beginPath(); points.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.stroke();
+};
+const across = (n, from = -.52, to = .52) => Array.from({ length: n }, (_, i) => from + (to - from) * i / (n - 1));
+const dash = (c, points, colour) => { c.setLineDash([.08, .07]); stroke(c, points, colour, .035); c.setLineDash([]); };
+// drawn inside a circle of radius .72; `ink` is the data, `mark` is the finding
+const FIGURES = [
+  function agreement(c, rnd, ink, mark) {
+    c.fillStyle = 'rgba(190,225,255,.16)'; c.fillRect(-.72, -.24, 1.44, .48);
+    for (const x of across(11)) disc(c, x, (rnd() - .5) * .38, .045, ink);
+    disc(c, .24, -.42, .075, mark);
+  },
+  function bridge(c, rnd, ink, mark) {
+    [[-.5, .05, .4], [-.29, -.2, .05], [-.08, -.34, -.2], [.13, -.34, -.08], [.34, -.08, .4]].forEach(([x, top, foot], i) => { c.fillStyle = i === 3 ? mark : ink; c.fillRect(x, top, .16, foot - top); });
+  },
+  function cohort(c, rnd, ink, mark) {
+    for (let r = 0; r < 5; r++) for (let k = 0; k < 5 - r; k++) { c.fillStyle = r === 1 && k === 2 ? mark : `rgba(226,240,255,${.95 - k * .17})`; c.fillRect(-.47 + k * .2, -.47 + r * .2, .16, .16); }
+  },
+  function control(c, rnd, ink, mark) {
+    const points = across(9).map((x, i) => [x, i === 6 ? -.46 : (rnd() - .5) * .3]);
+    for (const y of [-.29, .29]) dash(c, [[-.64, y], [.64, y]], 'rgba(190,225,255,.75)');
+    stroke(c, points, ink);
+    c.fillStyle = mark; c.fillRect(points[6][0] - .075, -.535, .15, .15);
+  },
+  function forecast(c, rnd, ink, mark) {
+    const actual = across(5).map((x, i) => [x, .3 - i * .12 - (i % 2) * .1]);
+    actual.slice(0, -1).forEach(([x, y]) => dash(c, [[x, y], [x + .28, y - .24 - rnd() * .12]], mark));
+    stroke(c, actual, ink, .07);
+  },
+  function funnel(c, rnd, ink, mark) {
+    for (const way of [-1, 1]) stroke(c, across(12, -.46, .6).map((x) => [x, way * .17 / (x + .72) ** .9]), 'rgba(190,225,255,.75)', .035);
+    for (const x of across(8, -.3, .52)) disc(c, x, (rnd() - .5) * .2 / (x + .72), .045, ink);
+    disc(c, .26, -.42, .075, mark);
+  },
+  function season(c, rnd, ink, mark) {
+    const xs = across(11, -.66, .66), mid = (x) => -.18 * Math.sin(x * 4);
+    poly(c, [...xs.map((x) => [x, mid(x) - .2]), ...xs.reverse().map((x) => [x, mid(x) + .2])], 'rgba(190,225,255,.25)');
+    stroke(c, across(7, -.62, .2).map((x, i) => [x, mid(x) - i * .055]), mark, .07);
+  },
+  function sets(c, rnd, ink, mark) {
+    [[0, 1, 2], [0, 2], [1], [0, 1]].forEach((on, col) => {
+      const x = -.39 + col * .26, y = (row) => -.26 + row * .26;
+      stroke(c, [[x, y(on[0])], [x, y(on.at(-1))]], col === 0 ? mark : ink);
+      for (let row = 0; row < 3; row++) disc(c, x, y(row), on.includes(row) ? .085 : .04, on.includes(row) ? (col === 0 ? mark : ink) : 'rgba(190,225,255,.4)');
+    });
+  },
+  function survival(c, rnd, ink, mark) {
+    stroke(c, [[-.55, -.4], [-.34, -.4], [-.34, -.2], [-.08, -.2], [-.08, 0], [.2, 0], [.2, .22], [.55, .22]], ink, .07);
+    dash(c, [[-.6, -.05], [-.08, -.05], [-.08, .46]], mark);
+    for (const [x, y] of [[-.22, -.2], [.08, 0], [.4, .22]]) stroke(c, [[x, y - .08], [x, y + .08]], ink, .035);
+  },
+  function target(c, rnd, ink, mark) {
+    stroke(c, [[-.55, -.32], [-.38, -.24], [-.2, -.2], [-.02, -.08]], ink, .07);
+    dash(c, [[-.02, -.08], [.46, .36]], 'rgba(190,225,255,.8)'); dash(c, [[-.02, -.08], [.46, .02]], mark);
+    stroke(c, [[.46, .02], [.46, .36]], mark); disc(c, .46, .36, .07, ink);
+  },
+];
+function lens(c, rnd, light, hue, variant = 0) {
+  const brass = 30 + rnd() * 20, turn = .55 + rnd() * .5, rim = .86;
+  c.save(); c.rotate(turn);
+  c.fillStyle = metal(c, light, brass, 40); c.fillRect(rim - .02, -.09, .2, .18);
+  c.fillStyle = hsl(hue, 30, 22); c.fillRect(rim + .18, -.12, .36, .24);
+  c.restore();
+  disc(c, 0, 0, rim, radial(c, light[0] * .25, light[1] * .25, 1.15, [[0, hsl(hue + 25, 45, 30)], [1, hsl(hue + 40, 55, 9)]]));
+  c.save(); c.lineCap = 'round'; c.lineJoin = 'round'; c.scale(1.06, 1.06);
+  FIGURES[variant](c, rnd, '#e6f2ff', hsl(40, 100, 64));
+  c.restore();
+  c.lineWidth = .13; c.strokeStyle = metal(c, light, brass, 45); c.beginPath(); c.arc(0, 0, rim, 0, TAU); c.stroke();
+  const toward = Math.atan2(light[1], light[0]);
+  c.lineWidth = .05; c.strokeStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.arc(0, 0, rim - .13, toward - .5, toward + .5); c.stroke();
+}
+export const LENSES = FIGURES.length;
+
 /* ---------- beings: these move, so they are drawn every frame ---------- */
 function jelly(c, t, seed) {
   const hue = 250 + (seed % 110), pulse = Math.sin(t * 1.7 + seed);
@@ -416,8 +523,8 @@ function tesseract(c, t, seed) { // the shadow of a turning four-cube
 export const SPRITES = {
   dart: { paint: dart, half: 1.3 }, freighter: { paint: freighter, half: 1.3 }, station: { paint: station, half: 1.15 }, cruiser: { paint: cruiser, half: 1.3 },
   comet: { paint: comet, half: 3 }, ufo: { paint: ufo, half: 1.25 }, asteroid: { paint: asteroid, half: 1.15 }, nebula: { paint: nebula, half: 1.45 },
-  helmet: { paint: helmet, half: 1.45 }, settlement: { paint: settlement, half: 1.3 },
-  wheel: { paint: wheel, half: 1.3 }, airship: { paint: airship, half: 1.35 },
+  helmet: { paint: helmet, half: 1.45 }, settlement: { paint: settlement, half: 1.3 }, lens: { paint: lens, half: 1.45 },
+  wheel: { paint: wheel, half: 1.3 }, airship: { paint: airship, half: 1.35 }, walker: { paint: walker, half: 1.3 },
   satellite: { paint: satellite, half: 1.35 }, probe: { paint: probe, half: 1.45 }, dyson: { paint: dyson, half: 1.1 },
 };
 export const TOWNS = SKYLINES.length;

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Line brachiator · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <script src="../../../creatures/assets/creature-geom.js"></script>
+  <script src="../../../creatures/assets/machine-geom.js"></script>
+  <script src="../../../creatures/assets/creature-base.js"></script>
+  <script src="line-brachiator.js"></script>
+  <style>
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); line-height: var(--leading); }
+    main { max-width: 62rem; margin: 0 auto; padding: var(--space-6) var(--space-5) var(--space-8); display: grid; gap: var(--space-8); grid-template-columns: minmax(0, 1fr); }
+    h1, h2 { font-family: var(--font-display); font-weight: var(--weight-display); line-height: var(--leading-tight); letter-spacing: var(--tracking-display); margin: 0 0 var(--space-3); text-wrap: balance; }
+    h1 { font-size: var(--text-3xl); } h2 { font-size: var(--text-xl); }
+    p { color: var(--ink-2); max-width: 34rem; margin: 0 0 var(--space-4); }
+    #rollout .creature__act { display: none; } /* an app keeps only Pause */
+    .steps { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
+    .steps button { min-height: 32px; cursor: pointer; font: var(--text-s) var(--font-body); color: var(--ink); background: var(--surface-2);
+      border: var(--border-w) solid var(--line-strong); padding: var(--space-1) var(--space-3); border-radius: var(--radius-control); corner-shape: var(--corner-shape-control); }
+    .steps button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  </style>
+</head>
+<body><main>
+  <section>
+    <h1>Moving your workspace to the new database</h1>
+    <p id="tables">7 of 12 tables copied. Keep working; writes are mirrored until the last table lands.</p>
+    <line-brachiator id="migration" label="Migration (sample data)" value="58.3"></line-brachiator>
+    <div class="steps">
+      <button type="button" data-tables="1">Copy the next table</button>
+      <button type="button" data-tables="-12">Start over</button>
+    </div>
+  </section>
+  <section>
+    <h2>Staged rollout of the July build</h2>
+    <p>Widen one stage at a time, and roll back if error reports climb. Cancelling empties the bar until the next rollout starts.</p>
+    <line-brachiator id="rollout" label="Devices on the new build (sample data)" value="25"></line-brachiator>
+    <div class="steps">
+      <button type="button" data-rollout="widen">Widen the stage</button>
+      <button type="button" data-rollout="back">Roll back</button>
+      <button type="button" data-rollout="cancel">Cancel the rollout</button>
+    </div>
+  </section>
+</main>
+<script>
+  const migration = document.getElementById('migration'), rollout = document.getElementById('rollout'), line = document.getElementById('tables');
+  const STAGES = [0, 1, 5, 25, 50, 100];
+  let tables = 7;
+  document.querySelector('main').addEventListener('click', (e) => {
+    const { tables: more, rollout: act } = e.target.dataset;
+    if (more) {
+      tables = Math.min(12, Math.max(0, tables + Number(more)));
+      migration.value = tables / 12 * 100;
+      line.textContent = `${tables} of 12 tables copied. Keep working; writes are mirrored until the last table lands.`;
+    } else if (act) {
+      const now = rollout.value ?? 0;
+      rollout.value = act === 'cancel' ? null : act === 'widen' ? STAGES.find((s) => s > now) ?? 100 : STAGES.findLast((s) => s < now) ?? 0;
+    }
+  });
+</script>
+</body>
+</html>

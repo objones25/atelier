@@ -1,0 +1,29 @@
+inter-lock { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); min-width: 0; color: var(--ink); font-family: var(--font-body); }
+inter-lock > :is(button, input) {
+  flex: none; min-height: 24px; cursor: pointer; font: var(--weight-strong) var(--text-s)/1 var(--font-body); padding: var(--space-3) var(--space-5);
+  color: var(--accent-ink); background: var(--accent); border: var(--border-w) solid var(--accent); border-radius: var(--radius-control); corner-shape: var(--corner-shape-control);
+}
+/* held: an outline button, dashed, so it reads as not live without relying on colour; still focusable */
+inter-lock > :is(button, input)[aria-disabled="true"] { cursor: not-allowed; color: var(--ink); background: var(--surface-2); border-color: var(--line-strong); border-style: dashed; }
+inter-lock > :is(button, input):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+inter-lock > [data-interlock-reason] { flex: 1 1 12rem; margin: 0; font-size: var(--text-s); color: var(--ink); }
+inter-lock [data-interlock-reason] a { color: var(--ink); text-decoration-color: var(--accent); display: inline-block; min-height: 24px; line-height: 24px; }
+inter-lock [data-interlock-reason] a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+[data-interlock-held] { outline: 2px solid var(--interlock-mark, var(--bad)); outline-offset: 3px; }
+/* a blocker that can take focus still shows it: a double ring, unlike the mark and unlike a plain focus ring */
+[data-interlock-held][data-interlock-held]:focus-visible { outline: 5px double var(--focus); outline-offset: 2px; }
+
+.interlock__wire { position: absolute; left: 0; top: 0; width: 10px; height: 10px; overflow: visible; pointer-events: none; z-index: 2; }
+.interlock__line { fill: none; stroke: var(--interlock-line, var(--ink)); stroke-width: var(--interlock-line-width, 1.5px); stroke-dasharray: 1; }
+.interlock__glyph { fill: none; stroke: var(--interlock-mark, var(--bad)); stroke-width: 2px; stroke-linejoin: round; }
+.interlock__backing { fill: var(--bg); stroke: none; }
+.interlock__status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (forced-colors: active) {
+  [data-interlock-held] { outline-color: CanvasText; }
+  .interlock__line, .interlock__glyph { stroke: CanvasText; }
+  .interlock__backing { fill: Canvas; }
+}
+/* the script skips the nudge and draws everything at once; this is the same promise for the button's own styles */
+@media (prefers-reduced-motion: reduce) { inter-lock > :is(button, input) { transition: none; } }
