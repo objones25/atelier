@@ -58,7 +58,7 @@ const TOPICS = {
   structures: { 'buildings': 'crane-progress elevation-plate city-skyline' },
   vehicles: { 'rail': 'subway-car diesel-switcher' },
   craft: { 'space': 'lunar-lander' },
-  nature: { 'trees': 'engraved-tree', 'water': 'lake-view mountain-stream', 'mountains': 'peak-plate' },
+  nature: { 'trees': 'engraved-tree', 'water': 'lake-view mountain-stream river-gauge', 'mountains': 'peak-plate' },
   foundations: { 'themes': 'theme-forge' },
 };
 

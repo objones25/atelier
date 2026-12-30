@@ -13,6 +13,7 @@ Living and weathered things that are not animals, as engraved plates with their 
 | `<lake-view>` | a far shore, a peak, reeds and their reflection, broken by the `wind` reading | a gust | `pieces/lake-view/`, `assets/tree-geom.js` |
 | `<mountain-stream>` | a boulder stream with a small drop, foam, a pool and standing waves; no data | a leaf rides the reach | `pieces/mountain-stream/`, `assets/tree-geom.js` |
 | `<peak-plate>` | Grand Teton, Half Dome or Mount Shasta from real elevation data, lit by the real sun (2D canvas, no WebGL2) | runs the day | `pieces/peak-plate/`, `assets/solar.js`, `assets/dem-grid.js` |
+| `<river-gauge>` | a river cut across at one gauge: stage, staff gauge, flood levels, past crests, forecast (SVG, no WebGL2) | a crest raises the water to it | `pieces/river-gauge/` (load order in its README), `assets/nature-plate.js` |
 
 ## Install
 
