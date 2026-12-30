@@ -5,7 +5,13 @@ description: Designs and builds HTML, CSS and JavaScript interfaces from a drop-
 
 # Atelier
 
-A router. Read the rules, find the subject's own image, then scan every piece's one-line summary in `${CLAUDE_PLUGIN_ROOT}/gallery/atlas.json` (`nodes`, each with `area`, `id` and `summary`; cut each summary to 90 characters). Open the READMEs of the few that could carry the image, from at least two kits.
+A router. Read the rules, find the subject's own image, then scan every piece's one-line summary. `atlas.json` is one long line, so print it with this command instead of opening it:
+
+```bash
+node -e "for (const n of require('${CLAUDE_PLUGIN_ROOT}/gallery/atlas.json').nodes) console.log(n.area, n.id, n.summary.slice(0, 90))"
+```
+
+Open the READMEs of the few that could carry the image; for a whole page, look in at least two kits. Then invoke or read the `SKILL.md` of each kit you use, because rules that hold for the whole kit are written only there.
 
 ## Rules that hold
 
@@ -20,11 +26,11 @@ A look picked from a menu of styles (a green terminal, paper and ink, a dark ins
 
 ### Aim higher than the request
 
-The usual failure is a page assembled from pasted snippets: a theme taken from the table, three pieces dropped in at their demo defaults. Every page built that way looks like the gallery. Before writing markup, work through these steps and show the user steps 1 to 3 in a few lines.
+The usual failure is a page assembled from pasted snippets: a theme taken from the table, three pieces dropped in at their demo defaults. Every page built that way looks like the gallery. For a new page or a restyle, work through these steps before building it, and show the user steps 1 to 3 in a few lines. To add a piece or two to a page that keeps its look, go straight to the install checklist.
 
 1. **The goal beyond the goal.** One line on what the page is for, past what was asked. "A dashboard of build times" is for "a team that notices a slow build the day it lands". Find it in the project, its data and the conversation. It decides what the page's one moment is.
 2. **What an expert in the subject would do.** Name concrete moves from the subject's own trade, not a job title. A timetable designer sets times in tabular figures on a fixed grid and marks delays in the margin. A museum label gives a date, a material and one sentence. Find two or three such moves, then the pieces, knobs and tokens that carry them.
-3. **Three directions that differ.** One line each, each drawn from a different source in the subject: its materials, its instruments, its era, its documents. Beside them, write the generic page this request would get by default, and drop any direction close to it. Pick one and say why. Draw each direction as a quick running sketch with the project's real data and open them, so the user reacts to something real rather than a description. Offer the gallery link too (see "Show the library"). Ask them to choose only when the choice changes what they get; otherwise state the pick and go on.
+3. **Three directions that differ.** One line each, each drawn from a different source in the subject: its materials, its instruments, its era, its documents. Beside them, write the generic page this request would get by default, and drop any direction close to it. Pick one and say why. Draw each direction as a quick running sketch with the project's real data and open them, so the user reacts to something real rather than a description. Keep sketches in a temporary folder outside the project, so real records don't end up in a commit. Where no browser can open for the user (a remote or headless session), give them screenshots or the file paths. Offer the gallery link too (see "Show the library"). Ask them to choose only when the choice changes what they get; otherwise state the pick and go on.
 4. **Recombine, then retune.** No piece ships at its demo defaults. Use a piece for something its demo doesn't show (`field-contour` drawn from the project's own grid, `split-flap` for a job queue, a chart printed through `riso-overprint`), or pair kits that no single kit suggests. Change knobs, accent, type and `--ease-*` until the page could not be moved onto another subject.
 
 **Test the image.** Someone should recognize it before reading a word, and it should make sense for this subject. If the subject already has a form (a map, a score, a ship), draw that form; don't swap it for a chart or a library piece. Pieces are material to adapt, and drawing your own is fine.
@@ -36,11 +42,18 @@ Before handing back, pass these checks. "Looks good" is not one of them.
 - Screenshots at 1440 and 390, opened and looked at.
 - A list of each piece used and what changed from its README snippet. A piece used unchanged needs a reason.
 - Every number on the page comes from the project's data or is labelled as sample.
-- Zero console errors, and `check-theme.mjs` prints "all 23 pairs pass" for the page's theme.
+- Zero console errors, and `check-theme.mjs` prints "all 23 pairs pass" for the page's theme. In an existing app, that is the scratch copy described below.
 
 ### Install checklist
 
-Adding to an existing app or site? Keep its theme and skip steps 1 to 4. Map only the tokens your pieces read, and check the contrast of the colors you use; the 23-pair check is for theme files. A new palette alone won't fix a page that looks generic.
+Adding pieces to an existing app or site? Keep its look, and do steps 1 to 4 this way:
+
+- **Step 1:** always load `tokens.css`; pieces read its spacing, radius and motion tokens with no fallback. For the `[data-theme="brand"]` block, copy the shipped theme closest to the app, light or dark to match, and replace its colors and fonts with the app's variables. Keep its `color-scheme` line, because some pieces pick their colors with `light-dark()`. If the app switches between light and dark, write a block for each.
+- **Step 2:** `check-theme.mjs` can't read `var()`. Make a scratch copy of the block with the app's real color values as oklch, hex or rgb, and check that. Correct a failing pair in the brand block too. The `theme_contrast` hook may ask for literal colors in the brand block; keep the variables there, since the scratch copy is the check.
+- **Step 3:** skip it, unless you kept one of the theme's fonts.
+- **Step 4:** put `data-theme="brand"` on an element around the pieces, not on `<html>`, so names both sides use (shadcn also has `--accent`) keep the app's values everywhere else.
+
+If the request is to restyle the app, its theme does change: follow "Aim higher than the request" first. A new palette alone won't fix a page that looks generic.
 
 Copy this checklist and tick it off:
 
@@ -91,7 +104,7 @@ Each folder holds `SKILL.md` (the piece table and install steps) and `pieces/<pi
 
 In kit and piece files, CLAUDE_PLUGIN_ROOT means `${CLAUDE_PLUGIN_ROOT}/` and CLAUDE_SKILL_DIR means that kit's folder; neither is substituted in files you open.
 
-For charts, read the tables in atelier's dataviz and evidence kits before choosing a form. A general chart skill can check the result.
+For charts, read the tables in atelier's dataviz and evidence kits before choosing a form. If no row answers the question (how two measures relate, for example, needs a scatter plot), don't force the nearest piece: choose the form with a general chart skill if one is installed, and draw it with the theme's tokens. A general chart skill can also check the result.
 
 ## Themes
 

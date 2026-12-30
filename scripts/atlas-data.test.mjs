@@ -1,6 +1,6 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readdirSync, existsSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readdirSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -135,6 +135,13 @@ test('the real library', () => {
   const ids = new Set(a.nodes.map((n) => n.id));
   for (const l of a.links) assert.ok(ids.has(l.src) && ids.has(l.dst), `${l.src} > ${l.dst}`);
   for (const [s, d] of [['tune-panel', 'scrub-number'], ['status-page', 'uptime-strip'], ['step-form', 'form-check']]) assert.ok(link(a, s, d), `${s} > ${d}`);
+});
+
+test('the committed atlas.json matches the pieces, because the router finds pieces only there', () => {
+  const root = fileURLToPath(new URL('../plugin/', import.meta.url));
+  const { warnings, ...built } = buildAtlas(root);
+  const committed = JSON.parse(readFileSync(join(root, 'gallery/atlas.json'), 'utf8'));
+  assert.deepStrictEqual(committed, JSON.parse(JSON.stringify(built)), 'gallery/atlas.json is stale: run node scripts/atlas-data.mjs');
 });
 
 test('a piece is named by its README heading, or by its folder name in words', () => {

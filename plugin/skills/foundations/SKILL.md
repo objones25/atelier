@@ -47,12 +47,12 @@ All sixteen pass the 23 WCAG 2 pairs that `${CLAUDE_PLUGIN_ROOT}/scripts/check-t
 1. Copy `${CLAUDE_SKILL_DIR}/assets/tokens.css` and the theme files you want. Load tokens first, then themes.
 2. Add the theme's Google Fonts `<link>` (URL in the theme's first comment). Load every family the theme names, or text falls back to Georgia or system fonts.
 3. Put `data-theme="<name>"` on `<html>` or on any section. Themes nest, so a dark nocturne panel can sit inside a paper page.
-4. If the project already has variables (Tailwind theme, shadcn `--background`, a brand file), don't duplicate them. Map them onto the contract in one block, `[data-theme="brand"] { --bg: var(--background); --ink: var(--foreground); --accent: var(--primary); ... }`, and fill the rest with the forge.
-5. Run `node ${CLAUDE_PLUGIN_ROOT}/scripts/check-theme.mjs <theme.css>`, or the project's own contrast check. Mapped brand colors are the most common source of failures.
+4. If the project already has variables (Tailwind theme, shadcn `--background`, a brand file), don't duplicate them. Map them onto the contract in one block, `[data-theme="brand"] { --bg: var(--background); --ink: var(--foreground); --accent: var(--primary); ... }`, and fill the rest from the closest theme or the forge.
+5. Run `node ${CLAUDE_PLUGIN_ROOT}/scripts/check-theme.mjs <theme.css>`, or the project's own contrast check. The script can't read `var()`, so check a mapped block through a scratch copy with the real color values. Mapped brand colors are the most common source of failures.
 
 ## Make a new theme
 
-- Quick identity (color and type only; it won't make a generic layout interesting): open `${CLAUDE_SKILL_DIR}/pieces/theme-forge/demo.html`, or call `forgeTheme({ name, hue: hueFromText(projectName), ... })`. It repairs lightness until all pairs pass.
+- Quick identity (sets color, type, radii, corner shapes, frame, heading rule and backdrop, but not motion; it won't make a generic layout interesting): open `${CLAUDE_SKILL_DIR}/pieces/theme-forge/demo.html`, or call `forgeTheme({ name, hue: hueFromText(projectName), ... })`. It repairs lightness until all pairs pass.
 - A world with a concept (a print process, a device, a place): write it by hand, starting from the closest existing theme. Change the motion tokens too, because character is also how things move (`steps()` for terminals, `steps(2, jump-none)` for e-ink).
 
 ## Taste rules
