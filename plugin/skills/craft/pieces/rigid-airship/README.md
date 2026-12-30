@@ -21,8 +21,10 @@ Copy `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/atelier.js`; `creature-geo
 ## Knobs
 
 - `filled`: 0 to 16 cells, fractions allowed; a part-full cell holds its gas at the top. A change eases at 4 cells a second. Anything else throws a `RangeError`. It counts cells because cells are what is drawn: they are far from equal (cell 1 holds 0.7% of the gas, cell 10 about 10%), so a page with a share of 0 to 1 multiplies by 16, and the caption also gives the share by volume.
-- `turn`: the starting view, in degrees round from the rest view off the starboard bow. Dragging and the "Turn" slider set it. Near bow-on and stern-on the cover is closed, the camera levels and the frame draws in.
+- `turn`: the starting view, in degrees round from the rest view off the starboard bow. Dragging and the "Turn" slider set it. Toward bow-on and stern-on the cover closes by degrees and its lines thin, the camera levels and the frame draws in.
 - `paused`: freezes it. It can still be turned.
+- Below 600 px of drawing width the engine cars and windows are drawn as fewer, larger solid marks and the cover has half its seams.
+- "Steer to port": the rudders go over first and darken against the fins; the ship begins to answer after 5 seconds.
 - The shared creature runtime's `--creature-ink`, `--creature-paper`, `--creature-accent` (the cell being filled, nothing else), `--creature-speed`, `--creature-scale`, `--creature-light`, `--creature-line` and `--creature-aspect` (254 / 65).
 
 ## Accessibility and motion

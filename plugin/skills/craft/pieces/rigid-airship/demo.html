@@ -18,15 +18,18 @@
     p { color: var(--ink-2); max-width: 34rem; margin: 0 0 var(--space-3); }
     .gauge { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
     .gauge rigid-airship { width: 100%; }
-    label { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); min-height: 28px; font-size: var(--text-s); }
-    input { accent-color: var(--accent); width: 14rem; min-height: 28px; }
+    label { display: flex; align-items: center; gap: var(--space-3); min-height: 28px; font-size: var(--text-s); white-space: nowrap; }
+    input { accent-color: var(--accent); flex: 0 1 14rem; min-width: 4rem; min-height: 28px; }
     input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
     output { font-family: var(--font-mono); white-space: nowrap; }
     .empty { border-top: var(--border-w) solid var(--line); padding-top: var(--space-6); text-align: center; }
     .empty rigid-airship { width: 100%; max-width: 62rem; margin-inline: auto; }
-    .empty p { margin-inline: auto; }
+    .empty > p { margin-inline: auto; }
     .empty h2 { margin-top: var(--space-5); }
+    a { color: color-mix(in oklch, var(--accent) 70%, var(--ink)); display: inline-block; min-height: 28px; }
+    a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
     .empty .creature__caption, .empty .turntable__view { text-align: left; }
+    rigid-airship .creature__caption + .creature__bar { flex-basis: 100%; }
   </style>
 </head>
 <body><main>
@@ -41,7 +44,8 @@
   <section class="empty">
     <rigid-airship></rigid-airship>
     <h2>This page has drifted off</h2>
-    <p>There is nothing at /docs/mooring in this sample site. Go back to the contents, or search for the page by name.</p>
+    <p>There is nothing at /docs/mooring in this sample site.</p>
+    <p><a href="#">Back to the contents</a></p>
   </section>
 </main>
 <script>

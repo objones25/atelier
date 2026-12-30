@@ -233,3 +233,122 @@ test('seen end-on the frame draws in, smoothly, and stays wide from the side', (
   assert.equal(tall(-24), rest_); assert.equal(tall(156), rest_);
   for (let turn = -180; turn < 180; turn += 2) assert.ok(Math.abs(tall(turn + 2) - tall(turn)) < rest_ * 0.05, `jump at ${turn}`);
 });
+
+/* the stroke coverage creature-base lays on unshadowed metal of a given normal, on paper (flip 0) and in white line */
+const coverage = (mesh, k, turn, flip) => {
+  const light = m.lightAt(turn), n = mesh.v.slice(k * 10 + 3, k * 10 + 6);
+  const ndl = n[0] * light[0] + n[1] * light[1] + n[2] * light[2];
+  const bright = 0.18 + 0.8 * Math.min(1, Math.max(0, ndl * 0.6 + 0.42)) ** 1.2;
+  return Math.min(0.93, flip ? bright * bright * 0.75 : (1 - bright) * 0.95);
+};
+const covers = (mesh, turn, flip) => Array.from({ length: mesh.v.length / 10 }, (_, k) => k)
+  .filter((k) => mesh.v[k * 10 + 9] !== 11).map((k) => coverage(mesh, k, turn, flip));
+const mean = (list) => list.reduce((a, b) => a + b, 0) / list.length;
+
+test('a full bag is inked in the foreground colour, on paper and in white line, so it stands off an empty bay', () => {
+  for (const flip of [0, 1]) {
+    const c = covers(m.gas(6, 0, flip), 0, flip);
+    assert.ok(mean(c) > 0.45, `flip ${flip}: ${mean(c)}`);
+    /* and a highlight: paper shows through on paper, the strokes gather in white line */
+    assert.ok(flip ? Math.max(...c) > 0.68 : Math.min(...c) < 0.3, `highlight, flip ${flip}`);
+  }
+});
+
+test('a bag bulges between its rings and hangs in folds below', () => {
+  const at = (s0, s1, low) => points(m.gas(6)).filter(([x, y, z]) => station(x) > s0 && station(x) < s1 && (low ? y < -Math.abs(z) * 2 : y > 0));
+  const radius = (list) => Math.max(...list.map(([, y, z]) => Math.hypot(y, z)));
+  assert.ok(radius(at(68, 71)) / m.radiusAt(69.5) - radius(at(62, 63.5)) / m.radiusAt(62.7) > 0.1, 'bulge');
+  const bottom = at(68, 71, true).map(([, y, z]) => Math.hypot(y, z));
+  assert.ok(Math.max(...bottom) - Math.min(...bottom) > 0.6, 'folds');
+});
+
+test('a rudder put over darkens against its fin, and stands clear of it at the hinge', () => {
+  for (const flip of [0, 1]) {
+    const tone = (deg) => mean(covers(m.surfaces({ rudder_deg: deg, elevator_deg: 0 }, 0, flip).rudder_top, 0, flip));
+    assert.ok(tone(-20) - tone(0) > 0.3, `flip ${flip}: ${tone(0)} to ${tone(-20)}`);
+  }
+  const aft = points(m.surfaces(zero).rudder_top).filter((_, k) => m.surfaces(zero).rudder_top.v[k * 10 + 9] !== 11);
+  assert.ok(Math.max(...aft.map(([x]) => station(x))) <= 19.3, 'a gap of 0.7 m before station 20');
+});
+
+test('the rudders are hard over and held before the ship begins to answer', () => {
+  const s = run(m.rest(null), 5, true);
+  assert.ok(s.rudder_deg <= -19.9, `rudder ${s.rudder_deg}`);
+  assert.ok(Math.abs(s.heading_deg) < 0.05, `heading ${s.heading_deg}`);
+  assert.match(m.describe(s), /not yet answering/);
+});
+
+test('toward bow-on and stern-on the cover closes by degrees, and its lines thin', () => {
+  const area = (turn) => {
+    const g = m.hull(8, turn);
+    let a = 0;
+    for (let i = 0; i < g.i.length; i += 3) {
+      const [p, q, r] = [0, 1, 2].map((k) => g.v.slice(g.i[i + k] * 10, g.i[i + k] * 10 + 3));
+      const u = q.map((v, k) => v - p[k]), w = r.map((v, k) => v - p[k]);
+      a += Math.hypot(u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]) / 2;
+    }
+    return a;
+  };
+  const open = area(-24), closed = area(66);
+  for (let turn = -180; turn < 180; turn += 3) assert.ok(Math.abs(area(turn + 3) - area(turn)) < (closed - open) * 0.2, `snaps at ${turn}`);
+  const weight = (turn) => mean(m.frame(8, turn).v.filter((_, i) => i % 10 === 8));
+  assert.ok(weight(66) < weight(-24) * 0.6, `${weight(66)} against ${weight(-24)}`);
+});
+
+test('on a narrow drawing the engine cars are solid marks and the seams are fewer', () => {
+  const solid = (fine) => {
+    const { mesh } = m.scene(m.rest(12), 0, fine);
+    return points(mesh).filter(([x, y, z], k) => mesh.v[k * 10 + 9] === 11 && mesh.v[k * 10 + 8] === 0 && Math.abs(Math.abs(z) - 20.1) < 1.6 && Math.abs(y + 13) < 1.8 && station(x) > 139 && station(x) < 146).length;
+  };
+  assert.ok(solid(false) > 50 && solid(true) === 0, `${solid(false)} and ${solid(true)}`);
+  assert.ok(m.frame(12, 0, false).v.length < m.frame(12, 0, true).v.length * 0.6);
+});
+
+test('the slack low on a bag is pleated: the tone turns dark and light along the bay', () => {
+  for (const flip of [0, 1]) {
+    const mesh = m.gas(6, 0, flip), seen = new Map();
+    points(mesh).forEach(([x, y, z], k) => {
+      const s = station(x);
+      if (mesh.v[k * 10 + 9] !== 11 && s > 63 && s < 76 && z > 0 && Math.abs(Math.atan2(z, y) * 180 / Math.PI - 120) < 1) seen.set(s.toFixed(2), coverage(mesh, k, 0, flip));
+    });
+    const tones = [...seen].sort((a, b) => a[0] - b[0]).map((e) => e[1]);
+    const turns = tones.slice(2).filter((v, i) => (v - tones[i + 1]) * (tones[i + 1] - tones[i]) < 0).length;
+    assert.ok(turns >= 4, `flip ${flip}: ${turns} turns in ${tones.length}`);
+  }
+});
+
+test('end-on the cover is inked more lightly than from the side, on paper and in white line', () => {
+  for (const flip of [0, 1]) {
+    const ink_share = (turn) => mean(covers(m.hull(8, turn, true, flip), turn, flip));
+    assert.ok(ink_share(66) < ink_share(-24) * 0.8, `flip ${flip}: ${ink_share(66)} against ${ink_share(-24)}`);
+  }
+});
+
+test('on paper a full bag has a bare lit shoulder, evenly pitched lines and a shaded belly', () => {
+  const mesh = m.gas(8, 0, 0), stations = new Map();
+  points(mesh).forEach(([x, y, z], k) => {
+    const s = station(x), a = Math.atan2(z, y) * 180 / Math.PI;
+    if (mesh.v[k * 10 + 9] === 11 || s < 80 || s > 90 || a < 40 || a > 130) return;
+    if (!stations.has(s.toFixed(2))) stations.set(s.toFixed(2), []);
+    stations.get(s.toFixed(2)).push({ a, y, v: mesh.v[k * 10 + 7], cover: coverage(mesh, k, 0, 0) });
+  });
+  const rates = [], shoulder = [], belly = [];
+  for (const column of stations.values()) {
+    column.sort((p, q) => p.a - q.a);
+    for (let i = 1; i < column.length; i++) rates.push((column[i].v - column[i - 1].v) / (column[i].y - column[i - 1].y));
+    shoulder.push(...column.filter((p) => p.a > 44 && p.a < 62).map((p) => p.cover));
+    belly.push(...column.filter((p) => p.a > 118).map((p) => p.cover));
+  }
+  assert.ok(Math.min(...rates) > 0 && Math.max(...rates) / Math.min(...rates) < 2.5, `pitch ${Math.min(...rates)} to ${Math.max(...rates)}`);
+  assert.ok(Math.min(...shoulder) < 0.12, `shoulder ${Math.min(...shoulder)}`);
+  assert.ok(mean(belly) - mean(shoulder) > 0.4, `${mean(shoulder)} to ${mean(belly)}`);
+});
+
+test('a frame is written into the arrays of the one before, and reads the same as a fresh one', () => {
+  const into = { v: [], i: [] }, later = run(m.rest(12), 2, true);
+  const first = m.scene(m.rest(16), 0, true, 0, into).mesh;
+  assert.equal(first.v, into.v); assert.equal(first.i, into.i);
+  const again = m.scene(later, 0, true, 0, into).mesh, fresh = m.scene(later).mesh;
+  assert.equal(again.v, first.v);
+  assert.deepEqual(again.v, fresh.v); assert.deepEqual(again.i, fresh.i);
+});
