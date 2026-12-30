@@ -54,7 +54,7 @@ npm test
 npm run serve
 ```
 
-Read [CLAUDE.md](CLAUDE.md) and [CONVENTIONS.md](CONVENTIONS.md). In Claude Code, the repo has `/research`, `/extract`, `/survey`, `/build`, `/theme`, `/qa`, `/review` and `/release`, and a `data-figures` skill for choosing and building charts. New behaviour comes with a test, and a pull request passes CI. Don't copy other people's code or art.
+Read [CLAUDE.md](CLAUDE.md) and [CONVENTIONS.md](CONVENTIONS.md). In Claude Code, the repo has `/research`, `/extract`, `/survey`, `/build`, `/wave`, `/theme`, `/qa`, `/review` and `/release`, and a `data-figures` skill for choosing and building charts. New behaviour comes with a test, and a pull request passes CI. Don't copy other people's code or art.
 
 ## Licence
 

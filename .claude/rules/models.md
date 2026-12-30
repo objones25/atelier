@@ -45,9 +45,8 @@ Rules for 3D subjects drawn live as engraved plates, like the `creatures` kit. T
 - A custom element, with `describe()` as a text twin of what the subject is doing right now.
 - Reduced motion shows a still chosen for its pose (mid-stride, wings up), not a frozen frame.
 - It works in all 16 themes and in forced colours. It pauses offscreen and on hidden tabs, cleans up on disconnect, and every loop is bounded.
-- Script time is at most 4 ms per frame at 1440, measured and reported. Aim for 3.5 ms so a busy machine stays under.
-- Pieces in the `nature` kit may take up to 9 ms per frame at 1440, script plus canvas flush, at p95 (owner's decision, 2026-12-27): overlapping leaf cards cost pixel shading, and 4 ms would mean a visibly plainer tree. Script time still stays under 4 ms. Report the machine, its load and `lunar-lander` timed in the same run.
-- Measure frame time in GPU Chrome as script plus canvas flush, the flush forced through a 1x1 side canvas. Never call `getImageData` on the visible canvas each frame: Chrome then moves that canvas to the CPU, and the city skyline read 4.5 ms that way against 1.3 ms in use. Software WebGL, as the harness runs it, is several times slower; report it separately and don't fix to it.
+- Each frame at 1440 has two limits, the same in every kit (owner's decision, 2026-12-30): script averages at most 4 ms, and the whole frame, script plus canvas flush, is at most 9 ms at p95. Compare each number only with its own limit: two pieces were sent back for slow frames when their script took under 1 ms.
+- Measure both with `node scripts/shot.mjs <piece> --only <element> --time`, and `lunar-lander` the same way beside it. It uses GPU Chrome and flushes through a side canvas. Never call `getImageData` on the visible canvas each frame: Chrome then moves that canvas to the CPU, and the city skyline read 4.5 ms that way against 1.3 ms in use. Software WebGL, as the harness runs it, is several times slower; don't fix to it.
 - The demo shows two realistic uses: a hero with a headline on calm space, and a 404 or empty state. Sample data is labelled as sample.
 
 ## Faces

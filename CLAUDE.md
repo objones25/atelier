@@ -30,7 +30,7 @@ A design library for HTML, CSS and JS, shipped as a Claude Code plugin. This rep
 ## Pipeline
 
 1. Research a territory or a site into `research/` (`/research`, `/extract`, `/survey`). To find what the library lacks, `/gap-audit` has fresh subagents build pages with only the plugin.
-2. Build a piece or theme, tests first (`/build`, `/theme`). For a chart, figure or dashboard, the `data-figures` skill picks the piece from the reader's question and says how to add a new one.
+2. Build a piece or theme, tests first (`/build`, `/theme`). For a chart, figure or dashboard, the `data-figures` skill picks the piece from the reader's question and says how to add a new one. `/wave` builds several pieces at once.
 3. QA (`/qa`).
 4. Independent review (`/review`), then fix each finding with a failing test first.
 5. Unslop polish on every changed demo.
@@ -55,6 +55,7 @@ Run from the repo root. First time: `npm ci && npx playwright install chromium &
 | `node scripts/qa-pieces.mjs --changed v<last version> --release` | Release QA: the changed scope, merged into the last full or release report |
 | `node scripts/qa-pieces.mjs` | Full run of every page, over half an hour in software rendering: only after foundations, `demo-chrome.js` or harness changes |
 | `node --test <test file>` | One piece's or kit's test beside its code |
+| `node scripts/shot.mjs <piece> <out.png> [themes] [widths]` | Pictures of a piece or page; `--strip` for consecutive frames, `--time` for ms per frame |
 | `node scripts/atlas-data.mjs` | Rebuild `plugin/gallery/atlas.json` |
 | `npm run serve` | Serve the gallery locally |
 | `node plugin/scripts/bundle-gallery.mjs <out.html>` | The gallery as one file |
@@ -68,5 +69,6 @@ Run from the repo root. First time: `npm ci && npx playwright install chromium &
 - [Research](.claude/rules/research.md)
 - [Testing](.claude/rules/testing.md)
 - [Release](.claude/rules/release.md)
+- [Parallel work](.claude/rules/parallel-work.md): several sessions share this repo
 - [Showcase pages](.claude/rules/showcase-pages.md): read before touching the gallery
 - [Models](.claude/rules/models.md): 3D animals, machines and buildings on the creatures runtime; `/model <subject>` builds one
