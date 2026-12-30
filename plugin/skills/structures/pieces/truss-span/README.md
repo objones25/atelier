@@ -33,4 +33,4 @@ The load is a `role="meter"` whose text names the limit and the member that gove
 
 - Parker proportions: [HAER AR-38, Wyman Bridge, sheet 1](https://commons.wikimedia.org/wiki/File:Cover_Sheet_and_West_Elevation_-_Wyman_Bridge,_Spanning_West_fork_of_White_River_at_County_Road_48,_Fayetteville,_Washington_County,_AR_HAER_ARK,72-FAYVI,2-_(sheet_1_of_3).png), 170 ft in 10 panels; joint depths of 17, 22.7, 24, 24.7 and 24.8 ft are estimated from the elevation.
 - Which truss is which: [HAER truss identification poster](https://www.nps.gov/subjects/heritagedocumentation/upload/HAER-Truss-Poster_508.pdf).
-- Design values, with no source: Pratt and Warren 8 panels 1.4 panels deep; K 320 ft, 2 panels deep; the truck's axles 14 ft apart carrying 20, 40 and 40%; speed 20 m/s; wheels 3.4 ft; the 4 s rest; "idle" below 3% of the governing force; water 26 ft below the deck. 
+- Design values, with no source: Pratt and Warren 8 panels 1.4 panels deep; K 320 ft, 2 panels deep; the truck's axles 14 ft apart carrying 20, 40 and 40%; speed 20 m/s; wheels 3.4 ft; the 4 s rest; "idle" below 3% of the governing force; water 26 ft below the deck.

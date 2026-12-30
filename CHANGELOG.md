@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.8.0, 2026-12-29
+
+223 pieces in 17 kits (1.7.0 had 218 in 16).
+
+### New kit: nature
+
+Trees, water and mountains as engraved plates, coloured only from the theme. The research, with sources, is in `research/nature-*.md`.
+
+- `engraved-tree`: an oak in or out of leaf, a spruce or a dead snag. The oak and the spruce sway, and answer a pointer with a gust.
+- `lake-view`: a far shore under a peak. The `wind` reading breaks up the reflection.
+- `mountain-stream`: water over a ledge between boulders, with a leaf that rides the current.
+- `peak-plate`: Grand Teton, Half Dome or Mount Shasta from real elevation data, lit by the sun's real position.
+- `river-gauge`: a river in section at its measured stage, with flood levels, the forecast and past crests. Choose a crest and the water rises to it. It needs no WebGL2.
+
+### Changed
+
+- The creatures runtime draws six landscape materials: still water, bark, leaves, rock, flowing water and needled boughs.
+- The atlas draws the new kit as small moons with trees or peaks on them.
+
+### Fixed
+
+- The words on the dashboard's kit tiles no longer run into the edge when many kits share a row.
+
 ## 1.7.0, 2026-12-27
 
 218 pieces in 16 kits (1.6.0 had 211 in 15).

@@ -37,6 +37,7 @@ Without Claude Code, copy `tokens.css`, a theme from `plugin/skills/foundations/
 | vehicles | Road and rail vehicles as engraved plates: a subway car |
 | craft | Water, air and space craft as engraved plates: a lunar lander |
 | scifi | Invented machines and mended animals as engraved plates: ship, robot, cyborgs, airlock, job orrery |
+| nature | Trees, a lake, a stream, real mountains and a river gauge as engraved plates |
 
 ## Themes
 
