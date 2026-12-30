@@ -231,8 +231,12 @@
       int mat = int(vMat + 0.5);
       if (ghost >= 0.0 && mod(floor(gl_FragCoord.x) + 2.0*floor(gl_FragCoord.y) + ghost, 4.0) > 1.5) discard;
       /* cut leaves and needles away before the nine shadow reads */
+#ifdef LANDSCAPE
       if ((mat == 36 && !leafy(vUv, lines)) || (mat == 39 && !needled(vUv, lines))) discard;
       float sh = mat == 38 ? 1.0 : lit_by_shadow_map();
+#else
+      float sh = lit_by_shadow_map();
+#endif
       if (mat == 10) { /* ground: only its cast shadow (or, in white line, the lit pool around it) is drawn */
         float fade = 1.0 - smoothstep(0.35, 0.82, length(vUv.xy));
         float g = vP.z * lines * 0.8, dash = noise(vec2((vP.x + scroll) * lines * 0.13, floor(g) * 7.1));
@@ -241,7 +245,9 @@
         o = vec4(stroke(g, clamp(tone, 0.0, 0.8)), 0.0, 0.0, 1.0);
         return;
       }
+#ifdef LANDSCAPE
       if (mat == 38) { water_(); return; }
+#endif
       vec3 n = normalize(vN);
       float u = vUv.x, v = vUv.y, circ = vUv.z;
       float side = min(v, 1.0 - v);              /* 0 on the back, 0.5 on the belly */
@@ -347,6 +353,7 @@
         o = vec4(max(stroke(u * lines, clamp(t2 * 0.9, 0.14, 0.9)), smoothstep(0.75, 1.0, t2)), 0.0, ghost >= 0.0 ? 0.6 : 1.0, 1.0);
         return;
       }
+#ifdef LANDSCAPE
       if (mat == 39) {
         /* pale along the top, where the light falls, dark beneath; the fraction is how deep in the tree it hangs */
         float deep_ = clamp((vMat - 39.0) / 0.45, 0.0, 1.0), t = clamp(vUv.z, 0.0, 1.0);
@@ -438,6 +445,7 @@
         o = vec4(ink, 0.0, body, a);
         return;
       }
+#endif
       if (mat >= 25 && mat <= 29) {
         /* hard surfaces: tone from the normal and the shadow only, with no countershading */
         float lit = clamp(pow(wrap, 1.2) * mix(0.42, 1.0, sh) + rim * 0.5, 0.0, 1.0);
@@ -589,7 +597,11 @@
     in vec3 vUv; flat in float vMat;
     uniform float lines;
     out vec4 o;${NOISE}
-    void main() { int m = int(vMat + 0.5); if ((m == 36 && !leafy(vUv, lines)) || (m == 39 && !needled(vUv, lines))) discard; o = vec4(0.0); }`;
+    void main() {
+#ifdef LANDSCAPE
+      int m = int(vMat + 0.5); if ((m == 36 && !leafy(vUv, lines)) || (m == 39 && !needled(vUv, lines))) discard;
+#endif
+      o = vec4(0.0); }`;
 
   const WATER = ['sinp', 'tanp', 'shore', 'peakz', 'wx0', 'wdx', 'rip'], SKY = 400;
 
@@ -835,8 +847,7 @@
 
     build_gl() {
       const gl = this.gl;
-      this.shade = program(gl, VS, SHADE);
-      this.depth_only = program(gl, VS, DEPTH);
+      this.shade = this.depth_only = null; // made at the first draw, which knows the materials
       this.compose = program(gl, QUAD, COMPOSE);
       this.at = new Map(); // uniform locations
       this.vbo = gl.createBuffer();
@@ -850,6 +861,16 @@
       this.shadow = this.target(SHADOW_PX, SHADOW_PX, false);
       this.buffer = null;
       this.ready = true;
+    }
+
+    /* The landscape materials, 30 to 39, are compiled in only for a drawing whose first frame has one: without a
+       graphics card every branch of the shader costs time, taken or not, and they slowed each animal by half. */
+    strokes(v) {
+      let landscape = false;
+      for (let i = 9; i < v.length && !landscape; i += 10) { const m = Math.floor(v[i] + 0.5); landscape = m >= 30 && m <= 39; }
+      const with_ = (src) => landscape ? src.replace('#version 300 es', '#version 300 es\n#define LANDSCAPE') : src;
+      this.shade = program(this.gl, VS, with_(SHADE));
+      this.depth_only = program(this.gl, VS, with_(DEPTH));
     }
 
     texture(w, h, internal, format, type, filter) {
@@ -999,6 +1020,7 @@
       const lightVP = ortho(view.at, lr, cross(light, lr), light, R * 1.25, R * 1.25, R * 3);
       const back = norm(sub(scale(cam.right, -Math.sin(az)), scale(cam.toward, 0.4)));
 
+      if (!this.shade) this.strokes(mesh.v);
       const p = this.shade, d = this.depth_only, lines = unit / (this.knobs.line * this.px);
       gl.useProgram(d);
       gl.enable(gl.DEPTH_TEST);

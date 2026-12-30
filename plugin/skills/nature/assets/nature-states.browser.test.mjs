@@ -99,3 +99,12 @@ for (const [piece, name, bad, good] of [['engraved-tree', 'height_m', '100', '14
     assert.deepEqual(errors, []);
   });
 }
+
+test('the pieces that use the landscape materials have them in their shader', async (t) => {
+  for (const [piece, uniform] of [['lake-view', 'rip'], ['mountain-stream', 'clock']]) {
+    const page = await open(t, piece);
+    await page.evaluate((piece) => document.body.append(document.createElement(piece)), piece);
+    await page.waitForFunction((piece) => document.querySelector(`${piece} .creature__caption`)?.textContent, piece);
+    assert.ok(await page.evaluate(([piece, uniform]) => { const { gl, shade } = document.querySelector(piece); return !!gl.getUniformLocation(shade, uniform); }, [piece, uniform]), piece);
+  }
+});
