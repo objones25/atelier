@@ -38,7 +38,7 @@ Pure, no DOM, tested in node. Used by `engraved-tree`, `stand-profile` and `lake
 - Radii run from the tips down, `r² = Σ r_child²`.
 - `lean(nodes, amount)` shifts each node by `0.15 H · amount · (y/H)²`.
 - `gust(t_s, {f_hz, damping, seed})` returns a displacement from -1 to 1; formula in the `engraved-tree` section. Multiply by `(y/H)²` and the tip travel.
-- `clumps(skeleton)` returns `[{p, r_m, tips}]` for the oak's leaves; `needles(skeleton)` returns the spruce's blades. Rules in the `engraved-tree` section.
+- `clumps(skeleton)` returns `[{p, r_m, tips}]` for the oak's leaves; `boughs(skeleton)` returns the spruce's drooping sprays for material 39; `needles(skeleton)` returns cheap toothed blades for a spruce 70 to 150 px tall. Rules in the `engraved-tree` section.
 
 The skyline is taken from finished triangles, not from nodes, so it belongs to `lake-view`.
 
@@ -64,7 +64,7 @@ Numbers 30 to 35 were assigned in `subjects-shared.md`; 36 to 39 were free on 20
 | 37 | rock | massive mode and the far peak proved. The bedded modes failed (they read as masonry) and are not to be built | `lake-view`, `basalt-columns` |
 | 38 | flowing and white water | proved as stills; over the frame budget | `mountain-stream` |
 
-39 stays free. No textured snow is proved; `peak-plate` leaves snow as bare paper with sparse strokes. Material 10 is not used for rock or sand.
+39 is the spruce's needled bough (`engraved-tree`). No textured snow is proved; `peak-plate` leaves snow as bare paper with sparse strokes. Material 10 is not used for rock or sand.
 
 What each edit to the runtime touches:
 
@@ -100,7 +100,7 @@ Common to all four:
 ### 30 water (still water with a reflection)
 
 - Inputs: `u` = x in metres along the shore, `v` = z in metres toward the viewer, `w` = 0 for the water sheet. `w > 0` is mirrored geometry laid on the water (a reed stem) and sets the darkness directly.
-- Uniforms: `sinp`, `tanp` of the camera pitch; `shore` (z of the far shore); `peakz` (z of the second skyline, -40 in lake-view); `wx0`, `wdx`; `vec4 sky[100]`, two rows of 200 heights in metres (row 0 far shore, row 1 peak), sample `i` of row `r` at `sky[(200r + i)/4][(200r + i) % 4]`, read with linear interpolation as `skyAt(x, r)`; `rip` (how much wind, 0 to 1); `scroll`. 100 vectors for the skylines leaves room under WebGL2's guaranteed 224 (counted, not tried on a device at that limit).
+- Uniforms: `sinp`, `tanp` of the camera pitch; `shore` (z of the far shore); `peakz` (z of the second skyline, -40 in lake-view); `wx0`, `wdx`; `vec4 sky[150]`, three rows of 200 heights in m (`water.sky` is a `Float32Array` of 400, or 600 with the third row)etres (row 0 far shore, row 1 peak), sample `i` of row `r` at `sky[(200r + i)/4][(200r + i) % 4]`, read with linear interpolation as `skyAt(x, r)`; `rip` (how much wind, 0 to 1); `scroll`. 100 vectors for the skylines leaves room under WebGL2's guaranteed 224 (counted, not tried on a device at that limit).
 - Wind: `rip = e * clamp(ln U / ln 14, 0, 1)`, `U` in m/s, `e` the exposure factor, 0 to 1 (design value; renders used 1). `U = 0` gives 0; negative or non-numeric `U` throws. This gives 0 up to 1 m/s, 0.18 at 1.6, 0.53 at 4 and 1 at 14 and above.
 - Stroke: `q = v sinp lines`, `row = floor(q)`.
 - Height: `hs = max(z - shore, 0) tanp`, the height in metres that a flat at the shore shows at this point.
@@ -115,7 +115,7 @@ Common to all four:
 
 ### 32 bark
 
-- Inputs: `u` metres along the limb, `v` metres round it (angle x mean radius), `w` negative (minus the mean radius; `w >= 0` is sawn timber, which belongs to `subjects-shared.md` and was not rendered).
+- Inputs: `u` metres along the limb, `v` metres round it (angle x mean radius), `w` negative (minus the mean radius, and minus 100 more for wood among foliage, which is then not outlined, and minus 50 more for a trunk that runs up into leaves, which is outlined against the paper only; `w >= 0` is sawn timber, which belongs to `subjects-shared.md` and was not rendered).
 - Stroke: `q = 0.8 v lines + 0.9 noise(0.12 u lines, 0.2 v lines)`.
 - Tone: `flip ? 0.06 + 0.7 lit^2 : clamp(1.02 - 1.15 lit, 0.08, 0.92)`.
 - Breaks: `dash = noise(u lines / 5 + 9 hash(floor(q), 1), 5.7 floor(q))`; `ink = stroke(q, clamp(tone (0.5 + dash), 0, 0.94)) * (1 - smoothstep(0.6, 0.68, dash) * step(tone, 0.6))`.
@@ -138,7 +138,7 @@ Common to all four:
 - Wood under it: one tube per chain (follow the thickest child, start a new tube at each other child), 10 sides, material 32, chains under 0.06 m radius left out (0.1 for far trees).
 - Small size: marks shrink to dots at 200 px; the solid masses and limbs carry the form.
 - Proved: the 14 m oak (51 clumps, 6397 vertices) at 1440, 390 and 200 in both themes: separate clumps, sky holes and limbs between in paper. In nocturne at 1440 the clumps merge into an even field, and limbs cut by leaf cards leave ragged outlined pieces; 390 reads better than 1440. Without the depth-pass discard the ground shadow has square card corners.
-- Not proved: wind seen in motion, turning the camera, other seeds or heights, `season`. The light-theme underside is heavy.
+- Not proved: wind seen in motion, turning the camera, other seeds or heights. The light-theme underside is heavy.
 - Sway: keep the built arrays as typed arrays and per frame set `x = rest_x + gust * travel * (y/H)^2` for every vertex. For this oak the loop took under 0.1 ms and the whole `draw()` call 0.1 ms of script at the 95th percentile (headless Chromium on an Apple M4 Pro, load average over 20, timer step 0.1 ms; GPU time not measured). Lake-view's 163,408 vertices took 0.4 ms median and 0.5 ms at the 95th percentile the same way.
 
 ### 37 rock
@@ -166,47 +166,56 @@ Common to all four:
 
 For `mountain-stream`. It cannot share 30, which reflects a skyline and has no clock.
 
-Geometry: a grid of 321 x 131 vertices, `x` along the reach (-7 to 21.5 m), `z0` across. Streamlines are deflected round rocks as `z = flowZ(x, z0)` (potential flow round a disc; ledge rocks use 0.45 of their radius, or the falling strokes wiggle like cloth). Surface height is the section's depth profile plus waves, pillows and a foam mound.
+Geometry: a grid of 211 x 73 vertices, `x` along the reach (-7 to 21.5 m), `z0` across. Streamlines are deflected round rocks as `z = flowZ(x, z0)` (potential flow round a disc; ledge rocks use 0.45 of their radius, or the falling strokes wiggle like cloth). Surface height is the section's depth profile plus waves, pillows and a foam mound. The surface falls 0.8 m from the upper run to the foot of the drop. Mesh is static; only the leaf's vertices change.
 
 | Input | Meaning |
 |---|---|
 | `u` | travel time to this point, s: the sum of `dx / V(x)`, `V = q/h`, `q` = 1 m2/s |
-| `v` | `z0 / sqrt(half_width(x) / 4)`, so strokes converge upstream without becoming too fine |
-| `w` | darkness 0 to 1, computed per vertex: banks, under each rock, wake, tongue, drop |
+| `v` | `z0 / sqrt(half_width(x) / 4)`, so strokes converge upstream without becoming too fine; times 0.6 on a plate under 520 px |
+| `w` | darkness 0 to 1, per vertex: banks, broken reflections on the upper run, under each rock, wake, tongue, drop |
 | `nrm.x` | foam field `f`; foam where `F > 0.5` |
 | `nrm.y`, `nrm.z` | standing-wave phase in cycles, and its envelope 0 to 1 |
-| uniform `clock` | seconds |
+| uniform `clock` | seconds (`extra.clock`, 0 if absent) |
 
-Dashes along the streamlines, `a = (u - clock) / 0.35`:
+Tapered dashes along the streamlines, `a = (u - clock) / 0.35`:
 
-    q   = 0.55 v lines + 0.35 noise(3 v, 1.5 u);  row = floor(q)
-    on  = smoothstep(-0.03, 0.03, min(0.95 w, 0.74) - noise(1.2 a + 19 hash(row, 1), 7.13 row))
-    ink = stroke(q, clamp(w * (flip ? 0.42 : 0.8), 0, 0.9)) * on * step(0.06, w)
-    ink = max(ink, stroke(q, 0.2) * step(0.9, hash(row, 3)) * smoothstep(0.62, 0.7, noise(0.9 a, 3.7 row)))
+    q     = 0.55 v lines + 0.35 noise(3 v, 1.5 u);  row = floor(q)
+    s     = a (0.3 + 0.4 hash(row, 2)) + 19 hash(row, 1);  s += 0.7 noise(0.8 s, 3.1 row)
+    k     = floor(s);  t = fract(s) / (0.3 + 0.6 hash(k, row))
+    taper = t < 1 ? sqrt(sin(pi t)) : 0
+    ink   = stroke(q, clamp(w * (flip ? 0.64 : 0.82), 0, 0.9) * taper) * step(hash(k, row + 31), 0.95 w + 0.1) * step(0.06, w)
+    few   = hash(row, 3) < 0.72 ? 0 : smoothstep(0.54, 0.6, noise(0.6 a, 3.7 row))
+    ink   = max(ink, stroke(q, 0.22) * few * (1 - 0.5 env))
 
-Standing waves (no clock, so they hold still):
+Standing waves (no clock, so they hold still). Each crest is a row of tapered patches:
 
-    lee = env * smoothstep(0.35, 0.95, sin(2 pi ph + 0.25))
-    qw  = ph * 2.35 * lines * 0.42
-    cut = smoothstep(0.38, 0.5, noise(2.8 v + 7.3 floor(qw), 3.1 floor(qw)))
-    ink *= 1 - 0.7 step(0.2, lee)
-    ink = max(ink, stroke(qw, clamp(lee * (flip ? 0.45 : 0.85), 0, 0.85)) * cut * step(0.08, lee))
+    cyc   = floor(ph + 0.29)
+    g     = 0.85 v + 0.7 noise(1.3 v, 7.3 cyc) + 0.37 cyc;  j = floor(g)
+    t     = fract(g) / (0.55 + 0.43 hash(j, cyc));  bulge = t < 1 ? sin(pi t) : 0
+    d     = ph - 0.21 - cyc + 0.1 (hash(j, cyc + 5) - 0.5) - 0.05 bulge
+    thick = env * bulge * (0.06 + 0.15 hash(cyc, j + 9))
+    lee   = smoothstep(thick, 0.25 thick, abs(d))        // 0 where thick < 0.01
+    ink  *= 1 - 0.7 step(0.2, lee)
+    ink   = max(ink, stroke(1.15 d lines + 0.6 noise(2.5 v, 3 cyc), lee * (flip ? 0.62 : 0.84)) * step(0.06, lee))
+
+Flecks carried off the foam:
+
+    fleck = f < 0.04 ? 0 : smoothstep(-0.02, 0.02, noise(1.7 a + 11 hash(row, 5), 5.3 row) - 1 + 1.6 f)
+    ink   = max(ink, stroke(q, 0.6) * fleck)
 
 White water, `p = (x, 1.6 z)` in world units, `boil = 0.3 (sin(5 clock + 1.7 x), cos(3.7 clock + 2.1 z))`:
 
-    F = f + 0.34 (noise(2.6 p + boil) - 0.5) + 0.2 (noise(6.5 p - boil) - 0.5)
-    rim    = smoothstep(0.30, 0.34, F + 0.2 (noise(9 xz) - 0.5))      // dark water round the white
+    F      = f < 0.03 ? 0 : f + 0.34 (noise(2.6 p + boil) - 0.5) + 0.2 (noise(6.5 p - boil) - 0.5)
+    rim    = smoothstep(0.23, 0.27, F + 0.2 (noise(9 xz) - 0.5)) * step(0.3, noise(1.4 a, 0.6 q))
     inside = smoothstep(0.5 - aa, 0.5 + aa, F)
     curls  = leafMarks(3.2 p + boil, 0.22) * step(0.5, noise(1.7 p + 3)) * smoothstep(0.95, 0.6, F)
-    light themes: rim -> ink 1, inside -> curls (paper)
-    dark themes:  rim -> ink 0, inside -> 1 - max(curls, leafMarks(2 p + 7, 0.5) * step(0.45, noise(2.3 p)))
-    where F > 0.3: ink = mix(mix(ink, edge, rim), white, inside)
+    white  = flip ? 1 - max(curls, leafMarks(2 p + 7 - boil, 0.5) * step(0.55, noise(2.3 p))) : curls
+    where F > 0.2: ink = mix(mix(ink, flip ? 0 : 1, rim), white, inside)
 
-Output is `vec4(ink, 0, 0, 1)` (no outline, ink on the page). The lip is a broken ribbon in material 11 bowed across the gap at x = 6.75 - 0.22 (z/1.6)^2.
+Output is `vec4(ink, 0, 0, 1)`: no outline, ink on the page, and no shadow read. The lip is a broken ribbon in material 11 bowed across the gap at x = 6.75 - 0.22 (z/1.6)^2.
 
-- Boulders: A polytope cut from 11 side planes (normals never pointing down), a top plane and a floor 0.55 radius below centre, centred 0.12 radius above the water. It is widest under the surface, so it cannot make the mushroom shape. Material 37 massive, unchanged. In dark themes the boulders get distance 0.6 more, or they compete with the foam. Banks are 37 soft mode with a fixed shading normal and strokes level on screen.
-- Rejected: short arcs across the flow, which read as fish scales.
-- Proved: stills of the whole plate at 1440, 390 and 200 in paper and nocturne. Six viewers with no context, in two rounds, all named a boulder stream with a small waterfall and pool.
-- Strobing: a mark moves about 1/17 of its spacing a frame (computed).
-- **Over budget:** 11 ms a frame at the median for script plus canvas flush, against the 4 ms limit, on a busy Apple M4 Pro. Every one of 324,697 vertices is uploaded each frame. Not profiled.
-- Not proved: motion seen live, forced colours, spray, a turning camera.
+- Boulders: a polytope cut from 5 to 8 side planes, a top and a floor, with every edge and corner chamfered 0.3 to 0.46 of the way to the face centre and the normal turning across the chamfer. Material 37 massive, unchanged; each face hatches down its own fall line, turned by up to 0.8 rad. The shading normal is turned from the light, more in light themes. In dark themes the boulders get distance 0.6 more, or they compete with the foam.
+- Banks: soft timber (32, `w` under -100) over a hummocked slope, contour strokes with paper between, sparse tufts, and a broken shadow in material 11 at the waterline. A small plate takes level strokes of one tone.
+- Rejected: short arcs across the flow over the whole surface (fish scales); crests ruled right across the stream (a barrel rim); sharp faceted boulders (cut gems); smooth round ones (potatoes, and ringed like snail shells).
+- Measured: script plus canvas flush 8.1 to 8.2 ms median, 8.3 to 8.6 ms p95 at 1440 (320 frames a run, three runs, GPU Chrome, Apple M4 Pro, load average about 6), against a 9 ms limit. Script p95 0.3 ms.
+- Not proved: motion watched live, spray, a turning camera.

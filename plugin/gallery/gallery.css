@@ -93,8 +93,10 @@ body { max-width: 92rem; margin: 0 auto; padding: 0 var(--space-5); }
   /* two rows, each tile's words on one line, so both rows stay about as tall as one tall row */
   .dash__grid { --mid: max(34rem, 100dvh - 23rem); }
   .dash .kits[data-rows] .kit { height: 7rem; }
-  .kit__meta { grid-template-columns: 1fr auto auto; align-items: baseline; }
+  .dash .kit { container-type: inline-size; }
+  .kit__meta { grid-template-columns: 1fr auto auto; align-items: baseline; column-gap: var(--space-1); }
   .kit__meta button { grid-column: auto; }
+  @container (max-width: 9rem) { .kit__meta { grid-template-columns: 1fr auto; } .kit__meta span { display: none; } } /* the button's name still says the count */
 }
 @media (max-width: 62rem) {
   .stage { scroll-margin-top: var(--space-3); }

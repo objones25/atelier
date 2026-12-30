@@ -1,0 +1,62 @@
+/* river-gauge. Knobs: --river-gauge-ink, --river-gauge-water, --river-gauge-paper. */
+:where(river-gauge) { display: block; min-width: 0; container-type: inline-size;
+  --_river-gauge-ink: var(--river-gauge-ink, var(--ink)); --_river-gauge-water: var(--river-gauge-water, var(--viz-2));
+  --_river-gauge-paper: var(--river-gauge-paper, var(--bg)); }
+.river-gauge__head { display: grid; grid-template-columns: minmax(0, 1fr); }
+.river-gauge__head p { margin: 0; max-width: none; }
+.river-gauge__now { grid-area: 2 / 1; align-self: start; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-3); }
+.river-gauge__room { visibility: hidden; }
+.river-gauge__room .river-gauge__status { font-weight: var(--weight-strong); }
+.river-gauge__name { font-size: var(--text-s); color: var(--ink-2); }
+.river-gauge__reading { font: var(--weight-display) var(--text-xl)/var(--leading-tight) var(--font-display); font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink); }
+.river-gauge__status { font-size: var(--text-s); font-variant-numeric: tabular-nums; border-bottom: 3px solid transparent; }
+river-gauge[data-flood] .river-gauge__status { font-weight: var(--weight-strong); border-bottom-color: var(--_river-gauge-ink); }
+.river-gauge__plate { position: relative; margin-top: var(--space-2); }
+.river-gauge__plate > svg { display: block; max-width: none; overflow: visible; }
+
+.river-gauge__teeth { fill: var(--_river-gauge-ink); stroke: none; }
+.river-gauge__soil { fill: color-mix(in oklch, var(--_river-gauge-ink) 7%, transparent); stroke: none; }
+.river-gauge__grain, .river-gauge__bedding { fill: none; stroke: color-mix(in oklch, var(--_river-gauge-ink) 62%, transparent); stroke-linecap: round; }
+.river-gauge__bedding { stroke-width: 1.3; stroke-linejoin: round; }
+.river-gauge__stone { fill: var(--_river-gauge-paper); stroke: color-mix(in oklch, var(--_river-gauge-ink) 72%, transparent); stroke-width: 1; }
+.river-gauge__bank { fill: none; stroke: var(--_river-gauge-ink); stroke-width: 2.4; stroke-linejoin: round; }
+.river-gauge__clip { fill: black; }
+.river-gauge__wash { fill: color-mix(in oklch, var(--_river-gauge-water) 15%, transparent); stroke: none; }
+.river-gauge__surface { fill: none; stroke: var(--_river-gauge-water); stroke-width: 2.6; }
+.river-gauge__ripple { fill: none; stroke: var(--_river-gauge-water); stroke-linecap: round; }
+.river-gauge__board { fill: var(--_river-gauge-paper); stroke: var(--_river-gauge-ink); stroke-width: 1.4; }
+.river-gauge__foot-mark { font: var(--text-xs) var(--font-mono); font-variant-numeric: tabular-nums; fill: var(--_river-gauge-ink);
+  stroke: var(--_river-gauge-paper); stroke-width: 3; paint-order: stroke; }
+.river-gauge__level { stroke: var(--_river-gauge-ink); stroke-width: 0.8; }
+.river-gauge__level[data-reached] { stroke-width: 3.5; }
+.river-gauge__forecast { stroke: var(--_river-gauge-water); stroke-width: 1.6; stroke-dasharray: 7 4; }
+.river-gauge__mark { fill: var(--_river-gauge-ink); stroke: var(--_river-gauge-ink); stroke-width: 1.4; }
+.river-gauge__leader { fill: none; stroke: var(--line-strong); stroke-width: 0.8; }
+.river-gauge__pointer { fill: var(--accent); stroke: none; }
+
+.river-gauge__label { position: absolute; translate: 0 -50%; white-space: nowrap; margin: 0; font: var(--text-xs)/1.3 var(--font-body);
+  font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.river-gauge__label[data-reached] { color: var(--ink); font-weight: var(--weight-strong); }
+.river-gauge__crest { min-height: 24px; padding: 0 var(--space-1); cursor: pointer; color: var(--ink); background: none; text-align: left;
+  border: 0; border-bottom: var(--border-w) solid var(--line-strong); border-radius: 0; }
+.river-gauge__crest:hover, .river-gauge__crest[aria-pressed="true"] { background: var(--accent-soft); }
+.river-gauge__crest[aria-pressed="true"] { border-bottom: 3px solid var(--_river-gauge-ink); font-weight: var(--weight-strong); }
+.river-gauge__crest:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+river-gauge[data-tile] :is(.river-gauge__label, .river-gauge__crests, .river-gauge__room) { display: none; }
+
+.river-gauge__foot { display: flex; flex-wrap: wrap; align-items: start; gap: var(--space-2) var(--space-3); margin-top: var(--space-2); }
+.river-gauge__caption { flex: 1 1 14rem; margin: 0; max-width: 44rem; font-size: var(--text-xs); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+@container (width <= 240px) { .river-gauge__reading { font-size: var(--text-l); } .river-gauge__caption { display: none; } }
+.river-gauge__table, .river-gauge__said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
+
+@media (forced-colors: active) {
+  .river-gauge__teeth, .river-gauge__mark, .river-gauge__foot-mark { fill: CanvasText; }
+  .river-gauge__bank, .river-gauge__surface, .river-gauge__ripple, .river-gauge__grain, .river-gauge__bedding, .river-gauge__stone, .river-gauge__level, .river-gauge__forecast, .river-gauge__leader, .river-gauge__mark { stroke: CanvasText; }
+  .river-gauge__wash, .river-gauge__stone { fill: Canvas; }
+  .river-gauge__soil { fill: none; }
+  .river-gauge__board { fill: Canvas; stroke: CanvasText; }
+  .river-gauge__foot-mark { stroke: Canvas; }
+  .river-gauge__pointer { fill: Highlight; }
+  .river-gauge__status { border-bottom-color: Canvas; }
+  river-gauge[data-flood] .river-gauge__status { border-bottom-color: CanvasText; }
+}

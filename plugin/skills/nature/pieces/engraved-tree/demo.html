@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Engraved tree · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <script src="../../../creatures/assets/creature-geom.js"></script>
+  <script src="../../../creatures/assets/machine-geom.js"></script>
+  <script src="../../../creatures/assets/creature-base.js"></script>
+  <script src="../../assets/tree-geom.js"></script>
+  <script src="engraved-tree.js"></script>
+  <style>
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); line-height: var(--leading); }
+    main { max-width: 76rem; margin: 0 auto; padding: var(--space-6) var(--space-5) var(--space-8); display: grid; gap: var(--space-8); grid-template-columns: minmax(0, 1fr); }
+    h1, h2 { font-family: var(--font-display); font-weight: var(--weight-display); line-height: var(--leading-tight); letter-spacing: var(--tracking-display); margin: 0 0 var(--space-3); text-wrap: balance; }
+    .hero h1 { margin-bottom: var(--space-5); }
+    h1 { font-size: var(--text-3xl); overflow-wrap: anywhere; } h2 { font-size: var(--text-xl); }
+    p { color: var(--ink-2); max-width: 30rem; margin: 0 0 var(--space-3); }
+    section { display: grid; gap: var(--space-5); grid-template-columns: minmax(0, 1fr); }
+    engraved-tree { --creature-paper: var(--bg); width: 100%; }
+    .aside engraved-tree { max-width: 20rem; justify-self: center; }
+    .aside, .empty { border-top: var(--border-w) solid var(--line); padding-top: var(--space-6); }
+    /* in one column the spruce's heading comes first and brings its own rule */
+    @media (max-width: 59.99rem) { .aside { border-top: 0; padding-top: 0; } }
+    @media (min-width: 60rem) {
+      .hero { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
+      .hero > div { padding-top: var(--space-8); }
+      .aside { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: center; }
+      .empty { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: end; }
+      .empty > div { padding-bottom: var(--space-8); }
+    }
+  </style>
+</head>
+<body><main>
+  <section class="hero">
+    <div>
+      <h1>Planted in 1954, still growing</h1>
+      <p>Our co-op has put 3,200 more saplings into the river valley. This year's members' report says where they went and how many came through the dry summer. Sample text.</p>
+    </div>
+    <engraved-tree></engraved-tree>
+  </section>
+  <section class="aside">
+    <div>
+      <h2>Work days start at the old spruce</h2>
+      <p>We meet at the north gate on the first Saturday of the month to check tree guards and water the new rows. Gloves are provided. Sample text.</p>
+    </div>
+    <engraved-tree form="spruce"></engraved-tree>
+  </section>
+  <section class="empty">
+    <engraved-tree form="snag"></engraved-tree>
+    <div>
+      <h2>This page has fallen</h2>
+      <p>The sample address /reports/2009 is no longer here. The reports from 2014 onward are in the members' library.</p>
+    </div>
+  </section>
+</main></body>
+</html>

@@ -2,7 +2,7 @@
 
 Written 2026-12-27. Question: which nature subjects should be built, in what order, and what shows they are ready?
 
-Eleven subjects, in a new `nature` kit. The maintainer approved the list on 2026-12-27. Nothing is built yet. Each subject's section is in the file named beside it; helpers and materials are in [nature-shared.md](nature-shared.md).
+Eleven subjects, in a new `nature` kit. The maintainer approved the list on 2026-12-27. As of 2026-12-29 the first five are built and `cave-mouth` is cut. Each subject's section is in the file named beside it; helpers and materials are in [nature-shared.md](nature-shared.md).
 
 ## Build order
 
@@ -13,7 +13,7 @@ Eleven subjects, in a new `nature` kit. The maintainer approved the list on 2026
 | 3 | `mountain-stream` | boulders, one small drop, a pool | none | runtime | [rivers](nature-rivers.md) |
 | 4 | `peak-plate` | a real named mountain, lit by the real sun | optional places on a real route | 2D canvas | [mountains](nature-mountains.md) |
 | 5 | `river-gauge` | a river in section with its flood levels | river stage | SVG | [rivers](nature-rivers.md) |
-| 6 | `cave-mouth` | the way out of a cave, seen from inside | none | SVG | [caves](nature-caves.md) |
+| 6 | `cave-mouth` (cut) | the way out of a cave, seen from inside | none | SVG | [caves](nature-caves.md) |
 | 7 | `strata-column` | beds of rock as a project's history, gaps included | dated periods | SVG | [rocks](nature-rocks.md) |
 | 8 | `cave-survey` | a cave drawn from its survey, in plan and side view | survey legs | SVG | [caves](nature-caves.md) |
 | 9 | `basalt-columns` | a causeway of touching columns | none by default | runtime | [rocks](nature-rocks.md) |
@@ -32,7 +32,7 @@ Five of the first six are scenery, because a kit of cut sections would read as d
 4. `lake-view`. Checkpoint: the water in motion, and the peak, which now reads nearly bare.
 5. `mountain-stream`, after the runtime builder adds material 38. The stroke was found in a scratch trial (below). Checkpoint: first bring the frame time under 4 ms, then watch the water move.
 6. The other runtime piece and the SVG pieces. The SVG pieces depend only on `nature-plate.js`, except `stand-profile`, which needs `tree-geom.js`, so several builders can work at once.
-7. `cave-mouth` is conditional: it is cut if its first checkpoint fails.
+7. `cave-mouth` was conditional, and its first checkpoint failed: see Cut.
 
 ## Boundaries with other kits
 
@@ -77,6 +77,7 @@ Departures from a reviewer:
 | `meander-belt` | the river's course would be invented, and overlaid courses look like string |
 | `catchment` | looks like a winter tree; `icicle` reads the same data better |
 | `boulder-run`, `falls-plate` | merged into `mountain-stream` |
+| `cave-mouth` | built three ways on 2026-12-29. The outline reads as a cave at every size, but the rock never does: even strokes make a picket fence, a face per block makes striped cobbles, and ridged cells make low-poly crystals. A new try needs strokes that turn with each face, which the 25-degree rule in its spec forbids |
 | `lake-level` (reserve) | same picture as `river-gauge` |
 | `tide-shore` (reserve) | sound science, but it is coast and `threshold-curve` answers the question |
 | `lake-year` | a temperature chart reads better |

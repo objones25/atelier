@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Peak plate · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <script src="../../assets/solar.js"></script>
+  <script src="../../assets/dem-grid.js"></script>
+  <script src="peaks.js"></script>
+  <script src="peak-plate.js"></script>
+  <link rel="stylesheet" href="peak-plate.css">
+  <style>
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); line-height: var(--leading); }
+    main { max-width: 68rem; margin: 0 auto; padding: var(--space-6) var(--space-5) var(--space-8); display: grid; gap: var(--space-8); grid-template-columns: minmax(0, 1fr); }
+    h1, h2 { font-family: var(--font-display); font-weight: var(--weight-display); line-height: var(--leading-tight); letter-spacing: var(--tracking-display); margin: 0 0 var(--space-3); text-wrap: balance; }
+    h1 { font-size: var(--text-3xl); overflow-wrap: anywhere; } h2 { font-size: var(--text-xl); }
+    p { color: var(--ink-2); max-width: 34rem; margin: 0 0 var(--space-3); }
+    section { display: grid; gap: var(--space-5); grid-template-columns: minmax(0, 1fr); }
+    peak-plate { --peak-plate-paper: var(--bg); }
+    @media (min-width: 60rem) {
+      .lost { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: center; }
+    }
+  </style>
+</head>
+<body><main>
+  <section class="hero">
+    <div>
+      <h1>The hut opens on 21 June</h1>
+      <p>Sixteen bunks below the east face, a stove, and water from the creek. Bring your own bag. Sample text for an invented hut.</p>
+    </div>
+    <peak-plate peak="grand-teton" date="2026-06-21" time="14:00"></peak-plate>
+  </section>
+  <section class="lost">
+    <peak-plate peak="half-dome" date="2026-06-21" time="17:00"></peak-plate>
+    <div>
+      <h2>This trail page has moved</h2>
+      <p>The address you followed no longer exists. The current trail notes are listed under conditions. Sample page.</p>
+    </div>
+  </section>
+  <section>
+    <div>
+      <h2>From the north side</h2>
+      <p>A sample field station's season page: Mount Shasta on an autumn morning.</p>
+    </div>
+    <peak-plate peak="mount-shasta" date="2026-10-01" time="09:00"></peak-plate>
+  </section>
+</main></body>
+</html>

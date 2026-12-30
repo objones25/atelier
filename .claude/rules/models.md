@@ -4,9 +4,9 @@ Rules for 3D subjects drawn live as engraved plates, like the `creatures` kit. T
 
 ## Where they live
 
-- Living things go in `plugin/skills/creatures/`. Road and rail vehicles go in `vehicles`, ships, aircraft and spacecraft in `craft`, buildings and bridges in `structures`, invented and speculative machines (robots, cyborgs, ships, devices) in `scifi`, real robots in a future `machines` kit; invented animals stay in `creatures`; all load the same runtime from `skills/creatures/assets/`, with hard-surface geometry in `machine-geom.js`. Don't fork the renderer: there is one engraving style across every model.
+- Living things go in `plugin/skills/creatures/`. Road and rail vehicles go in `vehicles`, ships, aircraft and spacecraft in `craft`, buildings and bridges in `structures`, invented and speculative machines (robots, cyborgs, ships, devices) in `scifi`, real robots in a future `machines` kit; invented animals stay in `creatures`; trees, water, rock and mountains in `nature`; all load the same runtime from `skills/creatures/assets/`, with hard-surface geometry in `machine-geom.js`. Don't fork the renderer: there is one engraving style across every model.
 - `creature-geom.js` holds pure geometry, tested in node. `creature-base.js` holds the element and the WebGL2 renderer. A new material is a new number, listed in the header comment of `creature-base.js`.
-- A material number never changes meaning once a piece uses it. The header comment of `creature-base.js` lists every number in use (22, 23 and 24 are the turtle's; 25 to 29 are the hard surfaces in `machine-geom.js`: metal, glass, rubber, vapour, foil); a new material takes the next free number below 40, and 40 and up is plain countershaded skin. A runtime change re-renders every creature's still before and after and reports the difference.
+- A material number never changes meaning once a piece uses it. The header comment of `creature-base.js` lists every number in use (22, 23 and 24 are the turtle's; 25 to 29 are the hard surfaces in `machine-geom.js`: metal, glass, rubber, vapour, foil; 30, 32 and 36 to 39 are landscape: still water, bark, leaves, rock, flowing water, needles); a new material takes the next free number below 40, and 40 and up is plain countershaded skin. A runtime change re-renders every creature's still before and after and reports the difference.
 - One builder at a time edits those two files. Builders working in parallel add new files under `assets/` or keep shared code inside their own piece, and report any runtime change they need.
 
 ## Research before geometry
@@ -46,6 +46,7 @@ Rules for 3D subjects drawn live as engraved plates, like the `creatures` kit. T
 - Reduced motion shows a still chosen for its pose (mid-stride, wings up), not a frozen frame.
 - It works in all 16 themes and in forced colours. It pauses offscreen and on hidden tabs, cleans up on disconnect, and every loop is bounded.
 - Script time is at most 4 ms per frame at 1440, measured and reported. Aim for 3.5 ms so a busy machine stays under.
+- Pieces in the `nature` kit may take up to 9 ms per frame at 1440, script plus canvas flush, at p95 (owner's decision, 2026-12-27): overlapping leaf cards cost pixel shading, and 4 ms would mean a visibly plainer tree. Script time still stays under 4 ms. Report the machine, its load and `lunar-lander` timed in the same run.
 - Measure frame time in GPU Chrome as script plus canvas flush, the flush forced through a 1x1 side canvas. Never call `getImageData` on the visible canvas each frame: Chrome then moves that canvas to the CPU, and the city skyline read 4.5 ms that way against 1.3 ms in use. Software WebGL, as the harness runs it, is several times slower; report it separately and don't fix to it.
 - The demo shows two realistic uses: a hero with a headline on calm space, and a 404 or empty state. Sample data is labelled as sample.
 

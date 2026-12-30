@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>River gauge · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="river-gauge.css">
+  <script src="../../assets/nature-plate.js"></script>
+  <script src="river-gauge.js"></script>
+  <style>
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); line-height: var(--leading); }
+    main { max-width: 62rem; margin: 0 auto; padding: var(--space-6) var(--space-5) var(--space-8); display: grid; gap: var(--space-8); grid-template-columns: minmax(0, 1fr); }
+    h1, h2 { font-family: var(--font-display); font-weight: var(--weight-display); line-height: var(--leading-tight); letter-spacing: var(--tracking-display); margin: 0 0 var(--space-3); text-wrap: balance; }
+    h1 { font-size: var(--text-2xl); } h2 { font-size: var(--text-xl); }
+    p { color: var(--ink-2); max-width: 34rem; margin: 0 0 var(--space-4); }
+    .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 15rem)); gap: var(--space-6); align-items: end; }
+  </style>
+</head>
+<body><main>
+  <section>
+    <h1>The river at St. Louis</h1>
+    <p>Sample data: a reading of the gauge taken on 27 December 2026, with the forecast, the flood levels and three past crests. Choose a crest to see how high the water came.</p>
+    <river-gauge data-specimen name="Mississippi River at St. Louis" stage="4.44" forecast="5.6" flow="142000" lows="[-6.2]"
+      levels='{"action":28,"minor":30,"moderate":35,"major":40}'
+      crests='[["1993-08",49.58],["2019-06",46.02],["1973-04",43.23]]'
+      note="Sample, read 27 December 2026."></river-gauge>
+  </section>
+  <section>
+    <h2>Three states at tile size</h2>
+    <p>The same gauge at the sample reading, at its record low and with no reading. With no reading the staff stays dry.</p>
+    <div class="tiles">
+      <river-gauge name="St. Louis, sample reading" stage="4.44" levels='{"action":28,"minor":30,"moderate":35,"major":40}' lows="[-6.2]" crests='[["1993-08",49.58]]'></river-gauge>
+      <river-gauge name="St. Louis, record low" stage="-6.2" levels='{"action":28,"minor":30,"moderate":35,"major":40}' lows="[-6.2]" crests='[["1993-08",49.58]]'></river-gauge>
+      <river-gauge name="St. Louis, sensor silent" stage="-9999" levels='{"action":28,"minor":30,"moderate":35,"major":40}' lows="[-6.2]" crests='[["1993-08",49.58]]'></river-gauge>
+    </div>
+  </section>
+</main></body>
+</html>

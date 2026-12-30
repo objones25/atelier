@@ -6,7 +6,7 @@ import { displayName } from './atlas-data.mjs';
 
 const ROOT = fileURLToPath(new URL('../plugin/', import.meta.url));
 const dirs = (p) => existsSync(p) ? readdirSync(p).filter((d) => statSync(join(p, d)).isDirectory()).sort() : [];
-const ORDER = ['foundations', 'motion', 'materials', 'fields', 'dataviz', 'instruments', 'components', 'layouts', 'type', 'networks', 'structures', 'creatures', 'evidence', 'vehicles', 'craft', 'scifi'];
+const ORDER = ['foundations', 'motion', 'materials', 'fields', 'dataviz', 'instruments', 'components', 'layouts', 'type', 'networks', 'structures', 'creatures', 'evidence', 'vehicles', 'craft', 'scifi', 'nature'];
 
 const kits = dirs(join(ROOT, 'skills'))
   .filter((kit) => kit !== 'atelier') // the router, not a kit

@@ -23,7 +23,7 @@ A landing hero or empty state with the headline in the sky beside the crown. It 
 | `form` | `oak`, `spruce`, `snag` | `oak` |
 | `height_m` | oak 6 to 20; spruce and snag 3 to 60. For a snag it is the height **before** the break; 0.68 of it stands | oak 14, spruce 15, snag 15 |
 | `seed` | integer | oak 7, spruce 3, snag 11 |
-| `season` | 0 bare to 1 full leaf; oak only | 1 |
+| `bare` | boolean: present means no leaves; oak only | absent |
 | `lean` | 0 to 1 | 0 |
 
 All ranges, defaults and the numbers below are design values. The black oak column of [a Weber-Penn table reproduction](https://tcyla.github.io/internship-report-2023/Report/1/tg_wp.html) prints 10 ± 10 m, which a uniform draw would take to 0, hence a fixed oak range.
@@ -45,7 +45,9 @@ All ranges, defaults and the numbers below are design values. The black oak colu
 3. Each limb is 8 segments of L/8, segment s along `normalise(cos az, rise - 0.45 u + 1.1 u^3, sin az)`, `u = s/8`; `rise` is 0.55 for `q > 0.75`, 0.05 for `q > 0.45`, else -0.25.
 4. Two hanging side shoots at each of the 8 limb nodes (k = 0 to 7), `side = -1, 1`: `l = 0.22 L (1 - (k+1)/10) + 0.1` m, one segment to `node + (0.35 side l U, -l (0.5 + 0.6 U), 0.6 side l)` in world axes, y at least 0.1 m.
 
-**Needle blades** (spruce). One toothed sheet hangs under each limb. Take 24 points `P_k` along the limb at segment positions `u = 8k/23`, and under each a point `Q_k = P_k + (0, -drop taper m, 0)` shifted along the limb by `drop (U - 0.5)/2`: `drop = 0.06 L + 0.01 H`, `taper = min(1, (9 - u)/5)`, `m = 0.9 + 1.1 U` for odd k and `0.25 + 0.3 U` for even. Triangles `(P_k, Q_k, Q_k+1)` and `(P_k, Q_k+1, P_k+1)`, 46 a limb, 162 limbs at seed 3. A flat four-point kite makes the leader: `(0, H)`, `(±0.022 H, 0.9 H)`, `(0, 0.84 H)`. Draw them in material 32 with the inputs given there, and draw no limb wood under 0.08 m radius. Rendered: it reads as a spruce at 1440, 390 and 200 in both themes. Leaf cards (36) do not.
+**Needle sprays** (spruce, close up; design values). `engraved-tree` draws `boughs(skeleton)` in material 39: at each of the 8 limb nodes a short drooping tuft, swung `0.45 + 0.5 front + 0.3 U` rad to alternate sides of the limb (`front = max(0, sin az)`), its tip turning up, `l = (0.16 L + 0.02 H)(1 - 0.3 k/8)(0.7 + 0.6 U)` and shrinking toward the top of the tree, plus a pointed leader over the top 0.15 H. The shader draws each pale along the top and dark beneath, with slanted needle strokes and a frayed edge.
+
+**Needle blades** (spruce, for a tree 70 to 150 px tall, as on the lake shore). One toothed sheet hangs under each limb. Take 24 points `P_k` along the limb at segment positions `u = 8k/23`, and under each a point `Q_k = P_k + (0, -drop taper m, 0)` shifted along the limb by `drop (U - 0.5)/2`: `drop = 0.06 L + 0.01 H`, `taper = min(1, (9 - u)/5)`, `m = 0.9 + 1.1 U` for odd k and `0.25 + 0.3 U` for even. Triangles `(P_k, Q_k, Q_k+1)` and `(P_k, Q_k+1, P_k+1)`, 46 a limb, 162 limbs at seed 3. A flat four-point kite makes the leader: `(0, H)`, `(±0.022 H, 0.9 H)`, `(0, 0.84 H)`. Draw them in material 32 with the inputs given there, and draw no limb wood under 0.08 m radius. Rendered: it reads as a spruce at 1440, 390 and 200 in both themes. Leaf cards (36) do not.
 
 **Snag.** Build the spruce at `height_m` with `seed`; `top = 0.68 height_m`. Keep its trunk nodes below `top` with their living radii; `head` is the radius of the last. Draw the rest with `seed + 1`.
 
@@ -78,7 +80,7 @@ H/D should fall in 10 to 100 for a living trunk (design value). Measured anchors
 
 **Leaf clumps** (oak; material 36, one camera-facing card each). Take, in node order, every limb or colonization node that carries twigs. Walk them: one farther than 0.2 H from every seed so far becomes a seed. Assign each node to its nearest seed. A clump's centre is the mean of its nodes and its radius the farthest node's distance plus 0.025 H. At 14 m seed 7: 51 clumps, radius 1.7 to 3.2 m (20 to 80 is the design range). Script: `clumps(skeleton)` returns `{p, r_m, tips}`.
 
-**Season.** `season` is the share of clumps drawn: shuffle them (Fisher-Yates, seed + 2) and draw the first `round(season n)`; 0, 0.5 and 1 give 0, 26 and 51. Spruce is evergreen and the snag dead: reject the attribute on them. The leaf marks are material 36 in `nature-shared.md`, drawn at `season` 1 in both themes. The bare oak was checked as a flat silhouette only; its fine twigs have not been drawn in the runtime, so show them at the checkpoint. No autumn colour and no accent. If a caption claims a spring date, Hopkins's rule is about 4 days later per degree of latitude northward, per 5 degrees of longitude **eastward**, and per 400 ft (120 m) of height ([quoted in *Agricultural meteorology*](https://archive.org/stream/agriculturalmete00wang/agriculturalmete00wang_djvu.txt), secondary). [Richardson et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC6426166/) print "west" for longitude, which I take to be an error; they found the law held for deciduous and not evergreen trees. Call it a rule of thumb.
+**Leaf.** The oak is in full leaf, or bare with the `bare` attribute; there is no state between (design: the half-leafed crown drew badly). Spruce is evergreen and the snag dead: reject the attribute on them. The leaf marks are material 36 in `nature-shared.md`, in both themes. No autumn colour and no accent. If a caption claims a spring date, Hopkins's rule is about 4 days later per degree of latitude northward, per 5 degrees of longitude **eastward**, and per 400 ft (120 m) of height ([quoted in *Agricultural meteorology*](https://archive.org/stream/agriculturalmete00wang/agriculturalmete00wang_djvu.txt), secondary). [Richardson et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC6426166/) print "west" for longitude, which I take to be an error; they found the law held for deciduous and not evergreen trees. Call it a rule of thumb.
 
 **Wind lean.** `lean` shifts each node by `0.15 H * lean * (y/H)^2` toward `+x`. It is a composition choice, not a wind-speed reading; the caption never states a speed.
 
@@ -86,14 +88,17 @@ H/D should fall in 10 to 100 for a living trunk (design value). Measured anchors
 
 | Form | f | Damping z |
 |---|---|---|
-| oak | 0.26 Hz at every height, borrowed from a finite-element simulation of one sycamore ([Jackson et al. 2019](https://pmc.ncbi.nlm.nih.gov/articles/PMC6597771/)); no height rule | `0.039 + 0.047 season`: four broadleaf trees gave 3.9 ± 1.3% bare, 8.6 ± 2.2% in leaf ([same paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC6597771/)); linear between is design |
+| oak | 0.26 Hz at every height, borrowed from a finite-element simulation of one sycamore ([Jackson et al. 2019](https://pmc.ncbi.nlm.nih.gov/articles/PMC6597771/)); no height rule | 0.039 bare, 0.086 in leaf: four broadleaf trees gave 3.9 ± 1.3% and 8.6 ± 2.2% ([same paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC6597771/)) |
 | spruce | `0.0948 + 3.4317 DBH/H^2` (DBH cm, H m, non-pine; Moore and Maguire 2004, secondary, [quoted here](https://mdpi.com/1999-4907/11/9/915); Hz assumed) | 0.05, design; no conifer figure opened |
 | birch | 0.4 Hz, design | 0.05, design |
 | snag | still | none |
 
-- Trunk: each node moves along x by `H (y/H)^2 * 0.005 gust(t)`.
-- Limbs (a limb is a node's ancestor whose parent is a trunk node): add `dy = 0.003 H u gust_i(t)`, at `f (2 + (i % 5)/4)`, seed `+1000 + i`, `u` the node's distance from the limb base over the limb's largest. Twigs, clumps and needles move with their node.
-- Behaviour (hover, focus or button): one extra kick, amplitude 1, added to the trunk at `0.015 H`; it dies at the form's own damping.
+All amplitudes and lags below are design values; only the frequencies and broadleaf damping above are cited. `K(s) = e^(-z w s) sin(w sqrt(1 - z^2) s)` for `s > 0`, else 0, with `s` the time since a gust was sent.
+
+- Trunk: each node moves along x by `H (y/H)^2 (0.006 gust(t) + 0.055 K(s))`.
+- Limbs (a limb is a node's ancestor whose parent is a trunk node), `u` the node's distance from the limb base over the limb's largest, limb i answering `d = (0.11 + 0.025 (i % 5)) / f` seconds late: `dx = 0.035 H u K(s - d)`, `dy = H u (0.003 gust_i(t) - 0.012 K(s - d))`, `gust_i` at `f (2 + (i % 5)/4)`, seed `+1000 + i`.
+- Clumps stir by themselves, `0.0015 H` when idle and up to `0.0065 H` in a gust. Twigs and needles move with their node.
+- Behaviour (hover, focus or button): one gust. The crown leans about 5% of the height, swings back past upright and dies at the form's own damping.
 - Reduced motion: still, `lean` at least 0.1. The snag never moves, so it has no gust button. `describe()`: "A 14 m oak in leaf, swaying once every 4 seconds."
 
 **Build.** WebGL runtime with `ground: true`, set up as `nature-shared.md` says (materials, `outlineMin`, moving a static mesh). Trial view: yaw 0, pitch 10, `at [0, 7.2, 0]`, `span [20, 16.5]`, `radius 14` for a 14 m tree; scale all of it with the height, so a tree fills its box at any `height_m`. `loft` for wood of 0.06 m radius and more; thinner twigs are left out under leaves and drawn as thin ribbons (material 11) on the bare oak. Bark is material 32 with `w < 0`. Measured in node at load average 37 (pessimistic): `loft` takes 2.3 ms for 600 four-point paths at 6 segments, 6.3 ms for 2,000 at 4, 23.8 ms for 6,000 at 3. The oak has about 8,000 nodes, so re-lofting each frame breaks the 4 ms limit. Displacing the prebuilt arrays took 0.1 ms of script at the 95th percentile for the leafed oak (6,397 vertices); GPU time is unknown.
