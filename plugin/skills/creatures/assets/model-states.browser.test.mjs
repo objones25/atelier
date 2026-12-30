@@ -68,6 +68,22 @@ for (const model of MODELS) {
     assert.deepEqual(errors, []);
   });
 
+  test(`${tag}: paused part way to a new ${name}, setting the same ${name} again moves nothing`, async (t) => {
+    const { page } = await open(t, model);
+    await page.evaluate((tag) => document.body.append(document.createElement(tag)), tag);
+    await page.waitForFunction((tag) => document.querySelector(tag).raf, tag, { timeout: 5000 });
+    await page.evaluate(([tag, name, good]) => document.querySelector(tag).setAttribute(name, good), [tag, name, good]);
+    await frames(page, 6);
+    const moved = await page.evaluate(([tag, name, good]) => {
+      const el = document.querySelector(tag), drawn = () => { const mesh = globalThis.atelierCreature.createMesh(); el.build(mesh); return mesh.v.join(); };
+      el.paused = true;
+      const before = drawn();
+      el.setAttribute(name, good);
+      return drawn() !== before;
+    }, [tag, name, good]);
+    assert.equal(moved, false);
+  });
+
   if (!turns) continue;
 
   test(`${tag}: turning by mouse and keyboard`, async (t) => {

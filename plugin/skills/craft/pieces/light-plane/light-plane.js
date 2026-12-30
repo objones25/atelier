@@ -716,7 +716,7 @@
       if (name === 'flaps' && this.flight) {
         const set = this.flaps ?? 0; /* throws on a bad value, moving or not */
         if (this.motionless) this.pose();
-        else if (this.paused) this.flight = { ...this.flight, flaps_deg: set };
+        else if (this.paused && value !== was) this.flight = { ...this.flight, flaps_deg: set };
       }
       super.attributeChangedCallback(name, was, value);
     }

@@ -69,7 +69,10 @@
   function advance(now, dt_s, replay, progress = null) {
     let { at_s, way, hold_s } = replay ? { at_s: 0, way: 1, hold_s: HOLD_s } : now;
     const step = SPEEDUP * dt_s;
-    if (progress !== null) at_s += clamp(goal(progress) - at_s, -step, step);
+    if (progress !== null) {
+      way = Math.sign(goal(progress) - at_s) || way;
+      at_s += clamp(goal(progress) - at_s, -step, step);
+    }
     else if (at_s === (way > 0 ? END_s : 0)) {
       hold_s -= dt_s;
       if (hold_s <= 0) { way = -way; hold_s = HOLD_s; at_s += way * step; }
@@ -513,11 +516,11 @@
   function describe(now, turn_deg = 0) {
     const side = `Seen from the ${C.turntable.viewedFrom(SIDES, VIEW.yaw + turn_deg)}.`;
     const elev = Math.round(now.elev_deg), turned = Math.round(Math.abs(now.swing_deg));
-    let doing;
+    let doing; const stowing = now.way < 0;
     if (now.at_s <= 0) doing = 'on its wheels with the ladder bedded';
-    else if (now.at_s < RAISE_at) doing = 'setting its outriggers, ladder bedded';
-    else if (now.at_s < ROTATE_at) doing = `outriggers set, raising the ladder, now at ${nb(elev, 'degrees')}`;
-    else if (now.at_s < EXTEND_at) doing = `outriggers set, turning the raised ladder, ${nb(turned, 'degrees')} round`;
+    else if (now.at_s < RAISE_at) doing = `${stowing ? 'taking up' : 'setting'} its outriggers, ladder bedded`;
+    else if (now.at_s < ROTATE_at) doing = `outriggers set, ${stowing ? 'lowering' : 'raising'} the ladder, now at ${nb(elev, 'degrees')}`;
+    else if (now.at_s < EXTEND_at) doing = `outriggers set, turning the raised ladder${stowing ? ' back' : ''}, ${nb(turned, 'degrees')} ${stowing ? 'to go' : 'round'}`;
     else doing = `outriggers set, ladder raised ${nb(elev, 'degrees')}, turned ${nb(turned, 'degrees')} to the left and extended ${nb(Math.round(now.ext * 100), 'percent')}, ${nb(Math.round(ladderLength(now.ext)), 'metres')} from its heel`;
     return `Aerial ladder truck, ${doing}. ${side} ${PACE}`;
   }
@@ -559,7 +562,7 @@
       if (name === 'progress' && this.work) {
         const p = this.progress; /* throws on a bad value, moving or not */
         if (this.motionless) this.pose();
-        else if (this.paused) this.work = rest(p);
+        else if (this.paused && value !== was) this.work = rest(p);
       }
       super.attributeChangedCallback(name, was, value);
     }

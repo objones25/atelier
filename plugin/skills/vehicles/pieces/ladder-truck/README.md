@@ -23,7 +23,7 @@ Copy `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/atelier.js`; `creature-geo
 ## Knobs
 
 - `progress`: 0 to 1, the share of the ladder's extension, from 11.8 m to 31.2 m. A change slides the sections there at the piece's pace. Anything else throws a `RangeError`.
-- `start`: `bedded` begins with the truck on its wheels and the ladder down, then deploys after 10 s. For a page that should not open on the deployed view; with reduced motion it is the still. Anything else throws a `RangeError`.
+- `start`: `bedded` begins with the truck on its wheels and the ladder down, then deploys after 10 s, or at once when `progress` is set. For a page that should not open on the deployed view; with reduced motion it is the still. Anything else throws a `RangeError`.
 - `turn`: the view, in degrees round from the front-left rest view. Dragging and the "Turn" slider set it.
 - `paused` freezes it. The renderer's own knobs apply: `--creature-ink`, `--creature-paper`, `--creature-accent` (the reflective band on the body), `--creature-speed` (0 holds the still), `--creature-scale`, `--creature-light`, `--creature-line`.
 
@@ -40,5 +40,5 @@ Copy `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/atelier.js`; `creature-geo
 - Ladder section widths, handrail heights, elevation range (-10 to 77 degrees), the nested wire-rope construction and the front tyre code, from another maker's truck: https://metrofire.ca.gov/files/64e75b3d5/7.25.2024+Board+Attachment+Item+3+-+Ladder+Truck+Aerial+Proposal+Package+-+17+July+24.pdf
 - A ladder of this size must go from bedded to full elevation and extension and turn 90 degrees within 120 s with its stabilizers set (NFPA 1901, 2016, 19.2.12): https://miweblink.metro-inet.us/LakeElmoPublic/0/edoc/340115/Fire%20apparatus%20standards.pdf
 - Jacks set in under 45 s on E-ONE's HP 100: https://www.greenwoodev.com/GEV/wp-content/uploads/2021/05/HP-100-Platform_site.pdf
-- Design values, not from a source: each section's length; the split of the move into 30 s jacks, 30 s raise, 25 s turn and 45 s extend, and playing it at 3 times that; the 40 degree elevation and 125 degree turn it stops at; rung pitch (0.36 m, fewer drawn when small) and truss layout; how far the jacks lift it; the lift and extension cylinders' sizes; and every body detail, door, hose and light.
+- Design values, not from a source: each section's length; the split of the move into 30 s jacks, 30 s raise, 25 s turn and 45 s extend, and playing it at 3 times that; the 40 degree elevation and 90 degree turn it stops at; rung pitch (0.36 m, fewer drawn when small) and truss layout; how far the jacks lift it; the lift and extension cylinders' sizes; and every body detail, door, hose and light.
 - The turntable sits behind both rear axles and the bedded ladder overhangs the bumper, as the drawing has them.

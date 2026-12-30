@@ -359,3 +359,20 @@ test('seen end-on the flat strokes are thick enough to see, on paper and on dark
     assert.ok(median >= 1 && thick_px.at(-1) <= 2.5, `turn ${turn}, dark ${dark}: median ${median} px, most ${thick_px.at(-1)}`);
   }
 });
+
+test('describe() says it is stowing while it stows, and deploying while it deploys', () => {
+  const said = (s, from_s, to_s) => { const out = []; for (; Math.min(from_s, to_s) < s.at_s && s.at_s < Math.max(from_s, to_s); s = m.advance(s, 1 / 60, false)) out.push(m.describe(s, 0)); return out; };
+  const stow = (at_s) => ({ ...m.at(at_s), way: -1, hold_s: 0 }), out = (at_s) => ({ ...m.at(at_s), way: 1, hold_s: 0 });
+  const { jacks, raise, rotate } = m.SEQUENCE_s;
+  for (const [from, to, stowing, deploying] of [
+    [0, jacks, /taking up its outriggers/, /setting its outriggers/],
+    [jacks, jacks + raise, /lowering the ladder, now at/, /raising the ladder, now at/],
+    [jacks + raise, jacks + raise + rotate, /turning the raised ladder back/, /turning the raised ladder, /],
+  ]) {
+    for (const line of said(stow(to - 0.01), from, to)) { assert.match(line, stowing); assert.doesNotMatch(line, deploying); }
+    for (const line of said(out(from + 0.01), from, to)) { assert.match(line, deploying); assert.doesNotMatch(line, stowing); }
+  }
+  /* sent out from its wheels by a progress value, it is deploying */
+  const sent = run(m.rest(0.5, true), 4, 0.5);
+  assert.match(m.describe(sent, 0), /setting its outriggers/);
+});

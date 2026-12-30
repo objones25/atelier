@@ -618,7 +618,7 @@
       if (name === 'filled' && this.flight) {
         const set = this.filled; /* throws on a bad value, moving or not */
         if (this.motionless) this.pose();
-        else if (this.paused) this.flight = { ...this.flight, filled: set };
+        else if (this.paused && value !== was) this.flight = { ...this.flight, filled: set };
       }
       super.attributeChangedCallback(name, was, value);
     }

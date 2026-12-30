@@ -258,9 +258,10 @@
     for (const n of from.i) to.i.push(n + base);
   }
   const kept = new Map();
-  function once(name, key, build) {
-    let k = kept.get(name);
-    if (!k || k.key !== key) { k = { key, mesh: C.createMesh() }; build(k.mesh); kept.set(name, k); }
+  /* `own` is one machine's cache, for what depends on its progress: two sharing it would redraw each other's every frame */
+  function once(name, key, build, own = kept) {
+    let k = own.get(name);
+    if (!k || k.key !== key) { k = { key, mesh: C.createMesh() }; build(k.mesh); own.set(name, k); }
     return k.mesh;
   }
   /* an outline in a member's own frame, extruded across, then laid at `deg` from `at`: strokes follow the member */
@@ -326,7 +327,7 @@
     for (const side of [-1, 1]) {
       const z = side * GAUGE_m / 2;
       for (let i = 0; i < SHOES; i++) { const q = shoe(i, s); stamp(mesh, shape, q.x, q.y, z, q.deg); }
-      stamp(mesh, once(`sprocket${side}`, 0, sprocket(side)), -HALF, AXLE, 0, s / PATH_r / RAD);
+      stamp(mesh, once(`sprocket${side}`, 0, sprocket(side)), -HALF, AXLE, 0, -s / PATH_r / RAD);
     }
   }
 
@@ -653,7 +654,7 @@
   }
 
   /* the machine, its rams and the site; `marks` gets each part's range of vertices */
-  function model(mesh, now, progress = null, marks = {}) {
+  function model(mesh, now, progress = null, marks = {}, own = kept) {
     const p = pins(now), amount = done(now, progress), full = load(now);
     const part = (name, build) => { const from = mesh.v.length / 10; build(); marks[name] = [from, mesh.v.length / 10]; };
     /* the arm only changes with its lengths and load: none of it while the tucked machine tracks */
@@ -673,8 +674,8 @@
     if (now.swing) C.turn(mesh, [0, 0, 0], [0, 1, 0], -now.swing, top);
     if (now.bare) return mesh;
     part('soil', () => falling(now, progress).forEach((l, i) => clod(mesh, l.at, l.r, i)));
-    part('heap', () => stamp(mesh, once('heap', amount, (m) => heap(m, amount)), -now.s));
-    part('trench', () => stamp(mesh, once('trench', amount, (m) => trench(m, amount)), -now.s));
+    part('heap', () => stamp(mesh, once('heap', amount, (m) => heap(m, amount), own), -now.s));
+    part('trench', () => stamp(mesh, once('trench', amount, (m) => trench(m, amount), own), -now.s));
     return mesh;
   }
 
@@ -735,9 +736,9 @@
     C.turn(at, PIVOT, [0, 1, 0], -turn);
     return { ...view, yaw: VIEW.yaw - turn, at: at.v.slice(0, 3) };
   }
-  function shot(mesh, now, progress = null, turn = 0) {
+  function shot(mesh, now, progress = null, turn = 0, own = kept) {
     ground(mesh, now, progress, turn);
-    model(mesh, now, progress);
+    model(mesh, now, progress, {}, own);
     if (turn % 360) C.turn(mesh, PIVOT, [0, 1, 0], -turn);
     return camera(turn, now.s);
   }
@@ -762,7 +763,7 @@
       const p = this.progress;
       /* a changed attribute moves the arm and the site at once, even when paused */
       if (p !== this.drawn) { this.drawn = p; Object.assign(this.work, posed(this.work.t, this.work.w, p ?? DUG)); }
-      shot(mesh, this.work, p, this.turn);
+      shot(mesh, this.work, p, this.turn, this.own ??= new Map());
       /* the ground slides across the picture only as far as the travel does */
       return { scroll: this.work.s * dir(this.turn)[0] };
     }

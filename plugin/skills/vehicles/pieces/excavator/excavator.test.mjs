@@ -440,3 +440,29 @@ test('turned, the ground has faded out before the bottom edge of the picture', (
     }
   }
 });
+
+test('the sprocket turns with the shoes that pass over it, both ways', () => {
+  const at = (s) => { const { mesh, marks } = build({ ...m.rest(), s }); return points(mesh, marks.tracks); };
+  const AXLE = [-m.WHEELBASE_m / 2, 0.41], turned = (a, b) => ((b - a + 540) % 360) - 180;
+  const angle = ([x, y]) => Math.atan2(y - AXLE[1], x - AXLE[0]) * 180 / Math.PI;
+  for (const step of [0.02, -0.02]) {
+    const from = at(-1), to = at(-1 + step);
+    const over = Array.from({ length: m.SHOES }, (_, i) => i).filter((i) => m.shoe(i, -1).x < AXLE[0] - 0.1 && m.shoe(i, -1 + step).x < AXLE[0] - 0.1);
+    assert.ok(over.length > 2, `${over.length} shoes on the sprocket`);
+    const shoes = turned(m.shoe(over[0], -1).deg, m.shoe(over[0], -1 + step).deg);
+    /* its bolts: outside the side frame, and nearer the axle than any shoe */
+    const bolts = from.flatMap((p, i) => (Math.abs(p[2]) > m.GAUGE_m / 2 + 0.15 && Math.abs(Math.hypot(p[0] - AXLE[0], p[1] - AXLE[1]) - 0.135) < 0.03 ? [turned(angle(p), angle(to[i]))] : []));
+    assert.ok(bolts.length > 20, `${bolts.length} bolt vertices`);
+    for (const b of bolts) near(b, shoes, 0.01, `step ${step}: bolts and shoes`);
+  }
+});
+
+test('two machines with different progress do not redraw each other\'s trench and heap', () => {
+  const draw = (own, p) => { const marks = {}, mesh = C.createMesh(); m.model(mesh, m.rest(p), p, marks, own); return own; };
+  const a = draw(new Map(), 0.3), heap = a.get('heap'), trench = a.get('trench');
+  assert.ok(heap && trench);
+  draw(new Map(), 0.8);
+  draw(a, 0.3);
+  assert.equal(a.get('heap'), heap);
+  assert.equal(a.get('trench'), trench);
+});
