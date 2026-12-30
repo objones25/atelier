@@ -29,7 +29,7 @@ const blocks = [...css.matchAll(/\[data-theme="([^"]+)"\]\s*\{([^}]*)\}/g)];
 if (!blocks.length) { console.error(`check-theme: no [data-theme="..."] block in ${file}`); process.exit(2); }
 let failures = 0;
 for (const [, name, body] of blocks) {
-  const tokens = Object.fromEntries([...body.matchAll(/--([\w-]+)\s*:\s*([^;]+);/g)].map(([, k, val]) => [k, val.trim()]));
+  const tokens = Object.fromEntries([...body.matchAll(/--([\w-]+)\s*:\s*([^;]+)/g)].map(([, k, val]) => [k, val.trim()]));
   for (const [fg, bg, min] of PAIRS) {
     for (const t of [fg, bg]) if (!(t in tokens)) { console.error(`check-theme: ${name} has no --${t}; every theme sets all contract colors`); process.exit(2); }
     const a = lum(tokens[fg], `${name} --${fg}`), b = lum(tokens[bg], `${name} --${bg}`);
