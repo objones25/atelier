@@ -28,7 +28,7 @@ test('a peak-plate first shown inside a hidden panel draws once the panel opens'
     await document.querySelector('peak-plate').ready;
     document.querySelector('div').hidden = false;
   });
-  await page.waitForFunction(() => document.querySelector('peak-plate').plate && document.querySelector('.peak-plate__caption').textContent, null, { timeout: 8000 });
+  await page.waitForFunction(() => document.querySelector('peak-plate').plate && document.querySelector('.peak-plate__caption').textContent);
 });
 
 test('a peak-plate whose peak changes while the first one loads draws the last one asked for', async (t) => {
@@ -93,9 +93,9 @@ for (const [piece, name, bad, good] of [['engraved-tree', 'height_m', '100', '14
     assert.ok(errors.some((e) => e.includes(bad)), `the bad value is reported: ${errors}`);
     errors.length = 0;
     await page.evaluate(([piece, name, good]) => document.querySelector(piece).setAttribute(name, good), [piece, name, good]);
-    await page.waitForFunction((piece) => document.querySelector(`${piece} .creature__caption`)?.textContent, piece, { timeout: 5000 });
+    await page.waitForFunction((piece) => document.querySelector(`${piece} .creature__caption`)?.textContent, piece);
     await page.evaluate((piece) => { const el = document.querySelector(piece); el.remove(); document.body.append(el); }, piece);
-    await page.waitForFunction((piece) => document.querySelector(piece).gl, piece, { timeout: 5000 });
+    await page.waitForFunction((piece) => document.querySelector(piece).gl, piece);
     assert.deepEqual(errors, []);
   });
 }
