@@ -42,14 +42,14 @@
 
   const amount = (size, unit) => `${size.toLocaleString('en-US', { maximumFractionDigits: 2 })}${unit ? `\u00a0${unit}` : ''}`;
 
-  function describe(items, year, { unit = '', noun = 'items', shown = items.length } = {}) {
+  function describe(items, year, { unit = '', noun = 'items', gone = 'removed', shown = items.length } = {}) {
     const standing = items.filter((i) => stateAt(i, year) === 'standing');
     const removed = items.filter((i) => stateAt(i, year) === 'removed').length;
     const tail = shown < items.length ? `. ${shown} of ${items.length} drawn, the largest.` : '';
     if (!standing.length && !removed) return `By ${year}: no ${noun} yet${tail}`;
     const top = standing.reduce((a, b) => (b.size > a.size ? b : a), standing[0]);
     const count = `${standing.length} ${standing.length === 1 ? noun.replace(/s$/, '') : noun} standing`;
-    return `By ${year}: ${count}${removed ? `, ${removed}\u00a0removed` : ''}${top ? `; ${unit === 'm' ? 'tallest' : 'largest'} ${top.name}, ${amount(top.size, unit)}` : ''}${tail}`;
+    return `By ${year}: ${count}${removed ? `, ${removed}\u00a0${gone}` : ''}${top ? `; ${unit === 'm' ? 'tallest' : 'largest'} ${top.name}, ${amount(top.size, unit)}` : ''}${tail}`;
   }
 
   /* ---- form: metres, x centred on the building, y up from the ground ---- */
@@ -330,14 +330,15 @@
 
   /* ---- element ---- */
 
-  const PLAY_MS = 180, RISE_MAX = 5, NOTIONAL_M = 400, COMPACT_PX = 200, NARROW_PX = 640, HIT_PX = 12, MARK_PX = 40, SMALL_MAX = 6;
+  const PLAY_MS = 10000, YEAR_MS_MIN = 180, YEAR_MS_MAX = 1000, RISE_MAX = 5, NOTIONAL_M = 400, COMPACT_PX = 200, NARROW_PX = 640, HIT_PX = 12, MARK_PX = 40, SMALL_MAX = 6;
   const nameSeed = (name) => [...name].reduce((s, c) => (Math.imul(s, 31) + c.charCodeAt(0)) | 0, 7);
-  const niceStep = (v) => { const unit = 10 ** Math.floor(Math.log10(v)); return unit * [1, 2, 5, 10].find((m) => m * unit >= v); };
+  // 2 serves up to 2.5, or a scale to 8 or 9 would have one mark, at 5
+  const niceStep = (v) => { const unit = 10 ** Math.floor(Math.log10(v)); return unit * [[1, 1], [2.5, 2], [5, 5], [10, 10]].find(([most]) => most * unit >= v)[1]; };
 
   class SkylineYears extends HTMLElement {
-    static observedAttributes = ['unit', 'noun', 'era', 'label', 'ground', 'year'];
+    static observedAttributes = ['unit', 'noun', 'removed', 'era', 'label', 'ground', 'year'];
 
-    get options() { return { unit: this.getAttribute('unit') ?? '', noun: this.getAttribute('noun') ?? 'items' }; }
+    get options() { return { unit: this.getAttribute('unit') ?? '', noun: this.getAttribute('noun') ?? 'items', gone: this.getAttribute('removed') || 'removed' }; }
     get motionless() {
       return matchMedia('(prefers-reduced-motion: reduce)').matches || parseFloat(getComputedStyle(this).getPropertyValue('--dur-4')) === 0;
     }
@@ -367,6 +368,8 @@
       document.addEventListener('visibilitychange', () => document.hidden && this.stop(), { signal });
       // labels and the left margin are sized from text, first measured in the fallback font
       document.fonts.addEventListener('loadingdone', () => this.render(), { signal });
+      // or before the stylesheet that names the font; a link's load does not bubble
+      document.addEventListener('load', (e) => { if (e.target.localName === 'link' && this.type() !== this.drawnType) this.render(); }, { capture: true, signal });
       this.offTheme = g.atelier?.onTheme(() => this.render());
       this.io = new IntersectionObserver((e) => { if (!e.at(-1).isIntersecting) this.stop(); });
       this.io.observe(this);
@@ -451,7 +454,7 @@
       this.summary.removeAttribute('aria-live');
       if (this.year >= this.last) this.year = this.first;
       this.button.textContent = 'Pause';
-      this.timer = setInterval(() => { this.year += 1; if (this.year >= this.last) this.stop(); }, PLAY_MS);
+      this.timer = setInterval(() => { this.year += 1; if (this.year >= this.last) this.stop(); }, Math.min(YEAR_MS_MAX, Math.max(YEAR_MS_MIN, PLAY_MS / (this.last - this.first))));
     }
 
     stop() {
@@ -526,6 +529,7 @@
       }
       this.geometry = { left, ground, top, W, compact };
 
+      this.drawnType = this.type();
       const svg = this.svg, active = this.getRootNode().activeElement;
       const held = svg.contains(active) ? active.dataset.i : null;
       svg.replaceChildren();
@@ -597,6 +601,9 @@
       this.summary.textContent = error.message.replace(/^skyline-years:\s*/, '');
       this.readout.textContent = '';
     }
+
+    /* what the labels' measurements depend on */
+    type() { const s = getComputedStyle(this); return ['--text-xs', '--font-mono', '--font-body'].map((k) => s.getPropertyValue(k)).join(); }
 
     stopIfMotionless() { if (this.motionless) this.stop(); }
 
@@ -684,7 +691,7 @@
     itemText(i, states) {
       const item = this.items[i], { unit } = this.options;
       const parts = [item.name, item.year, amount(item.size, unit)];
-      if (states[i] === 'removed') parts.push(`removed ${item.removed}`);
+      if (states[i] === 'removed') parts.push(`${this.options.gone} ${item.removed}`);
       else if (states[i] === 'building') parts.push('building');
       else if (states[i] === 'standing') {
         const standing = this.items.filter((_, j) => states[j] === 'standing');

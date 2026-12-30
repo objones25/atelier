@@ -26,7 +26,7 @@ The table is the data. Cells are name, date (`YYYY`, `YYYY-MM` or `YYYY-MM-DD`),
 
 ## Knobs
 
-- `unit` (`m` draws a metre scale; anything else labels the scale with your unit), `noun` (default `items`), `label`.
+- `unit` (`m` draws a metre scale; anything else labels the scale with your unit), `noun` (default `items`), `removed` (the word for what is gone; default `removed`, or say `withdrawn` or `closed`), `label`.
 - `era="calendar"` takes each form from the item's year. The default, `era="span"`, maps the data's own first to last date onto 1885 to 2025, and the caption says so.
 - `ground="water"` (default is a street), `year` (the year shown: rounded and held to the data's range, like `el.year`; not a number throws; without it, the last).
 - `--skyline-years-ink`, `--skyline-years-paper`, `--skyline-years-accent`.

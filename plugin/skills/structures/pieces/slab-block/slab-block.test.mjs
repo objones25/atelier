@@ -396,3 +396,21 @@ test('in the page: forced colours use system colours in place of the knobs', asy
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
+
+test('in the page: noun names the records wherever the words say flat, and the words about a flat\'s stair go', async () => {
+  const { browser, page, errors } = await open('slab-block', '<slab-block noun="replicas" label="Fleet" bays="4" stacks="1"><ul><li>db-1</li><li data-state="bad" data-note="disk full">db-2</li></ul></slab-block>');
+  try {
+    const words = () => page.locator('slab-block').evaluate((el) => [el.describe(), el.innerText, ...[...el.querySelectorAll('[aria-label]')].map((n) => n.getAttribute('aria-label'))].join('\n'));
+    const said = await words();
+    assert.match(said, /2 replicas\. 1 of 2 needs attention/);
+    assert.match(said, /6 replicas have no record/);
+    assert.match(said, /All 2 replicas/);
+    assert.match(said, /^Next replica$/m);
+    assert.match(said, /^Previous replica$/m);
+    assert.match(said, /^db-2, urgent, disk full\.$/m);
+    assert.doesNotMatch(said, /\bflats? (?!interlock)|enters/i);
+    await page.locator('slab-block').evaluate((el) => el.setAttribute('noun', 'berths'));
+    assert.match(await words(), /^Next berth$/m);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});

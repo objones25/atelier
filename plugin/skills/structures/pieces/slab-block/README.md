@@ -27,7 +27,8 @@ Places with no record are drawn as blank wall. More records than places, an empt
 ## Knobs
 
 - `bays` (1 to 37) and `stacks` (1 to 5, three floors each). Both default to fit the records: 12 to 37 bays, and 37 bays by 5 stacks above 288.
-- `seed` (loggia furnishings and concrete grain), `label`.
+- `label`, `noun` (default `flats`): what the records are, as a plural in s, such as `berths` or `replicas`. With another noun the sentence about the flat's stair is left out.
+- `seed` (loggia furnishings and concrete grain).
 - `--slab-block-ink`, `--slab-block-paper`, `--slab-block-accent` (the chosen flat only).
 - `el.select(i)` (a `RangeError` for a flat with no record), `el.describe()`; `slabBlock.plan`, `.slot`, `.move` and `.describe` work without the element.
 

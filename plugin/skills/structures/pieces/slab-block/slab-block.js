@@ -2,8 +2,8 @@
      <ul><li data-state="warn" data-note="filter due">Flat 101</li>...</ul>   one li per flat, top row first, left to right
    </slab-block>
    A modernist apartment slab, after the Unite d'Habitation, as a status board: data-state is ok (default), off, warn or bad.
-   bays (1 to 37) and stacks (1 to 5, three floors each) default to fit the records. Load ../../assets/facade.js first.
-   el.select(i), el.describe(); slabBlock.plan(n, { bays, stacks }), .slot(i, plan), .move(i, key, plan, n), .describe(records, plan, label) */
+   noun="berths" renames the flats. bays (1 to 37) and stacks (1 to 5, three floors each) default to fit the records. Load ../../assets/facade.js first.
+   el.select(i), el.describe(); slabBlock.plan(n, { bays, stacks }), .slot(i, plan), .move(i, key, plan, n), .describe(records, plan, label, noun) */
 (function (g) {
   const DIMS = {
     bay_m: 3.66, depth_m: 24, height_m: 56, levels: 18, ceiling_m: 2.26, // cited in the README
@@ -22,13 +22,15 @@
   // any list but the two this element puts among its own children; the CSS hides the same set
   const DATA_LIST = 'ul:not(.slab-block__legend, .slab-block__attention)';
 
-  function plan(n, { bays, stacks } = {}) {
+  const one = (noun) => noun.replace(/s$/, '');
+
+  function plan(n, { bays, stacks, noun = 'flats' } = {}) {
     stacks ??= n <= 60 ? 2 : n <= 216 ? 3 : n <= 288 ? 4 : STACKS_FULL;
     bays ??= stacks === STACKS_FULL ? BAYS_FULL : Math.min(BAYS_FULL, Math.max(BAYS_MIN, Math.ceil(n / (2 * stacks))));
     if (!Number.isInteger(bays) || bays < 1 || bays > BAYS_FULL) throw new RangeError(`slab-block: bays ${bays}; use 1 to ${BAYS_FULL}`);
     if (!Number.isInteger(stacks) || stacks < 1 || stacks > STACKS_FULL) throw new RangeError(`slab-block: stacks ${stacks}; use 1 to ${STACKS_FULL}`);
     const capacity = 2 * bays * stacks;
-    if (n > capacity) throw new RangeError(`slab-block: ${n} records, but the slab holds ${capacity} flats`);
+    if (n > capacity) throw new RangeError(`slab-block: ${n} records, but the slab holds ${capacity} ${noun}`);
     const below = Math.floor(stacks / 2), storeys = 3 * stacks + 2;
     const stripAt = bays >= 8 ? Math.round(bays * 0.7) : null; // the lift strip, off centre
     const length_m = bays * DIMS.bay_m + (stripAt === null ? 0 : DIMS.strip_m) + 2 * DIMS.end_m;
@@ -64,10 +66,10 @@
     const n = attentionOf(records).length;
     return `${n} of ${records.length} need${n === 1 ? 's' : ''} attention`;
   };
-  function describe(records, p, label) {
+  function describe(records, p, label, noun = 'flats') {
     const marked = attentionOf(records).map(([r]) => nameOf(r)), spare = p.capacity - records.length;
-    return `${label}: an apartment slab on pilotis, ${records.length} flats. ${countOf(records)}${marked.length ? `: ${marked.join('; ')}` : ''}.`
-      + (spare ? ` ${spare} flat${spare === 1 ? ' has' : 's have'} no record.` : '');
+    return `${label}: an apartment slab on pilotis, ${records.length} ${records.length === 1 ? one(noun) : noun}. ${countOf(records)}${marked.length ? `: ${marked.join('; ')}` : ''}.`
+      + (spare ? ` ${spare} ${spare === 1 ? `${one(noun)} has` : `${noun} have`} no record.` : '');
   }
 
   g.slabBlock = { DIMS, MODULE, plan, slot, move, describe };
@@ -143,7 +145,7 @@
   const pier = (p, parent, x, top_m, bottom_m) => p.shape('pier', [[x - bottom_m / 2, 0], [x + bottom_m / 2, 0], [x + top_m / 2, DIMS.pilotis_m], [x - top_m / 2, DIMS.pilotis_m]], parent);
 
   class SlabBlock extends HTMLElement {
-    static observedAttributes = ['bays', 'stacks', 'seed', 'label'];
+    static observedAttributes = ['bays', 'stacks', 'seed', 'label', 'noun'];
 
     connectedCallback() {
       if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', () => this.isConnected && this.connectedCallback(), { once: true }); return; }
@@ -180,7 +182,6 @@
       // for fingers: a flat on a phone is too small to aim at
       [this.prev, this.next] = [-1, 1].map((by) => {
         const b = html('button', { type: 'button', textContent: by < 0 ? '\u2039 Previous' : 'Next \u203a' }, steps);
-        b.setAttribute('aria-label', by < 0 ? 'Previous flat' : 'Next flat');
         b.addEventListener('click', () => { if (b.getAttribute('aria-disabled') !== 'true') this.select(this.selected + by); });
         return b;
       });
@@ -222,13 +223,15 @@
     update() {
       const num = (a) => (this.hasAttribute(a) ? Number(this.getAttribute(a)) : undefined);
       this.label = this.getAttribute('label') || 'Apartment block';
+      this.noun = this.getAttribute('noun') || 'flats';
+      for (const [b, way] of [[this.prev, 'Previous'], [this.next, 'Next']]) b.setAttribute('aria-label', `${way} ${one(this.noun)}`);
       this.heading.textContent = this.label;
       // the lists' buttons are rebuilt below: note which record has focus
       const button = this.getRootNode().activeElement?.closest('button[data-i]');
       const held = button && this.contains(button) ? { list: button.closest('ul'), record: this.records[button.dataset.i] } : null;
       try {
         this.records = this.read();
-        this.plan = plan(this.records.length, { bays: num('bays'), stacks: num('stacks') });
+        this.plan = plan(this.records.length, { bays: num('bays'), stacks: num('stacks'), noun: this.noun });
       } catch (error) {
         // say it on the page too: a board that quietly left flats off would read as all clear
         this.records = null;
@@ -250,7 +253,7 @@
         const b = html('button', { type: 'button', textContent: nameOf(r) }, html('li', {}, this.attention));
         b.dataset.i = i;
       }
-      this.summary.textContent = `All ${n} flats`;
+      this.summary.textContent = `All ${n} ${this.noun}`;
       this.full.replaceChildren(...records.map((r, i) => {
         const li = html('li', {});
         html('button', { type: 'button', textContent: nameOf(r) }, li).dataset.i = i;
@@ -269,10 +272,10 @@
       if (!this.contains(this.getRootNode().activeElement)) this.grid.focus({ preventScroll: true });
     }
 
-    describe() { return this.records ? describe(this.records, this.plan, this.label) : `${this.label}: ${this.count.textContent}`; }
+    describe() { return this.records ? describe(this.records, this.plan, this.label, this.noun) : `${this.label}: ${this.count.textContent}`; }
 
     select(i) {
-      if (!Number.isInteger(i) || i < 0 || (this.records && i >= this.records.length)) throw new RangeError(`slab-block: no flat ${i}`);
+      if (!Number.isInteger(i) || i < 0 || (this.records && i >= this.records.length)) throw new RangeError(`slab-block: no ${one(this.noun ?? 'flats')} ${i}`);
       this.selected = i;
       this.chosen = true;
       this.paint();
@@ -316,7 +319,7 @@
       const svg = this.grid, width_m = p.length_m + 2, pw = width_m * s, ph = height_m * s;
       const pn = pen(svg, s, height_m - FOOT_M, 1), { box, path, shape } = pn;
       svg.replaceChildren();
-      for (const [k, v] of Object.entries({ width: pw.toFixed(1), height: ph.toFixed(1), viewBox: `0 0 ${pw} ${ph}`, 'aria-label': `${this.label}: flats`, role: 'grid', tabindex: 0 })) svg.setAttribute(k, v);
+      for (const [k, v] of Object.entries({ width: pw.toFixed(1), height: ph.toFixed(1), viewBox: `0 0 ${pw} ${ph}`, 'aria-label': `${this.label}: ${this.noun}`, role: 'grid', tabindex: 0 })) svg.setAttribute(k, v);
       if (!this.records.length) svg.removeAttribute('tabindex');
       const back = node('g', { 'aria-hidden': 'true' }, svg), { pilotis_m: base, storey_m: st } = DIMS, L = p.length_m, deck = p.deck_m, top = DIMS.height_m - base - 17 * st;
 
@@ -485,10 +488,12 @@
         room.toggleAttribute('data-selected', !!r && Number(room.parentElement.dataset.stack) === at.stack && room.dataset.flat === at.flat);
       }
       const way = at?.flat === 'A' ? 'down' : 'up';
-      const line = r ? `${nameOf(r)}. Enters from the corridor and goes ${way}.` : 'No flats have a record.';
+      // which way the stair goes is news about a flat, not about whatever else the records are
+      const enters = r && this.noun === 'flats' ? `nters from the corridor and goes ${way}.` : '';
+      const line = r ? `${nameOf(r)}.${enters && ` E${enters}`}` : `No ${this.noun} have a record.`;
       // a live region: rewriting the same words on a resize would be read out again
       if (this.readout.textContent !== line) this.readout.textContent = line;
-      this.section.setAttribute('aria-label', r ? `Section: two duplex flats interlock round a corridor. ${r.name} enters from the corridor and goes ${way}.` : 'Section through the slab.');
+      this.section.setAttribute('aria-label', r ? `Section: two duplex flats interlock round a corridor.${enters && ` ${r.name} e${enters}`}` : 'Section through the slab.');
     }
   }
   customElements.define('slab-block', SlabBlock);

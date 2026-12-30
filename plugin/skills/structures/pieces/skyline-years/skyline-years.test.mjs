@@ -562,3 +562,57 @@ test('put back after removal, it listens again: theme, motion setting and hidden
     assert.deepEqual(errors, []);
   });
 });
+
+const releases = (attrs, sizes, removed = '') => `<skyline-years unit="lines" noun="releases" ${attrs}><table><tbody>${sizes.map((s, i) => `<tr><th scope="row">v${i}</th><td>${2015 + i}</td><td>${s}</td><td>${i ? '' : removed}</td></tr>`).join('')}</tbody></table></skyline-years>`;
+
+test('removed="withdrawn" is the word in the sentence and on the building; without it the word is removed', async () => {
+  for (const [attrs, word] of [['removed="withdrawn"', 'withdrawn'], ['', 'removed']]) {
+    await within(releases(attrs, [10, 20, 30], '2016'), async (page, errors, host) => {
+      const said = await host.evaluate((el) => [el.describe(), el.querySelector('.skyline-years__hit[data-i="0"]').getAttribute('aria-label')]);
+      assert.equal(said[0], `By 2017: 2 releases standing, 1\u00a0${word}; largest v2, 30\u00a0lines`);
+      assert.match(said[1], new RegExp(`, ${word} 2016$`));
+      assert.deepEqual(errors, []);
+    });
+  }
+});
+
+test('Play gives a short history time to be seen: 12 years take 8 to 12 s, one pair of years no more than a second', async () => {
+  for (const [years, least_ms, most_ms] of [[12, 8000, 12000], [2, 500, 1100]]) {
+    await within(releases('', Array(years).fill(10)), async (page, errors, host) => {
+      await page.clock.install();
+      await host.evaluate((el) => el.play());
+      await page.clock.runFor(least_ms);
+      assert.ok(await host.evaluate((el) => el.year < el.last), `${years} years were over in ${least_ms} ms`);
+      await page.clock.runFor(most_ms - least_ms);
+      assert.ok(await host.evaluate((el) => el.year === el.last), `${years} years were not over in ${most_ms} ms`);
+      assert.deepEqual(errors, []);
+    });
+  }
+});
+
+test('the scale marks at least two heights above the ground, whatever the largest value', async () => {
+  for (const [largest, marks] of [[87200, ['0', '20,000', '40,000', '60,000', '80,000']], [442, ['0', '200', '400']], [132, ['0', '50', '100']]]) {
+    await within(releases('', [10, largest]), async (page, errors, host) => {
+      const drawn = await host.evaluate((el) => [...el.querySelectorAll('.skyline-years__scale text')].map((t) => t.textContent).filter((t) => t !== 'lines'));
+      assert.deepEqual(drawn, marks);
+      assert.deepEqual(errors, []);
+    });
+  }
+});
+
+test('labels are measured again when a stylesheet that sets the type arrives after the drawing', async () => {
+  await within(CITY, async (page, errors, host) => {
+    const xs = () => host.evaluate((el) => [...el.querySelectorAll('.skyline-years__name')].map((n) => n.getAttribute('x')));
+    const early = await xs();
+    await page.evaluate(() => new Promise((done) => {
+      const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'data:text/css,skyline-years{--font-body:monospace;--font-display:monospace;--font-mono:monospace;--text-xs:22px}' });
+      link.onload = () => requestAnimationFrame(() => setTimeout(done));
+      document.head.append(link);
+    }));
+    const late = await xs();
+    await host.evaluate((el) => el.render());
+    assert.deepEqual(late, await xs());
+    assert.notDeepEqual(late, early);
+    assert.deepEqual(errors, []);
+  });
+});
