@@ -27,7 +27,7 @@ const TOPICS = {
     'distributions and change': 'ridgeline quantile-dots interval-plot slope-chart',
   },
   instruments: {
-    'readouts': 'split-flap digit-readout tally-counter departure-list ticker-tape',
+    'readouts': 'split-flap digit-readout tally-counter departure-list ticker-tape hold-count',
     'gauges and signals': 'dial-gauge strip-chart level-meter annunciator dial-knob tick-ruler',
     'paper and boards': 'receipt-log punch-card flight-strip',
   },

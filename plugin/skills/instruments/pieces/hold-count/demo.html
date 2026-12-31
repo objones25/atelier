@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Hold count · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="hold-count.css">
+  <style>
+    body { min-height: 100vh; padding: var(--space-6) var(--space-5) var(--space-8); }
+    main { max-width: 46rem; margin-inline: auto; }
+    h1 { font-size: var(--text-2xl); }
+    h2 { font-size: var(--text-l); margin-top: var(--space-7); }
+    .lede { max-width: 62ch; color: var(--ink-2); }
+    .controls { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-3); }
+    button.demo { font: var(--text-s) var(--font-mono); background: var(--surface); color: var(--ink); border: var(--border-w) solid var(--line-strong); border-radius: var(--radius-control); corner-shape: var(--corner-shape-control); padding: var(--space-2) var(--space-3); cursor: pointer; }
+    button.demo:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Database cutover</h1>
+  <p class="lede">The payments database is due to move in 98 minutes. Replica lag stopped the work twelve minutes ago, so the two clocks have drifted apart. Times are in your own time zone; the data is a sample.</p>
+  <hold-count id="cutover" label="Payments database cutover" at="2026-12-30T16:00:00Z" now="2026-12-30T14:22:00Z" data-specimen>
+    <ol>
+      <li data-t="150">Freeze schema changes</li>
+      <li data-t="90">Start the final copy</li>
+      <li data-t="60" data-hold="20">Go or no-go from each team</li>
+      <li data-t="40">Drain the write queue</li>
+      <li data-t="15">Switch the connection string</li>
+      <li data-t="0">Open writes on the new primary</li>
+    </ol>
+  </hold-count>
+  <div class="controls">
+    <button class="demo" type="button" id="toggle">Resume the count</button>
+  </div>
+
+  <h2>A built-in hold in a network maintenance window</h2>
+  <hold-count label="Core switch replacement" at="2026-12-31T02:30:00Z" now="2026-12-31T01:38:00Z">
+    <ol>
+      <li data-t="90">Move traffic to the standby switch</li>
+      <li data-t="45" data-hold="15">Soak on standby</li>
+      <li data-t="35">Pull the old switch</li>
+      <li data-t="20">Rack and cable the new one</li>
+      <li data-t="5">Move traffic back</li>
+      <li data-t="0">Close the window</li>
+    </ol>
+  </hold-count>
+</main>
+<script src="../../assets/instrument.js"></script>
+<script src="hold-count.js"></script>
+<script>
+const cutover = document.getElementById('cutover'), toggle = document.getElementById('toggle');
+cutover.hold('Replica lag is over 30 seconds', { at: '2026-12-30T14:10:00Z' });
+let held = true;
+toggle.onclick = () => {
+  if (held) cutover.resume();
+  else cutover.hold('Stopped from this page');
+  held = !held;
+  toggle.textContent = held ? 'Resume the count' : 'Hold the count';
+};
+</script>
+</body>
+</html>

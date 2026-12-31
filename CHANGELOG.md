@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.15.0, 2026-12-31
+
+241 pieces in 17 kits (1.14.0 had 240).
+
+### New in instruments
+
+- `hold-count`: a countdown to a promised time that can pause. One clock shows the time until the scheduled moment, the other the work left, and `hold(reason)` stops only the second. A bar and a sum add the planned holds still to come, so the panel can say "12 min late if released now" and show where that comes from. The scheduled time is fixed once the panel has drawn: to reschedule, replace the element. Times must carry `Z` or an offset.
+
 ## 1.14.0, 2026-12-31
 
 ### New in nature
