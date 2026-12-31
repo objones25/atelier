@@ -45,6 +45,8 @@
 .fleet .fleet__card { display: block; position: absolute; top: 50%; left: 50%; width: var(--cw); padding: 6px 6px 2px; translate: -50% -50%; transform-origin: 50% 120%; border-radius: var(--radius-m); background: #111a30; box-shadow: 0 10px 30px rgb(0 0 0 / .6); transition: transform .45s cubic-bezier(.2, .9, .25, 1.15) calc(var(--i) * 28ms), box-shadow .2s; transform: translateY(40vh) rotate(0deg); }
 .fleet .dealt .fleet__card { transform: translate(calc(var(--col) * var(--cw) * .74), calc(var(--row) * var(--cw) * .58 + var(--col) * var(--col) * 3px)) rotate(calc(var(--col) * 3.2deg)); }
 .fleet .dealt .fleet__card:hover, .fleet .dealt .fleet__card:focus-visible { z-index: 2; transition-delay: 0s; transition-duration: .2s; transform: translate(calc(var(--col) * var(--cw) * .7), calc(var(--row) * var(--cw) * .36)) scale(1.55); box-shadow: 0 30px 70px rgb(0 0 0 / .75); }
+/* in front of the card after it, or the enlarged card and that one leave it a sliver to click */
+.fleet .dealt .fleet__card:is(:hover, :focus-visible) + .fleet__card:not(:hover, :focus-visible) { z-index: 1; }
 .fleet .fleet__card[aria-pressed=true] { border-color: #ffd77a; }
 .fleet__face { display: block; position: relative; aspect-ratio: 16 / 11; overflow: hidden; container-type: inline-size; border-radius: var(--radius-s); background: #0b1120; }
 .fleet__face iframe { position: absolute; top: 0; left: 0; width: 640px; height: 440px; border: 0; transform-origin: 0 0; transform: scale(calc(100cqw / 640px)); pointer-events: none; }
