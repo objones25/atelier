@@ -315,8 +315,10 @@
   function gas(filled, turn_deg = 0, flip = 0, fine = true) {
     const mesh = C.createMesh(), how = { tone: toner(turn_deg, flip), side: nearSide(turn_deg), flip, fine };
     if (filled === null) { for (const n of BAYS) cell(mesh, n, 1, C.METAL, how); return mesh; }
-    const filling = Math.ceil(filled);
-    for (let n = 1; n <= filling; n++) cell(mesh, n, cellFill(filled, n), n === filling ? ACCENT : C.METAL, how);
+    for (let n = 1; n <= Math.ceil(filled); n++) {
+      const full = cellFill(filled, n);
+      cell(mesh, n, full, full < 1 ? ACCENT : C.METAL, how);
+    }
     return mesh;
   }
 

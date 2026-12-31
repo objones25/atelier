@@ -25,7 +25,7 @@ Copy `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/atelier.js`; `creature-geo
 - `paused`: freezes it. It can still be turned.
 - Below 600 px of drawing width the engine cars and windows are drawn as fewer, larger solid marks and the cover has half its seams.
 - "Steer to port": the rudders go over first and darken against the fins; the ship begins to answer after 5 seconds.
-- The shared creature runtime's `--creature-ink`, `--creature-paper`, `--creature-accent` (the cell being filled, nothing else), `--creature-speed`, `--creature-scale`, `--creature-light`, `--creature-line` and `--creature-aspect` (254 / 65).
+- The shared creature runtime's `--creature-ink`, `--creature-paper`, `--creature-accent` (the part-full cell, nothing else; none when `filled` is a whole number), `--creature-speed`, `--creature-scale`, `--creature-light`, `--creature-line` and `--creature-aspect` (254 / 65).
 
 ## Accessibility and motion
 

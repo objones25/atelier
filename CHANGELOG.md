@@ -2,12 +2,18 @@
 
 ## 1.11.0, 2026-12-30
 
-238 pieces in 17 kits (1.10.3 had 236).
+238 pieces in 17 kits (1.10.4 had 236).
 
 ### New in dataviz
 
 - `rank-scale`: which named step something is at, and what lies either side, for severity, maturity or conservation status. The line thickens along the order, and states such as "not assessed" sit apart from it, so an unknown never passes for the lowest step. CSS only.
 - `size-compare`: silhouettes side by side at one true scale, such as a product beside a bank card. It measures the outline of each drawing, prints the size from the same number it draws, and stacks the items when their labels don't fit side by side.
+
+## 1.10.4, 2026-12-30
+
+### Fixed
+
+- `rigid-airship` paints a gas cell in the accent color only while that cell is part full. With a whole number such as `filled="12"`, the last full cell used to be painted too, and it read as a warning.
 
 ## 1.10.3, 2026-12-30
 
