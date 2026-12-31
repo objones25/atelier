@@ -1,0 +1,38 @@
+/* <div class="rank-scale">
+     <ol class="rank-scale__steps" role="list"><li>Low</li><li aria-current="true">High</li></ol>
+     <div class="rank-scale__off"><span>Outside the scale</span><ul role="list"><li>Unknown</li></ul></div>
+   </div>
+   The line thickens along the order, so its direction reads without colour. Knob: --rank-scale-mark. */
+/* the width is stated because a size container has none of its own in a flex or centring grid parent */
+.rank-scale { container-type: inline-size; box-sizing: border-box; width: 100%; min-width: 0; font-family: var(--font-body); font-size: var(--text-s); line-height: 1.3; color: var(--ink-2); }
+.rank-scale :is(ol, ul) { margin: 0; padding: 0; list-style: none; }
+.rank-scale li { font-weight: var(--weight-body); overflow-wrap: anywhere; }
+.rank-scale li[aria-current]:not([aria-current='false']) { color: var(--ink); font-weight: var(--weight-strong); }
+.rank-scale li[aria-current]:not([aria-current='false'])::after { content: ''; background: var(--rank-scale-mark, var(--accent)); }
+
+/* narrow: a line down the left edge. The clip makes the wedge and leaves room outside for focus rings. */
+.rank-scale__steps { display: grid; gap: 2px; clip-path: polygon(12px 0, 100% -8px, calc(100% + 8px) calc(100% + 8px), 0 100%); }
+.rank-scale__steps li { position: relative; box-sizing: border-box; min-height: 2.25rem; padding: var(--space-2) 0 var(--space-2) 36px; }
+.rank-scale__steps li::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 16px; background: var(--line-strong); }
+.rank-scale__steps li[aria-current]:not([aria-current='false'])::before { background: var(--rank-scale-mark, var(--accent)); }
+.rank-scale__steps li::after { position: absolute; left: 20px; top: calc(var(--space-2) + .65em - 6px); width: 9px; height: 12px; clip-path: polygon(0 50%, 100% 0, 100% 100%); }
+
+.rank-scale__off { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-top: var(--space-4); }
+.rank-scale__off > span { color: var(--ink-3); }
+.rank-scale__off ul { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.rank-scale__off li { display: flex; flex-direction: row-reverse; align-items: center; gap: var(--space-2); padding: 2px var(--space-3); border: 1px dashed var(--line-strong); border-radius: var(--radius-tag); corner-shape: var(--corner-shape-tag); }
+.rank-scale__off li[aria-current]:not([aria-current='false']) { padding: 1px calc(var(--space-3) - 1px); border: 2px solid var(--rank-scale-mark, var(--accent)); }
+.rank-scale__off li::after { flex: none; width: 9px; height: 12px; clip-path: polygon(100% 50%, 0 0, 0 100%); }
+
+@container (min-width: 44rem) {
+  .rank-scale__steps { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); clip-path: polygon(0 12px, 100% 0, calc(100% + 8px) calc(100% + 8px), -8px calc(100% + 8px)); }
+  .rank-scale__steps li { min-height: 0; padding: 36px var(--space-1) 0; text-align: center; }
+  .rank-scale__steps li::before { inset: 0 0 auto; width: auto; height: 16px; }
+  .rank-scale__steps li::after { left: calc(50% - 6px); top: 21px; width: 12px; height: 9px; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+}
+@media (forced-colors: active) {
+  .rank-scale li::before, .rank-scale li::after { forced-color-adjust: none; }
+  /* the pointer and weight carry the mark: Highlight may be too pale against Canvas */
+  .rank-scale__steps li::before, .rank-scale li[aria-current]:not([aria-current='false'])::after, .rank-scale__steps li[aria-current]:not([aria-current='false'])::before { background: CanvasText; }
+}
+@media print { .rank-scale li::before, .rank-scale li::after { print-color-adjust: exact; } }
