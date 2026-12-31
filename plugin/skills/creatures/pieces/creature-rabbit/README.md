@@ -18,8 +18,8 @@ Copy `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/atelier.js`, `${CLAUDE_SKI
 ## Knobs
 
 - `--creature-ink` (`--ink`), `--creature-paper` (`--surface`), `--creature-accent` (`--accent`; the rabbit shows none).
-- `--creature-speed` 1 (0 holds the still pose), `--creature-scale` 1 (0.3 to 3; above 1 crops), `--creature-light` -38 (degrees from the viewer, negative is the left), `--creature-line` (stroke spacing in px, at least 3; by default 3 to 4.2, finer on a narrower drawing).
-- `--creature-aspect` (1.46 / 1.32). The `paused` attribute or property freezes it.
+- `--creature-speed` 1 (0 holds the still pose), `--creature-scale` 1 (0.3 to 3; above 1 crops), `--creature-light` -38 (degrees from the viewer, negative is the left), `--creature-line` (stroke spacing in px, at least 3, or 2 in fur; by default 3 to 4.2, finer on a narrower drawing).
+- `--creature-aspect` (1.46 / 1.32). The `paused` attribute or property freezes it. The `still` attribute shows the still pose alone, with no caption or buttons.
 
 Knobs can be set on the element or any parent. After a theme change that is not a `data-theme` change, call `el.refresh()`.
 
@@ -28,6 +28,7 @@ Knobs can be set on the element or any parent. After a theme change that is not 
 - The drawing is `role="img"` with a label saying whether it is sitting, listening or hopping, and the same line is shown under it. There is no sound.
 - The action button and Pause motion are buttons with a visible focus ring.
 - Under `prefers-reduced-motion`, with `--creature-speed: 0`, or in a theme with no motion (brutalist), it draws one still pose, sitting with its ears uneven, and hides both buttons. It stops offscreen and on hidden tabs, and releases its WebGL context when removed.
+- `play()` starts the action from a script, and `creature-actionend` follows when it is over.
 - Forced colours use `CanvasText` and `Canvas`.
 - Needs WebGL2. Without it the element throws and shows a line saying so.
 

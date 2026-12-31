@@ -14,7 +14,15 @@
    build(mesh) -> {ghosts: [mesh] (drawn half-tone, no outline), scroll, light (degrees added to --creature-light),
    water: {sinp, tanp, shore, peakz, wx0, wdx, rip, sky} for materials 30 and 37's far peak; a missing number is 0,
    clock (seconds, for material 38's moving water; 0 when missing)},
-   describe() -> one line.
+   describe() -> one line,
+   busy (optional): true while the action still plays after the button has let go of it.
+
+   play() does what the button does. `creature-actionend` (bubbles) follows once the action is over, or at once where
+   there is no motion.
+
+   The `still` attribute shows the still pose alone, without caption or buttons. All stills on a
+   page are drawn on one shared context, so it can hold any number. A creature whose context the browser takes away (Chrome keeps 16)
+   falls back to the same print, until its context is restored or it is put in the page again.
 
    Materials (vertex slot 9): 0 body diamonds, 1 banded tail, 2 keratin, 3 snake head, 4 eye, 5 tongue,
    6 pebbled hide, 7 teeth, 8 dark in every theme, 9 light in every theme, 10 ground, 11 ink line,
@@ -69,6 +77,7 @@
   if (C.AtelierCreature || typeof HTMLElement === 'undefined') return;
   const { sub, dot, cross, norm, add, scale } = C.v;
 
+  const CONTEXT = { antialias: false, premultipliedAlpha: true }; /* no MSAA: only a full-screen triangle is drawn to the canvas, so it smoothed nothing and cost time */
   const PIXELS_MAX = 3e6, SHADOW_PX = 1024, DT_MAX_s = 0.1, BURST_s = 3;
 
   const style = document.createElement('style');
@@ -88,6 +97,7 @@
     }
     .creature__bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
     .creature__caption { flex: 1 1 14rem; margin: 0; font-size: var(--text-s); color: var(--ink-2); }
+    .creature[still] > .creature__bar, .creature__stage > canvas[hidden] { display: none; }
     .creature__bar button {
       min-height: 28px; cursor: pointer; font: var(--text-xs) var(--font-body); color: var(--ink); background: var(--surface);
       border: var(--border-w) solid var(--line-strong); padding: var(--space-1) var(--space-3);
@@ -116,7 +126,7 @@
     precision highp float; precision highp sampler2DShadow;
     in vec3 vN, vP; in vec4 vL; in vec3 vUv; flat in float vMat;
     uniform vec3 light, toCam, back;
-    uniform float flip, lines, ghost, scroll, pool;
+    uniform float flip, lines, fur, ghost, scroll, pool;
     uniform float sinp, tanp, shore, peakz, wx0, wdx, rip, clock;
     uniform vec4 sky[150];
     uniform sampler2DShadow shadows;
@@ -327,7 +337,7 @@
         float edge = smoothstep(0.45, 0.05, abs(dot(n, toCam)));
         float deep = clamp(tone + 0.22 * edge, 0.0, 1.0);
         if (flip > 0.5) deep = tone * 0.66 + 0.22 * edge; /* in white line the coat stays dark: a brown animal, not a pale one */
-        float cover = flicks(vUv.xy * lines / 1.9, vUv.z, clamp(0.08 + deep * 0.92, 0.0, 1.0));
+        float cover = flicks(vUv.xy * lines * fur / 1.9, vUv.z, clamp(0.08 + deep * 0.92, 0.0, 1.0));
         cover = max(cover, smoothstep(0.8, 1.0, deep));
         /* alpha tells the compose pass to rule an edge round it (0.25) or to draw none where it is in front (0.6) */
         o = vec4(cover, 0.0, ghost >= 0.0 ? 0.6 : 0.9, vMat >= 15.0 ? 1.0 : vMat > 14.76 ? 0.25 : 0.6);
@@ -741,8 +751,22 @@
     }
   }
 
+  /* what a context brings with it; `press` is that set for the page's one context for prints */
+  const GL_PARTS = ['canvas', 'gl', 'ready', 'compose', 'programs', 'shade', 'depth_only', 'at', 'vbo', 'ibo', 'vao', 'shadow', 'buffer'];
+  const pick = (el) => Object.fromEntries(GL_PARTS.map((k) => [k, el[k]]));
+  let press = null;
+  function openPress(el) {
+    if (press && !press.gl.isContextLost()) return Object.assign(el, press);
+    const canvas = document.createElement('canvas'), gl = canvas.getContext('webgl2', CONTEXT);
+    if (!gl) return null;
+    Object.assign(el, { canvas, gl });
+    el.build_gl();
+    press = pick(el);
+    return el;
+  }
+
   class AtelierCreature extends HTMLElement {
-    static observedAttributes = ['paused', 'turn', 'helmet'];
+    static observedAttributes = ['paused', 'turn', 'helmet', 'still'];
 
     static define(name, cls) {
       const go = () => customElements.define(name, cls);
@@ -763,11 +787,12 @@
       const signal = this.abort.signal, on = (el, type, fn) => el.addEventListener(type, fn, { signal });
       this.hover = this.focused = false;
       this.burst_s = 0;
+      this.playing = false;
       on(this.stage, 'pointerenter', () => { this.hover = true; this.sync(); });
       on(this.stage, 'pointerleave', () => { this.hover = false; });
       on(this.act, 'focus', () => { this.focused = this.act.matches(':focus-visible'); });
       on(this.act, 'blur', () => { this.focused = false; });
-      on(this.act, 'click', () => { this.burst_s = BURST_s; this.paused = false; this.sync(); });
+      on(this.act, 'click', () => this.play());
       on(this.pauser, 'click', () => { this.paused = !this.paused; });
       on(matchMedia('(prefers-reduced-motion: reduce)'), 'change', () => this.refresh());
       on(matchMedia('(forced-colors: active)'), 'change', () => this.refresh());
@@ -791,10 +816,12 @@
       this.offTheme?.();
       this.io?.disconnect();
       this.ro?.disconnect();
-      this.gl?.getExtension('WEBGL_lose_context')?.loseContext();
+      if (this.gl !== press?.gl) this.gl?.getExtension('WEBGL_lose_context')?.loseContext();
       this.gl = null;
       this.canvas?.remove(); // a lost context cannot be revived on the same canvas
       this.canvas = null;
+      this.sheet?.remove();
+      this.sheet = null;
       this.dome?.remove();
       this.dome = this.disc = null;
     }
@@ -803,6 +830,10 @@
       if (!this.abort) {
         if (this.refused && this.isConnected) this.connectedCallback();
         return;
+      }
+      if (name === 'still') { /* another kind of drawing, so it starts over */
+        this.disconnectedCallback();
+        return this.connectedCallback();
       }
       if (name !== 'paused') this.draw();
       this.sync();
@@ -839,21 +870,60 @@
     init() {
       this.canvas = this.stage.appendChild(document.createElement('canvas'));
       this.canvas.setAttribute('aria-hidden', 'true');
-      /* no MSAA: only a full-screen triangle is drawn to the canvas, so it smoothed nothing and cost time */
-      const gl = this.gl = this.canvas.getContext('webgl2', { antialias: false, premultipliedAlpha: true });
+      const canvas = this.canvas;
+      this.flat = this.hasAttribute('still');
+      this.ready = false;
+      if (this.flat) {
+        const own = pick(this), gl = openPress(this)?.gl ?? null;
+        Object.assign(this, own, { gl });
+      } else this.gl = canvas.getContext('webgl2', CONTEXT);
+      const { gl } = this;
       if (!gl) {
         this.caption.textContent = `${this.animal}: the drawing needs WebGL2, which this browser does not offer.`;
         this.stage.setAttribute('aria-label', this.caption.textContent);
         throw new Error(`<${this.localName}> needs WebGL2`);
       }
       const { signal } = this.abort; /* disconnecting loses the old context, and that news can arrive after a move, when a new canvas is drawing */
-      this.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.ready = false; this.stop(); }, { signal });
-      this.canvas.addEventListener('webglcontextrestored', () => { this.build_gl(); this.fit(); }, { signal });
+      canvas.hidden = this.flat;
+      if (this.flat) return;
+      canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.ready = false; this.stop(); this.flat = canvas.hidden = true; this.refresh(); }, { signal });
+      canvas.addEventListener('webglcontextrestored', () => {
+        this.flat = canvas.hidden = false;
+        this.sheet?.remove();
+        this.sheet = null;
+        this.build_gl();
+        this.fit();
+      }, { signal });
       this.build_gl();
     }
 
+    /* one frame, kept on a 2D canvas, drawn on the one context the page keeps for prints. A context per print would take
+       another creature's each time. The element's own canvas and context stay its own: the browser may restore them */
+    print() {
+      const own = pick(this), { width, height } = this.canvas;
+      try {
+        if (!openPress(this)) return; // the graphics card itself is gone for now; a restored context draws again
+        const { canvas, gl } = this;
+        Object.assign(canvas, { width, height });
+        this.buffer = this.target(width, height, true);
+        this.shade = null;
+        this.at = new Map();
+        this.paint();
+        if (!this.sheet) {
+          this.sheet = document.createElement('canvas');
+          this.sheet.setAttribute('aria-hidden', 'true');
+          this.stage.prepend(this.sheet); // under the helmet
+        }
+        Object.assign(this.sheet, { width, height }).getContext('2d').drawImage(canvas, 0, 0);
+        this.scrap(gl, this.buffer);
+      } finally { Object.assign(this, own); }
+    }
+
+    scrap(gl, { fbo, depth, picture }) { gl.deleteFramebuffer(fbo); gl.deleteTexture(depth); gl.deleteTexture(picture); }
+
     build_gl() {
       const gl = this.gl;
+      this.programs = {};
       this.shade = this.depth_only = null; // made at the first draw, which knows the materials
       this.compose = program(gl, QUAD, COMPOSE);
       this.at = new Map(); // uniform locations
@@ -876,8 +946,7 @@
       let landscape = false;
       for (let i = 9; i < v.length && !landscape; i += 10) { const m = Math.floor(v[i] + 0.5); landscape = m >= 30 && m <= 39; }
       const with_ = (src) => landscape ? src.replace('#version 300 es', '#version 300 es\n#define LANDSCAPE') : src;
-      this.shade = program(this.gl, VS, with_(SHADE));
-      this.depth_only = program(this.gl, VS, with_(DEPTH));
+      [this.shade, this.depth_only] = this.programs[landscape] ??= [program(this.gl, VS, with_(SHADE)), program(this.gl, VS, with_(DEPTH))];
     }
 
     texture(w, h, internal, format, type, filter) {
@@ -907,13 +976,15 @@
 
     fit() {
       const w = this.stage.clientWidth, h = this.stage.clientHeight, gl = this.gl;
-      if (!w || !h || !this.ready) return;
+      if (!w || !h || !(this.ready || this.flat)) return;
+      if (this.sheet && w === this.w && h === this.h) return; // printed at this size already
       this.w = w; this.h = h;
       // strokes are sub-pixel work: draw at 1.6x or better and let the page scale it down
       this.px = Math.min(Math.max(devicePixelRatio || 1, 1.6), 2, Math.sqrt(PIXELS_MAX / (w * h)));
       this.canvas.width = Math.round(w * this.px);
       this.canvas.height = Math.round(h * this.px);
-      if (this.buffer) { gl.deleteFramebuffer(this.buffer.fbo); gl.deleteTexture(this.buffer.depth); gl.deleteTexture(this.buffer.picture); }
+      if (this.flat) return this.refresh();
+      if (this.buffer) this.scrap(gl, this.buffer);
       this.buffer = this.target(this.canvas.width, this.canvas.height, true);
       this.refresh();
     }
@@ -928,7 +999,7 @@
 
     /* re-read tokens and knobs, then repaint; call it yourself if you theme by anything but data-theme */
     refresh() {
-      if (!this.abort || !this.ready || !this.w) return;
+      if (!this.abort || !(this.ready || this.flat) || !this.w) return;
       const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
       this.inks = [...this.probe.children].map((i) => getComputedStyle(i).color);
       this.colors = [...this.probe.children].map((i) => {
@@ -939,15 +1010,40 @@
       });
       const lum = ([r, g, b]) => 0.2126 * r ** 2.2 + 0.7152 * g ** 2.2 + 0.0722 * b ** 2.2;
       this.flip = lum(this.colors[0]) > lum(this.colors[1]) ? 1 : 0;
-      this.knobs = { speed: Math.max(0, this.knob('speed', 1)), scale: Math.min(3, Math.max(0.3, this.knob('scale', 1))), light: this.knob('light', -38), line: Math.max(3, this.knob('line', Math.min(4.2, this.w / 200))) }; // finer strokes for a smaller drawing
+      this.knobs = { speed: Math.max(0, this.knob('speed', 1)), scale: Math.min(3, Math.max(0.3, this.knob('scale', 1))), light: this.knob('light', -38), line: Math.max(3, this.knob('line', Math.min(4.2, this.w / 200))),
+        /* hair may close up to 2 px, or a face in a small drawing is a dozen blots; ruled lines that close turn to grey */
+        hair: Math.max(2, this.knob('line', Math.min(4.2, this.w / 200))) }; // finer strokes for a smaller drawing
       this.frozen = parseFloat(atelier.token(this, '--dur-3')) === 0;
       if (this.motionless) this.pose();
       this.draw();
       this.sync();
     }
 
-    get motionless() { return atelier.reducedMotion() || this.frozen || this.knobs?.speed === 0; }
+    get motionless() { return this.flat || atelier.reducedMotion() || this.frozen || this.knobs?.speed === 0; }
     get held() { return this.hover || this.focused || this.burst_s > 0; }
+
+    get busy() { return false; }
+
+    play() {
+      if (!this.abort) throw new Error(`<${this.localName}> play(): it is not in the page`);
+      this.burst_s = BURST_s;
+      this.playing = true;
+      this.paused = false;
+      this.sync();
+    }
+
+    /* told after the caller is done, so a listener added right after play() hears it */
+    ended() {
+      this.playing = false;
+      queueMicrotask(() => this.dispatchEvent(new CustomEvent('creature-actionend', { bubbles: true })));
+    }
+
+    advance(dt_s) {
+      this.burst_s = Math.max(0, this.burst_s - dt_s);
+      this.step(dt_s * this.knobs.speed, this.held);
+      this.draw();
+      if (this.playing && !this.burst_s && !this.busy) this.ended();
+    }
 
     say() {
       const line = this.describe();
@@ -960,6 +1056,7 @@
 
     sync() {
       if (!this.abort || !this.knobs) return;
+      if (this.playing && this.motionless) this.ended();
       this.act.hidden = this.pauser.hidden = this.motionless;
       const label = this.paused ? 'Play motion' : 'Pause motion';
       if (this.pauser.textContent !== label) this.pauser.textContent = label;
@@ -971,10 +1068,8 @@
         const dt_s = Math.min(Math.max(0, now_ms - last_ms) / 1000, DT_MAX_s);
         last_ms = now_ms;
         const from_ms = performance.now();
-        this.burst_s = Math.max(0, this.burst_s - dt_s);
         try {
-          this.step(dt_s * this.knobs.speed, this.held);
-          this.draw();
+          this.advance(dt_s);
         } catch (error) {
           this.stop(); // reported once, not every frame; the next good attribute starts it again
           throw error;
@@ -995,6 +1090,11 @@
     }
 
     draw() {
+      if (!this.flat) this.paint();
+      else if (this.colors && this.w) this.print();
+    }
+
+    paint() {
       if (!this.ready || !this.buffer || !this.colors) return;
       const gl = this.gl, view = this.view, W = this.canvas.width, H = this.canvas.height;
 
@@ -1058,6 +1158,7 @@
       this.uniform(p, 'back', ...back);
       this.uniform(p, 'flip', this.flip);
       this.uniform(p, 'lines', lines);
+      this.uniform(p, 'fur', this.knobs.line / this.knobs.hair);
       this.uniform(p, 'scroll', extra.scroll ?? 0);
       this.uniform(p, 'pool', 0.7);
       this.uniform(p, 'clock', extra.clock ?? 0);

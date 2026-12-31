@@ -128,6 +128,7 @@
     reset() { this.t_s = 0; this.watch = 0; }
     pose() { this.t_s = STILL.t_s; this.watch = STILL.held; }
 
+    get busy() { return this.watch > 0; }
     step(dt_s, held) {
       this.t_s += dt_s;
       this.watch += clamp(Number(held) - this.watch, -dt_s / 1.6, dt_s / 1.1);

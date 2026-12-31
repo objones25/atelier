@@ -143,6 +143,7 @@
     reset() { this.swim = rest(); this.gape = REST_gape; this.facing = { x: 0, y: 0 }; }
     pose() { this.swim = { ...rest(), phase: STILL.phase, turn: STILL.turn }; this.gape = STILL.gape; this.facing = { x: 0, y: 0 }; }
 
+    get busy() { return this.swim.burst > 0 || this.swim.turn > 0; }
     step(dt_s, held) {
       this.swim = advance(this.swim, dt_s, held);
       for (const k of ['x', 'y']) this.facing[k] += clamp(this.aim[k] - this.facing[k], -dt_s * 1.6, dt_s * 1.6);

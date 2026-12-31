@@ -346,6 +346,7 @@
 
     reset() { this.swim = rest(); }
     pose() { this.swim = { ...STILL }; }
+    get busy() { return this.swim.breathe > 0; }
     step(dt_s, held) { this.swim = advance(this.swim, dt_s, held); }
     build(mesh) { model(mesh, this.swim); return {}; }
 

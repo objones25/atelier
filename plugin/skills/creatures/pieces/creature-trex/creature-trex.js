@@ -177,6 +177,7 @@
     reset() { this.phase = 0; this.look = 0; }
     pose() { this.phase = STILL_PHASE; this.look = 0; }
 
+    get busy() { return this.look > 0; }
     step(dt_s, held) {
       this.phase = advance(this.phase, dt_s, held);
       this.look += Math.max(-dt_s / 0.7, Math.min(dt_s / 0.9, Number(held) - this.look));

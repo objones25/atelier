@@ -230,6 +230,7 @@
 
     reset() { this.now = { phase: 0, look: 0, t_s: 0 }; }
     pose() { this.now = { phase: STILL_PHASE, look: 0, t_s: 0 }; }
+    get busy() { return this.now.look > 0; }
     step(dt_s, held) { this.now = advance(this.now, dt_s, held); }
 
     build(mesh) {

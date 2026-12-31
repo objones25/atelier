@@ -19,7 +19,7 @@ Copy `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/atelier.js`, `${CLAUDE_SKI
 
 - `--creature-ink` (`--ink`), `--creature-paper` (`--surface`), `--creature-accent` (`--accent`: the tongue only).
 - `--creature-speed` 1 (0 holds the still pose), `--creature-scale` 1 (0.3 to 3; above 1 crops), `--creature-light` -38 (degrees from the viewer, negative is the left), `--creature-line` (stroke spacing in px, at least 3; by default 3 to 4.2, finer on a narrower drawing).
-- `--creature-aspect` (9.5 / 3.9). The `paused` attribute or property freezes it.
+- `--creature-aspect` (9.5 / 3.9). The `paused` attribute or property freezes it. The `still` attribute shows the still pose alone, with no caption or buttons.
 
 The frame is wide because the tongue needs the room. Under 600 px the view sits close to the animal and draws back for the strike.
 
@@ -29,6 +29,7 @@ The frame is wide because the tongue needs the room. Under 600 px the view sits 
 - Catch the fly, and Pause motion, are buttons with a visible focus ring.
 - The real tongue takes about 50 ms to reach full length, three frames at 60 a second. It is drawn over 180 ms, eleven frames with the whole tongue sharp in each, and the caption gives both figures.
 - Under `prefers-reduced-motion`, with `--creature-speed: 0`, or in a theme with no motion (brutalist), it draws one still pose, a forefoot raised and one eye looking back, and hides both buttons. It stops offscreen and on hidden tabs, and releases its WebGL context when removed.
+- `play()` starts the action from a script, and `creature-actionend` follows when it is over.
 - Forced colours use `CanvasText` and `Canvas`.
 - Needs WebGL2. Without it the element throws and shows a line saying so.
 

@@ -172,6 +172,7 @@
 
     reset() { this.hum = rest(); }
     pose() { this.hum = { ...STILL }; }
+    get busy() { return this.hum.dart > 0; }
     step(dt_s, held) { this.hum = advance(this.hum, dt_s, held); }
     build(mesh) { model(mesh, this.hum); return {}; }
 

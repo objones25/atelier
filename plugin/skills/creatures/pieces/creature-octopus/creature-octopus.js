@@ -382,6 +382,7 @@
 
     reset() { this.now = rest(); }
     pose() { this.now = { ...rest(), crawl_s: 2.35 }; }
+    get busy() { return this.now.jet_s !== null; }
     step(dt_s, held) { this.now = advance(this.now, dt_s, held); }
 
     build(mesh) {

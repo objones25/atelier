@@ -300,6 +300,7 @@
 
     reset() { this.now = rest(); }
     pose() { this.now = still(); }
+    get busy() { return this.now.look > 0; }
     step(dt_s, held) { this.now = act(this.now, dt_s, held); }
 
     build(mesh) {

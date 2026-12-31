@@ -282,14 +282,20 @@
     }
   }
 
-  /* a fly: body, head and two wings held still, so each part stays sharp */
+  /* a fly: hatched body, dark head and two veined wings held still, so each part stays sharp */
   function fly(mesh, at, t_s) {
     const p = add(at, [0.05 * Math.sin(t_s * 5.1), 0.06 * Math.sin(t_s * 3.3), 0]);
-    C.blob(mesh, p, [1, 0.25, 0], 0.12, 0.07, 0.07, 8, 12);
-    C.blob(mesh, add(p, [-0.14, -0.01, 0]), [1, 0, 0], 0.05, 0.05, 0.05, 8, 10);
+    /* thorax and abdomen hatched along their length: rings made it a bee */
+    C.blob(mesh, add(p, [-0.03, 0, 0]), [1, 0.15, 0], 0.08, 0.075, 0.07, 13, 14);
+    C.blob(mesh, add(p, [0.12, -0.02, 0]), [1, -0.2, 0], 0.12, 0.075, 0.07, 13, 14);
+    C.blob(mesh, add(p, [-0.135, -0.005, 0]), [1, 0, 0], 0.045, 0.055, 0.055, 8, 12);
     for (const z of [-1, 1]) {
       const lift = 0.16 + 0.05 * Math.sin(t_s * 2.2 + z);
-      tube(mesh, [[...add(p, [-0.03, 0.05, 0.02 * z]), 0.006, 0.01], [...add(p, [0.08, lift, 0.06 * z]), 0.01, 0.06], [...add(p, [0.24, lift + 0.03, 0.09 * z]), 0.004, 0.008]], 8, 8, 9, 0, [0, 0, 1]);
+      /* one wing behind the other, and three veins fanning from the root of each */
+      const root = add(p, [-0.03, 0.06, 0.02 * z]), tip = add(p, [0.2 + 0.06 * z, lift + 0.05 - 0.05 * z, 0.09 * z]), mid = scale(add(root, tip), 0.5);
+      tube(mesh, [[...root, 0.004, 0.012], [...mid, 0.004, 0.062], [...add(mid, scale(sub(tip, mid), 0.6)), 0.004, 0.06], [...tip, 0.003, 0.012]], 10, 10, 9, 0, [0, 0, 1]);
+      const across = norm(cross(sub(tip, root), [0, 0, 1]));
+      for (const k of [-0.6, 0, 0.6]) tube(mesh, [[...add(root, [0, 0, 0.012]), 0.004, 0.004], [...add(add(mid, [0, 0, 0.012]), scale(across, k * 0.06)), 0.004, 0.004], [...add(add(mid, scale(sub(tip, mid), 0.75)), add([0, 0, 0.012], scale(across, k * 0.055))), 0.003, 0.003]], 6, 4, 8);
       for (const dx of [-0.08, 0, 0.08]) tube(mesh, [[...add(p, [dx, -0.04, 0.03 * z]), 0.008, 0.008], [...add(p, [dx * 1.6, -0.14, 0.09 * z]), 0.005, 0.005], [...add(p, [dx * 1.9, -0.21, 0.08 * z]), 0.003, 0.003]], 4, 4, 8);
     }
     return p;
@@ -309,7 +315,7 @@
     /* on a narrow drawing the whole tongue shot would leave the animal tiny, so it sits close and draws back to shoot */
     get view() {
       const s = this.now?.strike_s ?? null, far = this.w < 600 ? (s === null ? 0 : strike(s).converge) : 1;
-      return { yaw: 11, pitch: 9, at: [lerp(-0.1, 2.0, far), lerp(0.6, 0.55, far), 0], span: [lerp(5.6, 9.5, far), lerp(2.3, 3.9, far)], radius: 4.9, ground: false };
+      return { yaw: 11, pitch: 9, at: [lerp(-0.1, 2.0, far), lerp(0.85, 0.55, far), 0], span: [lerp(5.6, 9.5, far), lerp(2.3, 3.9, far)], radius: 4.9, ground: false };
     }
 
     connectedCallback() {
@@ -326,6 +332,7 @@
 
     reset() { this.now = rest(); this.still = false; }
     pose() { this.now = { ...rest(), walk_s: STILL.walk_s }; this.still = true; }
+    get busy() { return this.now.strike_s !== null; }
     step(dt_s, held) { this.still = false; this.now = advance(this.now, dt_s, held); }
 
     /* each eye: its own wandering, or the pointer while it is over the drawing, and both on the fly to shoot */
@@ -372,7 +379,7 @@
     describe() {
       const s = this.now.strike_s;
       if (s !== null && s < TONGUE.aim_s) return 'Veiled chameleon, frozen, swinging both eyes onto the fly.';
-      if (s !== null && !strike(s).chew) return `Veiled chameleon striking with its tongue, ${TONGUE.reach} body lengths: about ${TONGUE.real_ms} ms in life, drawn over ${Math.round(TONGUE.extend_s * 1000)} ms.`;
+      if (s !== null && s < STRIKE_s - TONGUE.chew_s) return `Veiled chameleon striking with its tongue, ${TONGUE.reach} body lengths: about ${TONGUE.real_ms} ms in life, drawn over ${Math.round(TONGUE.extend_s * 1000)} ms.`;
       if (s !== null) return 'Veiled chameleon swallowing the fly.';
       const [left, right] = this.looks().map((l) => (l.az < -0.3 ? 'back' : l.az > 0.3 ? 'ahead' : l.el > 0.2 ? 'up' : 'sideways'));
       return `Veiled chameleon walking a branch at ${SPEED_cm_s} cm/s, one stride every ${STRIDE_s} s. Left eye looking ${left}, right eye ${right}.`;

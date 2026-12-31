@@ -204,6 +204,7 @@
 
     reset() { this.now = { t_s: 0, act_s: 0 }; }
     pose() { this.now = { ...STILL }; }
+    get busy() { return this.now.act_s > 0; }
     step(dt_s, held) { this.now = advance(this.now, dt_s, held); }
 
     build(mesh) {

@@ -156,6 +156,7 @@
     reset() { this.t_s = 0; this.pose_ = { raise: 0, rattle: 0, tongue: 0, breath: 0, shake_s: 0 }; }
     pose() { this.pose_ = { ...STILL }; }
 
+    get busy() { return this.pose_.raise > cycle(this.t_s).raise + 1e-6; }
     step(dt_s, held) {
       this.t_s += dt_s;
       const auto = cycle(this.t_s), now = this.pose_;
