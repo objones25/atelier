@@ -22,7 +22,7 @@ const TOPICS = {
     'single values': 'kpi-tile bullet-chart quota-meter waffle-chart inline-spark scale-bar size-compare rank-scale',
     'time series': 'line-chart fan-chart horizon-chart small-multiples sparkline-table chart-notes',
     'time and state': 'calendar-heatmap uptime-strip marey-chart string-timetable date-span',
-    'schedules': 'lane-timeline threshold-curve',
+    'schedules': 'lane-timeline threshold-curve train-formation',
     'monitoring': 'signal-stack limit-bank',
     'distributions and change': 'ridgeline quantile-dots interval-plot slope-chart',
   },

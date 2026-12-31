@@ -1,13 +1,19 @@
 # Changelog
 
-## 1.11.0, 2026-12-30
+## 1.13.0, 2026-12-31
 
-238 pieces in 17 kits (1.10.4 had 236).
+239 pieces in 17 kits (1.12.0 had 237).
 
 ### New in dataviz
 
 - `rank-scale`: which named step something is at, and what lies either side, for severity, maturity or conservation status. The line thickens along the order, and states such as "not assessed" sit apart from it, so an unknown never passes for the lowest step. CSS only.
 - `size-compare`: silhouettes side by side at one true scale, such as a product beside a bank card. It measures the outline of each drawing, prints the size from the same number it draws, and stacks the items when their labels don't fit side by side.
+
+## 1.12.0, 2026-12-30
+
+### New in dataviz
+
+- `train-formation`: a train drawn coach by coach against the platform's lettered sectors, with class, facilities and how full each coach is. A sentence says which coach has most room and where it stops. It takes GTFS Realtime occupancy statuses, drawn as steps, or percentages, drawn as a bar. A coach without a reading is never recommended.
 
 ## 1.10.4, 2026-12-30
 

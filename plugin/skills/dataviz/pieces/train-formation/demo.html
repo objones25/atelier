@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Train formation · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="../../assets/viz-core.css">
+  <link rel="stylesheet" href="../../assets/demo.css">
+  <link rel="stylesheet" href="train-formation.css">
+</head>
+<body>
+<main class="demo">
+<h1>Train formation</h1>
+<p>Where each coach stops along the platform, and which one has room. Sample data.</p>
+<div class="panel" id="intercity" data-specimen></div>
+<h2>A suburban train that weighs its passengers</h2>
+<div class="panel" id="suburban"></div>
+</main>
+<script src="../../assets/viz-core.js"></script>
+<script src="train-formation.js"></script>
+<script>
+const add = (id, o) => document.getElementById(id).append(atelierViz.trainFormation(o));
+add('intercity', {
+  label: 'Platform 7, 14:32 to Geneva', asOf: '14:26', sectors: ['A', 'B', 'C', 'D', 'E'],
+  coaches: [
+    { label: 'Loco', sector: 'A', occupancy: 'NOT_BOARDABLE' },
+    { label: '1', sector: 'A', class: '1', occupancy: 'MANY_SEATS_AVAILABLE', facilities: ['Quiet zone'] },
+    { label: '2', sector: ['A', 'B'], class: '1', occupancy: 'FEW_SEATS_AVAILABLE', facilities: ['Business'] },
+    { label: '3', sector: 'B', occupancy: 'NOT_ACCEPTING_PASSENGERS', facilities: ['Restaurant'] },
+    { label: '4', sector: 'B', class: '2', occupancy: 'STANDING_ROOM_ONLY', facilities: ['Wheelchair', 'Low floor'] },
+    { label: '5', sector: 'C', class: '2', occupancy: 'FULL', facilities: ['Family'] },
+    { label: '6', sector: 'C', class: '2' },
+    { label: '7', sector: 'D', class: '2', occupancy: 'FEW_SEATS_AVAILABLE', facilities: ['Bikes'] },
+  ],
+});
+add('suburban', {
+  label: 'Platform 2, 08:04 to Harbour', asOf: '08:01', sectors: ['A', 'B', 'C'],
+  coaches: [
+    { label: '404', sector: 'C', percentage: 112 },
+    { label: '403', sector: 'C', percentage: 87, facilities: ['Prams'] },
+    { label: '402', sector: 'B', percentage: 54, facilities: ['Wheelchair'] },
+    { label: '401', sector: 'B', percentage: 31, facilities: ['Bikes'] },
+  ],
+});
+</script>
+</body>
+</html>
