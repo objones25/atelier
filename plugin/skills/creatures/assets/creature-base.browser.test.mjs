@@ -16,6 +16,15 @@ async function open() {
   await page.waitForFunction(() => document.querySelector('creature-chameleon')?.ready);
   return page;
 }
+/* the demo's scripts and tokens without its two animals: drawing them costs seconds where there is no graphics card */
+async function openBare() {
+  const page = await browser.newPage({ viewport: { width: 700, height: 600 } });
+  await page.route(/^https?:/, (route) => route.abort());
+  await page.addInitScript(() => addEventListener('DOMContentLoaded', () => document.body.replaceChildren()));
+  await page.goto(new URL('../pieces/creature-chameleon/demo.html', import.meta.url).href);
+  await page.waitForFunction(() => customElements.get('creature-chameleon'));
+  return page;
+}
 /* pixels with ink in them, read in the same task as the drawing */
 const inked = (page) => page.evaluate(() => {
   const el = document.querySelector('creature-chameleon'), { width: w, height: h } = el.canvas, px = new Uint8Array(w * h * 4);
@@ -81,7 +90,6 @@ test('an animal does not carry the landscape materials in its shader', async () 
 
 /* ---- stills, and more creatures than the browser has contexts for (16 in Chrome) ---- */
 const crowd = (page, n, attrs) => page.evaluate(async ([n, attrs]) => {
-  document.body.innerHTML = '';
   for (let i = 0; i < n; i++) {
     const el = document.createElement('creature-chameleon');
     el.style.cssText = 'width: 120px; float: left';
@@ -107,7 +115,7 @@ const shown = (page) => page.evaluate(() => [...document.querySelectorAll('creat
 }));
 
 test('forty stills on one page are all drawn, with no buttons and no caption, on one context between them', async () => {
-  const page = await open();
+  const page = await openBare();
   try {
     await crowd(page, 40, ['still']);
     await page.waitForTimeout(500);
@@ -120,7 +128,7 @@ test('forty stills on one page are all drawn, with no buttons and no caption, on
 });
 
 test('a still follows the theme, and comes alive when the attribute goes', async () => {
-  const page = await open();
+  const page = await openBare();
   try {
     await crowd(page, 1, ['still']);
     const looks = await page.evaluate(async () => {
@@ -138,9 +146,9 @@ test('a still follows the theme, and comes alive when the attribute goes', async
 });
 
 test('past the browser\'s limit of contexts, no creature goes blank: those that lose theirs become stills', async () => {
-  const page = await open();
+  const page = await openBare();
   try {
-    await crowd(page, 20, ['paused']);
+    await crowd(page, 18, ['paused']);
     await page.waitForFunction(() => [...document.querySelectorAll('creature-chameleon')].some((el) => el.gl.isContextLost()));
     await page.waitForTimeout(1000);
     /* it settles: printing for one creature must not take the context of the next */
@@ -161,10 +169,12 @@ test('past the browser\'s limit of contexts, no creature goes blank: those that 
 
 /* ---- play() and creature-actionend ---- */
 test('play() runs the action and creature-actionend comes once it is over', async () => {
-  const page = await open();
+  const page = await openBare();
   try {
     const got = await page.evaluate(async () => {
-      const el = document.querySelector('creature-chameleon');
+      /* nothing is drawn: a hundred frames would keep a machine without a graphics card busy long after this test */
+      window.atelierCreature.AtelierCreature.prototype.draw = () => {};
+      const el = document.body.appendChild(document.createElement('creature-chameleon'));
       let ends = 0;
       el.addEventListener('creature-actionend', () => { ends += 1; });
       el.stop(); el.visible = false; /* the clock is driven by hand */
@@ -178,7 +188,7 @@ test('play() runs the action and creature-actionend comes once it is over', asyn
 });
 
 test('with no motion to play, creature-actionend comes at once', async () => {
-  const page = await open();
+  const page = await openBare();
   try {
     await crowd(page, 1, ['still']);
     const ends = await page.evaluate(async () => {
@@ -195,9 +205,9 @@ test('with no motion to play, creature-actionend comes at once', async () => {
 test('every creature tells the end of its action, after the button lets go and not while it still plays', async () => {
   const pieces = new URL('../pieces/', import.meta.url), names = readdirSync(pieces).filter((n) => n.startsWith('creature-'));
   assert.ok(names.length >= 16);
-  const page = await open();
+  const page = await openBare();
   try {
-    await page.evaluate(() => { document.body.innerHTML = ''; window.atelierCreature.AtelierCreature.prototype.draw = () => {}; });
+    await page.evaluate(() => { window.atelierCreature.AtelierCreature.prototype.draw = () => {}; });
     for (const name of names) if (name !== 'creature-chameleon') await page.addScriptTag({ path: fileURLToPath(new URL(`${name}/${name}.js`, pieces)) });
     for (const name of names) {
       const got = await page.evaluate(async (n) => {
