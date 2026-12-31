@@ -1,6 +1,6 @@
 ---
 name: instruments
-description: Physical-object widgets for showing live state in web dashboards and apps (split-flap departure board, seven-segment and nixie readouts, analog dial gauge, strip-chart recorder, receipt-printer run log, punch-card feature-flag matrix, flight-strip job queue, ticker tape, latching annunciator alarm panel, peak-hold level meter, mechanical tally counter). Use when a page shows status, a hero number, a live signal, a run log, a job queue, alarms or boolean flags and should feel like an instrument rather than another card grid.
+description: Physical-object widgets for showing live state in web dashboards and apps (split-flap departure board, seven-segment and nixie readouts, analog dial gauge, strip-chart recorder, receipt-printer run log, punch-card feature-flag matrix, flight-strip job queue, ticker tape, latching annunciator alarm panel, peak-hold level meter, mechanical tally counter, a two-clock countdown that can hold). Use when a page shows status, a hero number, a live signal, a run log, a job queue, alarms or boolean flags and should feel like an instrument rather than another card grid.
 ---
 
 # atelier instruments
@@ -21,6 +21,7 @@ Custom elements with no dependencies and no build step. They read only atelier t
 | level-meter | jittery levels with a held peak | `el.value = [..]` | `${CLAUDE_SKILL_DIR}/pieces/level-meter/` |
 | tally-counter | a count that goes up | `el.increment()` | `${CLAUDE_SKILL_DIR}/pieces/tally-counter/` |
 | departure-list | what leaves next, with delays and countdown | `<departure-list>` | `${CLAUDE_SKILL_DIR}/pieces/departure-list/` |
+| hold-count | a countdown to a promised time that can pause: wall time, work left and how late (`<hold-count>`) | `el.hold(reason)`, `el.resume()` | `${CLAUDE_SKILL_DIR}/pieces/hold-count/` |
 | dial-knob | a setting nudged by feel | `dialKnob(el)` | `${CLAUDE_SKILL_DIR}/pieces/dial-knob/` |
 | tick-ruler | a time, version or step on a scale with real units | `el.value`, `input` and `change` events | `${CLAUDE_SKILL_DIR}/pieces/tick-ruler/` |
 

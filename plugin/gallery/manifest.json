@@ -941,7 +941,7 @@
       "kit": "instruments",
       "letter": "F",
       "title": "instruments",
-      "description": "Physical-object widgets for showing live state in web dashboards and apps (split-flap departure board, seven-segment and nixie readouts, analog dial gauge, strip-chart recorder, receipt-printer run log, punch-card feature-flag matrix, flight-strip job queue, ticker tape, latching annunciator alarm panel, peak-hold level meter, mechanical tally counter). Use when a page shows status, a hero number, a live signal, a run log, a job queue, alarms or boolean flags and should feel like an instrument rather than another card grid.",
+      "description": "Physical-object widgets for showing live state in web dashboards and apps (split-flap departure board, seven-segment and nixie readouts, analog dial gauge, strip-chart recorder, receipt-printer run log, punch-card feature-flag matrix, flight-strip job queue, ticker tape, latching annunciator alarm panel, peak-hold level meter, mechanical tally counter, a two-clock countdown that can hold). Use when a page shows status, a hero number, a live signal, a run log, a job queue, alarms or boolean flags and should feel like an instrument rather than another card grid.",
       "pieces": [
         {
           "id": "F-01",
@@ -1023,6 +1023,19 @@
         },
         {
           "id": "F-07",
+          "name": "hold-count",
+          "title": "Hold count",
+          "summary": "A countdown with two clocks. L− is wall time to the scheduled moment; T− is work still to do. When the count holds, T− stops and L− goes on, and the panel says why and how late it will be. Under the clocks, one bar from now shows the work left, solid, with…",
+          "demo": "skills/instruments/pieces/hold-count/demo.html",
+          "readme": "skills/instruments/pieces/hold-count/README.md",
+          "files": [
+            "hold-count.css",
+            "hold-count.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "F-08",
           "name": "level-meter",
           "title": "Level meter",
           "summary": "Bars with fast attack, slow release and a held peak, for levels that jitter: audio, CPU, GPU, IO. The peak marker shows a spike that was too short to see. For a value that changes rarely, use a plain meter or the dial gauge. It is a display of numbers you…",
@@ -1035,7 +1048,7 @@
           "versions": 0
         },
         {
-          "id": "F-08",
+          "id": "F-09",
           "name": "punch-card",
           "title": "Punch-card flags",
           "summary": "A boolean matrix drawn as a punch card: feature flags by environment, tests by platform, permissions. A punched hole is on; an unpunched one shows its printed column number. Not for tri-state or percentage rollouts.",
@@ -1048,7 +1061,7 @@
           "versions": 0
         },
         {
-          "id": "F-09",
+          "id": "F-10",
           "name": "receipt-log",
           "title": "Receipt-printer run log",
           "summary": "A run log that prints like a till receipt: steps, durations, costs and a total, with paper feeding up out of a slot. Good for agent runs, eval jobs and publish logs. For high-volume logs or searching, use a real log view.",
@@ -1061,7 +1074,7 @@
           "versions": 0
         },
         {
-          "id": "F-10",
+          "id": "F-11",
           "name": "split-flap",
           "title": "Split-flap board",
           "summary": "A departure board for a few rows of status that change rarely: deploys, departures, an embargo line. The flip pulls the eye to the cell that changed. Do not use it for values that change every few seconds or for long text.",
@@ -1074,7 +1087,7 @@
           "versions": 0
         },
         {
-          "id": "F-11",
+          "id": "F-12",
           "name": "strip-chart",
           "title": "Strip-chart recorder",
           "summary": "A pen writing a live signal onto paper that keeps moving, with dated annotations. Better than a redrawing line chart for \"what just happened\": the moment a door opened or a deploy landed stays on the paper. Not for long history or comparing several series.",
@@ -1087,7 +1100,7 @@
           "versions": 0
         },
         {
-          "id": "F-12",
+          "id": "F-13",
           "name": "tally-counter",
           "title": "Tally counter",
           "summary": "A mechanical counter whose wheels roll over with a carry, for a count that people like watching go up: visitors, deploys, days since. For rates or large changing values, use a readout.",
@@ -1100,7 +1113,7 @@
           "versions": 0
         },
         {
-          "id": "F-13",
+          "id": "F-14",
           "name": "tick-ruler",
           "title": "Tick ruler",
           "summary": "A horizontal ruler of hairline ticks under a fixed needle, for picking a time, version or step. It shows where you are in the whole and how far apart the events are, which a bare slider hides. Use it when the ticks stand for real units. Without units it is…",
@@ -1113,7 +1126,7 @@
           "versions": 0
         },
         {
-          "id": "F-14",
+          "id": "F-15",
           "name": "ticker-tape",
           "title": "Ticker tape",
           "summary": "A slow horizontal tape of short events or prices, for ambient awareness in a header or on a wall screen. Do not put anything there that must be read: use a list or an alarm.",

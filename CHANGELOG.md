@@ -2,9 +2,19 @@
 
 ## 1.16.0, 2026-12-31
 
+242 pieces in 17 kits (1.15.0 had 241).
+
 ### New in craft
 
 - `load-line`: a freighter floats as deep as one amount, and the load line mark on her side shows up to six named limits, for a quota that changes by season or plan or a soft and a hard limit. The words say how far the amount is over or under the limit in force, and a missing reading leaves her dry. SVG, with none of the kit's WebGL runtime.
+
+## 1.15.0, 2026-12-31
+
+241 pieces in 17 kits (1.14.0 had 240).
+
+### New in instruments
+
+- `hold-count`: a countdown to a promised time that can pause. One clock shows the time until the scheduled moment, the other the work left, and `hold(reason)` stops only the second. A bar and a sum add the planned holds still to come, so the panel can say "12 min late if released now" and show where that comes from. The scheduled time is fixed once the panel has drawn: to reschedule, replace the element. Times must carry `Z` or an offset.
 
 ## 1.14.0, 2026-12-31
 

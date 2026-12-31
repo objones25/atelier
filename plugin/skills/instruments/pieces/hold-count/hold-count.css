@@ -1,0 +1,67 @@
+/* the wording is English, so the panel reads left to right wherever it is put */
+hold-count { direction: ltr; container: hold-count / inline-size; display: block; position: relative; min-width: 0; color: var(--ink); background: var(--surface); border: var(--frame); border-radius: var(--radius-surface); corner-shape: var(--corner-shape-surface); padding: var(--space-4) var(--space-5); font-family: var(--font-body); }
+.hold-count__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--space-1) var(--space-4); }
+.hold-count__name { min-width: 0; font-size: var(--text-l); font-weight: var(--weight-strong); }
+.hold-count__at { font: var(--text-s) var(--font-mono); color: var(--ink-2); white-space: nowrap; }
+.hold-count__name, .hold-count__status, .hold-count__what, .hold-count__tally { overflow-wrap: anywhere; }
+.hold-count__clocks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); margin-block: var(--space-4) var(--space-3); }
+.hold-count__clock { display: grid; align-content: space-between; gap: var(--space-2); padding: var(--space-3); border-top: 4px solid var(--line-strong); min-width: 0; }
+.hold-count__clock--wall { padding-inline-start: 0; }
+.hold-count__label { font-size: var(--text-s); line-height: 1.3; color: var(--ink-2); }
+.hold-count__sign { font-family: var(--font-mono); color: var(--ink); white-space: nowrap; }
+.hold-count__value { font: var(--weight-strong) var(--text-2xl)/1.1 var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+hold-count[data-days] .hold-count__value { font-size: var(--text-xl); }
+/* holding: the stopped clock is hatched, beside the word in its label */
+hold-count[data-held] .hold-count__clock--work { border-top-color: var(--hold-count-held, var(--warn)); background: repeating-linear-gradient(115deg, color-mix(in oklch, var(--hold-count-held, var(--warn)) 16%, transparent) 0 4px, transparent 4px 10px); }
+/* the bar: what is still ahead on one wall-time scale from now; --_at is where the scheduled time falls */
+.hold-count__ahead { margin-bottom: var(--space-4); --_hold: var(--hold-count-held, var(--warn)); }
+.hold-count__ahead[hidden], .hold-count__past[hidden] { display: none; }
+.hold-count__sum { margin: 0 0 var(--space-2); font: var(--text-s)/1.6 var(--font-mono); font-variant-numeric: tabular-nums; }
+.hold-count__term { white-space: nowrap; }
+.hold-count__term:is(.hold-count__term--work, .hold-count__term--hold)::before { content: ""; display: inline-block; box-sizing: border-box; width: 0.75em; height: 0.75em; margin-inline-end: 0.4em; }
+.hold-count__bar { position: relative; padding-block: 4px 8px; }
+.hold-count__track { display: flex; height: 16px; }
+.hold-count__seg { flex: none; box-sizing: border-box; min-width: 0; }
+.hold-count__seg[data-kind="work"], .hold-count__term--work::before { background: var(--ink-3); }
+.hold-count__seg[data-kind="hold"] { position: relative; z-index: 1; } /* over the overrun fill, which shows below it */
+.hold-count__seg[data-kind="hold"], .hold-count__term--hold::before { border: 2px solid var(--_hold); background: repeating-linear-gradient(115deg, var(--_hold) 0 2px, transparent 2px 6px), var(--surface); }
+.hold-count__target { position: absolute; z-index: 2; inset-block: 0; left: var(--_mark); transform: translateX(calc(var(--_at) * -100%)); width: 3px; background: var(--ink); outline: 2px solid var(--surface); }
+/* what runs past the scheduled time: upright stripes, deeper than the track, against solid work and slanted holds.
+   The mark leaves it at least 12px. */
+.hold-count__past { position: absolute; top: 4px; height: 22px; left: var(--_mark); right: 0; background: repeating-linear-gradient(90deg, var(--hold-count-late, var(--bad)) 0 3px, var(--surface) 3px 6px); }
+/* each label slides along with what it names, so it never leaves the panel and nothing is measured */
+.hold-count__scale { margin: var(--space-1) 0 0; font: var(--text-xs)/1.4 var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.hold-count__scale > span { display: inline-block; white-space: nowrap; }
+.hold-count__when-due { position: relative; left: var(--_mark); transform: translateX(calc(var(--_at) * -100%)); }
+/* the overrun always ends where the bar ends, and so does its label */
+.hold-count__scale:has(.hold-count__over) { text-align: right; }
+.hold-count__over { color: var(--ink); font-weight: var(--weight-strong); }
+.hold-count__status { margin: 0 0 var(--space-3); font-size: var(--text-m); max-width: 56ch; }
+hold-count[data-late] .hold-count__status { font-weight: var(--weight-strong); padding-inline-start: var(--space-3); border-inline-start: 4px solid var(--hold-count-late, var(--bad)); }
+.hold-count ol.hold-count__marks { list-style: none; margin: 0; padding: 0; }
+.hold-count__marks li { display: grid; grid-template-columns: 7.5em minmax(0, 1fr) auto; gap: var(--space-3); align-items: baseline; padding-block: var(--space-2); border-top: var(--border-w) solid var(--line); font-size: var(--text-s); }
+.hold-count__marks li:not([data-near]) { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.hold-count__mark, .hold-count__when { font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hold-count__when { text-align: end; }
+.hold-count__marks li[data-state="here"] { font-weight: var(--weight-strong); }
+.hold-count__built { color: var(--ink-2); font-weight: var(--weight-body); }
+.hold-count__tally { margin: 0; padding-top: var(--space-2); border-top: var(--border-w) solid var(--line); font-size: var(--text-xs); color: var(--ink-2); }
+.hold-count__tally:empty { display: none; }
+
+@container hold-count (max-width: 24rem) {
+  .hold-count__clock { padding-inline: var(--space-2); }
+  .hold-count__value { font-size: var(--text-xl); }
+  hold-count[data-days] .hold-count__clocks { grid-template-columns: minmax(0, 1fr); }
+  hold-count[data-days] .hold-count__clock--wall { padding-inline-start: var(--space-2); }
+  .hold-count__marks li { grid-template-columns: 7.5em minmax(0, 1fr); row-gap: 0; }
+  .hold-count__when { grid-column: 2; text-align: start; color: var(--ink-2); }
+}
+@media (forced-colors: active) {
+  .hold-count__seg, .hold-count__term::before, .hold-count__target { forced-color-adjust: none; }
+  .hold-count__seg[data-kind="work"], .hold-count__term--work::before, .hold-count__target { background: CanvasText; }
+  .hold-count__seg[data-kind="hold"] { border: 2px dashed CanvasText; background: Canvas; }
+  .hold-count__term--hold::before { border: 2px dashed CanvasText; background: Canvas; }
+  .hold-count__past { forced-color-adjust: none; background: repeating-linear-gradient(90deg, CanvasText 0 2px, Canvas 2px 6px); }
+  .hold-count__target { outline-color: Canvas; }
+  hold-count[data-held] .hold-count__clock--work { border-top: 4px dashed CanvasText; }
+}
