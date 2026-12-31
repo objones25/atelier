@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.10.4, 2026-12-30
+
+### Fixed
+
+- `rigid-airship` paints a gas cell in the accent color only while that cell is part full. With a whole number such as `filled="12"`, the last full cell used to be painted too, and it read as a warning.
+
 ## 1.10.3, 2026-12-30
 
 ### Fixed

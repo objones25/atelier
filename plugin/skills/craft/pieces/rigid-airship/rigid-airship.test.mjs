@@ -116,10 +116,11 @@ test('the cover is opened right through: stern to bow when filled is set, three 
 test('the accent marks the cell being filled and nothing else', () => {
   const accented = (state) => points4(m.scene(state).mesh);
   const points4 = (mesh) => points(mesh).filter((_, k) => mesh.v[k * 10 + 9] === 4);
-  const at = accented(m.rest(12)).map(([x]) => station(x));
+  const at = accented(m.rest(11.5)).map(([x]) => station(x));
   assert.ok(at.length > 0 && Math.min(...at) >= 172 && Math.max(...at) <= 189, 'cell 12');
   assert.equal(accented(m.rest(null)).length, 0);
   assert.equal(accented(m.rest(0)).length, 0);
+  for (const full of [12, 16]) assert.equal(accented(m.rest(full)).length, 0, `${full} full cells, none filling`);
 });
 
 test(`propellers: 675 rpm, drawn at 2 rev/s, four blades each (${DESIGN})`, () => {
