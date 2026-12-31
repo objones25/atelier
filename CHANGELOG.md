@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.17.1, 2026-12-31
+
+### Fixed
+
+- The contrast hook no longer goes silent about a failing theme when the same file also has a small `[data-theme]` override, such as one that sets only a radius. `check-theme.mjs` skips blocks that set none of the contrast colors, and reports every failing pair even if another block can't be read.
+
 ## 1.17.0, 2026-12-31
 
 ### Added

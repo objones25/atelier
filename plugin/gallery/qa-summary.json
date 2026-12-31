@@ -23,7 +23,7 @@
   "failures": 0,
   "byKind": {},
   "release": {
-    "since": "v1.16.1",
-    "rerunPages": 42
+    "since": "v1.17.0",
+    "rerunPages": 5
   }
 }

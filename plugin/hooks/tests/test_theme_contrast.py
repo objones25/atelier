@@ -43,9 +43,30 @@ def test_failing_pair_is_named(edit):
     assert "--ink-3 on --bg" in json.loads(edit(FAILING))["hookSpecificOutput"]["additionalContext"]
 
 
+OVERRIDES = {"radius": '[data-theme="paper"] { --radius-control: 4px; }', "accent": '[data-theme="paper"] { --accent: #f00; }'}
+
+
+@pytest.mark.parametrize("override", OVERRIDES.values(), ids=OVERRIDES.keys())
+@pytest.mark.parametrize("layout", ["{theme}\n{override}", "{override}\n{theme}"], ids=["override-last", "override-first"])
+def test_an_override_beside_the_theme_hides_no_failure(edit, layout, override):
+    css = layout.format(theme=FAILING, override=override)
+    assert "--ink-3 on --bg" in json.loads(edit(css))["hookSpecificOutput"]["additionalContext"]
+
+
+def test_a_passing_theme_with_an_override_is_silent(edit):
+    assert edit(PAPER.read_text() + OVERRIDES["radius"]) == ""
+
+
 def test_unmeasurable_brand_mapping_says_why(edit):
     css = PAPER.read_text().replace("--ink: oklch(22% 0.02 60)", "--ink: var(--foreground)")
     assert "can be measured" in json.loads(edit(css))["hookSpecificOutput"]["additionalContext"]
+
+
+def test_an_unmeasurable_theme_beside_an_accent_override_gets_only_its_own_advice(edit):
+    css = PAPER.read_text().replace("--ink: oklch(22% 0.02 60)", "--ink: var(--foreground)") + OVERRIDES["accent"]
+    note = json.loads(edit(css))["hookSpecificOutput"]["additionalContext"]
+    assert "can be measured" in note
+    assert "sets all contract colors" not in note
 
 
 @pytest.mark.parametrize("css", ['.a { color: red; }', '[data-theme="x"] { --accent: #f00; }',
