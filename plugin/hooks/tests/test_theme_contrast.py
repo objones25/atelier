@@ -62,6 +62,13 @@ def test_unmeasurable_brand_mapping_says_why(edit):
     assert "can be measured" in json.loads(edit(css))["hookSpecificOutput"]["additionalContext"]
 
 
+def test_an_unmeasurable_theme_beside_an_accent_override_gets_only_its_own_advice(edit):
+    css = PAPER.read_text().replace("--ink: oklch(22% 0.02 60)", "--ink: var(--foreground)") + OVERRIDES["accent"]
+    note = json.loads(edit(css))["hookSpecificOutput"]["additionalContext"]
+    assert "can be measured" in note
+    assert "sets all contract colors" not in note
+
+
 @pytest.mark.parametrize("css", ['.a { color: red; }', '[data-theme="x"] { --accent: #f00; }',
                                  '[data-theme="x"] { --bg: #fff; --ink: #000; }'],
                          ids=["plain-css", "partial-override", "partial-with-bg-and-ink"])

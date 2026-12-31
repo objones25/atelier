@@ -36,9 +36,10 @@ def report(path: Path) -> str | None:
         fails = "\n".join(line for line in result.stdout.splitlines() if line.startswith("FAIL"))
         return (f"{path.name} has theme colors below WCAG contrast. Move each foreground's lightness away "
                 f"from its background until it passes, then save again:\n{fails}")
-    if result.returncode == 2 and "so it can be measured" in result.stderr:
-        return (f"{path.name}: {result.stderr.strip().removeprefix('check-theme: ')}. "
-                "Its contrast is unchecked until then.")
+    # one line per block the checker can't judge; a block that only lacks colors is a partial override
+    unreadable = [line.removeprefix("check-theme: ") for line in result.stderr.splitlines() if "so it can be measured" in line]
+    if result.returncode == 2 and unreadable:
+        return f"{path.name}: {'; '.join(unreadable)}. Its contrast is unchecked until then."
     return None  # 0 = passes; other exit-2 cases are partial blocks the checker can't judge
 
 
