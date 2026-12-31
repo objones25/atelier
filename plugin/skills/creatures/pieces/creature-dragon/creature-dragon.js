@@ -259,6 +259,7 @@
     reset() { this.phase = 0.2; this.bank = CRUISE_deg; this.t_s = 0; }
     pose() { this.phase = STILL.phase; this.bank = STILL.bank_deg; this.t_s = 1; }
 
+    get busy() { return Math.abs(this.bank - CRUISE_deg) > 0.01; }
     step(dt_s, held) {
       this.phase = wrap(this.phase + dt_s * BEAT_Hz);
       this.t_s += dt_s;

@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.16.2, 2026-12-31
+
+### Fixed
+
+- A page with more than 16 creatures, vehicles or other engraved models no longer shows blank boxes for the oldest ones. Chrome takes their WebGL context away; they now turn into stills.
+- `creature-chameleon`: the crest is no longer cut off under 600 px wide, and the caption no longer says it is striking again after the fly is swallowed. The fly is hatched, with veined wings.
+- `creature-grizzly` and the other furred animals: finer hair in drawings under 600 px wide, so the face and eye can be made out.
+- `creature-bat`: the head stands out from the body, and pale fur round the eye keeps it visible in dark themes.
+- Creature demos fit the headline, drawing and buttons in one laptop screen.
+
+### Added
+
+- Creatures take a `still` attribute: the still pose alone, for cards, table cells and print. Any number fit on a page.
+- `play()` starts a creature's action from a script, and a `creature-actionend` event says when it is over. The other kits on the same runtime have both, but their event comes when the button's 3 seconds are up, even if the action runs on.
+
 ## 1.16.1, 2026-12-31
 
 ### Fixed

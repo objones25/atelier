@@ -36,6 +36,23 @@ Add the `helmet` attribute to any creature to put a glass dome over its head, wi
 
 The dome is fitted to each animal's head, ears and horns, is stroked in the ink and paper tokens with its highlight on the side of `--creature-light`, and costs no geometry. A few animals are drawn up to 18% smaller so the dome stays in the picture. The drawing's label adds "It wears a glass helmet." Toggling the attribute redraws at once.
 
+## Stills
+
+Add `still` for a card, a table cell or a print page: `<creature-orca still></creature-orca>`. It shows the still pose alone, with no caption or buttons; the drawing keeps its label for screen readers. Removing the attribute brings the animal to life.
+
+A live creature holds a WebGL context, and Chrome allows a page 16. Past that the oldest creatures turn into stills by themselves. `still` creatures share one context, so a page can hold any number.
+
+## Playing the action from a script
+
+`el.play()` does what the action button does. `creature-actionend` bubbles from the element once the action is over and the animal is back to its idle loop:
+
+```js
+creature.addEventListener('creature-actionend', () => { status.textContent = 'Done'; }, { once: true });
+creature.play();
+```
+
+Where there is no motion to play (reduced motion, a still), the event comes at once. Offscreen, on a hidden tab or paused, the clock stops and so the event waits. While the pointer or keyboard focus holds the action, some animals keep it up, and the event waits for them to be let go.
+
 ## Install
 
 1. Copy `atelier.js`, `creature-geom.js`, `creature-base.js` and the creatures you use into the project's static folder.

@@ -196,7 +196,8 @@
       { segments: 20, flow: () => turn(-1, -0.25, 0), hair: 0.035, share: 0.3, y0,
         /* pale cheek and brow round a dark muzzle, and the back of the skull ruled off the pale ruff behind it */
         edge: (x, y, z) => along_head(x, z) < -0.03,
-        tone: (x, y, z) => { const k = along_head(x, z); return 0.3 + 0.55 * Math.exp(-(((k - 0.2) / 0.13) ** 2)) - 0.28 * smooth((k - 0.34) / 0.16); } });
+        tone: (x, y, z) => { const k = along_head(x, z); const ring = Math.exp(-(((k - EYE.x) / 0.085) ** 2 + ((y - at(EYE.x, EYE.y)[1]) / (0.085 * G)) ** 2));
+          return 0.5 + 0.4 * Math.exp(-(((k - 0.16) / 0.16) ** 2)) - 0.4 * smooth((k - 0.38) / 0.16) + 0.4 * ring; } });
     C.blob(mesh, at(0.63, -0.103), turn(1, -0.12, 0), 0.045 * G, 0.042 * G, 0.05 * G, 8, 12); /* the nose */
     /* a socket under the bony ring of the orbit */
     C.sculpt(mesh, skin, [-1, 1].flatMap((z) => [
@@ -238,7 +239,7 @@
       for (let i = from * 10 + 1; i < mesh.v.length; i += 10) mesh.v[i] += y0;
     }
     coat(mesh, BODY.map(([x, y, h, w]) => [x, y0 + y, 0, h * 1.18, w * 1.15]), 30,
-      { segments: 26, tone: (x, y) => 0.06 + 0.94 * mantle(x) * smooth((y - y0 + 0.2) / 0.35), hair: 0.085, share: 0.45, y0 });
+      { segments: 26, tone: (x, y) => 0.06 + 0.5 * mantle(x) * smooth((y - y0 + 0.1) / 0.35), hair: 0.085, share: 0.45, y0 });
     /* the shoulders that drive the wings, ruled where they lie on the chest */
     for (const side of [-1, 1]) {
       coat(mesh, muscle(phase, side).map(([x, y, z, r]) => [x, y0 + y, z, r, r]), 14,
@@ -271,6 +272,7 @@
 
     reset() { this.now = { phase: 0.2, bank_deg: 0, t_s: 0 }; }
     pose() { this.now = { ...STILL }; }
+    get busy() { return Math.abs(this.now.bank_deg) > 0.01; }
     step(dt_s, held) { this.now = advance(this.now, dt_s, held, this.pointer_x); }
 
     build(mesh) {

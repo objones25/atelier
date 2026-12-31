@@ -281,6 +281,7 @@
 
     reset() { this.now = { t_s: 0, slap_s: null }; }
     pose() { this.now = { ...STILL }; }
+    get busy() { return this.now.slap_s !== null; }
     step(dt_s, held) { this.now = advance(this.now, dt_s, held); }
 
     build(mesh) {

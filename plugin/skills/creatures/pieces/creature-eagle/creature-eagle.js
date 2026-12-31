@@ -191,6 +191,7 @@
 
     reset() { this.air = rest(); }
     pose() { this.air = { ...STILL }; }
+    get busy() { return this.air.legs > 0 || this.air.deep > 1 && this.air.mode === 'flap'; }
     step(dt_s, held) { this.air = advance(this.air, dt_s, held); }
     build(mesh) { model(mesh, this.air); return {}; }
 

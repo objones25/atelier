@@ -19,7 +19,7 @@ Copy `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/atelier.js`, `${CLAUDE_SKI
 
 - `--creature-ink` (`--ink`), `--creature-paper` (`--surface`), `--creature-accent` (`--accent`; nothing on this animal is painted with it).
 - `--creature-speed` 1 (0 holds the still pose), `--creature-scale` 1 (0.3 to 3; above 1 crops), `--creature-light` -38 (degrees from the viewer, negative is the left), `--creature-line` (stroke spacing in px, at least 3; by default 3 to 4.2, finer on a narrower drawing).
-- `--creature-aspect` (8.45 / 3.6). The `paused` attribute or property freezes it.
+- `--creature-aspect` (8.45 / 3.6). The `paused` attribute or property freezes it. The `still` attribute shows the still pose alone, with no caption or buttons.
 
 ## Accessibility and motion
 
@@ -27,6 +27,7 @@ Copy `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/atelier.js`, `${CLAUDE_SKI
 - Jet away, and Pause motion, are buttons with a visible focus ring.
 - The view follows the animal: the floor and its pebbles go past at crawling or jetting speed.
 - Under `prefers-reduced-motion`, with `--creature-speed: 0`, or in a theme with no motion (brutalist), it draws one still crawling pose and hides both buttons. It stops offscreen and on hidden tabs, and releases its WebGL context when removed.
+- `play()` starts the action from a script, and `creature-actionend` follows when it is over.
 - Forced colours use `CanvasText` and `Canvas`.
 - Needs WebGL2. Without it the element throws and shows a line saying so.
 

@@ -19,13 +19,14 @@ Copy `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/atelier.js`, `${CLAUDE_SKI
 
 - `--creature-ink` (`--ink`), `--creature-paper` (`--surface`), `--creature-accent` (`--accent`; the two threads).
 - `--creature-speed` 1 (0 holds the still pose), `--creature-scale` 1 (0.3 to 3; above 1 crops), `--creature-light` -38 (degrees from the viewer, negative is the left), `--creature-line` (stroke spacing in px, at least 3; by default 3 to 4.2, finer on a narrower drawing).
-- `--creature-aspect` (6.1 / 3.9). The `paused` attribute or property freezes it. `helmet` puts a glass dome round the throat.
+- `--creature-aspect` (6.1 / 3.9). The `paused` attribute or property freezes it. The `still` attribute shows the still pose alone, with no caption or buttons. `helmet` puts a glass dome round the throat.
 
 ## Accessibility and motion
 
 - The drawing is `role="img"` with a label saying what the animal is doing, and the same line is shown under it. There is no sound.
 - Walk on, and Pause motion, are buttons with a visible focus ring.
 - Under `prefers-reduced-motion`, with `--creature-speed: 0`, or in a theme with no motion (brutalist), it draws one still pose, a foot raised and the petals open, and hides both buttons. It stops offscreen and on hidden tabs, and releases its WebGL context when removed.
+- `play()` starts the action from a script, and `creature-actionend` follows when it is over.
 - Forced colours use `CanvasText` and `Canvas`.
 - Needs WebGL2. Without it the element throws and shows a line saying so.
 
