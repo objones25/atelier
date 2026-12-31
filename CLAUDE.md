@@ -16,6 +16,7 @@ A design library for HTML, CSS and JS, shipped as a Claude Code plugin. This rep
 | `scripts/` | Dev tools: checker, QA harness, manifest and atlas builders, tests |
 | `research/` | Research notes and agent briefs |
 | `review/` | QA reports and screenshots, gitignored |
+| `.github/factory/`, `REVIEW.md` | The review and gate on every pull request, the weekly scan, and the past mistakes they check for |
 
 ## Hard rules
 
