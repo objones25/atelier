@@ -10,7 +10,7 @@ const names = readdirSync(new URL('../pieces/', import.meta.url)).filter((d) => 
 for (const name of names) await import(`../pieces/${name}/${name}.js`);
 const { sub, len, dot } = C.v;
 
-test('every creature is here', () => assert.equal(Object.keys(classes).length, 16));
+test('every creature is here', () => assert.equal(Object.keys(classes).length, 19));
 
 for (const name of names) {
   test(`${name}: skull centre, eyes, crown, snout and radius, in the still pose and while it acts`, () => {

@@ -2570,7 +2570,7 @@
       "kit": "creatures",
       "letter": "L",
       "title": "creatures",
-      "description": "Animated animals drawn as engraved natural-history plates, as dependency-free custom elements in WebGL2 (rattlesnake, Tyrannosaurus, dragon, grizzly, great white shark, Stegosaurus, bat, rabbit, beaver, orca, sea turtle, eagle, hummingbird, chameleon, octopus, and one invented alien, the sling strider), coloured only from theme tokens. Use when a hero, exhibit or field-guide page, 404 or empty state should have a lifelike animal as its subject. Not for mascots, icons or decoration on pages that have nothing to do with the animal.",
+      "description": "Animated animals drawn as engraved natural-history plates, as dependency-free custom elements in WebGL2 (rattlesnake, Tyrannosaurus, dragon, grizzly, great white shark, Stegosaurus, bat, rabbit, beaver, orca, sea turtle, eagle, hummingbird, barn owl, horse, African elephant, chameleon, octopus, and one invented alien, the sling strider), coloured only from theme tokens. Use when a hero, exhibit or field-guide page, 404 or empty state should have a lifelike animal as its subject. Not for mascots, icons or decoration on pages that have nothing to do with the animal.",
       "pieces": [
         {
           "id": "L-01",
@@ -2634,6 +2634,18 @@
         },
         {
           "id": "L-06",
+          "name": "creature-elephant",
+          "title": "African bush elephant",
+          "summary": "A bull elephant walking in place, drawn as an engraved plate: broken creases run round the trunk, legs and barrel over a net of cracks, the ears are wrinkled sheets that sway as it walks and the tusks are left pale. The view draws back a little when the…",
+          "demo": "skills/creatures/pieces/creature-elephant/demo.html",
+          "readme": "skills/creatures/pieces/creature-elephant/README.md",
+          "files": [
+            "creature-elephant.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "L-07",
           "name": "creature-grizzly",
           "title": "Grizzly bear",
           "summary": "A grizzly walking in place, drawn as an engraved plate in short tapered hairs that lie the way the coat does and thicken in shadow: the shoulder hump, the highest point of the back, rolls as each forepaw takes the weight, the face is dished, with a short…",
@@ -2645,7 +2657,19 @@
           "versions": 0
         },
         {
-          "id": "L-07",
+          "id": "L-08",
+          "name": "creature-horse",
+          "title": "Horse",
+          "summary": "A bay horse moving in place at a walk, trot or canter, drawn as an engraved plate: short hairs that follow the muscles, black mane, tail and lower legs. Hover, focus or \"Toss the head\" and it throws its head up without changing pace. Reach for it where a…",
+          "demo": "skills/creatures/pieces/creature-horse/demo.html",
+          "readme": "skills/creatures/pieces/creature-horse/README.md",
+          "files": [
+            "creature-horse.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "L-09",
           "name": "creature-hummingbird",
           "title": "Ruby-throated hummingbird",
           "summary": "A ruby-throated hummingbird hovering beside a trumpet flower, drawn as an engraved plate, with the accent on its throat. Head and body hold dead still while the wings row forward and back in a figure eight and turn over at each end. The real 42 beats a…",
@@ -2657,7 +2681,7 @@
           "versions": 0
         },
         {
-          "id": "L-08",
+          "id": "L-10",
           "name": "creature-octopus",
           "title": "Octopus",
           "summary": "An octopus on the sea floor, drawn as an engraved plate: eight arms of different lengths with two rows of suckers where they curl up, webbing between them, warts and flaps of skin on a breathing mantle, and two small eyes sunk in raised turrets of the same…",
@@ -2669,7 +2693,7 @@
           "versions": 0
         },
         {
-          "id": "L-09",
+          "id": "L-11",
           "name": "creature-orca",
           "title": "Orca",
           "summary": "An adult male orca, drawn as an engraved plate: black above and white below, the eye patch, the grey saddle and the tall straight dorsal keep their values in every theme. It swims on flat, swept-back flukes that beat up and down, and every 23 seconds rolls…",
@@ -2681,7 +2705,19 @@
           "versions": 0
         },
         {
-          "id": "L-10",
+          "id": "L-12",
+          "name": "creature-owl",
+          "title": "Barn owl",
+          "summary": "A barn owl on a fence post, drawn as an engraved plate: a heart-shaped facial disc with a dark-edged ruff, small black eyes, a smooth spotted breast, a mottled back and long feathered legs. Left alone it looks about, turning its head as far as over its own…",
+          "demo": "skills/creatures/pieces/creature-owl/demo.html",
+          "readme": "skills/creatures/pieces/creature-owl/README.md",
+          "files": [
+            "creature-owl.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "L-13",
           "name": "creature-rabbit",
           "title": "Rabbit",
           "summary": "A European rabbit sitting on its haunches, one ear forward and one turned, nose and whiskers twitching in bursts. Hover, focus or \"Ears up and hop\" and both ears rise, then it hops three times on the spot, hind feet together and forefeet one just after the…",
@@ -2693,7 +2729,7 @@
           "versions": 0
         },
         {
-          "id": "L-11",
+          "id": "L-14",
           "name": "creature-rattlesnake",
           "title": "Rattlesnake",
           "summary": "A coiled western diamondback drawn as an engraved plate. It breathes, flicks its tongue and every ten seconds raises its head and rattles; hover, focus or the Rattle button makes it rattle now. Reach for it as the subject of a hero, a field guide, a…",
@@ -2705,7 +2741,7 @@
           "versions": 0
         },
         {
-          "id": "L-12",
+          "id": "L-15",
           "name": "creature-shark",
           "title": "Great white shark",
           "summary": "A great white cruising, drawn as an engraved plate on the bare page: no water, no bubbles. The tail sweeps and the wave grows toward it while the front half stays nearly rigid. Hover, focus or \"Make a pass\" and it turns toward you with two quick tail…",
@@ -2717,7 +2753,7 @@
           "versions": 0
         },
         {
-          "id": "L-13",
+          "id": "L-16",
           "name": "creature-sling-strider",
           "title": "Sling strider",
           "summary": "An invented animal of a light world, drawn as an engraved plate: three long legs with the knees high over a heavy body slung between them, and no eyes. Its front is a throat that opens in three thick petals round a dark gullet and two fine feeler threads,…",
@@ -2729,7 +2765,7 @@
           "versions": 0
         },
         {
-          "id": "L-14",
+          "id": "L-17",
           "name": "creature-stegosaurus",
           "title": "Stegosaurus",
           "summary": "A Stegosaurus grazing: the head browses from side to side close to the ground, the tail swings slowly, and a drifting light moves across the two staggered rows of plates. Hover, focus or \"Disturb it\" and it lifts its head and swings the spikes on its tail.…",
@@ -2741,7 +2777,7 @@
           "versions": 0
         },
         {
-          "id": "L-15",
+          "id": "L-18",
           "name": "creature-trex",
           "title": "Tyrannosaurus",
           "summary": "A full-grown Tyrannosaurus walking in place at its published pace, drawn as an engraved plate: spine level, tail held out as the counterweight, head carried steady while the hips rise and fall. Hover, focus or \"Stop and look\" and it finishes its step,…",
@@ -2753,7 +2789,7 @@
           "versions": 0
         },
         {
-          "id": "L-16",
+          "id": "L-19",
           "name": "creature-turtle",
           "title": "Green sea turtle",
           "summary": "A green sea turtle flying under water, drawn as an engraved plate: seen from above and ahead: a low shell of shields streaked from their growth centres, with pale seams, polygonal plates on the flippers and neck, and on the head a laid-out set of shields:…",
