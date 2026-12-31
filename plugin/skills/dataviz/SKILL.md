@@ -1,6 +1,6 @@
 ---
 name: dataviz
-description: Small, dense, accessible SVG charts as dependency-free vanilla JS (KPI tile with sparkline, bullet chart, horizon chart, calendar heatmap, waffle, uptime strip, small multiples, ridgeline, Marey timetable for pipelines, interval plot, slope chart, sparkline table, line and fan charts with notes, a forecast shown against its earlier versions, quantile dot plot, quota meter, signal stack, limit bank, inline sparkline, uncertain date spans, scale bar). Use when building or restyling a dashboard, status page, ops or lab monitor, or report in plain HTML, or when a page needs a compact chart without a chart library. Not for working out whether a change is real, which units differ or whether a target will be met (the evidence kit), large exploratory charts, zoom and pan, or thousands of marks per view.
+description: Small, dense, accessible SVG charts as dependency-free vanilla JS (KPI tile with sparkline, bullet chart, horizon chart, calendar heatmap, waffle, uptime strip, small multiples, ridgeline, Marey timetable for pipelines, interval plot, slope chart, sparkline table, line and fan charts with notes, a forecast shown against its earlier versions, quantile dot plot, quota meter, signal stack, limit bank, train formation by platform sector, inline sparkline, uncertain date spans, scale bar). Use when building or restyling a dashboard, status page, ops or lab monitor, or report in plain HTML, or when a page needs a compact chart without a chart library. Not for working out whether a change is real, which units differ or whether a target will be met (the evidence kit), large exploratory charts, zoom and pan, or thousands of marks per view.
 ---
 
 # atelier dataviz
@@ -39,6 +39,7 @@ This kit's folder is `${CLAUDE_SKILL_DIR}/`. Piece READMEs write it as CLAUDE_SK
 | scale-bar | how long is this on a plan or image | `<scale-bar>` |
 | signal-stack | when did each of up to 8 unlike signals leave its normal range | `signalStack(signals, {zone, events})` |
 | limit-bank | which of many readings needs me, and is each current | `<limit-bank>` or `limitBank(readings)` |
+| train-formation | where does each coach stop on the platform, and which has room | `trainFormation({label, sectors, coaches})` |
 
 Use `revisions` when one quantity was forecast several times and the slippage is the point: a finish date or burn-down re-estimated in a project report, a yearly budget estimate redone each quarter. It needs the date and values of each forecast over the same times. Not for uncertainty ahead (fan-chart), several measured series (plain line-chart) or corrections to measured history.
 
