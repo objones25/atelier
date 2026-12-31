@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.17.0, 2026-12-31
+
+### Added
+
+- `creature-owl`: a barn owl on a post. It looks about, turns its face to the pointer, and lifts off when flushed.
+- `creature-horse`: walks, trots or canters by its `gait` attribute, with footfalls, stride rates and speeds from published measurements.
+- `creature-elephant`: an African bush elephant that walks with its trunk swinging, then stands, raises the trunk and opens its ears.
+
 ## 1.16.2, 2026-12-31
 
 ### Fixed

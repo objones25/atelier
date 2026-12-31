@@ -120,6 +120,21 @@ test('the octopus sits without the pebbles of its sea floor, at rest or jetting'
   }
 });
 
+test('the owl sits without its post, perched or in the air', () => {
+  for (const [held, steps] of [[false, 30], [true, 8], [true, 20], [true, 40], [true, 70]]) {
+    const { el, mesh } = sitter('creature-owl');
+    el.reset();
+    for (let i = 0; i < steps; i++) el.step(1 / 30, held);
+    mesh.v.length = mesh.i.length = 0;
+    delete mesh.marks;
+    delete mesh.gear;
+    el.build(mesh);
+    const before = mesh.i.length;
+    dropProps('creature-owl', mesh);
+    assert.equal(before - mesh.i.length, 600 + 2 * 210, `${held} ${steps}: the post and its two splits go, and nothing of the owl`);
+  }
+});
+
 test('portraits are drawn only when asked for, once for each theme', async () => {
   globalThis.document = { documentElement: { dataset: {} } };
   let theme = 'paper', shown = [], sat = [];

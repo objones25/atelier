@@ -12,6 +12,7 @@ const PROPS = {
   'creature-chameleon': (lo, hi) => hi[1] < -.1 || hi[0] - lo[0] > 5 || lo[0] > 2, // branch, twigs, leaves; the fly
   'creature-hummingbird': (lo) => lo[0] > 1, // the flower
   'creature-octopus': (lo, hi, n) => n === 288 && hi[1] < .11, // the sea floor's pebbles: its suckers lie as low, but are cut finer
+  'creature-owl': (lo) => lo[1] < -.25, // the post and the splits in its wood
 };
 
 export function dropProps(id, mesh) {
