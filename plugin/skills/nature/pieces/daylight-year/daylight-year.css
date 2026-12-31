@@ -1,0 +1,99 @@
+/* daylight-year. Knobs: --daylight-year-ink, --daylight-year-paper, --daylight-year-event, --daylight-year-sun. */
+:where(daylight-year) { display: block; min-width: 0;
+  --_daylight-year-ink: var(--daylight-year-ink, var(--ink)); --_daylight-year-paper: var(--daylight-year-paper, var(--bg));
+  --_daylight-year-event: var(--daylight-year-event, var(--accent));
+  /* each band is a share of one colour in the paper: of ink on a light theme, night the most; of sunlight on a
+     dark one, day the most */
+  --_daylight-year-shade: var(--_daylight-year-ink); --_daylight-year-space: oklch;
+  --_daylight-year-day: 0%; --_daylight-year-civil: 14%; --_daylight-year-nautical: 27%; --_daylight-year-astronomical: 40%; --_daylight-year-night: 54%; }
+/* oklab, so a warm token mixed with a blue or green ink pales without swinging through other hues */
+daylight-year[data-dark] { --_daylight-year-shade: var(--daylight-year-sun, color-mix(in oklab, var(--warn) 50%, var(--ink))); --_daylight-year-space: oklab;
+  --_daylight-year-day: 100%; --_daylight-year-civil: 66%; --_daylight-year-nautical: 35%; --_daylight-year-astronomical: 22%; --_daylight-year-night: 0%; }
+
+.daylight-year__head p { margin: 0; max-width: none; font-variant-numeric: tabular-nums; }
+.daylight-year__name { font-size: var(--text-s); color: var(--ink-2); }
+.daylight-year__when { font: var(--weight-display) var(--text-xl)/var(--leading-tight) var(--font-display); color: var(--ink); }
+.daylight-year__sun { font-size: var(--text-s); color: var(--ink); }
+.daylight-year__head { margin-bottom: var(--space-4); }
+.daylight-year__plot { touch-action: pan-y; cursor: crosshair; }
+.daylight-year__plot:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.daylight-year__plot > svg { display: block; max-width: none; overflow: visible; }
+
+.daylight-year__band--day, .daylight-year__swatch--day { --_tone: var(--_daylight-year-day); }
+.daylight-year__band--civil, .daylight-year__swatch--civil { --_tone: var(--_daylight-year-civil); }
+.daylight-year__band--nautical, .daylight-year__swatch--nautical { --_tone: var(--_daylight-year-nautical); }
+.daylight-year__band--astronomical, .daylight-year__swatch--astronomical { --_tone: var(--_daylight-year-astronomical); }
+.daylight-year__band--night, .daylight-year__swatch--night { --_tone: var(--_daylight-year-night); }
+.daylight-year__band { fill: color-mix(in var(--_daylight-year-space), var(--_daylight-year-shade) var(--_tone), var(--_daylight-year-paper)); stroke: none; }
+
+/* the four limits keep their own line, so the bands do not rest on shade alone */
+.daylight-year__edge { fill: none; stroke: var(--_daylight-year-ink); stroke-linejoin: round; }
+.daylight-year__edge--day { stroke-width: 1.6; }
+.daylight-year__edge--civil { stroke-width: 0.8; }
+.daylight-year__edge--nautical { stroke-width: 0.8; stroke-dasharray: 5 3; }
+.daylight-year__edge--astronomical { stroke-width: 0.9; stroke-dasharray: 1 3; }
+/* on a dark theme the lines between the pale bands are cut in paper */
+daylight-year[data-dark] :is(.daylight-year__edge--day, .daylight-year__edge--civil, .daylight-year__edge--nautical) { stroke: var(--_daylight-year-paper); }
+
+.daylight-year__frame { fill: none; stroke: var(--_daylight-year-ink); stroke-width: 1.2; }
+.daylight-year__tick, .daylight-year__leader { fill: none; stroke: var(--_daylight-year-ink); stroke-width: 0.9; }
+.daylight-year__today { fill: none; stroke: var(--_daylight-year-ink); stroke-width: 1; stroke-dasharray: 2 2; }
+daylight-year[data-dark] .daylight-year__today { stroke: var(--_daylight-year-paper); stroke-width: 1.6; }
+.daylight-year__halo { fill: none; stroke: var(--_daylight-year-paper); stroke-width: 5; }
+.daylight-year__event { fill: none; stroke: var(--_daylight-year-event); stroke-width: 2.5; }
+.daylight-year__event--end { stroke-dasharray: 7 4; }
+.daylight-year__hatch { stroke: var(--_daylight-year-event); stroke-width: 1.2; opacity: 0.65; }
+daylight-year[data-dark] .daylight-year__hatch { stroke: color-mix(in oklab, var(--_daylight-year-event) 45%, var(--_daylight-year-paper)); opacity: 0.75; }
+.daylight-year__diamond { fill: var(--_daylight-year-event); stroke: var(--_daylight-year-paper); stroke-width: 2; }
+.daylight-year__line { fill: none; stroke: var(--_daylight-year-ink); stroke-width: 1.6; }
+.daylight-year__tags .daylight-year__halo { stroke-width: 3; }
+.daylight-year__dot { fill: var(--_daylight-year-paper); stroke: var(--_daylight-year-ink); stroke-width: 1.6; }
+.daylight-year__axis, .daylight-year__label, .daylight-year__time, .daylight-year__clock { font: var(--text-xs) var(--font-body); font-variant-numeric: tabular-nums; fill: var(--ink-2); }
+.daylight-year__label, .daylight-year__time { fill: var(--ink); font-weight: var(--weight-strong); }
+.daylight-year__label, .daylight-year__time { stroke: var(--_daylight-year-paper); stroke-width: 4; stroke-linejoin: round; paint-order: stroke; }
+/* a dark theme has no outline: dark text on the pale bands, light on the dark ones, a plate where a name spans both */
+daylight-year[data-dark] .daylight-year__tags :is(.daylight-year__label, .daylight-year__time) { stroke: none; }
+daylight-year[data-dark] .daylight-year__tags [data-tone='pale'] { fill: var(--_daylight-year-paper); }
+.daylight-year__chip { fill: var(--_daylight-year-paper); }
+
+.daylight-year__key { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin: var(--space-2) 0 0; padding: 0; list-style: none; font-size: var(--text-xs); color: var(--ink-2); }
+.daylight-year__key li { display: flex; align-items: center; gap: var(--space-1); }
+daylight-year[data-named] .daylight-year__key { display: none; }
+.daylight-year__swatch { width: 14px; height: 10px; border: 1px solid var(--_daylight-year-ink); background: color-mix(in var(--_daylight-year-space), var(--_daylight-year-shade) var(--_tone), var(--_daylight-year-paper)); }
+.daylight-year__events { margin: var(--space-3) 0 0; padding: 0; list-style: none; font-size: var(--text-s); color: var(--ink); font-variant-numeric: tabular-nums; }
+.daylight-year__events li { border-left: 3px solid var(--_daylight-year-event); padding-left: var(--space-2); margin-top: var(--space-1); max-width: 44rem; }
+.daylight-year__caption { margin: var(--space-3) 0 0; max-width: 44rem; font-size: var(--text-xs); color: var(--ink-2); }
+.daylight-year__table { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
+
+@media (forced-colors: active) {
+  .daylight-year__band { fill: Canvas; }
+  .daylight-year__band--astronomical, .daylight-year__band--night { fill: GrayText; }
+  .daylight-year__swatch { forced-color-adjust: none; background: Canvas; border-color: CanvasText; }
+  .daylight-year__swatch--astronomical, .daylight-year__swatch--night { background: GrayText; }
+  /* each swatch but night carries the line that bounds its band, so day and civil twilight do not look alike */
+  .daylight-year__swatch--day { border-width: 0 0 4px; }
+  .daylight-year__swatch--civil { border-width: 0 0 1px; }
+  .daylight-year__swatch--nautical { border-width: 0 0 2px; border-style: dashed; }
+  .daylight-year__swatch--astronomical { border-width: 0 0 2px; border-style: dotted; }
+  .daylight-year__edge, .daylight-year__frame, .daylight-year__tick, .daylight-year__leader, .daylight-year__today, .daylight-year__line, .daylight-year__dot { stroke: CanvasText; }
+  .daylight-year__halo { stroke: Canvas; }
+  .daylight-year__event, .daylight-year__hatch { stroke: CanvasText; }
+  .daylight-year__diamond { fill: CanvasText; stroke: Canvas; }
+  .daylight-year__events li { border-color: CanvasText; }
+  .daylight-year__dot { fill: Canvas; }
+  .daylight-year__axis, .daylight-year__label, .daylight-year__time, .daylight-year__clock { fill: CanvasText; }
+  .daylight-year__label, .daylight-year__time { stroke: Canvas; }
+  /* over GrayText and Canvas alike, the system pair with its outline reads on both */
+  daylight-year[data-dark] .daylight-year__tags :is(.daylight-year__label, .daylight-year__time) { stroke: Canvas; fill: CanvasText; }
+  .daylight-year__chip { fill: Canvas; }
+  daylight-year[data-dark] :is(.daylight-year__edge, .daylight-year__today) { stroke: CanvasText; }
+  daylight-year[data-dark] .daylight-year__hatch { stroke: CanvasText; }
+}
+
+/* on a dark forced palette GrayText is lighter than Canvas, so the two trade places and night stays the darker */
+@media (forced-colors: active) and (prefers-color-scheme: dark) {
+  .daylight-year__band { fill: GrayText; }
+  .daylight-year__band--astronomical, .daylight-year__band--night { fill: Canvas; }
+  .daylight-year__swatch { background: GrayText; }
+  .daylight-year__swatch--astronomical, .daylight-year__swatch--night { background: Canvas; }
+}
