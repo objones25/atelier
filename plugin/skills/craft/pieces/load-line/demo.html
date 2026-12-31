@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Load line · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="load-line.css">
+  <script src="load-line.js"></script>
+  <style>
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); line-height: var(--leading); }
+    main { max-width: 62rem; margin: 0 auto; padding: var(--space-6) var(--space-5) var(--space-8); display: grid; gap: var(--space-8); grid-template-columns: minmax(0, 1fr); }
+    h1, h2 { font-family: var(--font-display); font-weight: var(--weight-display); line-height: var(--leading-tight); letter-spacing: var(--tracking-display); margin: 0 0 var(--space-3); text-wrap: balance; }
+    h1 { font-size: var(--text-2xl); } h2 { font-size: var(--text-xl); }
+    section > p { color: var(--ink-2); max-width: 36rem; margin: 0 0 var(--space-4); }
+    .controls { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-5); align-items: center; margin: 0 0 var(--space-5); font-size: var(--text-s); }
+    .controls label { display: flex; align-items: center; gap: var(--space-2); }
+    .controls input { accent-color: var(--accent); }
+    .controls select { font: inherit; color: var(--ink); background: var(--surface); border: var(--border-w) solid var(--line-strong); border-radius: var(--radius-control); padding: var(--space-1) var(--space-2); }
+    .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 15rem)); gap: var(--space-6); align-items: end; }
+  </style>
+</head>
+<body><main>
+  <section>
+    <h1>Room left in the warehouse</h1>
+    <p>The safe load depends on the season: less at quarter end, when returns need the space, and more in the holidays, when a second shift is on. Sample data.</p>
+    <div class="controls">
+      <label>Pallets stored <input id="load" type="range" min="0" max="5000" step="50" value="3850"></label>
+      <label>Season <select id="season"><option>Normal weeks</option><option selected>Quarter end</option><option>Holiday peak</option></select></label>
+    </div>
+    <load-line id="ship" data-specimen name="Pallets stored" value="3850" max="5000" unit="pallets" now="Quarter end"
+      limits='[["Normal weeks",4000],["Quarter end",3500],["Holiday peak",4500]]'></load-line>
+  </section>
+  <section>
+    <h2>Three volumes at tile size</h2>
+    <p>One soft limit and one hard limit each. A volume that sends no reading is shown dry, not empty. Sample data.</p>
+    <div class="tiles">
+      <load-line name="Media archive" value="41" unit="TB" limits='[["soft",80],["hard",92]]'></load-line>
+      <load-line name="Build cache" value="87" unit="TB" limits='[["soft",80],["hard",92]]'></load-line>
+      <load-line name="Audit logs" unit="TB" limits='[["soft",80],["hard",92]]'></load-line>
+    </div>
+  </section>
+</main>
+<script>
+  const ship = document.getElementById('ship');
+  document.getElementById('load').addEventListener('input', (e) => ship.setAttribute('value', e.target.value));
+  document.getElementById('season').addEventListener('change', (e) => ship.setAttribute('now', e.target.value));
+</script>
+</body></html>

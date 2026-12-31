@@ -63,7 +63,7 @@ const TOPICS = {
     'bridges and roads': 'lift-span truss-span interchange',
   },
   vehicles: { 'rail': 'subway-car diesel-switcher', 'road and site': 'excavator ladder-truck' },
-  craft: { 'water': 'schooner submarine', 'air': 'light-plane rigid-airship', 'space': 'lunar-lander' },
+  craft: { 'water': 'schooner submarine load-line', 'air': 'light-plane rigid-airship', 'space': 'lunar-lander' },
   nature: { 'trees': 'engraved-tree', 'water': 'lake-view mountain-stream river-gauge', 'mountains': 'peak-plate' },
   scifi: { 'ships and robots': 'pulse-ship line-brachiator', 'status and schedules': 'job-orrery airlock-gate', 'mended animals': 'courier-beetle mended-manta' },
   foundations: { 'themes': 'theme-forge' },
