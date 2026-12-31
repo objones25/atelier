@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.12.0, 2026-12-30
+
+### New in dataviz
+
+- `train-formation`: a train drawn coach by coach against the platform's lettered sectors, with class, facilities and how full each coach is. A sentence says which coach has most room and where it stops. It takes GTFS Realtime occupancy statuses, drawn as steps, or percentages, drawn as a bar. A coach without a reading is never recommended.
+
 ## 1.10.4, 2026-12-30
 
 ### Fixed

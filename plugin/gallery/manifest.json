@@ -570,7 +570,7 @@
       "kit": "dataviz",
       "letter": "E",
       "title": "dataviz",
-      "description": "Small, dense, accessible SVG charts as dependency-free vanilla JS (KPI tile with sparkline, bullet chart, horizon chart, calendar heatmap, waffle, uptime strip, small multiples, ridgeline, Marey timetable for pipelines, interval plot, slope chart, sparkline table, line and fan charts with notes, a forecast shown against its earlier versions, quantile dot plot, quota meter, signal stack, limit bank, inline sparkline, uncertain date spans, scale bar). Use when building or restyling a dashboard, status page, ops or lab monitor, or report in plain HTML, or when a page needs a compact chart without a chart library. Not for working out whether a change is real, which units differ or whether a target will be met (the evidence kit), large exploratory charts, zoom and pan, or thousands of marks per view.",
+      "description": "Small, dense, accessible SVG charts as dependency-free vanilla JS (KPI tile with sparkline, bullet chart, horizon chart, calendar heatmap, waffle, uptime strip, small multiples, ridgeline, Marey timetable for pipelines, interval plot, slope chart, sparkline table, line and fan charts with notes, a forecast shown against its earlier versions, quantile dot plot, quota meter, signal stack, limit bank, train formation by platform sector, inline sparkline, uncertain date spans, scale bar). Use when building or restyling a dashboard, status page, ops or lab monitor, or report in plain HTML, or when a page needs a compact chart without a chart library. Not for working out whether a change is real, which units differ or whether a target will be met (the evidence kit), large exploratory charts, zoom and pan, or thousands of marks per view.",
       "pieces": [
         {
           "id": "E-01",
@@ -873,6 +873,19 @@
         },
         {
           "id": "E-24",
+          "name": "train-formation",
+          "title": "Train formation",
+          "summary": "A train drawn coach by coach against the platform's lettered sectors, with each coach's class, facilities and how full it is. A sentence above it says which coach has most room and where that coach stops. Use it on a departure page, a platform screen or a…",
+          "demo": "skills/dataviz/pieces/train-formation/demo.html",
+          "readme": "skills/dataviz/pieces/train-formation/README.md",
+          "files": [
+            "train-formation.css",
+            "train-formation.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "E-25",
           "name": "uptime-strip",
           "title": "Uptime strip",
           "summary": "One tick per day per service with the uptime percentage. A healthy day is a short tick, so trouble is what stands out. Also fits cron runs and test history. With 90 days, each day is about 3px wide on a phone, so there the incidents are read from the table.",
@@ -885,7 +898,7 @@
           "versions": 0
         },
         {
-          "id": "E-25",
+          "id": "E-26",
           "name": "waffle-chart",
           "title": "Waffle chart",
           "summary": "A share of a whole as 100 squares a reader can count. Good for test results or quota use. Four parts at most; do not use it to compare several wholes (use bullet rows).",

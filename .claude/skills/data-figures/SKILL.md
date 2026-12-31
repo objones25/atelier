@@ -40,6 +40,7 @@ Say what you found, including a premise in the request that the data contradicts
 | Which combinations occur together? | evidence/set-matrix | a Venn diagram of four or more sets |
 | When did each signal leave its range? | dataviz/signal-stack | two y axes on one plot |
 | Which of many readings needs me, and is each current? | dataviz/limit-bank | a wall of gauges, or every healthy item lit green |
+| Where does each coach stop, and which has room? | dataviz/train-formation | a crowding percentage made up from a status word |
 | Is the difference between these real? | dataviz/interval-plot | bars without intervals; ratios on a linear axis |
 | Where is it heading, and how sure are we? | dataviz/fan-chart | one confident line |
 | How much flows between stages, and does it balance? | networks/flow-bands | a funnel picture |
