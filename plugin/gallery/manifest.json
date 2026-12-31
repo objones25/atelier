@@ -2964,7 +2964,7 @@
       "kit": "craft",
       "letter": "O",
       "title": "craft",
-      "description": "Water, air and space craft drawn as engraved plates, live in WebGL2 and coloured only from theme tokens, as dependency-free custom elements (a lumber schooner, a fleet submarine, a light plane, a Zeppelin and the Apollo lunar module), with the method for building the next one (ships, submarines, planes, helicopters, airships, rockets, capsules, stations). Use when a release or launch page, mission or science page, empty state or 404 should have a real craft as its subject, when storage, depth or progress should read off one large drawing, or when a new ship, aircraft or spacecraft model is wanted. Not for road or rail (the vehicles kit), small progress bars, game sprites or icons.",
+      "description": "Water, air and space craft drawn as engraved plates, live in WebGL2 and coloured only from theme tokens, as dependency-free custom elements (a lumber schooner, a fleet submarine, a light plane, a Zeppelin and the Apollo lunar module), plus an SVG freighter whose load line mark shows one amount against several named limits, with the method for building the next one (ships, submarines, planes, helicopters, airships, rockets, capsules, stations). Use when a release or launch page, mission or science page, empty state or 404 should have a real craft as its subject, when storage, depth, progress or usage against limits that change by season or plan should read off one large drawing, or when a new ship, aircraft or spacecraft model is wanted. Not for road or rail (the vehicles kit), small progress bars, game sprites or icons.",
       "pieces": [
         {
           "id": "O-01",
@@ -2980,6 +2980,19 @@
         },
         {
           "id": "O-02",
+          "name": "load-line",
+          "title": "Load line",
+          "summary": "A freighter's side floats as deep as a value, and the load line mark painted on it shows the limits. Reach for it when one amount has several named limits and which one counts depends on conditions: a season, a plan, a soft and a hard limit. A limit is the…",
+          "demo": "skills/craft/pieces/load-line/demo.html",
+          "readme": "skills/craft/pieces/load-line/README.md",
+          "files": [
+            "load-line.css",
+            "load-line.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "O-03",
           "name": "lunar-lander",
           "title": "Lunar lander",
           "summary": "The Apollo lunar module, drawn as an engraved plate: an eight-sided descent stage in crinkled foil on four trussed legs with dished pads and three sensing probes, and above it the lopsided ascent stage with its triangular windows, thruster quads and…",
@@ -2991,7 +3004,7 @@
           "versions": 0
         },
         {
-          "id": "O-03",
+          "id": "O-04",
           "name": "rigid-airship",
           "title": "Rigid airship",
           "summary": "A Zeppelin of the LZ 129 type, drawn as an engraved plate, with its cover opened right through to show the rings, wires and gas cells. The filled value inflates the 16 cells from the stern forward, so it works as a storage or capacity gauge; with no value…",
@@ -3003,7 +3016,7 @@
           "versions": 0
         },
         {
-          "id": "O-04",
+          "id": "O-05",
           "name": "schooner",
           "title": "Schooner",
           "summary": "The three-masted lumber schooner C.A. Thayer (1895) under sail, as an engraved plate: the hull lofted from her table of offsets, six sails on their real corners, standing and running rigging, and a moving sea with her wake. The wind from port sets…",
@@ -3015,7 +3028,7 @@
           "versions": 0
         },
         {
-          "id": "O-05",
+          "id": "O-06",
           "name": "submarine",
           "title": "Submarine",
           "summary": "A US Balao-class fleet submarine of the Second World War as an engraved plate, seen three-quarter from the starboard side in a section of the sea, with a depth scale. The marker measures her keel depth amidships. She has the long flat casing, raked bow,…",

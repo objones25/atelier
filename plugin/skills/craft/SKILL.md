@@ -1,6 +1,6 @@
 ---
 name: craft
-description: Water, air and space craft drawn as engraved plates, live in WebGL2 and coloured only from theme tokens, as dependency-free custom elements (a lumber schooner, a fleet submarine, a light plane, a Zeppelin and the Apollo lunar module), with the method for building the next one (ships, submarines, planes, helicopters, airships, rockets, capsules, stations). Use when a release or launch page, mission or science page, empty state or 404 should have a real craft as its subject, when storage, depth or progress should read off one large drawing, or when a new ship, aircraft or spacecraft model is wanted. Not for road or rail (the vehicles kit), small progress bars, game sprites or icons.
+description: Water, air and space craft drawn as engraved plates, live in WebGL2 and coloured only from theme tokens, as dependency-free custom elements (a lumber schooner, a fleet submarine, a light plane, a Zeppelin and the Apollo lunar module), plus an SVG freighter whose load line mark shows one amount against several named limits, with the method for building the next one (ships, submarines, planes, helicopters, airships, rockets, capsules, stations). Use when a release or launch page, mission or science page, empty state or 404 should have a real craft as its subject, when storage, depth, progress or usage against limits that change by season or plan should read off one large drawing, or when a new ship, aircraft or spacecraft model is wanted. Not for road or rail (the vehicles kit), small progress bars, game sprites or icons.
 ---
 
 # atelier craft
@@ -14,10 +14,13 @@ Craft that move through water, air or vacuum, as engraved plates: true proportio
 | `<fleet-submarine>` | a Balao-class boat in a section of the sea with a depth scale; `depth` 0 to 120 m dives her | dives and comes back | `pieces/submarine/` |
 | `<light-plane>` | a Cessna 172R flown by its control surfaces; `flaps` 0 to 30 degrees; drag to turn it | flies a standard-rate turn | `pieces/light-plane/` |
 | `<rigid-airship>` | the Zeppelin LZ 129 cut open; `filled` 0 to 16 gas cells works as a storage gauge; drag to turn it | the rudders go over and the ship answers slowly | `pieces/rigid-airship/` |
+| `<load-line>` | a freighter floats as deep as `value`; the load line mark shows `limits`, and `now` names the one in force. SVG, no runtime | none: the water moves when the value does | `pieces/load-line/` |
 
 ## Install
 
 This kit's folder is `${CLAUDE_SKILL_DIR}/`. Piece READMEs write it as CLAUDE_SKILL_DIR, and the plugin's folder as CLAUDE_PLUGIN_ROOT (here `${CLAUDE_PLUGIN_ROOT}/`); neither is substituted in files you open, so put these paths in their place.
+
+`load-line` needs only its own script and stylesheet and the tokens. For the others:
 
 1. Copy `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/atelier.js`; `creature-geom.js`, `machine-geom.js` and `creature-base.js` from `${CLAUDE_PLUGIN_ROOT}/skills/creatures/assets/`; and the piece's script from `${CLAUDE_SKILL_DIR}/pieces/<piece>/`. All but the lunar lander also need `vehicle-geom.js`, and the plane and airship `turntable.js`, from the same assets folder.
 2. Load them as classic scripts in this order: `atelier.js`, `creature-geom.js`, `machine-geom.js`, `vehicle-geom.js` if needed, `creature-base.js`, `turntable.js` if needed, then the piece.
