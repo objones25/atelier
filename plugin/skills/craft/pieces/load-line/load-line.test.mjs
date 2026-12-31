@@ -21,9 +21,21 @@ test('status is measured against the limit in force; exactly at it is not over',
   assert.equal(L.over(at({ value: '72.01' })), true);
 });
 
-test('a small excess is never rounded away to nothing', () => {
-  assert.equal(L.status(at({ value: '72.004' })), 'Just over the Quarter end limit');
-  assert.equal(L.status(at({ value: '71.996' })), 'Just under the Quarter end limit');
+test('numbers carry enough digits that what is over never looks equal, and nothing looks like zero that is not', () => {
+  assert.equal(L.status(at({ value: '72.004' })), '0.004\u00a0TB over the Quarter end limit');
+  assert.equal(L.status(at({ value: '71.996' })), '0.004\u00a0TB under the Quarter end limit');
+  const fine = L.model({ value: '99.9995', unit: '%', limits: '[["stretch",99.999]]' });
+  assert.equal(L.describe(fine), 'Load: 99.9995 of 100\u00a0%. 0.0005\u00a0% over the stretch limit. Limits: stretch 99.999\u00a0% (in force).');
+  const small = L.describe(L.model({ value: '0.004', max: '0.01', limits: '[["soft",0.003]]' }));
+  assert.match(small, /^Load: 0\.004 of 0\.01\. 0\.001 over the soft limit\./);
+  assert.match(L.describe(at({ value: '100.001' })), /0\.001\u00a0TB past capacity/);
+  assert.match(L.describe(at({ value: '78.123456' })), /78\.12 of 100/, 'and no more digits than that');
+});
+
+test('a difference that is only floating point noise is at the limit', () => {
+  const m = L.model({ value: String(0.1 + 0.2), max: '1', limits: '[["soft",0.3]]' });
+  assert.equal(L.status(m), 'At the soft limit');
+  assert.equal(L.over(m), false);
 });
 
 test('a missing value is no reading, never zero and never under a limit', () => {
@@ -73,10 +85,18 @@ test(`the other limits: 9 in lines forward of an upright 21 in from the ring, ea
   assert.ok(k.post.y <= 150 && k.post.y + k.post.h >= 250, 'the upright joins them all');
 });
 
-test('close limits get thinner bars, so there is always hull between them; equal limits share one', () => {
-  const k = L.mark(10, 0, 200, [194, 200, 260]);
-  for (const b of k.bars) near(b.h, 3);
-  assert.deepEqual(L.mark(10, 0, 200, [200, 200, 260]).bars.map((b) => b.h), [10, 10, 10]);
+test('close limits get thinner bars so hull shows between them; the others keep their inch, and none vanishes', () => {
+  const h = (ys) => L.mark(10, 0, 200, ys).bars.map((b) => b.h);
+  assert.deepEqual(h([194, 200, 260]), [3, 3, 10]);
+  assert.deepEqual(h([200, 200, 260]), [10, 10, 10], 'equal limits share one');
+  assert.deepEqual(h([199.98, 200, 260]), [1.5, 1.5, 10]);
+});
+
+test('scale numerals never repeat, and large ones are short', () => {
+  assert.deepEqual(L.numerals([0, 0.002, 0.004]), ['0', '0.002', '0.004']);
+  assert.deepEqual(L.numerals([0, 1000, 2000]), ['0', '1,000', '2,000']);
+  assert.deepEqual(L.numerals([0, 1e7, 2e7]), ['0', '10M', '20M']);
+  for (const [lo, hi] of [[0, 0.01], [1e6, 1.0001e6], [0, 5e7], [0.02, 0.031]]) { const n = L.numerals(L.ticks(lo, hi)); assert.equal(new Set(n).size, n.length, `${n}`); }
 });
 
 test('scale numerals are round, inside the range and few', () => {

@@ -74,6 +74,81 @@ test('a scaled ancestor does not change the drawing', () => open(async (page) =>
   assert.equal(await box(), plain);
 }));
 
+const frames = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+const over = (page) => page.evaluate(() => { const right = ship.getBoundingClientRect().right; return Math.max(0, ...[...ship.querySelectorAll('p, .load-line__label span')].map((e) => Math.round(e.getBoundingClientRect().right - right))); });
+
+test('changed or put back while hidden, it is drawn when it is shown, and later values still move it', () => open(async (page, errors) => {
+  await page.evaluate(() => { ship.parentElement.style.display = 'none'; });
+  await frames(page);
+  await set(page, { max: '6000' }); await set(page, { value: '2000' });
+  await page.evaluate(() => { const home = ship.parentElement; ship.remove(); home.append(ship); });
+  await set(page, { value: '2500' });
+  await page.evaluate(() => { ship.parentElement.style.display = ''; });
+  await page.waitForSelector('#ship .load-line__sea', { timeout: 5000 });
+  const was = await seaTop(page); await set(page, { value: '4000' });
+  assert.ok(await seaTop(page) < was);
+  assert.deepEqual(errors, []);
+}));
+
+test('long names wrap and never squeeze the ship away', () => open(async (page, errors) => {
+  for (const [width, length] of [[342, 45], [952, 120]]) {
+    const name = 'Contracted overflow capacity across regions '.repeat(3).slice(0, length).trim();
+    await page.evaluate((w) => { ship.style.width = `${w}px`; }, width);
+    await set(page, { now: null }); await set(page, { limits: JSON.stringify([[name, 4000], ['x'.repeat(length), 3500], ['Peak', 4500]]) });
+    await frames(page);
+    const r = await page.evaluate(() => +ship.querySelector('.load-line__ring').getAttribute('r'));
+    assert.ok(r > 10, `ring ${r} at ${width}`);
+    assert.equal(await over(page), 0, `at ${width}`);
+    const gaps = await page.evaluate(() => { const b = [...ship.querySelectorAll('.load-line__label')].map((e) => e.getBoundingClientRect()).sort((p, q) => p.top - q.top); return b.slice(1).map((q, i) => q.top - b[i].bottom); });
+    assert.ok(gaps.every((g) => g >= -0.5), `${gaps}`);
+  }
+  assert.deepEqual(errors, []);
+}));
+
+test('a long reading stays inside a tile', () => open(async (page) => {
+  await page.evaluate(() => { ship.style.width = '200px'; });
+  await set(page, { now: null }); await set(page, { unit: 'requests/month', max: '100000000', limits: '[["Plan",80000000]]', value: '87654321' });
+  await frames(page);
+  assert.equal(await over(page), 0);
+}));
+
+test('numerals that would run into the faded end are left out, never cut', () => open(async (page) => {
+  await set(page, { now: null }); await set(page, { max: '1000100', min: '1000000', limits: '[["Plan",1000080]]', value: '1000050' });
+  for (const width of [600, 640, 944]) {
+    await page.evaluate((w) => { ship.style.width = `${w}px`; }, width); await frames(page);
+    const cut = await page.evaluate(() => { const left = ship.getBoundingClientRect().left; const S = +ship.querySelector('mask rect, svg').getAttribute('width'); return [...ship.querySelectorAll('.load-line__numeral')].filter((t) => t.getBoundingClientRect().left - left < S * 0.06).length; });
+    assert.equal(cut, 0, `at ${width}`);
+  }
+}));
+
+test('type that changes size at the same width is laid out again', () => open(async (page) => {
+  await page.evaluate(() => { ship.style.setProperty('--text-xs', '1.4rem'); });
+  await frames(page); await frames(page);
+  assert.equal(await over(page), 0);
+}));
+
+test('the pointer follows the limit in force, and labels are not read twice', () => open(async (page) => {
+  const gap = () => page.evaluate(() => { const l = ship.querySelector('[data-now]').getBoundingClientRect(), y = new DOMMatrix(ship.querySelector('.load-line__pointer').style.transform).f + ship.querySelector('svg').getBoundingClientRect().top; return Math.abs(y - (l.top + l.bottom) / 2); });
+  assert.ok(await gap() < 1);
+  await set(page, { now: 'Holiday peak' });
+  assert.ok(await gap() < 1);
+  assert.equal(await page.evaluate(() => [...ship.querySelectorAll('.load-line__label')].every((l) => l.getAttribute('aria-hidden') === 'true')), true);
+}));
+
+test('a fresh drawing has the water at its level at once; only a new value moves it', () => open(async (page) => {
+  const moving = () => page.evaluate(() => ship.querySelector('.load-line__sea').getAnimations().length);
+  await page.evaluate(() => { ship.style.width = '700px'; });
+  await frames(page);
+  assert.equal(await moving(), 0);
+  await set(page, { value: '1000' });
+  assert.equal(await moving(), 1);
+}));
+
+test('taken out, it stops watching its size', () => open(async (page) => {
+  const stopped = await page.evaluate(() => { const real = ResizeObserver.prototype.disconnect; let n = 0; ResizeObserver.prototype.disconnect = function () { n++; return real.call(this); }; ship.remove(); ResizeObserver.prototype.disconnect = real; return n; });
+  assert.equal(stopped, 1);
+}));
+
 test('it can be taken out and put back', () => open(async (page, errors) => {
   await page.evaluate(() => { const home = ship.parentElement; ship.remove(); ship.setAttribute('value', '1000'); home.append(ship); });
   assert.match(await page.evaluate(() => ship.querySelector('svg').getAttribute('aria-label')), /1,000 of 5,000/);

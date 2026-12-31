@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.16.0, 2026-12-31
+
+### New in craft
+
+- `load-line`: a freighter floats as deep as one amount, and the load line mark on her side shows up to six named limits, for a quota that changes by season or plan or a soft and a hard limit. The words say how far the amount is over or under the limit in force, and a missing reading leaves her dry. SVG, with none of the kit's WebGL runtime.
+
 ## 1.14.0, 2026-12-31
 
 ### New in nature

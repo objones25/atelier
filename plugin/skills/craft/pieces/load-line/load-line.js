@@ -30,25 +30,33 @@
     });
     limits.forEach((l, i) => { if (limits.findIndex((o) => o.name === l.name) !== i) fail(`limits names ${l.name} twice`); });
     const now = attrs.now ? limits.find((l) => l.name === attrs.now) ?? fail(`now is "${attrs.now}", which is not one of the limits`) : limits[0];
-    return { name: attrs.name || 'Load', value, max, min, unit: attrs.unit || '', limits, main: limits[0], now, note: attrs.note || '' };
+    const digits = digitsFor([0, min, max, ...limits.map((l) => l.at), ...(value === null ? [] : [value])]);
+    return { digits, name: attrs.name || 'Load', value, max, min, unit: attrs.unit || '', limits, main: limits[0], now, note: attrs.note || '' };
   }
 
-  const digits = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
-  const amount = (m, n) => digits.format(n) + (m.unit ? NB + m.unit : '');
-  const over = (m) => m.value !== null && m.value > m.now.at;
+  /* floating point noise is not a difference */
+  const same = (a, b) => Math.abs(a - b) <= 1e-12 * Math.max(Math.abs(a), Math.abs(b));
+  /* the fewest decimals, 2 or more, at which numbers that differ also look different and so does the gap between them */
+  function digitsFor(all) {
+    const clear = (d) => all.every((a, i) => all.slice(i + 1).every((b) => same(a, b) || (a.toFixed(d) !== b.toFixed(d) && Math.abs(a - b) >= 0.5 * 10 ** -d)));
+    let d = 2;
+    while (d < 20 && !clear(d)) d++;
+    return d;
+  }
+  const format = (n, d) => new Intl.NumberFormat('en-US', { maximumFractionDigits: d }).format(n);
+  const amount = (m, n) => format(n, m.digits) + (m.unit ? NB + m.unit : '');
+  const over = (m) => m.value !== null && m.value > m.now.at && !same(m.value, m.now.at);
   function status(m) {
     if (m.value === null) return '';
-    const off = m.value - m.now.at;
-    if (off === 0) return `At the ${m.now.name} limit`;
-    const by = digits.format(Math.abs(off)) === '0' ? 'Just' : amount(m, Math.abs(off));
-    return `${by} ${off > 0 ? 'over' : 'under'} the ${m.now.name} limit`;
+    if (same(m.value, m.now.at)) return `At the ${m.now.name} limit`;
+    return `${amount(m, Math.abs(m.value - m.now.at))} ${over(m) ? 'over' : 'under'} the ${m.now.name} limit`;
   }
-  const past = (m) => (m.value !== null && m.value > m.max ? `${amount(m, m.value - m.max)} past capacity` : '');
+  const past = (m) => (m.value !== null && m.value > m.max && !same(m.value, m.max) ? `${amount(m, m.value - m.max)} past capacity` : '');
   function describe(m) {
     const rest = m.limits.filter((l) => l !== m.now).sort((a, b) => a.at - b.at);
     const limits = `Limits: ${[`${m.now.name} ${amount(m, m.now.at)} (in force)`, ...rest.map((l) => `${l.name} ${amount(m, l.at)}`)].join(', ')}.`;
     if (m.value === null) return `${m.name}: no reading. ${limits}`;
-    return [`${m.name}: ${digits.format(m.value)} of ${amount(m, m.max)}.`, `${status(m)}.`, past(m) && `${past(m)}.`, limits].filter(Boolean).join(' ');
+    return [`${m.name}: ${format(m.value, m.digits)} of ${amount(m, m.max)}.`, `${status(m)}.`, past(m) && `${past(m)}.`, limits].filter(Boolean).join(' ');
   }
 
   /* ---- geometry ---- */
@@ -56,15 +64,15 @@
   const yScale = ({ min, max }, top, bottom) => (v) => bottom + (v - min) / (max - min) * (top - bottom);
 
   /* the load line mark in px, u px to the inch: ring at (cx, cy), one bar per y in ys, forward (right) of an upright.
-     Bars are an inch thick, or half the gap between the closest two limits if that is less */
+     A bar is an inch thick, or half the gap to its nearest neighbour if that is less, but never too thin to see */
   function mark(u, cx, cy, ys) {
-    const x = cx + 20.5 * u, y0 = Math.min(cy, ...ys), sorted = [...ys].sort((a, b) => a - b);
-    const gaps = sorted.slice(1).map((y, i) => y - sorted[i]).filter((g) => g > 0), h = Math.min(u, ...gaps.map((g) => g / 2));
+    const x = cx + 20.5 * u, y0 = Math.min(cy, ...ys);
+    const thick = (y) => Math.max(Math.min(u, 1.5), Math.min(u, ...ys.filter((o) => o !== y).map((o) => Math.abs(o - y) / 2)));
     return {
       ring: { cx, cy, r: 5.5 * u, w: u },
       line: { x: cx - 9 * u, y: cy, w: 18 * u, h: u },
       post: { x, y: y0, w: u, h: Math.max(cy, ...ys) + u - y0 },
-      bars: ys.map((y) => ({ x: x + u, y, w: 9 * u, h })),
+      bars: ys.map((y) => ({ x: x + u, y, w: 9 * u, h: thick(y) })),
     };
   }
 
@@ -75,6 +83,13 @@
     return Array.from({ length: to - from + 1 }, (_, i) => +((from + i) * step).toPrecision(12));
   }
 
+  /* what the scale prints: enough decimals for its step, and 10M rather than 10,000,000 */
+  function numerals(list) {
+    const step = list.length > 1 ? list[1] - list[0] : 1, plain = list.map((n) => format(n, Math.min(20, Math.max(0, Math.ceil(-Math.log10(step) - 1e-9)))));
+    const short = list.map((n) => new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 }).format(n));
+    return plain.some((t) => t.length > 6) && new Set(short).size === short.length ? short : plain;
+  }
+
   /* sorted places moved apart by at least gap, inside lo..hi: push down, then back up from the end */
   function spread(ys, gap, lo, hi) {
     const out = [...ys];
@@ -83,7 +98,7 @@
     return out;
   }
 
-  globalThis.atelierLoadLine = { model, status, over, describe, yScale, mark, ticks, spread };
+  globalThis.atelierLoadLine = { model, status, over, describe, yScale, mark, ticks, numerals, spread };
   if (!globalThis.customElements) return; // node stops here
 
   /* ---- drawing ---- */
@@ -156,17 +171,16 @@
   class LoadLine extends HTMLElement {
     static observedAttributes = ATTRS;
     connectedCallback() {
-      this.sizer = new ResizeObserver(() => { if (this.plate && this.plate.clientWidth !== this.width) this.draw(); });
-      this.fonts = () => this.draw();
-      document.fonts.addEventListener('loadingdone', this.fonts);
+      this.sizer = new ResizeObserver(() => { if (this.plate && this.size() !== this.drawn) this.draw(); }); // labels too: a late font or a new theme resizes them
       this.build();
     }
     disconnectedCallback() {
       this.sizer.disconnect();
-      document.fonts.removeEventListener('loadingdone', this.fonts);
       this.sizer = null;
     }
     attributeChangedCallback(name, was, is) { if (this.sizer && was !== is) this.build(name === 'value' || name === 'now'); }
+
+    size() { return [this.plate, ...this.labels.map((l) => l.el)].map((e) => `${e.offsetWidth}x${e === this.plate ? '' : e.offsetHeight}`).join(' '); }
 
     /* `moved`: only the reading or the limit in force changed, so the plate stays and the sea can move to its new level */
     build(moved = false) {
@@ -184,12 +198,14 @@
         this.labels = [...m.limits].sort((a, b) => b.at - a.at).map((l) => {
           const el = make('p', 'load-line__label');
           el.append(make('span', 'load-line__limit', l.name), make('span', 'load-line__at', amount(m, l.at)));
+          el.dataset.name = l.name; el.dataset.at = amount(m, l.at); // the CSS holds room for them in bold
           el.setAttribute('aria-hidden', 'true'); // describe() says it
           return { el, ...l };
         });
         this.plate.append(this.svg, ...this.labels.map((l) => l.el));
         this.replaceChildren(this.head, this.plate, ...(m.note ? [make('p', 'load-line__note', m.note)] : []));
-        this.sizer.disconnect(); this.sizer.observe(this.plate);
+        this.width = this.H = 0; this.drawn = ''; // nothing is drawn on the new plate until it has a width
+        this.sizer.disconnect(); for (const el of [this.plate, ...this.labels.map((l) => l.el)]) this.sizer.observe(el);
         this.say(); this.draw();
       } else { this.say(); this.level(); }
     }
@@ -209,8 +225,10 @@
       if (!plate?.clientWidth) return;
       const W = this.width = plate.clientWidth, tile = W <= TILE_PX;
       this.toggleAttribute('data-tile', tile);
-      const labelW = tile ? 0 : Math.ceil(1.08 * Math.max(...this.labels.map((l) => l.el.offsetWidth))) + 26;
-      const S = W - labelW, H = Math.round(tile ? W * 0.72 : Math.max(250, Math.min(460, S * 0.58)));
+      const labelW = tile ? 0 : Math.max(...this.labels.map((l) => l.el.offsetWidth)) + 27;
+      this.drawn = this.size();
+      const gapY = tile ? 0 : Math.max(LABEL_GAP, ...this.labels.map((l) => l.el.offsetHeight + 6));
+      const S = W - labelW, H = Math.round(tile ? W * 0.72 : Math.max(250, gapY * this.labels.length + 8, Math.min(460, S * 0.58)));
       const deck = H * 0.25, y = this.y = yScale(m, deck, H * 0.91);
       this.H = H;
       const u = Math.min(S * (tile ? 0.6 : 0.5) / 40, H * 0.25 / 12), cx = S * (tile ? 0.32 : 0.38);
@@ -218,7 +236,7 @@
       const deckBar = rect({ x: cx - 6 * u, y: deck, w: 12 * u, h: u });
       const ladder = rect(k.line) + rect(k.post) + k.bars.map(rect).join('') + deckBar;
       const ring = `<circle class="load-line__ring" cx="${f(k.ring.cx)}" cy="${f(k.ring.cy)}" r="${f(k.ring.r)}" stroke-width="${f(k.ring.w)}"/>`;
-      const placed = spread(this.labels.map((l) => y(l.at)), LABEL_GAP, 14, H - 16);
+      const placed = spread(this.labels.map((l) => y(l.at)), gapY, gapY / 2, H - gapY / 2);
       let inside = '', outside = '';
       if (!tile) this.labels.forEach((l, i) => {
         const b = k.bars[i], edge = S * 0.9;
@@ -229,8 +247,9 @@
       });
       this.pointerX = S + 14;
       const bare = tile || S < 480; // no room for numerals clear of the faded end
-      const scale = bare ? '' : ticks(m.min, m.max).filter((t) => t < m.max).map((t) => `<text class="load-line__numeral" x="${f(S * 0.195)}" y="${f(y(t) + 4)}">${digits.format(t)}</text>`).join('');
-      const notches = bare ? '' : path('notch', ticks(m.min, m.max).filter((t) => t < m.max).map((t) => `M${f(S * 0.203)} ${f(y(t))}h9`).join(''));
+      const marks = ticks(m.min, m.max), printed = numerals(marks), below = marks.filter((t) => t < m.max);
+      const scale = bare ? '' : below.map((t, i) => `<text class="load-line__numeral" x="${f(S * 0.195)}" y="${f(y(t) + 4)}">${printed[i]}</text>`).join('');
+      const notches = bare ? '' : path('notch', below.map((t) => `M${f(S * 0.203)} ${f(y(t))}h9`).join(''));
       const id = `load-line-${LoadLine.count = (LoadLine.count ?? 0) + 1}`;
       this.svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
       this.svg.setAttribute('width', W); this.svg.setAttribute('height', H);
@@ -241,7 +260,10 @@
         + `<g mask="url(#${id}-sea)"><g class="load-line__sea">${sea(S, H, tile)}</g></g>`
         + `${path('lead', outside)}${notches}${scale}`
         + (tile ? '' : '<path class="load-line__pointer" d="M0 -6L10 0L0 6z"/>');
-      this.level();
+      this.level(); // before anything is measured, or the sea would slide in from the top
+      /* numerals too wide for the plating would be cut by the tapered end */
+      const text = [...this.svg.querySelectorAll('.load-line__numeral')];
+      if (text.some((t) => t.getBBox().x < S * 0.1)) for (const el of [...text, this.svg.querySelector('.load-line__notch')]) el.remove();
     }
 
     level() {

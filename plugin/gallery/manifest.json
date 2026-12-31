@@ -2969,7 +2969,7 @@
           "id": "O-02",
           "name": "load-line",
           "title": "Load line",
-          "summary": "A freighter's side floats as deep as a value, and the load line mark painted on it shows the limits. Reach for it when one amount has several named limits and which one counts depends on conditions: a season, a plan, a soft and a hard limit. When the water…",
+          "summary": "A freighter's side floats as deep as a value, and the load line mark painted on it shows the limits. Reach for it when one amount has several named limits and which one counts depends on conditions: a season, a plan, a soft and a hard limit. A limit is the…",
           "demo": "skills/craft/pieces/load-line/demo.html",
           "readme": "skills/craft/pieces/load-line/README.md",
           "files": [
