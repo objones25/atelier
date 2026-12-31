@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Size compare · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="../../assets/demo.css">
+  <link rel="stylesheet" href="size-compare.css">
+  <style>
+    .product { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: var(--space-5); align-items: center; }
+    .product h3 { margin: 0 0 var(--space-2); font-size: var(--text-l); }
+    .product p { margin: 0; font-size: var(--text-s); }
+    .product size-compare { --size-compare-height: 15rem; --size-compare-column: 6.5rem; }
+  </style>
+</head>
+<body>
+<main class="demo">
+<h1>Two people landed on the Moon in this</h1>
+<p>The Apollo lunar module stood about four times the height of an adult, and was much shorter than a New York subway car.</p>
+<div class="panel" data-specimen>
+  <size-compare unit="m"><ul>
+    <li data-height="1.75"><svg viewBox="0 0 52 175"><circle cx="26" cy="12" r="12"/><path d="M14 28H38Q50 28 50 42V88Q50 94 45.500 94T41 88V50H39V169Q39 175 33 175T27 169V102H25V169Q25 175 19 175T13 169V50H11V88Q11 94 6.500 94T2 88V42Q2 28 14 28Z"/></svg>Adult</li>
+    <li data-height="7.04" data-subject><svg viewBox="0 0 940 704">
+      <path d="M455 0H485V42H560L590 78H640L668 130V236L630 300V330H310V300L268 236V150L318 96L380 78L400 42H455Z"/>
+      <path d="M640 40L700 14L716 60L664 84ZM632 84L664 56L674 70L644 98ZM676 176H716V226H676ZM660 192H684V210H660ZM224 176H264V226H224ZM256 192H276V210H256Z"/>
+      <path d="M262 338H678L712 372V500L678 534H262L228 500V372Z"/>
+      <path d="M420 534H520L556 610H384Z"/>
+      <path d="M232 360L250 372L62 690H30ZM708 360L690 372L878 690H910ZM232 484L240 502L112 600L104 586ZM708 484L700 502L828 600L836 586Z"/>
+      <path d="M0 684H92L78 704H14ZM848 684H940L926 704H862Z"/>
+    </svg>Apollo lunar module</li>
+    <li data-length="18.35"><svg viewBox="0 0 1835 366">
+      <path fill-rule="evenodd" d="M36 0H1799Q1835 6 1835 50V278H0V50Q0 6 36 0ZM70 88V168H150V88ZM420 88V168H590V88ZM832 88V168H1003V88ZM1245 88V168H1415V88ZM1685 88V168H1765V88ZM216 84V262H279V84ZM287 84V262H350V84ZM646 84V262H709V84ZM717 84V262H780V84ZM1055 84V262H1118V84ZM1126 84V262H1189V84ZM1485 84V262H1548V84ZM1556 84V262H1619V84Z"/>
+      <path d="M150 290H450V326H150ZM1385 290H1685V326H1385ZM560 278H1275V322H560ZM270 270H330V300H270ZM1505 270H1565V300H1505Z"/>
+      <circle cx="195" cy="323" r="43"/><circle cx="405" cy="323" r="43"/><circle cx="1430" cy="323" r="43"/><circle cx="1640" cy="323" r="43"/>
+    </svg>R160 subway car</li>
+  </ul></size-compare>
+</div>
+<h2>On a product page</h2>
+<div class="panel product">
+  <div>
+    <h3>Tern field recorder</h3>
+    <p>Taller than a bank card is wide, and it runs on two AA cells. Sample product.</p>
+  </div>
+  <size-compare unit="mm"><ul>
+    <li data-height="118" data-subject><svg viewBox="0 0 62 118">
+      <path fill-rule="evenodd" d="M6 14H56Q62 14 62 20V112Q62 118 56 118H6Q0 118 0 112V20Q0 14 6 14ZM7 38V66H55V38ZM31 76A13 13 0 1 0 31 102A13 13 0 1 0 31 76ZM31 80A9 9 0 1 1 31 98A9 9 0 1 1 31 80ZM7 108V111H22V108ZM40 108V111H55V108Z"/>
+      <path d="M8 3Q8 0 11 0H23Q26 0 26 3V12H8ZM36 3Q36 0 39 0H51Q54 0 54 3V12H36Z"/>
+    </svg>Tern recorder</li>
+    <li data-width="85.6"><svg viewBox="0 0 85.6 53.98"><path fill-rule="evenodd" d="M3.200 0H82.400Q85.600 0 85.600 3.200V50.780Q85.600 53.980 82.400 53.980H3.200Q0 53.980 0 50.780V3.200Q0 0 3.200 0ZM10 19V28H22V19ZM10 38V41H52V38Z"/></svg>Bank card</li>
+    <li data-height="50.5"><svg viewBox="0 0 14.5 50.5"><path d="M4.500 0H10V1.500H4.500ZM0 2.500Q0 1.500 1 1.500H13.500Q14.500 1.500 14.500 2.500V12H0ZM0 13H14.500V49.500Q14.500 50.500 13.500 50.500H1Q0 50.500 0 49.500Z"/></svg>AA cell</li>
+  </ul></size-compare>
+</div>
+</main>
+<script src="size-compare.js"></script>
+</body>
+</html>

@@ -1,11 +1,11 @@
 ---
 name: dataviz
-description: Small, dense, accessible SVG charts as dependency-free vanilla JS (KPI tile with sparkline, bullet chart, horizon chart, calendar heatmap, waffle, uptime strip, small multiples, ridgeline, Marey timetable for pipelines, interval plot, slope chart, sparkline table, line and fan charts with notes, a forecast shown against its earlier versions, quantile dot plot, quota meter, signal stack, limit bank, train formation by platform sector, inline sparkline, uncertain date spans, scale bar). Use when building or restyling a dashboard, status page, ops or lab monitor, or report in plain HTML, or when a page needs a compact chart without a chart library. Not for working out whether a change is real, which units differ or whether a target will be met (the evidence kit), large exploratory charts, zoom and pan, or thousands of marks per view.
+description: Small, dense, accessible SVG charts as dependency-free vanilla JS (KPI tile with sparkline, bullet chart, horizon chart, calendar heatmap, waffle, uptime strip, small multiples, ridgeline, Marey timetable for pipelines, interval plot, slope chart, sparkline table, line and fan charts with notes, a forecast shown against its earlier versions, quantile dot plot, quota meter, signal stack, limit bank, train formation by platform sector, inline sparkline, uncertain date spans, scale bar, true-scale size comparison, ranked category scale). Use when building or restyling a dashboard, status page, ops or lab monitor, or report in plain HTML, or when a page needs a compact chart without a chart library. Not for working out whether a change is real, which units differ or whether a target will be met (the evidence kit), large exploratory charts, zoom and pan, or thousands of marks per view.
 ---
 
 # atelier dataviz
 
-Most pieces are functions on `window.atelierViz` that take plain data and return a `<figure>` holding SVG, HTML labels, tooltips and a data table (chart-notes annotates one; inline-spark, scale-bar, lane-timeline, threshold-curve and limit-bank are custom elements; limit-bank also has a function form). They size themselves with percentages and take every color from tokens, so resizing and theme changes need no redraw and there is nothing to destroy. To update data, build a new element and `replaceWith` the old one.
+Most pieces are functions on `window.atelierViz` that take plain data and return a `<figure>` holding SVG, HTML labels, tooltips and a data table (chart-notes annotates one; inline-spark, scale-bar, size-compare, lane-timeline, threshold-curve and limit-bank are custom elements; limit-bank also has a function form; rank-scale is CSS on two lists). They size themselves with percentages and take every color from tokens, so resizing and theme changes need no redraw and there is nothing to destroy. To update data, build a new element and `replaceWith` the old one.
 
 This kit's folder is `${CLAUDE_SKILL_DIR}/`. Piece READMEs write it as CLAUDE_SKILL_DIR, and the plugin's folder as CLAUDE_PLUGIN_ROOT (here `${CLAUDE_PLUGIN_ROOT}/`); neither is substituted in files you open, so put these paths in their place.
 
@@ -37,13 +37,15 @@ This kit's folder is `${CLAUDE_SKILL_DIR}/`. Piece READMEs write it as CLAUDE_SK
 | inline-spark | what shape is the number in this sentence | `<inline-spark>` |
 | date-span | when, with dates that are uncertain or open | `dateSpan(rows)` |
 | scale-bar | how long is this on a plan or image | `<scale-bar>` |
+| size-compare | how big is this beside something familiar | `<size-compare unit>` around a list of silhouettes |
+| rank-scale | which named step is this, and what lies either side | `class="rank-scale"` (CSS only) |
 | signal-stack | when did each of up to 8 unlike signals leave its normal range | `signalStack(signals, {zone, events})` |
 | limit-bank | which of many readings needs me, and is each current | `<limit-bank>` or `limitBank(readings)` |
 | train-formation | where does each coach stop on the platform, and which has room | `trainFormation({label, sectors, coaches})` |
 
 Use `revisions` when one quantity was forecast several times and the slippage is the point: a finish date or burn-down re-estimated in a project report, a yearly budget estimate redone each quarter. It needs the date and values of each forecast over the same times. Not for uncertainty ahead (fan-chart), several measured series (plain line-chart) or corrections to measured history.
 
-Each piece is `${CLAUDE_SKILL_DIR}/pieces/<name>/<name>.js` and `.css`. Signatures and options are in each README.
+Each piece is `${CLAUDE_SKILL_DIR}/pieces/<name>/<name>.js` and `.css` (rank-scale has no `.js`). Signatures and options are in each README.
 
 Options worth knowing: interval-plot takes `scale: 'log'` for ratios, a `domain` whose overruns end in an arrow, and a `pooled` row. line-chart takes `breaks` (no line is joined across) and `provisionalFrom`. kpi-tile takes `asOf` and `expires`, and goes stale by itself. threshold-curve takes `projected-from` and dashes the projection.
 
@@ -51,7 +53,7 @@ Options worth knowing: interval-plot takes `scale: 'log'` for ratios, a `domain`
 
 ## Install
 
-1. Copy `${CLAUDE_SKILL_DIR}/assets/viz-core.js`, `${CLAUDE_SKILL_DIR}/assets/viz-core.css`, and the `.js` and `.css` of the pieces you use. fan-chart also needs `line-chart.{js,css}`. scale-bar and lane-timeline need no core. lane-timeline and threshold-curve take the same `from`, `to`, `now` and `scale`, so one stacks over the other on a shared time axis.
+1. Copy `${CLAUDE_SKILL_DIR}/assets/viz-core.js`, `${CLAUDE_SKILL_DIR}/assets/viz-core.css`, and the `.js` and `.css` of the pieces you use. fan-chart also needs `line-chart.{js,css}`. scale-bar, size-compare, rank-scale and lane-timeline need no core. lane-timeline and threshold-curve take the same `from`, `to`, `now` and `scale`, so one stacks over the other on a shared time axis.
 2. Load the `${CLAUDE_PLUGIN_ROOT}/skills/foundations/assets/tokens.css` (and a theme), or map the project's own variables onto the ones used here:
 
 ```css

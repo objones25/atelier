@@ -19,7 +19,7 @@ const TOPICS = {
     'pictures': 'installation-view peek-swap',
   },
   dataviz: {
-    'single values': 'kpi-tile bullet-chart quota-meter waffle-chart inline-spark scale-bar',
+    'single values': 'kpi-tile bullet-chart quota-meter waffle-chart inline-spark scale-bar size-compare rank-scale',
     'time series': 'line-chart fan-chart horizon-chart small-multiples sparkline-table chart-notes',
     'time and state': 'calendar-heatmap uptime-strip marey-chart string-timetable date-span',
     'schedules': 'lane-timeline threshold-curve train-formation',

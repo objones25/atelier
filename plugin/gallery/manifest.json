@@ -570,7 +570,7 @@
       "kit": "dataviz",
       "letter": "E",
       "title": "dataviz",
-      "description": "Small, dense, accessible SVG charts as dependency-free vanilla JS (KPI tile with sparkline, bullet chart, horizon chart, calendar heatmap, waffle, uptime strip, small multiples, ridgeline, Marey timetable for pipelines, interval plot, slope chart, sparkline table, line and fan charts with notes, a forecast shown against its earlier versions, quantile dot plot, quota meter, signal stack, limit bank, train formation by platform sector, inline sparkline, uncertain date spans, scale bar). Use when building or restyling a dashboard, status page, ops or lab monitor, or report in plain HTML, or when a page needs a compact chart without a chart library. Not for working out whether a change is real, which units differ or whether a target will be met (the evidence kit), large exploratory charts, zoom and pan, or thousands of marks per view.",
+      "description": "Small, dense, accessible SVG charts as dependency-free vanilla JS (KPI tile with sparkline, bullet chart, horizon chart, calendar heatmap, waffle, uptime strip, small multiples, ridgeline, Marey timetable for pipelines, interval plot, slope chart, sparkline table, line and fan charts with notes, a forecast shown against its earlier versions, quantile dot plot, quota meter, signal stack, limit bank, train formation by platform sector, inline sparkline, uncertain date spans, scale bar, true-scale size comparison, ranked category scale). Use when building or restyling a dashboard, status page, ops or lab monitor, or report in plain HTML, or when a page needs a compact chart without a chart library. Not for working out whether a change is real, which units differ or whether a target will be met (the evidence kit), large exploratory charts, zoom and pan, or thousands of marks per view.",
       "pieces": [
         {
           "id": "E-01",
@@ -769,6 +769,18 @@
         },
         {
           "id": "E-16",
+          "name": "rank-scale",
+          "title": "Rank scale",
+          "summary": "An ordered set of named categories as one line that thickens along the order, with the current category marked. Use it for conservation status, incident severity, maturity or support tiers, where the reader needs to know what lies either side. States that…",
+          "demo": "skills/dataviz/pieces/rank-scale/demo.html",
+          "readme": "skills/dataviz/pieces/rank-scale/README.md",
+          "files": [
+            "rank-scale.css"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "E-17",
           "name": "ridgeline",
           "title": "Ridgeline",
           "summary": "Stacked, slightly overlapping histograms that compare how a measure is distributed across groups: latency by endpoint or by hour. Overlap hides some of the row above, so read numbers from the p50 / p95 column. No smoothing is applied.",
@@ -781,7 +793,7 @@
           "versions": 0
         },
         {
-          "id": "E-17",
+          "id": "E-18",
           "name": "scale-bar",
           "title": "Scale bar",
           "summary": "A bar with a round length (1, 2 or 5 × 10ⁿ) that stays true while the drawing it measures is resized. Use it under plans, sections, maps, micrographs and screenshots. A written ratio such as \"1:100\" is wrong as soon as the figure changes size. Do not add…",
@@ -794,7 +806,7 @@
           "versions": 0
         },
         {
-          "id": "E-18",
+          "id": "E-19",
           "name": "signal-stack",
           "title": "Signal stack",
           "summary": "Up to eight unlike signals on one time axis, each with its own readings, unit, scale and normal range, and events ruled through every row. Pick an event and each row marks its first exit from the normal range and the lag. Reach for it after an incident, or…",
@@ -807,7 +819,20 @@
           "versions": 0
         },
         {
-          "id": "E-19",
+          "id": "E-20",
+          "name": "size-compare",
+          "title": "Size compare",
+          "summary": "Silhouettes side by side on one ground line, all at one true scale, each with its measurement printed under it. Use it when a length means little until it stands beside something familiar: a product beside a bank card, a vehicle or building beside a…",
+          "demo": "skills/dataviz/pieces/size-compare/demo.html",
+          "readme": "skills/dataviz/pieces/size-compare/README.md",
+          "files": [
+            "size-compare.css",
+            "size-compare.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "E-21",
           "name": "slope-chart",
           "title": "Slope chart",
           "summary": "Many items at two points in time: before and after a change, last year and this year. The angle shows who moved and which way, and crossings show changes of rank. Every item keeps its label; crowded labels are spread and led back to their value. Use a…",
@@ -820,7 +845,7 @@
           "versions": 0
         },
         {
-          "id": "E-20",
+          "id": "E-22",
           "name": "small-multiples",
           "title": "Small multiples",
           "summary": "One small line panel per entity on one shared y scale, with the average of all panels dashed behind each. Use it where overlaid lines would tangle. For more than about thirty rows, use the horizon chart.",
@@ -833,7 +858,7 @@
           "versions": 0
         },
         {
-          "id": "E-21",
+          "id": "E-23",
           "name": "sparkline-table",
           "title": "Sparkline table",
           "summary": "A plain sortable table with a trend column: one sparkline per row with low, high and last marked, plus those numbers and the change. Use it to scan many measures or entities where exact values matter as much as shape. It is for reading; for selecting and…",
@@ -846,7 +871,7 @@
           "versions": 0
         },
         {
-          "id": "E-22",
+          "id": "E-24",
           "name": "string-timetable",
           "title": "String timetable",
           "summary": "The graphical railway timetable: stops spaced by distance, time across, one line per trip in both directions. Slope is speed, a flat run is a wait, and two vehicles pass where their lines cross, none of which a column timetable shows. Use it for a ferry, a…",
@@ -859,7 +884,7 @@
           "versions": 0
         },
         {
-          "id": "E-23",
+          "id": "E-25",
           "name": "threshold-curve",
           "title": "Threshold curve",
           "summary": "One quantity over time against a limit, with the windows where it is met shaded and written out as times. For tide over a bar, a river against its flood mark, temperature against a frost line: the question is \"when can I\", and the answer is a set of…",
@@ -872,7 +897,7 @@
           "versions": 0
         },
         {
-          "id": "E-24",
+          "id": "E-26",
           "name": "train-formation",
           "title": "Train formation",
           "summary": "A train drawn coach by coach against the platform's lettered sectors, with each coach's class, facilities and how full it is. A sentence above it says which coach has most room and where that coach stops. Use it on a departure page, a platform screen or a…",
@@ -885,7 +910,7 @@
           "versions": 0
         },
         {
-          "id": "E-25",
+          "id": "E-27",
           "name": "uptime-strip",
           "title": "Uptime strip",
           "summary": "One tick per day per service with the uptime percentage. A healthy day is a short tick, so trouble is what stands out. Also fits cron runs and test history. With 90 days, each day is about 3px wide on a phone, so there the incidents are read from the table.",
@@ -898,7 +923,7 @@
           "versions": 0
         },
         {
-          "id": "E-26",
+          "id": "E-28",
           "name": "waffle-chart",
           "title": "Waffle chart",
           "summary": "A share of a whole as 100 squares a reader can count. Good for test results or quota use. Four parts at most; do not use it to compare several wholes (use bullet rows).",

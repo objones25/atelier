@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Rank scale · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="../../assets/demo.css">
+  <link rel="stylesheet" href="rank-scale.css">
+  <style>
+    .panel h3 { margin: 0 0 var(--space-1); font-size: var(--text-l); }
+    .panel p { margin: 0 0 var(--space-4); font-size: var(--text-s); }
+    .incidents { grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
+  </style>
+</head>
+<body>
+<main class="demo">
+<h1>Lion, <i>Panthera leo</i></h1>
+<p>Vulnerable on the IUCN Red List: two steps above least concern, and the first of the three that count as threatened.</p>
+<div class="panel" data-specimen>
+  <div class="rank-scale">
+    <ol class="rank-scale__steps" role="list" aria-label="Red List categories, lowest risk first">
+      <li>Least concern</li><li>Near threatened</li><li aria-current="true">Vulnerable</li><li>Endangered</li><li>Critically endangered</li><li>Extinct in the wild</li><li>Extinct</li>
+    </ol>
+    <div class="rank-scale__off"><span id="off-lion">Outside the scale</span>
+      <ul role="list" aria-labelledby="off-lion"><li>Data deficient</li><li>Not evaluated</li></ul></div>
+  </div>
+</div>
+<h2>Open incidents</h2>
+<p>An incident nobody has assessed is marked outside the scale, so it can't pass for a minor one. Sample data.</p>
+<div class="grid incidents">
+  <section class="panel">
+    <h3>Card payments time out</h3>
+    <p>Opened 09:14. One in five checkouts fails.</p>
+    <div class="rank-scale">
+      <ol class="rank-scale__steps" role="list" aria-label="Severity, least first"><li>Minor</li><li>Moderate</li><li aria-current="true">Major</li><li>Critical</li></ol>
+      <div class="rank-scale__off"><span id="off-a">Outside the scale</span><ul role="list" aria-labelledby="off-a"><li>Not assessed</li></ul></div>
+    </div>
+  </section>
+  <section class="panel">
+    <h3>Export file is empty</h3>
+    <p>Opened 09:52. Reported by one customer.</p>
+    <div class="rank-scale">
+      <ol class="rank-scale__steps" role="list" aria-label="Severity, least first"><li>Minor</li><li>Moderate</li><li>Major</li><li>Critical</li></ol>
+      <div class="rank-scale__off"><span id="off-b">Outside the scale</span><ul role="list" aria-labelledby="off-b"><li aria-current="true">Not assessed</li></ul></div>
+    </div>
+  </section>
+</div>
+</main>
+</body>
+</html>
