@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.16.1, 2026-12-31
+
+### Fixed
+
+- In the atlas's "Every theme" view, the enlarged card no longer hides the card to its right. That card kept a strip about 7 px wide to click, most often phosphor when the view opened.
+
 ## 1.16.0, 2026-12-31
 
 242 pieces in 17 kits (1.15.0 had 241).
