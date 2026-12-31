@@ -3112,10 +3112,23 @@
       "kit": "nature",
       "letter": "Q",
       "title": "nature",
-      "description": "Trees, a lake view and a mountain stream drawn as engraved plates, live in WebGL2 and coloured only from theme tokens, as dependency-free custom elements (an oak in or out of leaf, a spruce, a dead snag, swaying in gusts; a far shore under a peak whose reflection the wind breaks up; flowing water over a ledge between boulders; a real named mountain lit by the sun; a river in section at its measured stage). Use when a landing hero, about page, empty state or 404 should have a real tree, a lake, a river or a named mountain as its subject, or a flood or field-station page should show a river's level against its flood stages and past crests. Not for charts of several values, icons, game sprites, or animals (the creatures kit).",
+      "description": "Trees, a lake view and a mountain stream drawn as engraved plates, live in WebGL2 and coloured only from theme tokens, as dependency-free custom elements (an oak in or out of leaf, a spruce, a dead snag, swaying in gusts; a far shore under a peak whose reflection the wind breaks up; flowing water over a ledge between boulders; a real named mountain lit by the sun; a river in section at its measured stage; a year of day, twilight and night for one place). Use when a landing hero, about page, empty state or 404 should have a real tree, a lake, a river or a named mountain as its subject, or a flood or field-station page should show a river's level against its flood stages and past crests, or a page should say whether it is light at a given hour through the year. Not for charts of several values, icons, game sprites, or animals (the creatures kit).",
       "pieces": [
         {
           "id": "Q-01",
+          "name": "daylight-year",
+          "title": "Daylight year",
+          "summary": "A year of night, the three twilights and day for one place: months across, clock hours down, today marked, with shifts, launches or on-call hours laid on top. Where the zone has daylight saving, the steps it puts in the bands are labelled as clock changes…",
+          "demo": "skills/nature/pieces/daylight-year/demo.html",
+          "readme": "skills/nature/pieces/daylight-year/README.md",
+          "files": [
+            "daylight-year.css",
+            "daylight-year.js"
+          ],
+          "versions": 0
+        },
+        {
+          "id": "Q-02",
           "name": "engraved-tree",
           "title": "Engraved tree",
           "summary": "A tree drawn as an engraved plate: an oak with a dome of leaf clumps (or bare, down to its twigs), a spruce in drooping sprays of needles, or a snag with a splintered top. It stands on a flared, rooted foot in a few tufts of grass, sways a little, and…",
@@ -3127,7 +3140,7 @@
           "versions": 0
         },
         {
-          "id": "Q-02",
+          "id": "Q-03",
           "name": "lake-view",
           "title": "Lake view",
           "summary": "A far shore of spruces, oaks and one dead snag, a peak behind them, their reflection in still water and two clumps of reeds, drawn as an engraved plate. Wind breaks the reflection into level dashes and bends the reeds. Reach for it on a landing hero, a 404…",
@@ -3139,7 +3152,7 @@
           "versions": 0
         },
         {
-          "id": "Q-03",
+          "id": "Q-04",
           "name": "mountain-stream",
           "title": "Mountain stream",
           "summary": "One 20 m reach of a mountain stream drawn as an engraved plate and seen from above and downstream: a run between boulders, a ledge with a narrow tongue of water through it, a ragged pile of foam at its foot, a quiet pool and a shallow tail with standing…",
@@ -3151,7 +3164,7 @@
           "versions": 0
         },
         {
-          "id": "Q-04",
+          "id": "Q-05",
           "name": "peak-plate",
           "title": "Peak plate",
           "summary": "An engraved view of a real mountain from a real place: the skyline and faces come from U.S. Geological Survey elevation data, drawn at true angular scale, and the light comes from where the sun stands at the date and hour you give. Three peaks: Grand Teton…",
@@ -3165,7 +3178,7 @@
           "versions": 0
         },
         {
-          "id": "Q-05",
+          "id": "Q-06",
           "name": "river-gauge",
           "title": "River gauge",
           "summary": "A river cut across at one gauge: the water at its measured stage, a staff gauge on the bank, the flood levels, past crests and the forecast. Reach for it on a flood or field-station page, where a glance should say whether the river is low in its channel or…",

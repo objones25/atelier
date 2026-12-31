@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Daylight year · atelier</title>
+  <script src="../../../../gallery/demo-chrome.js"></script>
+  <link rel="stylesheet" href="daylight-year.css">
+  <script src="../../assets/solar.js"></script>
+  <script src="daylight-year.js"></script>
+  <style>
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); line-height: var(--leading); }
+    main { max-width: 62rem; margin: 0 auto; padding: var(--space-6) var(--space-5) var(--space-8); display: grid; gap: var(--space-8); grid-template-columns: minmax(0, 1fr); }
+    h1, h2 { font-family: var(--font-display); font-weight: var(--weight-display); line-height: var(--leading-tight); letter-spacing: var(--tracking-display); margin: 0 0 var(--space-3); text-wrap: balance; }
+    h1 { font-size: var(--text-2xl); } h2 { font-size: var(--text-xl); }
+    p { color: var(--ink-2); max-width: 34rem; margin: 0 0 var(--space-4); }
+  </style>
+</head>
+<body><main>
+  <section>
+    <h1>Is it light when the harbour crew starts?</h1>
+    <p>Sample data: an invented crew in Oslo and its hours through 2026, with today set to 14 October.</p>
+    <daylight-year data-specimen name="Oslo harbour" latitude="59.91" longitude="10.75" zone="Europe/Oslo" year="2026" date="2026-10-14"
+      events='[{"label":"Early shift","from":"07:00","to":"15:00"}]'></daylight-year>
+  </section>
+  <section>
+    <h2>A field station above the Arctic Circle</h2>
+    <p>Sample data: a supply flight and a summer of evening sampling at 70° north, where the sun does not set for weeks in summer and does not rise for weeks in winter.</p>
+    <daylight-year name="Station at 70° north" latitude="70" longitude="19" zone="Europe/Oslo" year="2026" date="2026-10-14"
+      events='[{"label":"Sampling","from":"22:00","start":"2026-05-01","end":"2026-09-30"},{"label":"Supply flight","date":"2026-11-18","at":"14:30"}]'></daylight-year>
+  </section>
+</main></body>
+</html>

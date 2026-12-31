@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.14.0, 2026-12-31
+
+### New in nature
+
+- `daylight-year`: a year of night, twilight and day for one place, in its own clock time with daylight saving included, and up to six shifts, flights or other events on top. It answers "is it light when we start" with a count of days, and picking a day gives its sunrise, sunset and the light at each event. It handles polar day and night. Hills and cloud are not counted.
+
 ## 1.13.0, 2026-12-31
 
 239 pieces in 17 kits (1.12.0 had 237).
